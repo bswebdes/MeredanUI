@@ -41,6 +41,7 @@ local STYLE = ns.STYLE
 --   classHealth: player health bars in class color (NPCs by reaction)
 --   emptyColor:  neutral empty bar part instead of darkened bar color
 --   darkHealth:  dark health fill, missing health slightly lighter (healthEmpty)
+--   lostHealth:  remaining health see-through, the lost part fills in from the far end in the bar colour
 --   powerClassColor: player power bars in class color
 ns.THEMES = {
     class = {
@@ -67,13 +68,20 @@ ns.THEMES = {
         blizzardPower = true,
         borderColor = { 0.38, 0.3, 0.18, 1 }, -- = ns.GOLD_BORDER
     },
+    lost = {
+        name = L["Lost health"],
+        panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
+        healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
+        classHealth = true,
+        lostHealth = true,
+    },
     green = {
         name = L["mUI (sage)"], -- single-color sage
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
     },
 }
-ns.THEME_ORDER = { "class", "blizzard", "dark", "green" }
+ns.THEME_ORDER = { "class", "blizzard", "dark", "lost", "green" }
 
 -- Bar texture: only our own flat one (WHITE8X8), registered with LibSharedMedia. No third-party
 -- textures (unclear licenses, CurseForge moderation).
@@ -137,6 +145,7 @@ function ns.ApplySettings()
     STYLE.classHealth = theme.classHealth
     STYLE.emptyColor = theme.emptyColor
     STYLE.darkHealth = theme.darkHealth
+    STYLE.lostHealth = theme.lostHealth
     STYLE.healthEmpty = theme.healthEmpty
     STYLE.powerClassColor = theme.powerClassColor
     STYLE.blizzardPower = theme.blizzardPower
@@ -613,7 +622,41 @@ end
 -- oUF callback, empty bar part: neutral (theme) or darkened bar color.
 -- Read the color from the bar itself - also covers special resources oUF sets
 -- without a color object.
+-- "Lost health" theme: a texture from the end of the fill to the far edge of the bar shows the lost
+-- part in the bar colour, the fill itself is hidden. Anchored to the fill texture, so it needs no
+-- health values (they can be secret) and follows smoothing.
+local function ShowLostHealth(bar)
+    local fill = bar:GetStatusBarTexture()
+    local lost = bar.muiLost
+    if not lost then
+        lost = bar:CreateTexture(nil, "ARTWORK")
+        lost:SetTexture(STYLE.barTexture)
+        bar.muiLost = lost
+    end
+    lost:ClearAllPoints()
+    if bar:GetReverseFill() then
+        lost:SetPoint("TOPRIGHT", fill, "TOPLEFT")
+        lost:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT")
+    else
+        lost:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+        lost:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+    end
+    local r, g, b = bar:GetStatusBarColor()
+    if ns.Readable(r) then lost:SetVertexColor(r, g, b, 0.9) end
+    lost:Show()
+    fill:SetAlpha(0)
+    bar.bg:SetVertexColor(0, 0, 0, 0)
+end
+
 function ns.ColorBarBackground(bar)
+    if bar.muiLost and not (STYLE.lostHealth and bar.isHealth) then
+        bar.muiLost:Hide()
+        bar:GetStatusBarTexture():SetAlpha(1)
+    end
+    if STYLE.lostHealth and bar.isHealth then
+        ShowLostHealth(bar)
+        return
+    end
     if STYLE.darkHealth and bar.isHealth then
         bar:SetStatusBarColor(unpack(STYLE.darkHealth))
         bar.bg:SetVertexColor(unpack(STYLE.healthEmpty))
