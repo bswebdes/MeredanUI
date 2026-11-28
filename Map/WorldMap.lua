@@ -22,9 +22,14 @@ local LOG_W = 340
 local ROW_GAP = 2
 -- small map (setting mapCompact): map art only (3:2), above the chat; fades while moving (mapFadeMoving)
 local COMPACT_W, COMPACT_H = 600, 400
+local COMPACT_MIN, COMPACT_MAX = 360, 1100 -- small map width range for the resize grip (keeps 3:2)
+local function CompactSize()
+    local w = math.max(COMPACT_MIN, math.min(COMPACT_MAX, ns.db.mapCompactWidth or COMPACT_W))
+    return w, math.floor(w * COMPACT_H / COMPACT_W + 0.5)
+end
 local FADE_ALPHA, FADE_SPEED = 0.6, 4
 
-local head, holder, logPane, compactBar, compactButton, windowRune, obstacle
+local head, holder, logPane, compactBar, compactButton, windowRune, obstacle, compactGrip
 local window, canvas, crumbs, coords, footer, logList, logSearch, logCount, pinButton, options, optionsButton
 local rows, headers, collapsedZones = {}, {}, {}
 local expandedQuest
@@ -917,6 +922,7 @@ function ApplyMode()
     logPane:SetShown(not compact)
     windowRune:SetShown(not compact)
     compactBar:SetShown(compact)
+    compactGrip:SetShown(compact)
     obstacle:SetShown(compact)
     options:Hide()
     if filterMenu then filterMenu:Hide() end
@@ -926,7 +932,7 @@ function ApplyMode()
     local reach = compact and 0 or ns.WindowFrameReach()
     window:SetClampRectInsets(-reach, reach, reach, -reach)
     if compact then
-        window:SetSize(COMPACT_W, COMPACT_H)
+        window:SetSize(CompactSize())
         holder:SetAllPoints(window)
         -- same bottom line as the windows above the chat; no outer frame, so flush with the chat's edge
         window:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", 0, ns.Snap(90))
@@ -1111,6 +1117,37 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     enlarge:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    -- small map: grip bottom right to resize (width follows the cursor, height keeps 3:2; the map
+    -- stays anchored above the chat). Zoom levels are rebuilt when the drag ends (ApplyMode).
+    compactGrip = CreateFrame("Button", nil, holder)
+    compactGrip:SetSize(18, 18)
+    compactGrip:SetPoint("BOTTOMRIGHT", -2, 2)
+    compactGrip:SetFrameLevel(9000)
+    compactGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    compactGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    compactGrip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    compactGrip:SetScript("OnMouseDown", function(self)
+        self:SetScript("OnUpdate", function()
+            local x = GetCursorPosition() / UIParent:GetEffectiveScale()
+            local left = window:GetLeft()
+            if not left then return end
+            local w = math.max(COMPACT_MIN, math.min(COMPACT_MAX, x - left))
+            window:SetSize(w, math.floor(w * COMPACT_H / COMPACT_W + 0.5))
+        end)
+    end)
+    compactGrip:SetScript("OnMouseUp", function(self)
+        self:SetScript("OnUpdate", nil)
+        ns.db.mapCompactWidth = math.floor(window:GetWidth() + 0.5)
+        ApplyMode()
+    end)
+    compactGrip:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Drag to resize"])
+        GameTooltip:Show()
+    end)
+    compactGrip:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    compactGrip:Hide()
+
     -- other windows (quest, merchant ...) open right of the small map instead of under it: a
     -- window-high area from its bottom edge (Place aligns to the obstacle's top = the shared top line)
     obstacle = CreateFrame("Frame", nil, window)

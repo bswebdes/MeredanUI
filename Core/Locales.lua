@@ -553,6 +553,7 @@ if GetLocale() == "deDE" then
     L["Fade while moving"] = "Beim Laufen durchsichtig"
     L["Small map"] = "Kleine Karte"
     L["Large map"] = "Große Karte"
+    L["Drag to resize"] = "Ziehen zum Ändern der Größe"
     L["Entrances marked on the map."] = "Eingänge auf der Karte markiert."
     L["Not available yet"] = "Noch nicht verfügbar"
     L["mUI legacy window"] = "mUI-Vermächtnisfenster"
