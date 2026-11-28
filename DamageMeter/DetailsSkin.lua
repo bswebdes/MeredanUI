@@ -44,7 +44,7 @@ local function Border(instance)
     plate:SetPoint("TOPLEFT", -ns.Snap(INNER), ns.Snap(TITLE + INNER))
     plate:SetPoint("BOTTOMRIGHT", ns.Snap(INNER), -ns.Snap(INNER))
     plate:SetFrameLevel(math.max(frame:GetFrameLevel() - 1, 0))
-    ns.UI.Box(plate, ns.STYLE.panelColor, true)
+    ns.UI.Box(plate, { unpack(ns.STYLE.panelColor) }, true) -- a copy: on-screen, not a window
     ns.AddDeepShell(plate, ns.Snap(2), { shadow = 12 })
     frame.muiPlate = plate
     local function Toasts() if ns.PlaceToastHolder then ns.PlaceToastHolder() end end

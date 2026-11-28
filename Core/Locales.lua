@@ -255,6 +255,7 @@ if GetLocale() == "deDE" then
     L["Bronze"] = "Bronze"
     L["Iron"] = "Eisen"
     L["Class metal"] = "Klassen-Metall"
+    L["Air"] = "Luft"
     L["Heading font"] = "Schrift für Titel"
     L["Window titles, headings and names above the unit frames."] = "Fenstertitel, Überschriften und Namen über den Einheitenrahmen."
     L["Minimap"] = "Minimap"

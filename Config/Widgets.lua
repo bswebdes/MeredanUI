@@ -52,6 +52,8 @@ function UI.Box(frame, color, noBorder)
     if not color and not noBorder then return UI.Groove(frame) end
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
+    -- own windows pass the panel colour: they follow the window rule (Core/Style.lua ns.WindowAlpha)
+    if color and color == ns.STYLE.panelColor then color = ns.WindowColor() end
     bg:SetColorTexture(unpack(color or UI.FIELD))
     if not noBorder then ns.AddBorder(frame) end
     return bg

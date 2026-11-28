@@ -445,7 +445,7 @@ local function CreateWindow(index)
     plate:SetPoint("TOPLEFT", -ns.Snap(INNER), ns.Snap(INNER))
     plate:SetPoint("BOTTOMRIGHT", ns.Snap(INNER), -ns.Snap(INNER))
     plate:SetFrameLevel(math.max(window:GetFrameLevel() - 1, 0))
-    ns.UI.Box(plate, ns.STYLE.panelColor, true)
+    ns.UI.Box(plate, { unpack(ns.STYLE.panelColor) }, true) -- a copy: on-screen, not a window
     ns.AddDeepShell(plate, ns.Snap(2), { shadow = 12 })
     plate:SetAlpha(0.4) -- see-through window, rows and text stay fully visible
 

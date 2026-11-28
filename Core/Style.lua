@@ -126,12 +126,34 @@ local registry = { texts = {}, bars = {}, panels = {} }
 -- Background opacity levels (windows, tooltips, unit frames ...); unlisted = theme value
 local PANEL_OPACITY = { solid = 1, light = 0.75, transparent = 0.4 }
 
--- Window and skin backgrounds keep their own (near solid) value at "normal"; any other opacity
--- setting applies to them too. Read when they are built (the setting needs a reload).
+-- Window and skin backgrounds keep their own (near solid) value at "normal" and "transparent":
+-- windows are for reading, see-through only makes them busy. "Transparent" is for what lies open
+-- on the screen (unit frames, bars, chat, minimap, tracker). "Solid" and "See-through" apply to
+-- windows too. Read when they are built (the setting needs a reload).
 function ns.WindowAlpha(normal)
     local setting = ns.db and ns.db.panelOpacity
-    if not setting or setting == "normal" then return normal end
+    if not setting or setting == "normal" or setting == "transparent" then return normal end
     return PANEL_OPACITY[setting] or normal
+end
+
+-- Background colour for a window (own windows pass STYLE.panelColor to UI.Box)
+function ns.WindowColor()
+    local c = STYLE.panelColor
+    local theme = ns.THEMES[ns.db and ns.db.theme] or ns.THEMES.class
+    return { c[1], c[2], c[3], ns.WindowAlpha(theme.panelColor[4]) }
+end
+
+-- Frame material "Air": instead of the metal shell every frame gets one fine light line (the same
+-- colour everywhere: windows, unit frames, item and action buttons). Gems and accent lines are
+-- drawn separately and stay. Read when frames are built (the material needs a reload anyway).
+function ns.IsAirFrame() return ns.db and ns.db.frameMaterial == "air" end
+local AIR_LINE = { 0.91, 0.9, 0.87, 0.22 }
+
+-- Tooltips and menus float over chat and other text: they keep a nearly solid background even at
+-- the lighter opacity settings, otherwise the text below shows through and neither is readable.
+function ns.OverlayColor()
+    local c = STYLE.panelColor
+    return c[1], c[2], c[3], math.max(c[4], 0.92)
 end
 
 -- Copy saved settings (theme, opacity) into STYLE.
@@ -340,7 +362,7 @@ function ns.AddItemFrame(frame, edge, padUnits)
     local band = {}
     for i = 1, 4 do
         local tex = frame:CreateTexture(nil, "OVERLAY", nil, -8)
-        tex:SetColorTexture(0.07, 0.055, 0.043, 1)
+        tex:SetColorTexture(0.07, 0.055, 0.043, ns.IsAirFrame() and 0 or 1)
         band[i] = tex
     end
     band[1]:SetPoint("TOPLEFT", e, -e)
@@ -382,6 +404,14 @@ end
 -- Frame material (setting "Rahmen"): every frame building block takes its colours from here.
 -- Iron is the default, bronze the warm variant. Read when frames are built (switch: reload).
 ns.FRAME_MATERIALS = {
+    air = { -- no metal: one fine light line (ns.IsAirFrame); skins using these colours get it too
+        lit = { 0.91, 0.9, 0.87, 0.22 }, dark = { 0.91, 0.9, 0.87, 0.22 },
+        band = { 0, 0, 0, 0 },
+        item = { 0.91, 0.9, 0.87, 0.22 },
+        accentLine = { 0.6, 0.6, 0.6 },
+        rim = { 0, 0, 0, 0 },
+        ornament = { desaturate = 1, tint = { 0.9, 0.9, 0.9 } },
+    },
     bronze = {
         lit = { 0.86, 0.70, 0.44, 1 }, dark = { 0.36, 0.25, 0.13, 1 },   -- edge lit from above
         band = { 0.075, 0.062, 0.045, 0.92 },                          -- warm dark band
@@ -474,6 +504,7 @@ function ns.AddDeepShell(region, pad, opts)
     local owner = opts and opts.parent or region
     local shell = CreateFrame("Frame", nil, owner)
     shell:SetFrameLevel(owner:GetFrameLevel())
+
     local function Tex(layer, sub)
         local t = shell:CreateTexture(nil, layer, nil, sub)
         t:SetTexture(WHITE)
@@ -500,8 +531,16 @@ function ns.AddDeepShell(region, pad, opts)
         end
         return { t1, t2, t3, t4 }
     end
-    local black = { 0, 0, 0, 1 }
     local inner = px
+    if ns.IsAirFrame() then
+        -- same footprint as the metal shell (layouts keep their spacing), only the fine line
+        local edge = inner + pad + px
+        Ring(edge - px, edge, "BORDER", 2, AIR_LINE)
+        -- no shadow, but callers may toggle it (nameplates): an empty texture stands in
+        shell.shadow = (opts and opts.shadowParent or shell):CreateTexture(nil, "BACKGROUND", nil, -8)
+        return edge + px, shell
+    end
+    local black = { 0, 0, 0, 1 }
     local band = inner + pad
     local edge = band + px
     local outline = edge + px
@@ -655,6 +694,10 @@ function ns.ColorBarBackground(bar)
     end
     if STYLE.lostHealth and bar.isHealth then
         ShowLostHealth(bar)
+        return
+    end
+    if STYLE.lostHealth then -- other bars (power, class resources): track see-through like the health bar
+        bar.bg:SetVertexColor(0, 0, 0, 0.25)
         return
     end
     if STYLE.darkHealth and bar.isHealth then

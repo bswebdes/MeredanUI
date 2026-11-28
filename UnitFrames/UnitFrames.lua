@@ -468,6 +468,8 @@ local function Style(self, unit)
     local y = -(S.health + px)
 
     local seam = self:CreateTexture(nil, "BORDER")
+    self.muiSeam = seam
+    seam:SetAlpha(ns.STYLE.lostHealth and 0 or 1)
     seam:SetColorTexture(0, 0, 0, 1)
     seam:SetPoint("TOPLEFT", self, "BOTTOMLEFT")
     seam:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT")
@@ -566,6 +568,8 @@ local function SmallStyle(self, unit)
         ns.ShadeBar(power, mirrored)
         self.Power = power
         local seam = self:CreateTexture(nil, "BORDER")
+        self.muiSeam = seam
+        seam:SetAlpha(ns.STYLE.lostHealth and 0 or 1)
         seam:SetColorTexture(0, 0, 0, 1)
         seam:SetPoint("TOPLEFT", health, "BOTTOMLEFT")
         seam:SetPoint("TOPRIGHT", health, "BOTTOMRIGHT")
@@ -676,6 +680,8 @@ local function SideStyle(self, unit)
     ns.ShadeBar(power, false)
     self.Power = power
     local seam = self:CreateTexture(nil, "BORDER")
+    self.muiSeam = seam
+    seam:SetAlpha(ns.STYLE.lostHealth and 0 or 1)
     seam:SetColorTexture(0, 0, 0, 1)
     seam:SetPoint("TOPLEFT", health, "BOTTOMLEFT")
     seam:SetPoint("TOPRIGHT", health, "BOTTOMRIGHT")
@@ -910,9 +916,15 @@ local function ApplyGradient(bar)
     if not tex then return end
     local r, g, b = bar:GetStatusBarColor()
     if not (ns.Readable(r) and ns.Readable(g) and ns.Readable(b)) then return end
-    local deep = CreateColor(r * GRADIENT_DEPTH, g * GRADIENT_DEPTH, b * GRADIENT_DEPTH, 1)
-    local full = CreateColor(r, g, b, 1)
+    -- "Lost health" theme: the fill stays invisible, only the lost part shows (Core/Style.lua)
+    local a = (ns.STYLE.lostHealth and bar.isHealth) and 0 or 1
+    local deep = CreateColor(r * GRADIENT_DEPTH, g * GRADIENT_DEPTH, b * GRADIENT_DEPTH, a)
+    local full = CreateColor(r, g, b, a)
     if bar.muiMirrored then tex:SetGradient("HORIZONTAL", full, deep) else tex:SetGradient("HORIZONTAL", deep, full) end
+    -- the bevel lines run across the whole bar: on a see-through bar only stray strokes would remain
+    if bar.muiBevel then
+        for _, line in ipairs(bar.muiBevel) do line:SetShown(not ns.STYLE.lostHealth) end
+    end
 end
 
 function ns.ShadeBar(bar, mirrored)
@@ -935,6 +947,7 @@ function ns.ShadeBar(bar, mirrored)
     bottom:SetPoint("BOTTOMLEFT")
     bottom:SetPoint("BOTTOMRIGHT")
     bottom:SetHeight(ns.PixelSize())
+    bar.muiBevel = { top, bottom }
 end
 
 oUF:RegisterStyle("Meredan", function(self, unit)
@@ -1105,6 +1118,8 @@ function ns.OnStyleRefreshed()
     for _, list in ipairs({ ns.frames, ns.smallFrames, ns.sideFrames }) do
         for _, frame in pairs(list) do
             frame.Health.colorClass = ns.STYLE.classHealth
+            -- black seam between health and power: gone on the see-through "Lost health" bars
+            if frame.muiSeam then frame.muiSeam:SetAlpha(ns.STYLE.lostHealth and 0 or 1) end
             frame:UpdateAllElements("MeredanStyle")
         end
     end

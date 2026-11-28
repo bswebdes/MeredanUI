@@ -34,7 +34,7 @@ end
 -- Bagnon's colour pickers are ignored on purpose: the mUI panel colour wins, the window frame
 -- (added once per frame in load) replaces the template's 1 px edges
 local function Paint(bg)
-    bg.Center:SetColorTexture(unpack(ns.STYLE.panelColor))
+    bg.Center:SetColorTexture(unpack(ns.WindowColor())) -- a window: stays readable at "Transparent"
     for _, key in ipairs({ "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }) do
         if bg[key] then bg[key]:SetColorTexture(0, 0, 0, 0) end
     end
@@ -85,7 +85,8 @@ local function ColorItem(b)
             r, g, bl, strong = qr, qg, qb, true
         end
     end
-    for _, edge in ipairs(b.muiEdges) do edge:SetVertexColor(r, g, bl, 1) end
+    local a = strong and 1 or (ns.ITEM_EDGE[4] or 1) -- plain edge: material alpha (Air: fine faint line)
+    for _, edge in ipairs(b.muiEdges) do edge:SetVertexColor(r, g, bl, a) end
     -- inner edge only made for buttons that ever show a quality item (the bank has 100+ slots)
     if strong and not b.muiInner then
         local inner = CreateFrame("Frame", nil, b)
