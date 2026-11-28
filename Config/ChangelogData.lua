@@ -2,6 +2,16 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.7", items = {
+        "New: a Credits page in the settings, with thanks to the people who helped shape mUI",
+        "New: experience, reputation and honor bars each have their own visibility setting under Settings > Minimap & info bar",
+        "Dungeon maps: Ruins of Lordaeron now shows the ruined city instead of the Undercity below it",
+        "Dungeon maps: The Drowned City map now shows the whole dungeon",
+        "Dungeon maps: boss markers for Ruins of Lordaeron, The Drowned City, Krol'dok Stronghold and Alcaz Prison",
+        "Dungeon maps: entrance swirl for Krol'dok Stronghold, and a more precise one for Ruins of Lordaeron",
+        "Fixed: the boss \"The Butcher\" in Ruins of Lordaeron is now called The Baron, like in the game",
+        "Fixed: Immersion's reward panel no longer has an empty strip at the bottom",
+    } },
     { version = "v0.6.6", items = {
         "New: Immersion support. With Immersion loaded, mUI's own conversation and quest windows step aside and Immersion gets the mUI look (talk box, answer buttons, objectives and rewards with upgrade arrows)",
         "New: a sun or moon next to the minimap clock shows whether it is day or night. In RP mode a larger one sits in the top right corner",
@@ -34,9 +44,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.6.2", items = {
         "New: choose how many buttons the Shift and Alt bars and the extra bars 7 and 8 have (Settings > Action bars > Buttons): 2, 4, 6, 8, 10 or 12. The bars stay centered, bars 7 and 8 stay two rows high",
-    } },
-    { version = "v0.6.1", items = {
-        "Fixed: right-clicking a sharpening stone or weapon oil in the mUI bags was blocked",
-        "Fixed: \"Interface action blocked\" when the guild window was open in combat",
     } },
 }

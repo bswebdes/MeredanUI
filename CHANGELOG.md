@@ -1,5 +1,14 @@
 # MeredanUI Changelog
 
+## v0.6.7
+- New: a Credits page in the settings, with thanks to the people who helped shape mUI
+- New: experience, reputation and honor bars each have their own visibility setting under Settings > Minimap & info bar
+- Dungeon maps: Ruins of Lordaeron now shows the ruined city instead of the Undercity below it
+- Dungeon maps: The Drowned City map now shows the whole dungeon
+- Dungeon maps: boss markers for Ruins of Lordaeron, The Drowned City, Krol'dok Stronghold and Alcaz Prison
+- Dungeon maps: entrance swirl for Krol'dok Stronghold, and a more precise one for Ruins of Lordaeron
+- Fixed: the boss "The Butcher" in Ruins of Lordaeron is now called The Baron, like in the game
+- Fixed: Immersion's reward panel no longer has an empty strip at the bottom
 ## v0.6.6
 - New: Immersion support. With Immersion loaded, mUI's own conversation and quest windows step aside and Immersion gets the mUI look (talk box, answer buttons, objectives and rewards with upgrade arrows)
 - New: a sun or moon next to the minimap clock shows whether it is day or night. In RP mode a larger one sits in the top right corner
