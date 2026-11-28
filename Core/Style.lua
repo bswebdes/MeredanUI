@@ -69,7 +69,7 @@ ns.THEMES = {
         borderColor = { 0.38, 0.3, 0.18, 1 }, -- = ns.GOLD_BORDER
     },
     lost = {
-        name = L["Lost health"],
+        name = L["Glass"],
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         classHealth = true,
