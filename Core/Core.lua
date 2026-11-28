@@ -301,7 +301,7 @@ local DEFAULTS = {
             spec = false, guild = false, friends = false, time = false, weaponskill = true },
     },
     -- Progress bars: one visibility for XP, reputation, honor, house favor
-    xpBar = { mode = "always", quests = "all" }, -- quests: "all", "complete", "none"
+    xpBar = { mode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"
     ammoCounter = true,          -- ammo counter below the player frame (Forever only, with ammo only)
     autoSpellRanks = true,       -- Comfort, Forever: a new rank replaces the previous top rank on the bars (ActionBars/AutoSpells.lua)
     autoPlaceSpells = true,      -- Comfort, Forever: new spells go to the first free bar slot (ActionBars/AutoSpells.lua)
@@ -399,7 +399,12 @@ local function MigrateSettingsV2(db)
     end
     local function Simple(mode) return (mode == "combat" or mode == "nocombat") and "always" or mode end
     for key, mode in pairs(db.actionBars or {}) do db.actionBars[key] = Simple(mode) end
-    if db.xpBar then db.xpBar.mode = Simple(db.xpBar.mode) end
+    if db.xpBar then
+        db.xpBar.mode = Simple(db.xpBar.mode)
+        -- reputation/honor had no own setting before: start from the old shared one
+        if db.xpBar.repMode == nil then db.xpBar.repMode = db.xpBar.mode end
+        if db.xpBar.honorMode == nil then db.xpBar.honorMode = db.xpBar.mode end
+    end
     if db.infoBar then db.infoBar.mode = Simple(db.infoBar.mode) end
     for _, key in ipairs(REMOVED_KEYS) do db[key] = nil end
 end

@@ -1,7 +1,7 @@
 -- Progress bars below the minimap, same width: reputation > honor > house favor.
 -- Honor and house are shown regardless of Blizzard's "watch" checkbox (house: the tracked one,
 -- else the player's own). Reputation needs a watched faction ("Show as experience bar").
--- Hidden or empty bars collapse without gaps. The XP bar lives at the top center (XPBar.lua).
+-- Each bar has its own visibility; hidden or empty bars collapse without gaps. The XP bar lives at the top center (XPBar.lua).
 local _, ns = ...
 local L = ns.L
 
@@ -18,6 +18,13 @@ local COLORS = {
 }
 
 local bars = {}
+-- own visibility per bar (Settings > Minimap & info bar); house favour follows reputation
+local MODE_KEY = { reputation = "repMode", honor = "honorMode", house = "repMode" }
+local function BarMode(key)
+    local mode = ns.db.xpBar[MODE_KEY[key]]
+    if mode == nil then mode = ns.db.xpBar.mode end
+    return mode
+end
 local houseFavor -- last payload of HOUSE_LEVEL_FAVOR_UPDATED
 
 local function BarColor(reaction)
@@ -146,14 +153,14 @@ function ns.UpdateTrackingBars()
     -- between two visible ones
     local order = {}
     for _, key in ipairs(ORDER) do
-        if ns.VisibilityMode(ns.db.xpBar.mode) ~= "mouseover" then order[#order + 1] = key end
+        if ns.VisibilityMode(BarMode(key)) ~= "mouseover" then order[#order + 1] = key end
     end
     for _, key in ipairs(ORDER) do
-        if ns.VisibilityMode(ns.db.xpBar.mode) == "mouseover" then order[#order + 1] = key end
+        if ns.VisibilityMode(BarMode(key)) == "mouseover" then order[#order + 1] = key end
     end
     for _, key in ipairs(order) do
         local bar = bars[key]
-        local setting = ns.db.xpBar.mode -- one visibility setting for all progress bars
+        local setting = BarMode(key)
         local data = ns.ShownByMode(setting) and SOURCES[key]() or nil
         bar.muiMouseover = ns.VisibilityMode(setting) == "mouseover"
         bar.data = data

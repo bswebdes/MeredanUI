@@ -577,14 +577,17 @@ local PAGES = {
             page:AddDropdown(L["Texts and icons"], AlwaysOrHover, Getter("minimapExtras"), Setter("minimapExtras"),
                 Help(L["Zone, clock, coordinates, tracking, addon menu and overview on the minimap."]))
             page:AddHeader(L["Progress bars"])
-            page:AddDropdown(L["Visibility"], VisibilityItems,
-                function() return ns.VisibilityMode(ns.db.xpBar.mode) end,
-                function(value)
-                    ns.db.xpBar.mode = value
-                    ns.UpdateXPBar()
-                    ns.UpdateTrackingBars()
-                end,
-                Help(L["Experience, reputation, honour and house favour below the minimap."]))
+            -- each progress bar has its own visibility (house favour follows reputation)
+            for _, bar in ipairs({ { "mode", L["Experience"] }, { "repMode", L["Reputation"] }, { "honorMode", L["Honor"] } }) do
+                local field = bar[1]
+                page:AddDropdown(bar[2], VisibilityItems,
+                    function() return ns.VisibilityMode(ns.db.xpBar[field]) end,
+                    function(value)
+                        ns.db.xpBar[field] = value
+                        ns.UpdateXPBar()
+                        ns.UpdateTrackingBars()
+                    end)
+            end
             page:AddDropdown(L["Quest XP"], QuestXPItems,
                 function() return ns.db.xpBar.quests end,
                 function(value) ns.db.xpBar.quests = value; ns.UpdateXPBar() end,
