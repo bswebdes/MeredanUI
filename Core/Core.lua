@@ -286,6 +286,7 @@ local DEFAULTS = {
     mapZoneLevels = true,        -- world map: level range at the zone name (Comfort)
     mapFadeMoving = true,        -- world map: fades to 60 % while the player moves (Comfort)
     mapCompact = false,          -- world map: small map above the chat, no quest log (button next to close)
+    mapCompactWidth = 600,       -- small map width (resize grip bottom right; height keeps 3:2)
     emptySlots = true,           -- bags: mark items for empty gear slots (Comfort)
     upgrades = "damage",         -- upgrade rating: "damage" (% total damage), "item" (% of item), "off"
     -- own buffs/debuffs left of the minimap (apply after reload)
