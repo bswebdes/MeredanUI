@@ -360,7 +360,8 @@ local function SkinElements(talkbox)
     local function Tighten()
         if not (elements:IsShown() and elements.Active and elements.AdjustToChildren) then return end
         for _, block in ipairs(elements.Active) do
-            local top, low = block:IsShown() and block:GetTop(), LowestBottom(block)
+            -- only frames hold parts; a plain text block (objectives text) has nothing to shrink
+            local top, low = block.GetChildren and block:IsShown() and block:GetTop(), block.GetChildren and LowestBottom(block)
             if top and low and top - low + 4 < block:GetHeight() then block:SetHeight(top - low + 4) end
         end
         elements:AdjustToChildren(8, 8)
