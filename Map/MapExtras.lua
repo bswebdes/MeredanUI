@@ -266,6 +266,7 @@ end
 -- Swirl like Retail: atlas "dungeon" (blue) or "raid" (green). New Forever instances have no point yet.
 local ENTRANCES = {
     { 33, 0, -231.0, 1571.6, false, "Shadowfang Keep" },
+    { 2999, 0, 1153.0, 442.0, false, "Ruins of Lordaeron" },        -- learned in game (Forever)
     { 34, 0, -8762.4, 848.0, false, "Stormwind Stockade" },
     { 36, 0, -11207.8, 1681.2, false, "Deadmines" },
     { 43, 1, -751.1, -2209.2, false, "Wailing Caverns" },
@@ -326,13 +327,13 @@ local lastOutside -- { continent, x, y, time } of the last spot before a loading
 -- until the real spot is learned. { instanceMap, uiMapID, x, y, raid, name }
 local APPROX = {
     { 3065, 1455, 43.5, 52.0, false, "The Hall of Thanes" },        -- Old Ironforge, left of the throne room
-    { 2999, 1420, 62.0, 67.0, false, "Ruins of Lordaeron" },        -- east side of the Undercity courtyard (rough)
     { 2998, 1437, 53.9, 65.4, false, "Excavation Site: Wetlands" }, -- start of the path left of Thelgen Rock
     { 2959, 1416, 8.8, 59.6, false, "City of Dalaran" },            -- sewer gate, northwest of the city
     { 2970, 1434, 21.4, 27.8, false, "The Drowned City" },          -- underwater, west of Vile Reef
     { 2994, 1445, 75.3, 14.1, false, "Alcaz Prison" },              -- tower basement on Alcaz Island
     { 2974, 1447, 38.4, 32.6, false, "Blackmaw Hold" },             -- tunnel in northern Azshara
     { 3001, 1449, 48.1, 6.1, false, "Shaper's Terrace" },           -- hill above Marshal's Refuge (unconfirmed)
+    { 3039, 2548, 37.5, 37.3, false, "Krol'dok Stronghold" },       -- Riverglades: cave west of the ogre city
 }
 local approxWorld -- converted lazily (map API needs the world loaded)
 

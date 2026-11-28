@@ -337,6 +337,20 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 3475, floor = 1, x = 0.4775, y = 0.6550 }, -- Var'Taka
         { kind = "boss", id = 3511, floor = 1, x = 0.5563, y = 0.8112 }, -- Primeval Elemental (way down to Atal'Byzal)
     },
+    [3039] = { -- placed from a boss-location guide map, registered onto our map (2026-11-28)
+        { kind = "boss", id = 3450, floor = 1, x = 0.3481, y = 0.7000 }, -- Slavecrusher Grox
+        { kind = "boss", id = 3452, floor = 1, x = 0.4012, y = 0.7260 }, -- Twilight Commander Zarmok
+        { kind = "boss", id = 3449, floor = 1, x = 0.4192, y = 0.5880 }, -- Nar'gurk
+        { kind = "boss", id = 3453, floor = 1, x = 0.6035, y = 0.5367 }, -- War Handler Ashka
+        { kind = "boss", id = 3451, floor = 1, x = 0.6650, y = 0.2823 }, -- Overlord Mugg
+    },
+    [2994] = { -- placed from a boss-location guide map, matched by room landmarks (2026-11-28)
+        { kind = "boss", id = 3403, floor = 1, x = 0.5436, y = 0.7712 }, -- Overseer Wrex
+        { kind = "boss", id = 3410, floor = 1, x = 0.3125, y = 0.3824 }, -- Tidemistress Ca'zass
+        { kind = "boss", id = 3418, floor = 1, x = 0.3115, y = 0.4302 }, -- Katerina the Cleaner (level below)
+        { kind = "boss", id = 3415, floor = 1, x = 0.6462, y = 0.2273 }, -- The Questioner
+        { kind = "boss", id = 3409, floor = 1, x = 0.3120, y = 0.8021 }, -- Blazeroar
+    },
     [3065] = {
         { kind = "boss", id = 3493, floor = 1, x = 0.4920, y = 0.7290 },
         { kind = "boss", id = 3494, floor = 1, x = 0.4939, y = 0.6392 },
