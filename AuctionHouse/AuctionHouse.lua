@@ -932,7 +932,7 @@ ns:On("COMMODITY_PURCHASE_SUCCEEDED", function()
     PlaySound(SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
     if AH.RecordPurchase then
         local info = AH.KeyInfo(buy.itemKey)
-        AH.RecordPurchase(info and info.itemName or "?", dialog.itemID, dialog.quantity, dialog.totalPrice or dialog.preview or 0)
+        AH.RecordPurchase(info and info.itemName or "?", buy.itemKey and buy.itemKey.itemID, dialog.quantity, dialog.totalPrice or dialog.preview or 0)
     end
     dialog:Hide()
 end)

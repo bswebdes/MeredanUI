@@ -37,14 +37,32 @@ local function InScope(e)
     return OldRealm(e) == GetNormalizedRealmName() -- old entry: realm only, faction unknown
 end
 
-local function Add(kind, name, qty, price, fee, net, key)
+-- Item IDs: entries carry one where we know it (posting, buying); sale/expiry mails only name the
+-- item, so names seen with an ID are remembered (account-wide) and looked up later
+local function IDs()
+    ns.root.ahItemIDs = ns.root.ahItemIDs or {}
+    return ns.root.ahItemIDs
+end
+local function RememberID(name, itemID)
+    if name and name ~= "" and name ~= "?" and itemID then IDs()[name] = itemID end
+end
+local function EntryID(e)
+    if e.id then return e.id end
+    local id = e.name and IDs()[e.name]
+    if not id and e.name and C_Item.GetItemInfoInstant then id = C_Item.GetItemInfoInstant(e.name) end
+    return id
+end
+
+local function Add(kind, name, qty, price, fee, net, key, itemID)
     local d = Data()
     if key then
         if d.seen[key] then return end
         d.seen[key] = time()
     end
+    RememberID(name, itemID)
     table.insert(d.entries, 1, { t = time(), kind = kind, name = name or "?", qty = qty or 1,
-        price = price or 0, fee = fee or 0, net = net or 0, guid = Me(), who = ns.charName, scope = AH.Scope() })
+        price = price or 0, fee = fee or 0, net = net or 0, guid = Me(), who = ns.charName, scope = AH.Scope(),
+        id = itemID or (name and IDs()[name]) })
     if AH.window and AH.window:IsShown() and AH.current == "ledger" then AH.RefreshLedger() end
 end
 
@@ -54,7 +72,7 @@ function AH.RecordPosted(auctionID, p)
     Data().deposits[auctionID] = { name = p.name, qty = p.qty, deposit = p.deposit or 0, t = time() }
     -- "Posted": listing value, deposit as fee (not counted in totals)
     local value = p.commodity and (p.price or 0) * (p.qty or 1) or (p.buyout or p.bid or 0)
-    Add("posted", p.name, p.qty, value, p.deposit or 0, 0, "post:" .. auctionID)
+    Add("posted", p.name, p.qty, value, p.deposit or 0, 0, "post:" .. auctionID, p.itemID)
 end
 
 -- Cancel from "My Auctions": remember name/quantity/cancel fee beforehand (also for auctions
@@ -109,19 +127,20 @@ function AH.MarkPendingBuyout(result, itemKey)
     local info = itemKey and AH.KeyInfo(itemKey)
     local name = info and info.itemName
     if not name and result.itemLink then name = C_Item.GetItemInfo(result.itemLink) end
-    pendingBuyouts[result.auctionID] = { name = name, qty = result.quantity or 1, price = result.buyoutAmount or 0 }
+    pendingBuyouts[result.auctionID] = { name = name, qty = result.quantity or 1, price = result.buyoutAmount or 0,
+        itemID = itemKey and itemKey.itemID }
 end
 
 function AH.OnPurchaseCompleted(auctionID)
     local p = pendingBuyouts[auctionID]
     if not p then return end
     pendingBuyouts[auctionID] = nil
-    Add("bought", p.name, p.qty, p.price, 0, -p.price)
+    Add("bought", p.name, p.qty, p.price, 0, -p.price, nil, p.itemID)
     Data().seen["buy:" .. (p.name or "") .. ":" .. p.price] = time() -- don't count the invoice mail again later
 end
 
-function AH.RecordPurchase(name, _, qty, total)
-    Add("bought", name, qty, total, 0, -total)
+function AH.RecordPurchase(name, itemID, qty, total)
+    Add("bought", name, qty, total, 0, -total, nil, itemID)
     Data().seen["buy:" .. (name or "") .. ":" .. total] = time()
 end
 
@@ -265,7 +284,17 @@ function AH.RefreshLedger()
         row.cells[1]:SetTextColor(unpack(UI.MUTED))
         row.cells[2]:SetText(L[kind.label])
         row.cells[2]:SetTextColor(unpack(kind.color))
-        row.cells[3]:SetText(e.name .. ((led.allChars and e.guid ~= Me()) and ("  |cff77756e" .. Who(e) .. "|r") or ""))
+        local id = EntryID(e)
+        local quality = id and C_Item.GetItemQualityByID(id)
+        local r, g, b = AH.QualityColor(quality or 1)
+        row.cells[3]:SetText(("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255) .. e.name .. "|r"
+            .. ((led.allChars and e.guid ~= Me()) and ("  |cff77756e" .. Who(e) .. "|r") or ""))
+        if id and not quality then C_Item.RequestLoadItemDataByID(id) end
+        row.OnHover = id and function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetItemByID(id)
+            GameTooltip:Show()
+        end or nil
         row.cells[4]:SetText(e.qty)
         row.cells[5]:SetText(e.price > 0 and AH.Money(e.price) or "|cff99978f–|r")
         if e.kind == "posted" then
@@ -276,7 +305,12 @@ function AH.RefreshLedger()
         end
         row.cells[7]:SetText(e.net == 0 and "|cff99978f–|r" or ((e.net > 0 and "|cff8ecbb4+ " or "|cffe65050− ") .. GetMoneyString(math.abs(e.net), true) .. "|r"))
         row:SetSelected(false)
-        row:SetScript("OnClick", nil)
+        row:SetScript("OnClick", id and function()
+            if IsModifiedClick("CHATLINK") then
+                local _, link = C_Item.GetItemInfo(id)
+                if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
+            end
+        end or nil)
     end)
     led.empty:SetShown(#rows == 0)
     for _, chip in ipairs(led.periodChips) do
@@ -383,7 +417,7 @@ function AH.CreateLedgerView(view)
         { title = L["Date"], width = 110 }, { title = L["Type"], width = 100 }, { title = L["Item"] },
         { title = L["Qty"], width = 50, align = "RIGHT" }, { title = L["Price"], width = 120, align = "RIGHT" },
         { title = L["Fee"], width = 100, align = "RIGHT" }, { title = L["Net"], width = 120, align = "RIGHT" },
-    })
+    }, nil, true)
     led.list.header:SetPoint("TOPLEFT", 0, -152)
     led.list.header:SetPoint("TOPRIGHT", -16, -152)
     led.list.area:SetPoint("BOTTOMRIGHT", -16, 0)
@@ -391,3 +425,8 @@ function AH.CreateLedgerView(view)
     led.empty:SetPoint("TOP", led.list.header, "BOTTOM", 0, -50)
     led.empty:SetText(L["Nothing recorded in this period yet."])
 end
+
+-- item names/qualities that were not cached yet
+ns:On("GET_ITEM_INFO_RECEIVED", function()
+    if AH.window and AH.window:IsShown() and AH.current == "ledger" then AH.Coalesce("ledgerInfo", AH.RefreshLedger) end
+end)
