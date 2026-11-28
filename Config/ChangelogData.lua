@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.8", items = {
+        "Fixed: an error with Immersion when a quest showed objectives text in the reward panel",
+    } },
     { version = "v0.6.7", items = {
         "New: a Credits page in the settings, with thanks to the people who helped shape mUI",
         "New: experience, reputation and honor bars each have their own visibility setting under Settings > Minimap & info bar",
@@ -41,8 +44,5 @@ ns.CHANGELOG = {
         "The second chat window's tab now fades like the main chat tabs",
         "Chat tab names line up with the left edge of the chat",
         "With the second chat window on, the tooltip sits above it instead of covering it",
-    } },
-    { version = "v0.6.2", items = {
-        "New: choose how many buttons the Shift and Alt bars and the extra bars 7 and 8 have (Settings > Action bars > Buttons): 2, 4, 6, 8, 10 or 12. The bars stay centered, bars 7 and 8 stay two rows high",
     } },
 }

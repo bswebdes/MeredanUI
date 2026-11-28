@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.6.8
+- Fixed: an error with Immersion when a quest showed objectives text in the reward panel
+
 ## v0.6.7
 - New: a Credits page in the settings, with thanks to the people who helped shape mUI
 - New: experience, reputation and honor bars each have their own visibility setting under Settings > Minimap & info bar
