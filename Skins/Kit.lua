@@ -328,6 +328,7 @@ function Kit.ScrollBar(bar)
     if type(bar) ~= "table" or not bar.Track or not Once(bar, "scroll") then return end
     local UI = ns.UI
     Fade(bar.Background)
+    Fade(bar.Backplate) -- WowTrimScrollBar: black 75 % plate, a dark strip beside the list
     local track = bar.Track
     for _, region in ipairs({ track:GetRegions() }) do
         if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
