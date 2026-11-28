@@ -24,6 +24,7 @@ RENAMED = {
     3453: ("War Handler Ashka", "Kriegswärterin Ashka"),    # Krol'dok, npc=259281
     3449: ("Nar'gurk", "Nar'guk"),                          # Krol'dok, npc=258964
     3451: ("Overlord Mugg", "Oberanführer Mugg"),           # Krol'dok, npc=258968
+    3355: ("The Baron", "Der Baron"),                       # Ruins of Lordaeron, npc=250660 (table: The Butcher)
 }
 for eid, (n_en, n_de) in RENAMED.items():
     en[eid] = dict(en[eid], Name_lang=n_en)

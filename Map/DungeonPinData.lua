@@ -320,6 +320,15 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 3480, floor = 1, x = 0.8016, y = 0.0572 },
         { kind = "boss", id = 3644, floor = 1, x = 0.8225, y = 0.4351 },
     },
+    [2999] = { -- placed from a boss-location guide map, registered onto the surface map (2026-11-28)
+        { kind = "boss", id = 3355, floor = 1, x = 0.6807, y = 0.6190 }, -- The Baron
+        { kind = "boss", id = 3353, floor = 1, x = 0.7718, y = 0.3969 }, -- Witherfang
+        { kind = "boss", id = 3357, floor = 1, x = 0.5111, y = 0.4405 }, -- The Abandoned
+        { kind = "boss", id = 3408, floor = 1, x = 0.4604, y = 0.3141 }, -- Lordaeron Captain (roams)
+        { kind = "boss", id = 3411, floor = 1, x = 0.4829, y = 0.5391 }, -- Viktor the Vile
+        { kind = "boss", id = 3412, floor = 1, x = 0.5251, y = 0.2353 }, -- Bjork
+        { kind = "boss", id = 3354, floor = 1, x = 0.5569, y = 0.5207 }, -- Rath'mael
+    },
     [3065] = {
         { kind = "boss", id = 3493, floor = 1, x = 0.4920, y = 0.7290 },
         { kind = "boss", id = 3494, floor = 1, x = 0.4939, y = 0.6392 },
