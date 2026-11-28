@@ -98,7 +98,7 @@ end
 -- Background + border + Surf Green top line
 local function Panel(target)
     local c = ns.STYLE.panelColor
-    local bg = Tex(target, "BACKGROUND", -8, { c[1], c[2], c[3], 0.97 })
+    local bg = Tex(target, "BACKGROUND", -8, { c[1], c[2], c[3], ns.WindowAlpha(0.97) })
     bg:SetAllPoints()
     ns.RuneFrame(target)
 end
@@ -1055,7 +1055,7 @@ local function SkinStopwatch(f)
     local UI = ns.UI
     FadeRegions(f)
     local c = ns.STYLE.panelColor
-    local bg = Tex(f, "BACKGROUND", -8, { c[1], c[2], c[3], 0.97 })
+    local bg = Tex(f, "BACKGROUND", -8, { c[1], c[2], c[3], ns.WindowAlpha(0.97) })
     bg:SetPoint("BOTTOMLEFT")
     bg:SetPoint("BOTTOMRIGHT")
     bg:SetHeight(29)

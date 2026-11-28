@@ -326,7 +326,8 @@ function ns.DecorateItemButton(button, info, showLevel, bag, slot)
         r, g, b = QualityColor(quality)
         strong = true
     end
-    for _, edge in ipairs(button.muiBorder) do edge:SetVertexColor(r, g, b, 1) end
+    local a = strong and 1 or (ns.ITEM_EDGE[4] or 1) -- plain edge: material alpha (Air: fine faint line)
+    for _, edge in ipairs(button.muiBorder) do edge:SetVertexColor(r, g, b, a) end
     for _, edge in ipairs(button.muiBorderInner) do
         edge:SetVertexColor(r, g, b, 1)
         edge:SetShown(strong)

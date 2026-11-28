@@ -9,7 +9,7 @@ local function FlattenMenu(style)
     for _, region in ipairs({ style:GetRegions() }) do
         if region:IsObjectType("Texture") and not styledMenus[region] then
             region:SetTexture(WHITE)
-            region:SetVertexColor(unpack(ns.STYLE.panelColor))
+            region:SetVertexColor(ns.OverlayColor())
             region:SetAlpha(1)
             region:ClearAllPoints()
             region:SetPoint("TOPLEFT", style, "TOPLEFT", -ns.Snap(2), ns.Snap(2))

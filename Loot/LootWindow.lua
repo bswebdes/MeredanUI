@@ -138,7 +138,7 @@ local function CreateWindow()
     window:SetClampedToScreen(true)
     local bg = window:CreateTexture(nil, "BACKGROUND", nil, -1)
     bg:SetAllPoints()
-    bg:SetColorTexture(unpack(ns.STYLE.panelColor))
+    bg:SetColorTexture(unpack(ns.WindowColor())) -- a window: stays readable at "Transparent"
     ns.RuneFrame(window, { small = true })
     window.title = ns.UI.Title(window, 13, "LEFT") -- Cinzel like other window titles
     window.title:SetPoint("TOPLEFT", ns.Snap(PAD + 2), -ns.Snap(8))

@@ -22,7 +22,7 @@ local window
 
 local function ThemeItems()
     local items = {}
-    for _, key in ipairs(ns.THEME_ORDER) do items[#items + 1] = { value = key, label = ns.THEMES[key].name } end
+    for _, key in ipairs(ns.THEME_ORDER) do items[#items + 1] = { value = key, label = ns.THEMES[key].name, tip = ns.THEMES[key].tip } end
     return items
 end
 
@@ -203,14 +203,14 @@ local PAGES = {
                     { value = "solid", label = L["Solid"] },
                     { value = "normal", label = L["Normal"] },
                     { value = "light", label = L["See-through"] },
+                    { value = "transparent", label = L["Transparent"] },
                 }
             end, function() return ns.db.panelOpacity or "normal" end, function(value)
                 ns.db.panelOpacity = value
                 ns.RefreshStyle()
             end, RELOAD)
-            page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle),
-                Help(L["Class colour: health in class colour. Blizzard: Blizzard's frame colours. Dark: dark health bars, class-coloured power. mUI: sage green health bars."]))
-            page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] } } end,
+            page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle))
+            page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] } } end,
                 Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
                 return {

@@ -90,8 +90,9 @@ local function UpdateSlot(button)
     button.icon:SetDesaturated(not texture)
     button.icon:SetAlpha(texture and 1 or 0.35)
     local r, g, b = unpack(ns.ITEM_EDGE)
-    if quality and quality > 1 then r, g, b = C_Item.GetItemQualityColor(quality) end
-    for _, edge in ipairs(button.border) do edge:SetVertexColor(r, g, b, 1) end
+    local a = ns.ITEM_EDGE[4] or 1 -- plain edge: material alpha (Air: fine faint line)
+    if quality and quality > 1 then r, g, b = C_Item.GetItemQualityColor(quality); a = 1 end
+    for _, edge in ipairs(button.border) do edge:SetVertexColor(r, g, b, a) end
     -- name, item level (same option as the character window) and enchant next to the slot
     local level = link and ns.db.characterItemLevels ~= false and not NO_LEVEL[button.slot] and C_Item.GetDetailedItemLevelInfo(link)
     if issecretvalue(level) or not level or level <= 1 then level = nil end

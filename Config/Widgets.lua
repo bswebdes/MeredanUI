@@ -52,6 +52,8 @@ function UI.Box(frame, color, noBorder)
     if not color and not noBorder then return UI.Groove(frame) end
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
+    -- own windows pass the panel colour: they follow the window rule (Core/Style.lua ns.WindowAlpha)
+    if color and color == ns.STYLE.panelColor then color = ns.WindowColor() end
     bg:SetColorTexture(unpack(color or UI.FIELD))
     if not noBorder then ns.AddBorder(frame) end
     return bg
@@ -1119,8 +1121,14 @@ local function CreateList()
         rowButton.text:SetJustifyH("LEFT")
         rowButton.text:SetWordWrap(false)
         rowButton.text:SetShadowOffset(1, -1)
-        rowButton:SetScript("OnEnter", function(self) hover:SetShown(not self.inert) end)
-        rowButton:SetScript("OnLeave", function() hover:Hide() end)
+        rowButton:SetScript("OnEnter", function(self)
+            hover:SetShown(not self.inert)
+            if self.tip then UI.ShowHelp(self, self.tip) end -- short explanation of this one entry
+        end)
+        rowButton:SetScript("OnLeave", function(self)
+            hover:Hide()
+            if self.tip then UI.HideHelp() end
+        end)
         rowButton:SetScript("OnClick", function(self)
             if self.inert then return end
             list.onSelect(self.value)
@@ -1200,6 +1208,7 @@ local function CreateList()
                     rowButton.preview:SetVertexColor(0.19, 0.6, 0.15)
                 end
                 rowButton.inert = item.inert
+                rowButton.tip = item.tip
                 rowButton.sep:SetShown(item.separator and true or false)
                 if item.color then rowButton.text:SetTextColor(unpack(item.color)) end
                 rowButton.icon:SetShown(item.icon ~= nil)

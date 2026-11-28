@@ -41,17 +41,18 @@ local STYLE = ns.STYLE
 --   classHealth: player health bars in class color (NPCs by reaction)
 --   emptyColor:  neutral empty bar part instead of darkened bar color
 --   darkHealth:  dark health fill, missing health slightly lighter (healthEmpty)
+--   lostHealth:  remaining health see-through, the lost part fills in from the far end in the bar colour
 --   powerClassColor: player power bars in class color
 ns.THEMES = {
     class = {
-        name = L["Class colour"],
+        name = L["Class colour"], tip = L["Health in class colour."],
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         classHealth = true,
         emptyColor = { 0.1, 0.1, 0.1 },
     },
     dark = {
-        name = L["Dark"],
+        name = L["Dark"], tip = L["Dark health bars, power in class colour."],
         panelColor = { 0.02, 0.02, 0.02, 0.95 },
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         emptyColor = { 0.12, 0.12, 0.12 },
@@ -60,20 +61,27 @@ ns.THEMES = {
         powerClassColor = true,
     },
     blizzard = {
-        name = L["Blizzard"], -- Blizzard's default frame colours: green health, Blizzard power colours, bronze borders
+        name = L["Blizzard"], tip = L["Blizzard's frame colours."], -- Blizzard's default frame colours: green health, Blizzard power colours, bronze borders
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 0, 0.8, 0 },
         emptyColor = { 0.1, 0.08, 0.06 },
         blizzardPower = true,
         borderColor = { 0.38, 0.3, 0.18, 1 }, -- = ns.GOLD_BORDER
     },
+    lost = {
+        name = L["Glass"], tip = L["The bar stays clear, lost health shows in class colour."],
+        panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
+        healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
+        classHealth = true,
+        lostHealth = true,
+    },
     green = {
-        name = L["mUI (sage)"], -- single-color sage
+        name = L["mUI (sage)"], tip = L["Sage green health bars."], -- single-color sage
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
     },
 }
-ns.THEME_ORDER = { "class", "blizzard", "dark", "green" }
+ns.THEME_ORDER = { "class", "blizzard", "dark", "lost", "green" }
 
 -- Bar texture: only our own flat one (WHITE8X8), registered with LibSharedMedia. No third-party
 -- textures (unclear licenses, CurseForge moderation).
@@ -116,7 +124,37 @@ ns.BORDER_COLOR = BORDER_COLOR
 local registry = { texts = {}, bars = {}, panels = {} }
 
 -- Background opacity levels (windows, tooltips, unit frames ...); unlisted = theme value
-local PANEL_OPACITY = { solid = 1, light = 0.75 }
+local PANEL_OPACITY = { solid = 1, light = 0.75, transparent = 0.4 }
+
+-- Window and skin backgrounds keep their own (near solid) value at "normal" and "transparent":
+-- windows are for reading, see-through only makes them busy. "Transparent" is for what lies open
+-- on the screen (unit frames, bars, chat, minimap, tracker). "Solid" and "See-through" apply to
+-- windows too. Read when they are built (the setting needs a reload).
+function ns.WindowAlpha(normal)
+    local setting = ns.db and ns.db.panelOpacity
+    if not setting or setting == "normal" or setting == "transparent" then return normal end
+    return PANEL_OPACITY[setting] or normal
+end
+
+-- Background colour for a window (own windows pass STYLE.panelColor to UI.Box)
+function ns.WindowColor()
+    local c = STYLE.panelColor
+    local theme = ns.THEMES[ns.db and ns.db.theme] or ns.THEMES.class
+    return { c[1], c[2], c[3], ns.WindowAlpha(theme.panelColor[4]) }
+end
+
+-- Frame material "Air": instead of the metal shell every frame gets one fine light line (the same
+-- colour everywhere: windows, unit frames, item and action buttons). Gems and accent lines are
+-- drawn separately and stay. Read when frames are built (the material needs a reload anyway).
+function ns.IsAirFrame() return ns.db and ns.db.frameMaterial == "air" end
+local AIR_LINE = { 0.91, 0.9, 0.87, 0.22 }
+
+-- Tooltips and menus float over chat and other text: they keep a nearly solid background even at
+-- the lighter opacity settings, otherwise the text below shows through and neither is readable.
+function ns.OverlayColor()
+    local c = STYLE.panelColor
+    return c[1], c[2], c[3], math.max(c[4], 0.92)
+end
 
 -- Copy saved settings (theme, opacity) into STYLE.
 function ns.ApplySettings()
@@ -129,6 +167,7 @@ function ns.ApplySettings()
     STYLE.classHealth = theme.classHealth
     STYLE.emptyColor = theme.emptyColor
     STYLE.darkHealth = theme.darkHealth
+    STYLE.lostHealth = theme.lostHealth
     STYLE.healthEmpty = theme.healthEmpty
     STYLE.powerClassColor = theme.powerClassColor
     STYLE.blizzardPower = theme.blizzardPower
@@ -365,6 +404,14 @@ end
 -- Frame material (setting "Rahmen"): every frame building block takes its colours from here.
 -- Iron is the default, bronze the warm variant. Read when frames are built (switch: reload).
 ns.FRAME_MATERIALS = {
+    air = { -- no metal: one fine light line (ns.IsAirFrame); skins using these colours get it too
+        lit = { 0.91, 0.9, 0.87, 0.22 }, dark = { 0.91, 0.9, 0.87, 0.22 },
+        band = { 0, 0, 0, 0 },
+        item = { 0.91, 0.9, 0.87, 0.22 },
+        accentLine = { 0.6, 0.6, 0.6 },
+        rim = { 0, 0, 0, 0 },
+        ornament = { desaturate = 1, tint = { 0.9, 0.9, 0.9 } },
+    },
     bronze = {
         lit = { 0.86, 0.70, 0.44, 1 }, dark = { 0.36, 0.25, 0.13, 1 },   -- edge lit from above
         band = { 0.075, 0.062, 0.045, 0.92 },                          -- warm dark band
@@ -457,6 +504,7 @@ function ns.AddDeepShell(region, pad, opts)
     local owner = opts and opts.parent or region
     local shell = CreateFrame("Frame", nil, owner)
     shell:SetFrameLevel(owner:GetFrameLevel())
+
     local function Tex(layer, sub)
         local t = shell:CreateTexture(nil, layer, nil, sub)
         t:SetTexture(WHITE)
@@ -483,8 +531,16 @@ function ns.AddDeepShell(region, pad, opts)
         end
         return { t1, t2, t3, t4 }
     end
-    local black = { 0, 0, 0, 1 }
     local inner = px
+    if ns.IsAirFrame() then
+        -- same footprint as the metal shell (layouts keep their spacing), only the fine line
+        local edge = inner + pad + px
+        Ring(edge - px, edge, "BORDER", 2, AIR_LINE)
+        -- no shadow, but callers may toggle it (nameplates): an empty texture stands in
+        shell.shadow = (opts and opts.shadowParent or shell):CreateTexture(nil, "BACKGROUND", nil, -8)
+        return edge + px, shell
+    end
+    local black = { 0, 0, 0, 1 }
     local band = inner + pad
     local edge = band + px
     local outline = edge + px
@@ -605,7 +661,45 @@ end
 -- oUF callback, empty bar part: neutral (theme) or darkened bar color.
 -- Read the color from the bar itself - also covers special resources oUF sets
 -- without a color object.
+-- "Glass" theme: a texture from the end of the fill to the far edge of the bar shows the lost
+-- part in the bar colour, the fill itself is hidden. Anchored to the fill texture, so it needs no
+-- health values (they can be secret) and follows smoothing.
+local function ShowLostHealth(bar)
+    local fill = bar:GetStatusBarTexture()
+    local lost = bar.muiLost
+    if not lost then
+        lost = bar:CreateTexture(nil, "ARTWORK")
+        lost:SetTexture(STYLE.barTexture)
+        bar.muiLost = lost
+    end
+    lost:ClearAllPoints()
+    if bar:GetReverseFill() then
+        lost:SetPoint("TOPRIGHT", fill, "TOPLEFT")
+        lost:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT")
+    else
+        lost:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+        lost:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+    end
+    local r, g, b = bar:GetStatusBarColor()
+    if ns.Readable(r) then lost:SetVertexColor(r, g, b, 0.9) end
+    lost:Show()
+    fill:SetAlpha(0)
+    bar.bg:SetVertexColor(0, 0, 0, 0)
+end
+
 function ns.ColorBarBackground(bar)
+    if bar.muiLost and not (STYLE.lostHealth and bar.isHealth) then
+        bar.muiLost:Hide()
+        bar:GetStatusBarTexture():SetAlpha(1)
+    end
+    if STYLE.lostHealth and bar.isHealth then
+        ShowLostHealth(bar)
+        return
+    end
+    if STYLE.lostHealth then -- other bars (power, class resources): track see-through like the health bar
+        bar.bg:SetVertexColor(0, 0, 0, 0.25)
+        return
+    end
     if STYLE.darkHealth and bar.isHealth then
         bar:SetStatusBarColor(unpack(STYLE.darkHealth))
         bar.bg:SetVertexColor(unpack(STYLE.healthEmpty))
