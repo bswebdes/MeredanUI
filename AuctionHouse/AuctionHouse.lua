@@ -244,13 +244,53 @@ function AH.Row(parent, columns, withIcon)
     return row
 end
 
--- List of rows in a ScrollArea; fill(row, data, i) fills a row
-function AH.List(parent, columns, withIcon)
+-- List of rows in a ScrollArea; fill(row, data, i) fills a row.
+-- virtual = only the visible rows exist and are filled (re-filled on scroll): for lists that can
+-- hold hundreds of entries (browse results). Callers whose fill collects state across all rows
+-- (selection, "first cheapest") use the plain mode.
+function AH.List(parent, columns, withIcon, virtual)
     local UI = ns.UI
     local list = { rows = {} }
     list.header = AH.Header(parent, columns)
     list.area = UI.ScrollArea(parent)
     list.area:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, -2)
+    if virtual then
+        function list:Render()
+            local items, fill = self.items or {}, self.fill
+            local width = self.area:GetWidth()
+            local first = math.floor(self.area:GetVerticalScroll() / ROW_H) + 1
+            local slots = math.ceil(self.area:GetHeight() / ROW_H) + 1
+            for slot = 1, slots do
+                local i = first + slot - 1
+                local row = self.rows[slot]
+                if not row then
+                    row = AH.Row(self.area.child, columns, withIcon)
+                    self.rows[slot] = row
+                end
+                local item = items[i]
+                if item and fill then
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+                    row:SetWidth(width)
+                    row.data = item
+                    fill(row, item, i)
+                    row:Show()
+                else
+                    row:Hide()
+                end
+            end
+            for slot = slots + 1, #self.rows do self.rows[slot]:Hide() end
+        end
+        function list:Fill(items, fill)
+            self.items, self.fill = items, fill
+            self.area.child:SetWidth(self.area:GetWidth())
+            self.area:SetContentHeight(#items * ROW_H)
+            self:Render()
+        end
+        list.area:HookScript("OnVerticalScroll", function() list:Render() end)
+        list.area:HookScript("OnSizeChanged", function() list:Render() end)
+        return list
+    end
     function list:Fill(items, fill)
         local width = self.area:GetWidth()
         for i, item in ipairs(items) do
@@ -292,6 +332,18 @@ function AH.RefreshButton(parent, onClick)
     return button
 end
 
+-- Run fn once after a burst of calls (item info arrives as one event per item: hundreds after a
+-- category search; refreshing the whole list on each one froze the game)
+local pending = {}
+function AH.Coalesce(key, fn)
+    if pending[key] then return end
+    pending[key] = true
+    C_Timer.After(0.15, function()
+        pending[key] = nil
+        fn()
+    end)
+end
+
 function AH.SetFooter(text) if footerText then footerText:SetText(text or "") end end
 
 -- Buy: categories ------------------------------------------------------------------------------------
@@ -308,12 +360,51 @@ local function CategoryPath()
     return node
 end
 
+-- Shopping lists: account-wide in ns.root.ahLists = { { name, items = { itemKey, ... } }, ... }.
+-- A list is searched like the favorites (C_AuctionHouse.SearchForItemKeys); items without offers
+-- are added to the results as "not listed", so nothing in a list disappears.
+local function Lists()
+    ns.root.ahLists = ns.root.ahLists or {}
+    return ns.root.ahLists
+end
+AH.Lists = Lists
+
+local function CopyKey(key)
+    return { itemID = key.itemID, itemLevel = key.itemLevel or 0, itemSuffix = key.itemSuffix or 0,
+        battlePetSpeciesID = key.battlePetSpeciesID or 0 }
+end
+
+local function SameKey(a, b)
+    return a.itemID == b.itemID and (a.itemLevel or 0) == (b.itemLevel or 0)
+        and (a.itemSuffix or 0) == (b.itemSuffix or 0) and (a.battlePetSpeciesID or 0) == (b.battlePetSpeciesID or 0)
+end
+
+local function ListHas(list, key)
+    for i, k in ipairs(list.items) do
+        if SameKey(k, key) then return i end
+    end
+end
+
+function AH.ToggleListItem(index, key)
+    local list = Lists()[index]
+    if not list then return end
+    local at = ListHas(list, key)
+    if at then table.remove(list.items, at) else list.items[#list.items + 1] = CopyKey(key) end
+    if buy.listIndex == index then AH.Search() elseif AH.RefreshCategories then AH.RefreshCategories() end
+end
+
 local function VisibleCategories()
     local list = {}
     list[#list + 1] = { label = CreateAtlasMarkup("auctionhouse-icon-favorite", 14, 13) .. " " .. (FAVORITES or L["Favorites"]), favorites = true, depth = 0 }
+    list[#list + 1] = { label = L["LISTS"], header = true, depth = 0 }
+    for i, l in ipairs(Lists()) do
+        list[#list + 1] = { label = l.name, listIndex = i, count = #l.items, depth = 0 }
+    end
+    local first = true
     for i, cat in ipairs(AuctionCategories or {}) do
         if not (cat.flags and cat.flags.WOW_TOKEN_FLAG) then
-            list[#list + 1] = { label = cat.name, depth = 0, path = { i }, open = buy.cat1 == i }
+            list[#list + 1] = { label = cat.name, depth = 0, path = { i }, open = buy.cat1 == i, separator = first }
+            first = false
             if buy.cat1 == i then
                 for j, sub in ipairs(cat.subCategories or {}) do
                     list[#list + 1] = { label = sub.name, depth = 1, path = { i, j }, open = buy.cat2 == j }
@@ -344,11 +435,50 @@ local function CatRow(i)
     row.text = UI.Text(row, 13, "LEFT")
     row.text:SetPoint("RIGHT", -6, 0)
     row.text:SetWordWrap(false)
-    row:SetScript("OnEnter", function(self) if not self.active then self.bg:SetColorTexture(1, 1, 1, 0.04) end end)
+    row.count = UI.Text(row, 12, "RIGHT", UI.MUTED)
+    row.count:SetPoint("RIGHT", -8, 0)
+    row.sep = row:CreateTexture(nil, "ARTWORK")
+    row.sep:SetPoint("TOPLEFT", 10, 0)
+    row.sep:SetPoint("TOPRIGHT", -10, 0)
+    row.sep:SetHeight(ns.PixelSize())
+    row.sep:SetColorTexture(1, 1, 1, 0.08)
+    row.plus = UI.IconButton(row, "Plus", function() StaticPopup_Show("MEREDANUI_AH_NEW_LIST") end, 16)
+    row.plus:SetPoint("RIGHT", -6, 0)
+    row.plus:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L["New list"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    row.plus:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnEnter", function(self) if not self.active and not self.entry.header then self.bg:SetColorTexture(1, 1, 1, 0.04) end end)
     row:SetScript("OnLeave", function(self) if not self.active then self.bg:SetColorTexture(0, 0, 0, 0) end end)
-    row:SetScript("OnClick", function(self)
+    row:SetScript("OnClick", function(self, button)
         local entry = self.entry
-        if entry.favorites then
+        if entry.header then return end
+        if entry.listIndex and button == "RightButton" then
+            local index = entry.listIndex
+            UI.OpenList(self, {
+                { value = "rename", label = L["Rename"], icon = "Edit" },
+                { value = "delete", label = DELETE or L["Delete"], icon = "Close", color = { 0.9, 0.31, 0.31 } },
+            }, nil, function(value)
+                if value == "rename" then
+                    StaticPopup_Show("MEREDANUI_AH_RENAME_LIST", nil, nil, index)
+                elseif value == "delete" then
+                    table.remove(Lists(), index)
+                    if buy.listIndex == index then buy.listIndex = nil
+                    elseif buy.listIndex and buy.listIndex > index then buy.listIndex = buy.listIndex - 1 end
+                    AH.Search()
+                end
+            end, { menu = true, title = entry.label })
+            return
+        end
+        if button == "RightButton" then return end
+        buy.listIndex = nil
+        if entry.listIndex then
+            buy.cat1, buy.cat2, buy.cat3, buy.favorites = nil, nil, nil, false
+            buy.listIndex = entry.listIndex
+        elseif entry.favorites then
             buy.cat1, buy.cat2, buy.cat3, buy.favorites = nil, nil, nil, true
         else
             local p = entry.path
@@ -382,10 +512,21 @@ local function LayoutCategories()
         row.text:SetPoint("RIGHT", -6, 0)
         local p = entry.path
         local active = entry.favorites and buy.favorites
-            or (p and not buy.favorites and buy.cat1 == p[1] and buy.cat2 == p[2] and buy.cat3 == p[3])
+            or (entry.listIndex and buy.listIndex == entry.listIndex)
+            or (p and not buy.favorites and not buy.listIndex and buy.cat1 == p[1] and buy.cat2 == p[2] and buy.cat3 == p[3])
         row.active = active and true or false
         row.text:SetText((entry.depth == 2 and "› " or "") .. (entry.label or ""))
         row.text:SetTextColor(unpack(active and UI.ACCENT or (entry.open and UI.TEXT or (entry.depth > 0 and UI.MUTED or UI.TEXT))))
+        row.text:SetPoint("RIGHT", entry.count and -30 or -6, 0)
+        row.count:SetText(entry.count or "")
+        row.sep:SetShown(entry.separator and true or false)
+        row.plus:SetShown(entry.header and true or false)
+        if entry.header then
+            ns.SetFont(row.text, 11, "", "bold")
+            row.text:SetTextColor(unpack(UI.MUTED))
+        else
+            row.text:SetFont(ns.STYLE.font, ns.FontPx(13), "")
+        end
         row.bg:SetColorTexture(unpack(active and { 0.122, 0.141, 0.133, 1 } or { 0, 0, 0, 0 }))
         row.strip:SetShown(active and true or false)
         row:Show()
@@ -394,6 +535,7 @@ local function LayoutCategories()
     buy.catArea.child:SetWidth(width)
     buy.catArea:SetContentHeight(#list * 26)
 end
+AH.RefreshCategories = LayoutCategories
 
 -- Buy: search and results ----------------------------------------------------------------------------
 
@@ -418,6 +560,16 @@ function AH.Search()
     LayoutCategories()
     if buy.favorites then
         C_AuctionHouse.SearchForFavorites(SORT)
+        AH.SetFooter(L["Loading …"])
+        return
+    end
+    local shopping = buy.listIndex and Lists()[buy.listIndex]
+    if shopping then
+        if #shopping.items == 0 then
+            AH.RefreshResults()
+            return
+        end
+        C_AuctionHouse.SearchForItemKeys(shopping.items, SORT)
         AH.SetFooter(L["Loading …"])
         return
     end
@@ -458,12 +610,53 @@ local function ResultColumns()
     return RESULT_COLUMNS
 end
 
+-- One menu for an item (right-click on a result, + in the item view): favorite, then every list
+-- as a toggle (tick = the item is in it), then "New list". No submenu.
+local function ItemMenu(owner, key, name, withFavorite)
+    local UI = ns.UI
+    local items = {}
+    local favorite = C_AuctionHouse.IsFavoriteItem(key)
+    if withFavorite and C_AuctionHouse.FavoritesAreAvailable() and (favorite or not C_AuctionHouse.HasMaxFavorites()) then
+        items[#items + 1] = { value = "fav", label = favorite and L["Remove from favorites"] or L["Add to favorites"],
+            icon = "Star", iconColor = { 0.9, 0.71, 0.23 } }
+    end
+    items[#items + 1] = { value = "__lists", label = L["Lists"], inert = true, color = UI.MUTED, separator = #items > 0 }
+    for i, l in ipairs(Lists()) do
+        items[#items + 1] = { value = i, label = l.name, icon = ListHas(l, key) and "Check" or nil, iconColor = UI.ACCENT }
+    end
+    items[#items + 1] = { value = "new", label = L["New list …"], icon = "Plus", color = UI.ACCENT, iconColor = UI.ACCENT }
+    UI.OpenList(owner, items, nil, function(value)
+        if value == "fav" then C_AuctionHouse.SetFavoriteItem(key, not favorite)
+        elseif value == "new" then StaticPopup_Show("MEREDANUI_AH_NEW_LIST", nil, nil, CopyKey(key))
+        elseif type(value) == "number" then AH.ToggleListItem(value, key) end
+    end, { menu = true, title = name, indent = true })
+end
+AH.ItemMenu = ItemMenu
+
 function AH.RefreshResults()
     if buy.mode ~= "browse" or not buy.list then return end
     local UI = ns.UI
     local results = buy.results
+    local shopping = buy.listIndex and Lists()[buy.listIndex]
+    if shopping then
+        results = {}
+        for _, r in ipairs(buy.results) do results[#results + 1] = r end
+        for _, key in ipairs(shopping.items) do
+            local found = false
+            for _, r in ipairs(buy.results) do
+                if r.itemKey and SameKey(r.itemKey, key) then found = true break end
+            end
+            if not found then results[#results + 1] = { itemKey = key, missing = true } end
+        end
+    end
+    if AH.RecordPrice then
+        for _, result in ipairs(results) do
+            if result.itemKey and result.minPrice and (result.totalQuantity or 0) > 0 then
+                AH.RecordPrice(result.itemKey.itemID, result.minPrice)
+            end
+        end
+    end
     buy.list:Fill(results, function(row, result)
-        if AH.RecordPrice and result.itemKey and result.minPrice then AH.RecordPrice(result.itemKey.itemID, result.minPrice) end
         local info = AH.KeyInfo(result.itemKey)
         if info then
             row.icon:SetTexture(info.iconFileID)
@@ -476,8 +669,13 @@ function AH.RefreshResults()
         end
         local level = C_AuctionHouse.GetItemKeyRequiredLevel and C_AuctionHouse.GetItemKeyRequiredLevel(result.itemKey)
         row.cells[2]:SetText(level and level > 1 and level or "")
-        row.cells[3]:SetText(result.totalQuantity or "")
-        row.cells[4]:SetText(AH.Money(result.minPrice))
+        if result.missing or (result.totalQuantity or 0) == 0 then
+            row.cells[3]:SetText("|cff99978f–|r")
+            row.cells[4]:SetText("|cff99978f" .. L["not listed"] .. "|r")
+        else
+            row.cells[3]:SetText(result.totalQuantity or "")
+            row.cells[4]:SetText(AH.Money(result.minPrice))
+        end
         row:SetSelected(false)
         row.OnHover = function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -486,12 +684,10 @@ function AH.RefreshResults()
         end
         row:SetScript("OnClick", function(_, button)
             if button == "RightButton" then
-                local favorite = C_AuctionHouse.IsFavoriteItem(result.itemKey)
-                if C_AuctionHouse.FavoritesAreAvailable() and (favorite or not C_AuctionHouse.HasMaxFavorites()) then
-                    C_AuctionHouse.SetFavoriteItem(result.itemKey, not favorite)
-                end
+                ItemMenu(row, result.itemKey, info and info.itemName or "", true)
                 return
             end
+            if result.missing then return end
             if IsModifiedClick("CHATLINK") then
                 local _, link = C_Item.GetItemInfo(result.itemKey.itemID)
                 if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
@@ -503,8 +699,13 @@ function AH.RefreshResults()
     local count = #results
     buy.empty:SetShown(count == 0)
     buy.more:SetShown(count > 0 and not C_AuctionHouse.HasFullBrowseResults())
-    AH.SetFooter(count > 0 and L["%d items found"]:format(count)
-        or L["Right-click an item: favorite"])
+    if shopping and count == 0 then
+        buy.empty:SetText(L["This list is empty. Right-click an item in the results: Add to list."])
+    else
+        buy.empty:SetText(L["Search for something or pick a category. Right-click adds favorites – they show up right away when you open the auction house."])
+    end
+    AH.SetFooter(count > 0 and (L["%d items found"]:format(count) .. "  ·  " .. L["Right-click an item: lists, favorite"])
+        or L["Right-click an item: lists, favorite"])
 end
 
 -- Buy: single item -----------------------------------------------------------------------------------
@@ -816,6 +1017,19 @@ local function ItemHeader(parent, target)
     target.sub:SetPoint("TOPLEFT", target.name, "BOTTOMLEFT", 0, -5)
     target.star = Star(card)
     target.star:SetPoint("RIGHT", -12, 0)
+    target.lists = UI.IconButton(card, "Plus", function(self)
+        if buy.itemKey then
+            local info = AH.KeyInfo(buy.itemKey)
+            ItemMenu(self, buy.itemKey, info and info.itemName or "", false)
+        end
+    end, 20)
+    target.lists:SetPoint("RIGHT", target.star, "LEFT", -10, 0)
+    target.lists:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(L["Add to list"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    target.lists:HookScript("OnLeave", function() GameTooltip:Hide() end)
     return card
 end
 
@@ -823,7 +1037,7 @@ local function CreateBuyView(view)
     local UI = ns.UI
     -- search
     local favButton = UI.IconButton(view, "Close", function()
-        buy.cat1, buy.cat2, buy.cat3, buy.favorites = nil, nil, nil, true
+        buy.cat1, buy.cat2, buy.cat3, buy.favorites, buy.listIndex = nil, nil, nil, true, nil
         AH.Search()
     end, 30)
     favButton.icon:SetAtlas("auctionhouse-icon-favorite")
@@ -834,7 +1048,7 @@ local function CreateBuyView(view)
         GameTooltip:Show()
     end)
     favButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    local searchButton = UI.Button(view, SEARCH or L["Search"], function() buy.favorites = false AH.Search() end, 110)
+    local searchButton = UI.Button(view, SEARCH or L["Search"], function() buy.favorites, buy.listIndex = false, nil AH.Search() end, 110)
     searchButton:SetHeight(30)
     searchButton:SetPoint("TOPRIGHT")
     local filter = UI.Button(view, L["Filter"] .. "  " .. Chevron(), function(self) AH.OpenFilter(self) end, 90)
@@ -844,7 +1058,7 @@ local function CreateBuyView(view)
     buy.search:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     buy.search:SetPoint("LEFT", favButton, "RIGHT", 6, 0)
     buy.search:SetPoint("RIGHT", filter, "LEFT", -6, 0)
-    buy.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() buy.favorites = false AH.Search() end)
+    buy.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() buy.favorites, buy.listIndex = false, nil AH.Search() end)
     local hint = UI.Text(buy.search, 13, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
     hint:SetText(L["Search … (e.g. leather, copper ore)"])
@@ -854,7 +1068,7 @@ local function CreateBuyView(view)
         if self:GetText() ~= "" or #recent == 0 then return end
         local items = {}
         for _, text in ipairs(recent) do items[#items + 1] = { value = text, label = text } end
-        UI.OpenList(self, items, nil, function(value) self:SetText(value) self:ClearFocus() buy.favorites = false AH.Search() end)
+        UI.OpenList(self, items, nil, function(value) self:SetText(value) self:ClearFocus() buy.favorites, buy.listIndex = false, nil AH.Search() end)
     end)
 
     -- categories
@@ -871,7 +1085,7 @@ local function CreateBuyView(view)
     area:SetPoint("TOPLEFT", catPanel, "TOPRIGHT", 10, 0)
     area:SetPoint("BOTTOMRIGHT")
     buy.browseFrame = area
-    buy.list = AH.List(area, ResultColumns(), true)
+    buy.list = AH.List(area, ResultColumns(), true, true)
     buy.list.header:SetPoint("TOPLEFT")
     buy.list.header:SetPoint("TOPRIGHT", -16, 0)
     buy.list.area:SetPoint("BOTTOMRIGHT", -16, 30)
@@ -1185,13 +1399,15 @@ ns:On("PLAYER_LOGIN", function()
     end)
     ns:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(_, added)
         for _, result in ipairs(added or {}) do buy.results[#buy.results + 1] = result end
-        AH.RefreshResults()
+        AH.Coalesce("buyAdded", AH.RefreshResults)
     end)
     ns:On("AUCTION_HOUSE_BROWSE_FAILURE", function()
         AH.SetFooter("|cffe65050" .. (ERR_AUCTION_DATABASE_ERROR or L["Search failed."]) .. "|r")
     end)
     ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", function()
-        if window and window:IsShown() and AH.current == "buy" then AH.RefreshResults() end
+        AH.Coalesce("buyInfo", function()
+            if window and window:IsShown() and AH.current == "buy" then AH.RefreshResults() end
+        end)
     end)
     ns:On("ITEM_SEARCH_RESULTS_UPDATED", function(_, itemKey)
         if buy.mode == "item" then AH.RefreshItem() AH.SetFooter("") end
@@ -1225,4 +1441,44 @@ ns:On("PLAYER_LOGIN", function()
         AH.UpdateGold()
         if buy.mode == "commodity" then AH.RefreshCommodity() end
     end)
+end)
+
+-- Shopping list name dialogs (new list: data = item key to put in, or nil; rename: data = index)
+local function PopupBox(popup) return popup.GetEditBox and popup:GetEditBox() or popup.editBox or popup.EditBox end
+local function NameDialog(key, text, onName, onShow)
+    StaticPopupDialogs[key] = {
+        text = text, button1 = OKAY, button2 = CANCEL, hasEditBox = true, maxLetters = 32,
+        OnShow = onShow,
+        OnAccept = function(self, data)
+            local box = PopupBox(self)
+            local name = box and strtrim(box:GetText() or "")
+            if name and name ~= "" then onName(name, data) end
+        end,
+        EditBoxOnEnterPressed = function(box)
+            local popup = box:GetParent()
+            StaticPopupDialogs[key].OnAccept(popup, popup.data)
+            popup:Hide()
+        end,
+        EditBoxOnEscapePressed = function(box) box:GetParent():Hide() end,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+    }
+end
+NameDialog("MEREDANUI_AH_NEW_LIST", L["Name of the new list:"], function(name, itemKey)
+    local lists = AH.Lists()
+    lists[#lists + 1] = { name = name, items = itemKey and { itemKey } or {} }
+    if AH.RefreshCategories then AH.RefreshCategories() end
+end)
+NameDialog("MEREDANUI_AH_RENAME_LIST", L["New name of the list:"], function(name, index)
+    local list = AH.Lists()[index]
+    if list then
+        list.name = name
+        if AH.RefreshCategories then AH.RefreshCategories() end
+    end
+end, function(self, index)
+    local list = AH.Lists()[index]
+    local box = PopupBox(self)
+    if list and box then
+        box:SetText(list.name)
+        box:HighlightText()
+    end
 end)

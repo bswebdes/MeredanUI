@@ -509,4 +509,6 @@ ns:On("AUCTION_CANCELED", function()
         Query()
     end
 end)
-ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", function() if Visible() then AH.RefreshOwned() end end)
+ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", function()
+    AH.Coalesce("ownedInfo", function() if Visible() then AH.RefreshOwned() end end)
+end)

@@ -1222,7 +1222,10 @@ local function CreateList()
                     rowButton.icon:SetVertexColor(unpack(UI.ACCENT))
                     rowButton.text:SetTextColor(unpack(item.checked and UI.TEXT or UI.MUTED))
                 end
-                rowButton.text:SetPoint("LEFT", (item.icon or list.multi) and 30 or 8, 0)
+                -- opts.indent: every entry (not the title) indented as if it had an icon, so rows with and
+                -- without icons line up (e.g. ticks only on some entries)
+                local indent = item.icon or list.multi or (list.indent and not item.title)
+                rowButton.text:SetPoint("LEFT", indent and 30 or 8, 0)
                 for a, action in ipairs(rowButton.actions) do
                     local info = item.actions and item.actions[a]
                     action:SetShown(info ~= nil)
@@ -1277,6 +1280,7 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
     end
     list.owner, list.items, list.selected, list.onSelect = owner, items, selected, onSelect
     list.multi = opts and opts.multi or nil
+    list.indent = opts and opts.indent or nil
     list.offset = 0
     for index, item in ipairs(items) do -- scroll the selection into view
         if item.value == selected then list.offset = math.max(math.min(index - 3, #items - MAX_ROWS), 0) end
@@ -1296,7 +1300,7 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
         list.measure:SetText(item.label or "")
         -- margin: 1 px border + 8 px text inset per side + rounding buffer (else names get truncated)
         local needed = list.measure:GetUnboundedStringWidth() + 28 + (item.actions and #item.actions * 20 or 0)
-            + ((item.icon or (opts and opts.multi)) and 22 or 0)
+            + ((item.icon or (opts and (opts.multi or opts.indent))) and 22 or 0)
             + (#items > MAX_ROWS and 6 or 0)
         if needed > width then width = needed end
     end
