@@ -131,7 +131,7 @@ local function SkinCompareHeader(tooltip)
     header:SetPoint("BOTTOMLEFT", tooltip, "TOPLEFT", -pad, pad + ns.Snap(2))
     local bg = header:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(unpack(ns.STYLE.panelColor))
+    bg:SetColorTexture(ns.OverlayColor())
     ns.AddBorder(header)
 end
 
@@ -236,7 +236,7 @@ local function Skin(tooltip)
     holder:SetPoint("BOTTOMRIGHT", tooltip, "BOTTOMRIGHT", pad, -pad)
     local bg = holder:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(unpack(ns.STYLE.panelColor))
+    bg:SetColorTexture(ns.OverlayColor())
     -- deep shell around the box (no translucent rim: only windows get that); the class/reaction
     -- colour shows as a thin line just inside it
     ns.AddDeepShell(holder, ns.Snap(1), { shadow = 10 })
@@ -257,7 +257,7 @@ local function StyleAuraTooltip()
     local inbound = _G["AuraContainerInbound"]
     if not (inbound and inbound.SetTooltipBackdrop) then return end
     local WHITE = "Interface\\Buttons\\WHITE8X8"
-    local r, g, b, a = unpack(ns.STYLE.panelColor)
+    local r, g, b, a = ns.OverlayColor()
     inbound.SetTooltipBackdrop({
         backdropInfo = { bgFile = WHITE, edgeFile = WHITE, edgeSize = ns.PixelSize() },
         borderColor = { r = 0, g = 0, b = 0, a = 1 },
