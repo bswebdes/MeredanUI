@@ -362,7 +362,7 @@ function ns.AddItemFrame(frame, edge, padUnits)
     local band = {}
     for i = 1, 4 do
         local tex = frame:CreateTexture(nil, "OVERLAY", nil, -8)
-        tex:SetColorTexture(0.07, 0.055, 0.043, ns.IsAirFrame() and 0 or 1)
+        tex:SetColorTexture(0.07, 0.055, 0.043, 1)
         band[i] = tex
     end
     band[1]:SetPoint("TOPLEFT", e, -e)
