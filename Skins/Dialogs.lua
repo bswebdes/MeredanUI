@@ -98,7 +98,7 @@ local function SkinPopup(popup)
     local bg = popup:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     local c = ns.STYLE.panelColor
-    bg:SetColorTexture(c[1], c[2], c[3], 0.96)
+    bg:SetColorTexture(c[1], c[2], c[3], ns.WindowAlpha(0.96))
     ns.RuneFrame(popup, { small = true })
     local container = popup.ButtonContainer
     for _, button in ipairs(container and container.Buttons or {}) do SkinButton(button) end
@@ -139,7 +139,7 @@ local function SkinStackSplit(frame)
     local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     local c = ns.STYLE.panelColor
-    bg:SetColorTexture(c[1], c[2], c[3], 0.96)
+    bg:SetColorTexture(c[1], c[2], c[3], ns.WindowAlpha(0.96))
     ns.RuneFrame(frame, { small = true })
     local left, right = frame.LeftButton, frame.RightButton
     if left and right then

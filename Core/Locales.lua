@@ -109,6 +109,7 @@ if GetLocale() == "deDE" then
     L["Background opacity"] = "Deckkraft"
     L["Solid"] = "Deckend"
     L["See-through"] = "Durchscheinend"
+    L["Transparent"] = "Durchsichtig"
     L["Latency"] = "Latenz"
     L["Home"] = "Heim"
     L["World"] = "Welt"

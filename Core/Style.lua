@@ -116,7 +116,15 @@ ns.BORDER_COLOR = BORDER_COLOR
 local registry = { texts = {}, bars = {}, panels = {} }
 
 -- Background opacity levels (windows, tooltips, unit frames ...); unlisted = theme value
-local PANEL_OPACITY = { solid = 1, light = 0.75 }
+local PANEL_OPACITY = { solid = 1, light = 0.75, transparent = 0.4 }
+
+-- Window and skin backgrounds keep their own (near solid) value at "normal"; any other opacity
+-- setting applies to them too. Read when they are built (the setting needs a reload).
+function ns.WindowAlpha(normal)
+    local setting = ns.db and ns.db.panelOpacity
+    if not setting or setting == "normal" then return normal end
+    return PANEL_OPACITY[setting] or normal
+end
 
 -- Copy saved settings (theme, opacity) into STYLE.
 function ns.ApplySettings()

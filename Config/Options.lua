@@ -203,6 +203,7 @@ local PAGES = {
                     { value = "solid", label = L["Solid"] },
                     { value = "normal", label = L["Normal"] },
                     { value = "light", label = L["See-through"] },
+                    { value = "transparent", label = L["Transparent"] },
                 }
             end, function() return ns.db.panelOpacity or "normal" end, function(value)
                 ns.db.panelOpacity = value

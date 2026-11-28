@@ -21,7 +21,8 @@ local PAD, LIST_W, MEMBER_W = 18, 190, 180
 local CONTENT_X = PAD + LIST_W + 12        -- content right of the community list
 local CONTENT_TOP = PAD + HEAD_ICON + 14   -- content below the header (78)
 local CONTENT_BOTTOM = 54                  -- footer below
-local BOX = { 0.098, 0.098, 0.106, 1 }     -- boxes (message of the day, info, news)
+-- boxes (message of the day, info, news); follow the opacity setting, so built on use (db loads after this file)
+local function Box() return { 0.098, 0.098, 0.106, ns.WindowAlpha(1) } end
 local PlaceAll                             -- overall layout (defined below)
 local LIST_TOP_PAD = 40 -- Blizzard's top padding of the community list (may be adjusted)
 local CARD_INSET = 4                       -- card = row minus 2 x CARD_INSET (60 px, 8 px gap)
@@ -108,7 +109,7 @@ end
 local function Panel(frame, target)
     target = target or frame
     local c = ns.STYLE.panelColor
-    local bg = Tex(frame, "BACKGROUND", -8, { c[1], c[2], c[3], 0.96 })
+    local bg = Tex(frame, "BACKGROUND", -8, { c[1], c[2], c[3], ns.WindowAlpha(0.96) })
     bg:SetAllPoints(target)
     local rune = ns.RuneFrame(frame, { target = target })
     for _, region in ipairs({ rune.shell:GetRegions() }) do own[region] = true end
@@ -245,7 +246,7 @@ local function SkinListEntry(entry)
     Fade(entry:GetHighlightTexture())
     for _, key in ipairs({ "Icon", "IconRing", "GuildTabardBackground", "GuildTabardEmblem", "GuildTabardBorder",
         "InvitationIcon" }) do Fade(entry[key]) end
-    local card = Tex(entry, "BACKGROUND", -8, BOX)
+    local card = Tex(entry, "BACKGROUND", -8, Box())
     card:SetPoint("TOPLEFT", 0, -CARD_INSET)
     card:SetPoint("BOTTOMRIGHT", 0, CARD_INSET)
     Edges(entry, card)
@@ -620,7 +621,7 @@ local function SkinChat(f)
         -- Box in mUI grey with a fine edge (background on the chat frame itself, so it is safely below
         -- the text), text with padding, scrollbar inside on the right (PlaceAll)
         SkinInset(chat.InsetFrame)
-        local fill = Tex(chat, "BACKGROUND", -8, BOX)
+        local fill = Tex(chat, "BACKGROUND", -8, Box())
         fill:SetAllPoints(chat)
         Border(chat)
         SkinScrollBar(chat.ScrollBar)
@@ -636,7 +637,7 @@ local function SkinMemberList(members)
     if type(inset) == "table" then
         -- Box only next to the chat; no background on the member page
         SkinInset(inset)
-        local fill = Tex(members, "BACKGROUND", -8, BOX)
+        local fill = Tex(members, "BACKGROUND", -8, Box())
         fill:SetAllPoints(inset)
         memberDeco.fill = fill
         memberDeco.edges = Border(inset)
@@ -653,7 +654,7 @@ local function SkinMemberList(members)
             "InsetBorderBottomLeft", "InsetBorderTop", "InsetBorderLeft" }) do
             Fade(display[key])
         end
-        local bar = Tex(display, "BACKGROUND", -8, BOX)
+        local bar = Tex(display, "BACKGROUND", -8, Box())
         bar:SetPoint("BOTTOMLEFT", display, "BOTTOMLEFT", 2, 0)
         bar:SetPoint("BOTTOMRIGHT", display, "BOTTOMRIGHT", 0, 0)
         bar:SetHeight(26)
@@ -801,7 +802,7 @@ local function MakeBox(parent, strip)
     box:SetFrameLevel(math.max(parent:GetFrameLevel() - 1, 0))
     local bg = box:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(unpack(BOX))
+    bg:SetColorTexture(unpack(Box()))
     ns.AddBorder(box)
     if strip then
         local line = box:CreateTexture(nil, "ARTWORK")
@@ -2085,7 +2086,7 @@ local function SkinGuildControl(control)
     end
     local bank = control.bankTabFrame
     if bank and bank.inset then
-        SkinInset(bank.inset, true, BOX)
+        SkinInset(bank.inset, true, Box())
         if bank.inset.scrollFrame then SkinScrollBar(bank.inset.scrollFrame.ScrollBar) end
     end
     local function Relayout()
