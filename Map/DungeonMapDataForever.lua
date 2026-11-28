@@ -22,7 +22,7 @@ ns.DUNGEON_MAPS[2998] = {
     { en = nil, de = nil, file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2998_1", texCoord = { 0, 0.75, 0, 1 }, region = { -4278.50, -2627.20, -100000.00, -3453.90, -1390.40, 100000.00 } },
 }
 ns.DUNGEON_MAPS[2970] = {
-    { en = "The Drowned City", de = "Die versunkene Stadt", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2970_1", texCoord = { 0, 0.75, 0, 1 }, region = { -13577.70, 2325.60, -100000.00, -13016.10, 3167.90, 100000.00 } },
+    { en = "The Drowned City", de = "Die versunkene Stadt", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2970_1", texCoord = { 0, 0.75, 0, 1 }, region = { -13833.80, 2067.80, -100000.00, -12900.40, 3467.80, 100000.00 } },
     { en = "Atal'Byzal", de = "Atal'Byzal", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2970_2", texCoord = { 0, 0.75, 0, 1 }, region = { -13676.60, 2427.30, -100000.00, -13392.70, 2853.10, 100000.00 } },
 }
 ns.DUNGEON_MAPS[2974] = {

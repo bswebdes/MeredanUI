@@ -345,6 +345,29 @@ local function SkinElements(talkbox)
     if elements.ShowProgress then
         hooksecurefunc(elements, "ShowProgress", function() SkinItemButtons("ImmersionProgressItem", false) end)
     end
+    -- Immersion sizes its reward block by counting every item as its own row, although two sit side
+    -- by side: the panel got a large empty strip at the bottom. Shrink each shown block to its lowest
+    -- visible part, then let Immersion fit the panel again.
+    local function LowestBottom(frame)
+        local low
+        local function Check(region)
+            if region:IsShown() and region:GetBottom() and (not low or region:GetBottom() < low) then low = region:GetBottom() end
+        end
+        for _, region in ipairs({ frame:GetRegions() }) do Check(region) end
+        for _, child in ipairs({ frame:GetChildren() }) do Check(child) end
+        return low
+    end
+    local function Tighten()
+        if not (elements:IsShown() and elements.Active and elements.AdjustToChildren) then return end
+        for _, block in ipairs(elements.Active) do
+            local top, low = block:IsShown() and block:GetTop(), LowestBottom(block)
+            if top and low and top - low + 4 < block:GetHeight() then block:SetHeight(top - low + 4) end
+        end
+        elements:AdjustToChildren(8, 8)
+    end
+    if elements.UpdateBoundaries then
+        hooksecurefunc(elements, "UpdateBoundaries", function() C_Timer.After(0.05, Tighten) end)
+    end
 end
 
 -- Setup -------------------------------------------------------------------------------------------

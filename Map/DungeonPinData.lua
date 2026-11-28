@@ -329,6 +329,14 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 3412, floor = 1, x = 0.5251, y = 0.2353 }, -- Bjork
         { kind = "boss", id = 3354, floor = 1, x = 0.5569, y = 0.5207 }, -- Rath'mael
     },
+    [2970] = { -- placed from a boss-location guide map, registered onto the widened floor 1 (2026-11-28)
+        { kind = "boss", id = 3476, floor = 1, x = 0.5666, y = 0.2201 }, -- Captain Dreadrise
+        { kind = "boss", id = 3478, floor = 1, x = 0.2793, y = 0.4498 }, -- Deathless Marrow
+        { kind = "boss", id = 3474, floor = 1, x = 0.7109, y = 0.4542 }, -- Zul'Alai
+        { kind = "boss", id = 3479, floor = 1, x = 0.0964, y = 0.4567 }, -- Min'loth the Serpent
+        { kind = "boss", id = 3475, floor = 1, x = 0.4775, y = 0.6550 }, -- Var'Taka
+        { kind = "boss", id = 3511, floor = 1, x = 0.5563, y = 0.8112 }, -- Primeval Elemental (way down to Atal'Byzal)
+    },
     [3065] = {
         { kind = "boss", id = 3493, floor = 1, x = 0.4920, y = 0.7290 },
         { kind = "boss", id = 3494, floor = 1, x = 0.4939, y = 0.6392 },
