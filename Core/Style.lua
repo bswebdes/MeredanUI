@@ -45,14 +45,14 @@ local STYLE = ns.STYLE
 --   powerClassColor: player power bars in class color
 ns.THEMES = {
     class = {
-        name = L["Class colour"],
+        name = L["Class colour"], tip = L["Health in class colour."],
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         classHealth = true,
         emptyColor = { 0.1, 0.1, 0.1 },
     },
     dark = {
-        name = L["Dark"],
+        name = L["Dark"], tip = L["Dark health bars, power in class colour."],
         panelColor = { 0.02, 0.02, 0.02, 0.95 },
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         emptyColor = { 0.12, 0.12, 0.12 },
@@ -61,7 +61,7 @@ ns.THEMES = {
         powerClassColor = true,
     },
     blizzard = {
-        name = L["Blizzard"], -- Blizzard's default frame colours: green health, Blizzard power colours, bronze borders
+        name = L["Blizzard"], tip = L["Blizzard's frame colours."], -- Blizzard's default frame colours: green health, Blizzard power colours, bronze borders
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 0, 0.8, 0 },
         emptyColor = { 0.1, 0.08, 0.06 },
@@ -69,14 +69,14 @@ ns.THEMES = {
         borderColor = { 0.38, 0.3, 0.18, 1 }, -- = ns.GOLD_BORDER
     },
     lost = {
-        name = L["Glass"],
+        name = L["Glass"], tip = L["The bar stays clear, lost health shows in class colour."],
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
         classHealth = true,
         lostHealth = true,
     },
     green = {
-        name = L["mUI (sage)"], -- single-color sage
+        name = L["mUI (sage)"], tip = L["Sage green health bars."], -- single-color sage
         panelColor = { 0.086, 0.075, 0.059, 0.93 }, -- rune look: warm dark brown
         healthColor = { 111 / 255, 181 / 255, 154 / 255 }, -- Surf palette
     },
