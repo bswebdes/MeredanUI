@@ -1003,6 +1003,23 @@ local PAGES = {
         end,
     },
     {
+        -- short form of CREDITS.txt; keep both in sync
+        key = "credits", label = L["Credits"], extra = true,
+        build = function(page)
+            page:AddTitle(L["Credits"], L["The people and projects behind mUI."])
+            page:AddHeader(L["Thanks"])
+            page:AddNote("|cffe8e6deTheKolonel|r  –  " .. L["for lots of great feedback and ideas"])
+            page:AddHeader(L["Built with"])
+            for _, line in ipairs({
+                "oUF (MIT), LibActionButton-1.0 (BSD), LibSharedMedia-3.0 (LGPL 2.1), CallbackHandler-1.0 (BSD), LibStub, WagoAnalyticsShim (MIT)",
+                "mUI fonts based on Blue Highway by Raymond Larabie (CC0)  ·  Cinzel by Natanael Gama (OFL 1.1)",
+                "Material Design Icons (Pictogrammers) and Material Symbols (Google), Apache 2.0  ·  Twemoji (CC-BY 4.0)",
+                "InFlight Taxi Timer (MIT)  ·  HandyNotes_DungeonLocations  ·  QuestieDB  ·  WhatsTraining (MIT)",
+                "WoWSims (MIT)  ·  Forever Codex  ·  Bloodmallet  ·  wago.tools",
+            }) do page:AddNote("•  " .. line) end
+        end,
+    },
+    {
         key = "profiles", label = L["Profiles"], bottom = true, -- bottom of the navigation
         build = function(page)
             local Profiles = ns.Profiles

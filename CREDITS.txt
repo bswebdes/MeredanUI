@@ -4,6 +4,9 @@ MeredanUI – Credits
 MeredanUI itself: (c) Koratal, All Rights Reserved.
 The third-party parts below keep their own licenses.
 
+Thanks
+- TheKolonel – for lots of great feedback and ideas
+
 Libraries (libs/)
 - oUF – MIT License – https://github.com/oUF-wow/oUF
 - LibActionButton-1.0 – BSD License – https://github.com/Nevcairiel/LibActionButton-1.0
