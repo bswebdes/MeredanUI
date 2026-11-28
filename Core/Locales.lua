@@ -246,7 +246,7 @@ if GetLocale() == "deDE" then
     L["Reload UI"] = "UI neu laden"
     L["Class colour"] = "Klassenfarbe"
     L["mUI (sage)"] = "mUI (Salbei)"
-    L["Class colour: health in class colour. Blizzard: Blizzard's frame colours. Dark: dark health bars, class-coloured power. Glass: the bar stays clear, lost health fills in from the right in class colour. mUI: sage green health bars."] = "Klassenfarbe: Leben in Klassenfarbe. Blizzard: Blizzards Farben. Dunkel: dunkle Lebensbalken, Ressource in Klassenfarbe. Glas: der Balken bleibt durchsichtig, verlorenes Leben füllt sich von rechts in Klassenfarbe. mUI: salbeigrüne Lebensbalken."
+    L["Glass: the bar stays clear, lost health shows in class colour."] = "Glas: der Balken bleibt durchsichtig, verlorenes Leben zeigt sich in Klassenfarbe."
     L["Position"] = "Position"
     L["Look"] = "Aussehen"
     L["Theme"] = "Theme"

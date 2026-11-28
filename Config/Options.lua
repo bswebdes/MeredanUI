@@ -210,7 +210,7 @@ local PAGES = {
                 ns.RefreshStyle()
             end, RELOAD)
             page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle),
-                Help(L["Class colour: health in class colour. Blizzard: Blizzard's frame colours. Dark: dark health bars, class-coloured power. Glass: the bar stays clear, lost health fills in from the right in class colour. mUI: sage green health bars."]))
+                Help(L["Glass: the bar stays clear, lost health shows in class colour."]))
             page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] } } end,
                 Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
