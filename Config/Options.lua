@@ -1007,16 +1007,46 @@ local PAGES = {
         key = "credits", label = L["Credits"], extra = true,
         build = function(page)
             page:AddTitle(L["Credits"], L["The people and projects behind mUI."])
+
+            -- Thanks: one inset card per person, name in the display font
             page:AddHeader(L["Thanks"])
-            page:AddNote("|cffe8e6deTheKolonel|r  –  " .. L["for lots of great feedback and ideas"])
+            for _, person in ipairs({ { "TheKolonel", L["for lots of great feedback and ideas"] } }) do
+                local card = page:Row(52)
+                UI.Inset(card)
+                local gem = UI.Diamond(card, 5)
+                gem:SetPoint("LEFT", 14, 0)
+                local name = card:CreateFontString(nil, "OVERLAY")
+                name:SetFont(ns.DISPLAY_FONT, 16, "")
+                name:SetTextColor(unpack(UI.TAG))
+                name:SetPoint("TOPLEFT", 30, -9)
+                name:SetText(person[1])
+                local why = UI.Text(card, 11, "LEFT", UI.MUTED)
+                why:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
+                why:SetText(person[2])
+            end
+
+            -- Built with: category on the left, one project per line (name bright, license dim)
             page:AddHeader(L["Built with"])
-            for _, line in ipairs({
-                "oUF (MIT), LibActionButton-1.0 (BSD), LibSharedMedia-3.0 (LGPL 2.1), CallbackHandler-1.0 (BSD), LibStub, WagoAnalyticsShim (MIT)",
-                "mUI fonts based on Blue Highway by Raymond Larabie (CC0)  ·  Cinzel by Natanael Gama (OFL 1.1)",
-                "Material Design Icons (Pictogrammers) and Material Symbols (Google), Apache 2.0  ·  Twemoji (CC-BY 4.0)",
-                "InFlight Taxi Timer (MIT)  ·  HandyNotes_DungeonLocations  ·  QuestieDB  ·  WhatsTraining (MIT)",
-                "WoWSims (MIT)  ·  Forever Codex  ·  Bloodmallet  ·  wago.tools",
-            }) do page:AddNote("•  " .. line) end
+            local LABEL_W, LINE_H = 110, 17
+            for _, group in ipairs({
+                { L["Libraries"], { { "oUF", "MIT" }, { "LibActionButton-1.0", "BSD" }, { "LibSharedMedia-3.0", "LGPL 2.1" },
+                    { "CallbackHandler-1.0", "BSD" }, { "LibStub", "Public Domain" }, { "WagoAnalyticsShim", "MIT" } } },
+                { L["Fonts"], { { "Blue Highway by Raymond Larabie", "CC0" }, { "Cinzel by Natanael Gama", "OFL 1.1" } } },
+                { L["Icons"], { { "Material Design Icons", "Apache 2.0" }, { "Material Symbols", "Apache 2.0" }, { "Twemoji", "CC-BY 4.0" } } },
+                { L["Data"], { { "InFlight Taxi Timer", "MIT" }, { "WhatsTraining", "MIT" }, { "WoWSims", "MIT" },
+                    { "QuestieDB" }, { "HandyNotes_DungeonLocations" }, { "Forever Codex" }, { "Bloodmallet" }, { "wago.tools" } } },
+            }) do
+                local items = group[2]
+                local row = page:Row(#items * LINE_H + 6)
+                local label = UI.Text(row, 12, "LEFT")
+                label:SetPoint("TOPLEFT", 0, -1)
+                label:SetText(group[1])
+                for i, item in ipairs(items) do
+                    local line = UI.Text(row, 11, "LEFT")
+                    line:SetPoint("TOPLEFT", LABEL_W, -(i - 1) * LINE_H - 1)
+                    line:SetText(item[2] and (item[1] .. "   |cff8a918e" .. item[2] .. "|r") or item[1])
+                end
+            end
         end,
     },
     {
