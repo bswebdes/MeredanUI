@@ -916,7 +916,7 @@ local function ApplyGradient(bar)
     if not tex then return end
     local r, g, b = bar:GetStatusBarColor()
     if not (ns.Readable(r) and ns.Readable(g) and ns.Readable(b)) then return end
-    -- "Lost health" theme: the fill stays invisible, only the lost part shows (Core/Style.lua)
+    -- "Glass" theme: the fill stays invisible, only the lost part shows (Core/Style.lua)
     local a = (ns.STYLE.lostHealth and bar.isHealth) and 0 or 1
     local deep = CreateColor(r * GRADIENT_DEPTH, g * GRADIENT_DEPTH, b * GRADIENT_DEPTH, a)
     local full = CreateColor(r, g, b, a)
@@ -1118,7 +1118,7 @@ function ns.OnStyleRefreshed()
     for _, list in ipairs({ ns.frames, ns.smallFrames, ns.sideFrames }) do
         for _, frame in pairs(list) do
             frame.Health.colorClass = ns.STYLE.classHealth
-            -- black seam between health and power: gone on the see-through "Lost health" bars
+            -- black seam between health and power: gone on the see-through "Glass" bars
             if frame.muiSeam then frame.muiSeam:SetAlpha(ns.STYLE.lostHealth and 0 or 1) end
             frame:UpdateAllElements("MeredanStyle")
         end

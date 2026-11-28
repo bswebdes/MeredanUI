@@ -661,7 +661,7 @@ end
 -- oUF callback, empty bar part: neutral (theme) or darkened bar color.
 -- Read the color from the bar itself - also covers special resources oUF sets
 -- without a color object.
--- "Lost health" theme: a texture from the end of the fill to the far edge of the bar shows the lost
+-- "Glass" theme: a texture from the end of the fill to the far edge of the bar shows the lost
 -- part in the bar colour, the fill itself is hidden. Anchored to the fill texture, so it needs no
 -- health values (they can be secret) and follows smoothing.
 local function ShowLostHealth(bar)
