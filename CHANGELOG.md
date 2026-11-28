@@ -1,5 +1,15 @@
 # MeredanUI Changelog
 
+## v0.6.9
+- New: a transparent look. The background opacity setting has a new step "Transparent", the new theme "Glass" shows health bars as a light, see-through fill, and the new frame material "Air" replaces the metal borders with one fine line
+- New: every theme in the theme dropdown has a short tooltip that explains it
+- New: the small world map can be resized with the grip in its bottom right corner
+- New: auction house price check. "Check prices" in My Auctions compares each of your auctions with the cheapest offer from other players and marks it as undercut, cheapest or only offer
+- New: shopping lists in the auction house. Right-click an item to add it to a list, click a list in the Buy tab to see all its items with their cheapest price
+- New: the auction history shows item links in their quality color, with a tooltip on hover and shift-click to link them in chat
+- Fixed: the auction house could freeze the game for a moment when opening large categories
+- Fixed: skinned windows no longer show a dark strip next to their scrollbars
+
 ## v0.6.8
 - Fixed: an error with Immersion when a quest showed objectives text in the reward panel
 

@@ -2,6 +2,16 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.9", items = {
+        "New: a transparent look. The background opacity setting has a new step \"Transparent\", the new theme \"Glass\" shows health bars as a light, see-through fill, and the new frame material \"Air\" replaces the metal borders with one fine line",
+        "New: every theme in the theme dropdown has a short tooltip that explains it",
+        "New: the small world map can be resized with the grip in its bottom right corner",
+        "New: auction house price check. \"Check prices\" in My Auctions compares each of your auctions with the cheapest offer from other players and marks it as undercut, cheapest or only offer",
+        "New: shopping lists in the auction house. Right-click an item to add it to a list, click a list in the Buy tab to see all its items with their cheapest price",
+        "New: the auction history shows item links in their quality color, with a tooltip on hover and shift-click to link them in chat",
+        "Fixed: the auction house could freeze the game for a moment when opening large categories",
+        "Fixed: skinned windows no longer show a dark strip next to their scrollbars",
+    } },
     { version = "v0.6.8", items = {
         "Fixed: an error with Immersion when a quest showed objectives text in the reward panel",
     } },
@@ -37,12 +47,5 @@ ns.CHANGELOG = {
         "Upgrade arrows: dodge, parry, expertise, weapon skill and Feral Combat on items now count",
         "Upgrade arrows: updated stat weights for all classes (Retribution paladins valued haste far too high)",
         "Fixed: the class trainer tab listed spell ranks you had already replaced with a higher rank",
-    } },
-    { version = "v0.6.3", items = {
-        "Both chat windows now match the width of the bar below them: the main chat lines up with the emote bar, the second chat window with the micro menu",
-        "Each chat window only shows its own tabs on mouseover",
-        "The second chat window's tab now fades like the main chat tabs",
-        "Chat tab names line up with the left edge of the chat",
-        "With the second chat window on, the tooltip sits above it instead of covering it",
     } },
 }
