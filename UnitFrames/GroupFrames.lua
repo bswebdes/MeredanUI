@@ -45,18 +45,16 @@ end
 
 -- Role with MUI icons (tank/healer; none for DPS)
 local ROLE_ICONS = { TANK = "RoleTank", HEALER = "RoleHeal" }
--- Mana for the ones who heal. Forever has no real healer role: groups are formed by hand or the
--- role says "damage" for a healing priest, so the class decides - healing classes always get the
--- bar, others only when explicitly marked as healer. (Class is readable in instances, role and
--- power type can be secret there.)
+-- Mana for the ones who heal. With roles set (group finder, by hand) the role decides: only the
+-- healer. Without a role (NONE, or secret in instances) the class decides: healing classes get it.
 local HEALING_CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
 local function ShowsMana(self)
     local unit = UnitOf(self)
     if not unit then return false end
-    local class = UnitClassBase and UnitClassBase(unit)
-    if ns.Readable(class) and HEALING_CLASSES[class] then return true end
     local role = UnitGroupRolesAssigned(unit)
-    return ns.Readable(role) and role == "HEALER" or false
+    if ns.Readable(role) and role ~= "NONE" then return role == "HEALER" end
+    local class = UnitClassBase and UnitClassBase(unit)
+    return ns.Readable(class) and HEALING_CLASSES[class] or false
 end
 
 local function PowerVisibility(power)
