@@ -577,6 +577,7 @@ local QUEST_FILTERS = {
     { key = "hideGroup", label = "Hide group and dungeon quests" },
 }
 local filterButton, filterMenu
+local UpdateCleanButton -- quest log cleanup (below)
 local trackAll, visibleQuests = nil, {}
 
 local function Filters()
@@ -745,6 +746,7 @@ local function LayoutLog()
     if targetY then logList:ScrollTo(targetY - 6) end
     scrollToQuest = nil
     if trackAll then trackAll.Update() end
+    UpdateCleanButton()
     logCount:SetText("|cffe8e6de" .. numQuests .. "|r/" .. C_QuestLog.GetMaxNumQuestsCanAccept()) -- numbers only, text in tooltip
 end
 
@@ -914,6 +916,150 @@ local function CreateFilterMenu()
     end)
 end
 
+-- Quest log cleanup: lists gray quests (trivial for the player, not finished, abandonable) with a
+-- check box each; abandons the checked ones after a confirmation. AbandonQuest is not protected;
+-- the quests go one after another with a short pause so the server keeps up.
+local cleanButton, cleanPanel
+local CLEAN_ROW, CLEAN_MAX_ROWS = 26, 12
+
+local function GrayQuests()
+    local list = {}
+    local trivial = Enum.RelativeContentDifficulty and Enum.RelativeContentDifficulty.Trivial
+    if not (trivial and C_PlayerInfo.GetContentDifficultyQuestForPlayer) then return list end
+    for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(index)
+        local id = info and not info.isHeader and not info.isHidden and info.questID
+        if id and id > 0 and not (C_QuestLog.IsComplete(id) or C_QuestLog.ReadyForTurnIn(id))
+            and C_QuestLog.CanAbandonQuest(id)
+            and C_PlayerInfo.GetContentDifficultyQuestForPlayer(id) == trivial then
+            list[#list + 1] = { id = id, title = info.title or "", level = info.level }
+        end
+    end
+    return list
+end
+
+function UpdateCleanButton()
+    if not cleanButton then return end
+    local any = #GrayQuests() > 0
+    cleanButton:SetAlpha(any and 1 or 0.35)
+end
+
+local function AbandonQueue(ids)
+    local i = 0
+    local function Next()
+        i = i + 1
+        local id = ids[i]
+        if not id then return RefreshLog() end
+        if C_QuestLog.GetLogIndexForQuestID(id) then
+            C_QuestLog.SetSelectedQuest(id)
+            C_QuestLog.SetAbandonQuest()
+            C_QuestLog.AbandonQuest()
+        end
+        C_Timer.After(0.25, Next)
+    end
+    Next()
+end
+
+StaticPopupDialogs["MEREDANUI_ABANDON_GRAY"] = {
+    text = L["Abandon %d gray quests?"],
+    button1 = YES, button2 = NO,
+    OnAccept = function(_, ids) AbandonQueue(ids) end,
+    showAlert = 1, timeout = 0, hideOnEscape = 1,
+}
+
+local function FillCleanPanel()
+    local UI = ns.UI
+    local quests = GrayQuests()
+    local p = cleanPanel
+    p.checked = p.checked or {}
+    for _, row in ipairs(p.rows) do row:Hide() end
+    local shown = math.min(#quests, CLEAN_MAX_ROWS)
+    local width = 300
+    for i, q in ipairs(quests) do
+        local row = p.rows[i]
+        if not row then
+            row = CreateFrame("Button", nil, p.list.child)
+            row:SetHeight(CLEAN_ROW)
+            local hover = row:CreateTexture(nil, "HIGHLIGHT")
+            hover:SetAllPoints()
+            hover:SetColorTexture(1, 1, 1, 0.06)
+            row.box = CreateFrame("Frame", nil, row)
+            row.box:SetSize(14, 14)
+            row.box:SetPoint("LEFT", 8, 0)
+            UI.CheckBg(row.box)
+            row.tick = UI.Icon(row.box, "Check", 12, UI.ACCENT)
+            row.tick:SetPoint("CENTER")
+            row.text = UI.Text(row, 13, "LEFT", { 0.62, 0.62, 0.62 })
+            row.text:SetPoint("LEFT", row.box, "RIGHT", 10, 0)
+            row.text:SetPoint("RIGHT", -8, 0)
+            row.text:SetWordWrap(false)
+            row:SetScript("OnClick", function(self)
+                p.checked[self.questID] = not p.checked[self.questID]
+                self.tick:SetShown(p.checked[self.questID])
+                p.Update()
+            end)
+            p.rows[i] = row
+        end
+        row.questID = q.id
+        if p.checked[q.id] == nil then p.checked[q.id] = true end
+        row.tick:SetShown(p.checked[q.id])
+        row.text:SetText(q.level and ("[" .. q.level .. "] " .. q.title) or q.title)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * CLEAN_ROW)
+        row:SetWidth(width - 24)
+        row:Show()
+    end
+    p.quests = quests
+    p.empty:SetShown(#quests == 0)
+    p.list.child:SetSize(width - 24, math.max(1, #quests * CLEAN_ROW))
+    p.list:SetHeight(math.max(CLEAN_ROW, shown * CLEAN_ROW))
+    p:SetSize(width, 44 + math.max(CLEAN_ROW, shown * CLEAN_ROW) + 48)
+    p.Update()
+end
+
+local function CreateCleanPanel()
+    local UI = ns.UI
+    local p = CreateFrame("Frame", nil, window)
+    cleanPanel = p
+    p.rows = {}
+    p:SetPoint("TOPRIGHT", cleanButton, "BOTTOMRIGHT", 0, -4)
+    p:SetFrameStrata("DIALOG")
+    UI.Box(p, ns.STYLE.panelColor, true)
+    ns.RuneFrame(p, { small = true })
+    p:Hide()
+    local title = UI.Heading(p, 13, "LEFT")
+    title:SetPoint("TOPLEFT", 12, -14)
+    title:SetText(L["Gray quests"])
+    p.list = UI.ScrollArea(p)
+    p.list:SetPoint("TOPLEFT", 4, -40)
+    p.list:SetPoint("RIGHT", -8, 0)
+    p.empty = UI.Text(p, 13, "LEFT", UI.MUTED)
+    p.empty:SetPoint("TOPLEFT", 12, -46)
+    p.empty:SetText(L["No gray quests in your log."])
+    p.abandon = UI.Button(p, "", function()
+        local ids = {}
+        for _, q in ipairs(p.quests or {}) do
+            if p.checked[q.id] then ids[#ids + 1] = q.id end
+        end
+        if #ids == 0 then return end
+        p:Hide()
+        StaticPopup_Show("MEREDANUI_ABANDON_GRAY", #ids, nil, ids)
+    end, 200)
+    p.abandon:SetPoint("BOTTOM", 0, 12)
+    p.Update = function()
+        local n = 0
+        for _, q in ipairs(p.quests or {}) do if p.checked[q.id] then n = n + 1 end end
+        p.abandon.Text:SetText(L["Abandon"] .. (n > 0 and (" (" .. n .. ")") or ""))
+        p.abandon:SetEnabled(n > 0)
+        p.abandon:SetAlpha(n > 0 and 1 or 0.5)
+        p.abandon:SetShown(#(p.quests or {}) > 0)
+    end
+    p:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    p:SetScript("OnEvent", function(self)
+        if self:IsShown() and not self:IsMouseOver() and not cleanButton:IsMouseOver() then self:Hide() end
+    end)
+end
+
 -- Large window (map + quest log, centred) or small map (map art only, left above the chat)
 function ApplyMode()
     local compact = ns.db.mapCompact == true
@@ -925,6 +1071,7 @@ function ApplyMode()
     obstacle:SetShown(compact)
     options:Hide()
     if filterMenu then filterMenu:Hide() end
+    if cleanPanel then cleanPanel:Hide() end
     holder:ClearAllPoints()
     window:ClearAllPoints()
     -- no outer frame on the small map: clamp to the map itself (RuneFrame widened it by the frame reach)
@@ -1163,7 +1310,7 @@ local function CreateWindow()
     -- quest log on the right
     logSearch = UI.EditBox(logPane, 30)
     logSearch:SetPoint("TOPLEFT", holder, "TOPRIGHT", 14, 0)
-    logSearch:SetWidth(LOG_W - 128)
+    logSearch:SetWidth(LOG_W - 160)
     local hint = UI.Text(logSearch, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
     hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
@@ -1195,6 +1342,22 @@ local function CreateWindow()
         UpdateFilterButton()
     end)
     UpdateFilterButton()
+    -- quest log cleanup: icon only, dimmed while there's nothing gray
+    cleanButton = UI.IconButton(logPane, "Broom", function()
+        if not cleanPanel then CreateCleanPanel() end
+        if cleanPanel:IsShown() then cleanPanel:Hide() else FillCleanPanel(); cleanPanel:Show() end
+        GameTooltip:Hide()
+    end, 30)
+    cleanButton.icon:SetSize(16, 16)
+    cleanButton:SetPoint("LEFT", filterButton, "RIGHT", 2, 0)
+    cleanButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Clean up quest log"])
+        local n = #GrayQuests()
+        GameTooltip:AddLine(n > 0 and L["%d gray quests"]:format(n) or L["No gray quests in your log."], 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    cleanButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
     logCount = UI.Text(logPane, 12, "RIGHT", UI.MUTED)
     -- one checkbox for all (visible) quests, aligned above the rows' track checkboxes
     trackAll = CreateFrame("Button", nil, logPane)
@@ -1225,13 +1388,13 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     trackAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    logCount:SetPoint("LEFT", filterButton, "RIGHT", 8, 0)
+    logCount:SetPoint("LEFT", cleanButton, "RIGHT", 8, 0)
     logCount:SetPoint("RIGHT", trackAll, "LEFT", -10, 0)
     logList = UI.ScrollArea(logPane)
     logList:SetPoint("TOPLEFT", logSearch, "BOTTOMLEFT", 0, -10)
     logList:SetPoint("BOTTOMRIGHT", -PAD - 8, 40)
     logList.child:SetWidth(LOG_W - 8)
-    if ns.DungeonPanel then ns.DungeonPanel.Attach(logPane, logSearch, logList, { logSearch, filterButton, logCount, trackAll, logList }) end
+    if ns.DungeonPanel then ns.DungeonPanel.Attach(logPane, logSearch, logList, { logSearch, filterButton, cleanButton, logCount, trackAll, logList }) end
 
     footer = UI.Text(logPane, 12, "LEFT", UI.MUTED)
     footer:SetPoint("BOTTOMLEFT", PAD, 14)
