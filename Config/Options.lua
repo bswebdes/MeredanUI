@@ -574,6 +574,13 @@ local PAGES = {
         key = "minimap", label = L["Minimap & info bar"],
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
+            page:AddDropdown(L["Minimap size"], function()
+                return {
+                    { value = "small", label = L["Small"] },
+                    { value = "medium", label = L["Medium"] },
+                    { value = "large", label = L["Large"] },
+                }
+            end, function() return ns.db.minimapSize or "medium" end, Setter("minimapSize"), RELOAD)
             page:AddDropdown(L["Texts and icons"], AlwaysOrHover, Getter("minimapExtras"), Setter("minimapExtras"),
                 Help(L["Zone, clock, coordinates, tracking, addon menu and overview on the minimap."]))
             page:AddHeader(L["Progress bars"])

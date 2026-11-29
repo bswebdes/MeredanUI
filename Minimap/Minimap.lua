@@ -10,7 +10,10 @@
 local _, ns = ...
 local L = ns.L
 
-local WIDTH = 220
+-- Edge length in UI units, own setting independent of the UI size (#43): someone on a small UI
+-- size can still have a big map. Read at build time (switch needs a reload).
+local SIZES = { small = 180, medium = 220, large = 270 } -- large at UI size small = medium map at UI size large
+local function Width() return SIZES[ns.db and ns.db.minimapSize] or SIZES.medium end
 local MASK = "Interface\\Buttons\\WHITE8X8" -- square
 
 local holder
@@ -50,7 +53,7 @@ end
 -- Set size and square mask (on setup and when Blizzard's HybridMinimap loads)
 function ns.LayoutMinimap()
     if not holder then return end
-    local width = ns.Snap(WIDTH)
+    local width = ns.Snap(Width())
     holder:SetSize(width, width)
     Minimap:SetSize(width, width)
     Minimap:ClearAllPoints()
@@ -424,7 +427,7 @@ local function Setup()
     zoneText:SetParent(Minimap)
     zoneText:SetDrawLayer("OVERLAY", 7)
     zoneText:SetPoint("TOP", holder, "TOP", 0, -ns.Snap(6))
-    zoneText:SetWidth(ns.Snap(WIDTH - 70))
+    zoneText:SetWidth(ns.Snap(Width() - 70))
     UpdateZone(zoneText)
     for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
         ns:On(event, function() UpdateZone(zoneText) end)
