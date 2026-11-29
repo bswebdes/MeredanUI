@@ -919,53 +919,74 @@ local function Setup()
         framesByKey.stancebar = stanceHolder
     end
 
-    -- leave vehicle: Blizzard's button right of the main bar
+    -- Leave vehicle / land early: own button right of the main bar. Blizzard's button is an Edit Mode
+    -- system that Blizzard re-anchors in the same frame it shows it; moving it back without a hook
+    -- made it twitch, a hook taints Blizzard's bar layout. Blizzard's stays invisible and parked.
     local leave = MainMenuBarVehicleLeaveButton
     if leave then
-        -- Blizzard re-anchors it on vehicle/Edit Mode updates; restored without a hook (ns.KeepPlaced)
-        ns.KeepPlaced(function()
-            return leave:GetParent() == UIParent and ns.IsAnchored(leave, "LEFT", main, "RIGHT", gap, 0)
-        end, function()
-            leave:SetParent(UIParent)
-            leave:ClearAllPoints()
-            leave:SetPoint("LEFT", main, "RIGHT", gap, 0)
-        end)
-        -- mUI look: slot + item frame like the bar buttons beside it, flat landing icon. The icon
-        -- turns accent while the landing request is pending (Blizzard disables the button then).
-        local size = ns.Snap(ns.MAIN_BAR.size or SIZE)
-        leave:SetSize(size, size)
-        Hide(leave:GetNormalTexture())
-        local pushed = leave:GetPushedTexture()
-        if pushed then
-            pushed:SetTexture(WHITE)
-            pushed:SetVertexColor(1, 1, 1, 0.25)
-            pushed:ClearAllPoints()
-            pushed:SetAllPoints()
-        end
-        ns.AddSlotBackground(leave)
-        ns.AddItemFrame(leave)
-        local icon = ns.UI.Icon(leave, "Landing", math.floor(size * 0.6))
-        icon:SetPoint("CENTER")
-        local highlighting = false
-        local function FlatHighlight()
-            local highlight = leave:GetHighlightTexture()
-            if not highlight or highlighting then return end
-            highlighting = true
-            highlight:SetTexture(WHITE)
-            highlight:SetVertexColor(1, 1, 1, 0.15)
-            highlight:SetBlendMode("BLEND")
-            highlight:ClearAllPoints()
-            highlight:SetAllPoints()
-            highlighting = false
-        end
-        -- Blizzard swaps the highlight texture on every update and on click
-        hooksecurefunc(leave, "SetHighlightTexture", FlatHighlight)
-        FlatHighlight()
-        local function Tint() icon:SetVertexColor(unpack(leave:IsEnabled() and ns.UI.TEXT or ns.UI.ACCENT)) end
-        leave:HookScript("OnDisable", Tint)
-        leave:HookScript("OnEnable", Tint)
-        Tint()
+        leave:SetAlpha(0)
+        leave:EnableMouse(false)
+        ns.KeepPlaced(function() return leave:GetParent() == hidden end, function() leave:SetParent(hidden) end)
     end
+    local land = CreateFrame("Button", "MeredanUIVehicleLeaveButton", UIParent)
+    local size = ns.Snap(ns.MAIN_BAR.size or SIZE)
+    land:SetSize(size, size)
+    land:SetPoint("LEFT", main, "RIGHT", gap, 0)
+    land:SetFrameStrata("MEDIUM")
+    land:RegisterForClicks("AnyUp")
+    ns.AddSlotBackground(land)
+    ns.AddItemFrame(land)
+    local pushed = land:CreateTexture(nil, "ARTWORK", nil, 2)
+    pushed:SetAllPoints()
+    pushed:SetColorTexture(1, 1, 1, 0.25)
+    land:SetPushedTexture(pushed)
+    local highlight = land:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints()
+    highlight:SetColorTexture(1, 1, 1, 0.15)
+    -- the icon turns accent while the landing request is pending (like Blizzard disabling its button)
+    local icon = ns.UI.Icon(land, "Landing", math.floor(size * 0.6))
+    icon:SetPoint("CENTER")
+    local pending = false
+    -- same rule as Blizzard's button (MainMenuBarVehicleLeaveButtonMixin:CanExitVehicle)
+    local function CanLeave()
+        return CanExitVehicle() and (not ActionBarController_GetCurrentActionBarState
+            or ActionBarController_GetCurrentActionBarState() == LE_ACTIONBAR_STATE_MAIN)
+    end
+    local function UpdateLand()
+        local show = CanLeave()
+        if not show then pending = false end
+        land:SetShown(show)
+        icon:SetVertexColor(unpack(pending and ns.UI.ACCENT or ns.UI.TEXT))
+    end
+    land:SetScript("OnClick", function()
+        if pending then return end
+        if UnitOnTaxi("player") then
+            TaxiRequestEarlyLanding()
+            pending = true
+            UpdateLand()
+        else
+            VehicleExit()
+        end
+    end)
+    land:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if UnitOnTaxi("player") then
+            GameTooltip_SetTitle(GameTooltip, TAXI_CANCEL)
+            GameTooltip:AddLine(TAXI_CANCEL_DESCRIPTION, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
+        else
+            GameTooltip_SetTitle(GameTooltip, VEHICLE_LEAVE or LEAVE_VEHICLE)
+        end
+        GameTooltip:Show()
+    end)
+    land:SetScript("OnLeave", GameTooltip_Hide)
+    -- Blizzard's events for its button, plus taxi start/end; state settles after the event
+    local function QueueLand() C_Timer.After(0, UpdateLand) end
+    for _, event in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_MULTI_CAST_ACTIONBAR", "UNIT_ENTERED_VEHICLE",
+        "UNIT_EXITED_VEHICLE", "VEHICLE_UPDATE", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED",
+        "UPDATE_OVERRIDE_ACTIONBAR", "PLAYER_ENTERING_WORLD" }) do
+        ns:On(event, QueueLand)
+    end
+    UpdateLand()
 
     UpdateBindings()
     ns.ApplyActionBarVisibility()
