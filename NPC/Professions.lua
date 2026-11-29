@@ -10,6 +10,7 @@ local L = ns.L
 local WIDTH, PAD = 820, 18
 local LIST_W = 340
 local ROW_H, ROW_GAP, HEADER_H = 40, 4, 26
+local MAT_H, MAT_GAP = 40, 6
 local BANNER_H = 110
 local SKILL_BLUE = { 0.15, 0.45, 1 }
 local DIFFICULTY = { -- Enum.TradeskillRelativeDifficulty: Optimal, Medium, Easy, Trivial
@@ -19,6 +20,15 @@ local DIFFICULTY_HINT = { [0] = "Sure skill point", [1] = "Usually a skill point
 
 -- Blizzard's skill-up arrows (as in the original frame): orange 3, yellow 2, green 1
 local SKILL_ATLAS = { [0] = "Professions-Icon-Skill-High", [1] = "Professions-Icon-Skill-Medium", [2] = "Professions-Icon-Skill-Low" }
+
+-- Status of the missing reagents (#53), flat icons right in the recipe row
+local STATUS_ICONS = {
+    { key = "intermediate", icon = "Crafting", color = { 0.62, 0.71, 0.91 } },
+    { key = "buy", icon = "Gold", color = { 0.9, 0.76, 0.36 } },
+    { key = "alt", icon = "Friends", color = { 0.79, 0.63, 0.91 } },
+}
+local PROFIT_COLOR, LOSS_COLOR = { 0.56, 0.8, 0.71 }, { 0.83, 0.42, 0.35 }
+local StatusTooltip -- below
 
 -- Rank bar: flat 1 px mUI frame and our font around Blizzard's fill from ProfessionsRankBarTemplate
 -- (per-profession flipbook, short animation, flare at the tip). Only fill and flare are kept; the
@@ -215,18 +225,47 @@ local function CategoryName(id)
     return info.name or "", info.uiOrder or 0
 end
 
+-- Sort modes (#53): Blizzard's categories, by skill-up chance, by profit
+local SKILL_GROUPS = { [0] = "Sure skill point", [1] = "Usually a skill point", [2] = "Rarely a skill point", [3] = "No skill point" }
+
+local function GroupOf(entry, mode)
+    local info = entry.info
+    if mode == "skill" then
+        local bucket = (info.canSkillUp == false) and 3 or (info.relativeDifficulty or 3)
+        return L[SKILL_GROUPS[bucket]], bucket
+    elseif mode == "profit" then
+        if entry.profit and entry.profit > 0 then return L["With profit"], 0 end
+        if entry.profit then return L["No profit"], 1 end
+        return L["No auction price"], 2
+    end
+    return CategoryName(info.categoryID)
+end
+
 local function Recipes()
     local groups, order, favorites = {}, {}, {}
-    local total, makeable = 0, 0
+    local total, makeable, profitable = 0, 0, 0
+    local mode = ns.db.professionSort or "category"
+    local craft = ns.db.professionCraftInfo ~= false and ns.Craft or nil
+    if craft then
+        -- index over all learned recipes (not only the filtered ones): intermediates count even
+        -- when a search hides them
+        local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
+        craft.BeginPass(all)
+    end
     for _, id in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs() or {}) do
         local info = C_TradeSkillUI.GetRecipeInfo(id)
         if info and info.learned and not info.isDummyRecipe then
             local count = Has("GetCraftableCount") and C_TradeSkillUI.GetCraftableCount(id) or 0
             local entry = { id = id, info = info, count = count or 0 }
+            if craft and not info.isGatheringRecipe then
+                entry.profit = craft.Profit(id)
+                if entry.count == 0 then entry.status = craft.Status(id) end
+                if entry.profit and entry.profit > 0 then profitable = profitable + 1 end
+            end
             total = total + 1
             if entry.count > 0 then makeable = makeable + 1 end
             if info.favorite then favorites[#favorites + 1] = entry end
-            local name, uiOrder = CategoryName(info.categoryID)
+            local name, uiOrder = GroupOf(entry, mode)
             if not groups[name] then
                 groups[name] = { name = name, order = uiOrder, entries = {} }
                 order[#order + 1] = groups[name]
@@ -238,8 +277,13 @@ local function Recipes()
         if a.order ~= b.order then return a.order < b.order end
         return a.name < b.name
     end)
+    if mode == "profit" then
+        for _, group in ipairs(order) do
+            table.sort(group.entries, function(a, b) return (a.profit or -1e12) > (b.profit or -1e12) end)
+        end
+    end
     if #favorites > 0 then table.insert(order, 1, { name = L["Favorites"], entries = favorites, favorites = true }) end
-    return order, total, makeable
+    return order, total, makeable, profitable
 end
 
 local function Reagents(id)
@@ -260,6 +304,36 @@ end
 
 -- Recipe list -----------------------------------------------------------------------------------
 
+-- Hover on a status icon: which missing reagent it is about and where exactly it is
+local STATUS_TITLE = { alt = "On an alt or in your bank", intermediate = "Craftable here", buy = "Sold by vendors" }
+StatusTooltip = function(flag)
+    local entry = flag:GetParent().entry
+    local craft = ns.Craft
+    if not (entry and craft) then return end
+    local spec
+    for _, s in ipairs(STATUS_ICONS) do if s.key == flag.key then spec = s end end
+    GameTooltip:SetOwner(flag, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L[STATUS_TITLE[flag.key]], spec.color[1], spec.color[2], spec.color[3])
+    for _, r in ipairs(craft.Reagents(entry.id)) do
+        local missing = r.need - r.have
+        if missing > 0 then
+            local name = C_Item.GetItemNameByID(r.itemID) or ("#" .. r.itemID)
+            local parts = {}
+            if flag.key == "alt" then
+                if r.bank > 0 then parts[#parts + 1] = L["Bank %d"]:format(r.bank) end
+                for _, alt in ipairs(craft.AltList(r.itemID)) do parts[#parts + 1] = alt.name .. " " .. alt.count end
+            elseif flag.key == "intermediate" then
+                if craft.RecipeFor(r.itemID) then parts[#parts + 1] = L["%d missing"]:format(missing) end
+            elseif flag.key == "buy" and craft.IsVendorItem(r.itemID) then
+                local price = craft.VendorPrice(r.itemID)
+                parts[#parts + 1] = price and L["%d missing · %s each"]:format(missing, craft.Short(price)) or L["%d missing"]:format(missing)
+            end
+            if #parts > 0 then GameTooltip:AddDoubleLine(name, table.concat(parts, ", "), 1, 1, 1, 0.6, 0.6, 0.6) end
+        end
+    end
+    GameTooltip:Show()
+end
+
 local function Row(i)
     if rows[i] then return rows[i] end
     local UI = ns.UI
@@ -279,15 +353,33 @@ local function Row(i)
     row.icon = holder:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(holder, row.icon, nil, 2)
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    -- right edge: profit, then craftable count or the status of the missing reagents (#53)
+    row.profit = UI.Text(row, 11, "RIGHT")
+    row.profit:SetPoint("RIGHT", -8, 0)
+    row.profit:SetWidth(76)
     row.count = UI.Text(row, 12, "RIGHT", UI.MUTED)
-    row.count:SetPoint("RIGHT", -10, 0)
-    row.star = UI.Text(row, 12, "RIGHT", { 1, 0.82, 0 })
+    row.count:SetPoint("RIGHT", row.profit, "LEFT", -6, 0)
+    -- status icons: small frames so they can explain themselves on hover
+    row.flags = {}
+    for i, spec in ipairs(STATUS_ICONS) do
+        local flag = CreateFrame("Frame", nil, row)
+        flag:SetSize(15, 15)
+        flag.tex = UI.Icon(flag, spec.icon, 13, spec.color)
+        flag.tex:SetPoint("CENTER")
+        flag.key = spec.key
+        flag:SetMouseMotionEnabled(true)
+        flag:SetMouseClickEnabled(false) -- clicks still select the recipe row
+        flag:SetScript("OnEnter", StatusTooltip)
+        flag:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row.flags[i] = flag
+    end
+    row.star = UI.Icon(row, "Star", 12, { 1, 0.82, 0 })
     row.star:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
     row.skill = row:CreateTexture(nil, "ARTWORK")
     row.skill:SetSize(14, 14)
     row.skill:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     row.holder = holder
-    row.name = UI.Text(row, 13, "LEFT")
+    row.name = UI.Text(row, 12, "LEFT")
     row.name:SetPoint("LEFT", holder, "RIGHT", 10, 0)
     row.name:SetPoint("RIGHT", row.star, "LEFT", -6, 0)
     row.name:SetWordWrap(false)
@@ -348,7 +440,7 @@ local function MatCard(i)
     if recipe.mats[i] then return recipe.mats[i] end
     local UI = ns.UI
     local card = CreateFrame("Button", nil, recipe.detail)
-    card:SetHeight(34)
+    card:SetHeight(MAT_H)
     UI.Card(card)
     local holder = CreateFrame("Frame", nil, card)
     holder:SetSize(26, 26)
@@ -360,9 +452,16 @@ local function MatCard(i)
     card.count = UI.Text(card, 12, "RIGHT")
     card.count:SetPoint("RIGHT", -8, 0)
     card.name = UI.Text(card, 12, "LEFT")
-    card.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
+    card.name:SetPoint("BOTTOMLEFT", holder, "RIGHT", 8, 1)
     card.name:SetPoint("RIGHT", card.count, "LEFT", -6, 0)
     card.name:SetWordWrap(false)
+    card.count:ClearAllPoints()
+    card.count:SetPoint("BOTTOMRIGHT", card, "RIGHT", -8, 1)
+    -- where the missing part can come from (#53): bank, alt, crafting, vendor, auction
+    card.source = UI.Text(card, 10, "LEFT", UI.MUTED)
+    card.source:SetPoint("TOPLEFT", holder, "RIGHT", 8, -2)
+    card.source:SetPoint("RIGHT", -8, 0)
+    card.source:SetWordWrap(false)
     card:SetScript("OnEnter", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -378,6 +477,26 @@ local function MatCard(i)
     end)
     recipe.mats[i] = card
     return card
+end
+
+-- Where a missing reagent can come from, cheapest first: bank, crafting here, vendor, auction, alt
+local function CraftInfo() return ns.db.professionCraftInfo ~= false and ns.Craft or nil end
+
+local function SourceText(mat)
+    local craft, parts = CraftInfo(), {}
+    if not craft then return "" end
+    local bags = C_Item.GetItemCount(mat.itemID, false) or 0
+    local bank = (C_Item.GetItemCount(mat.itemID, true) or bags) - bags
+    if bank > 0 then parts[#parts + 1] = L["Bank: %d"]:format(bank) end
+    if craft.RecipeFor(mat.itemID) then parts[#parts + 1] = "|cff9fb5e8" .. L["craftable here"] .. "|r" end
+    local vendor = craft.VendorPrice(mat.itemID)
+    if vendor then parts[#parts + 1] = L["Vendor %s"]:format(craft.Short(vendor))
+    elseif craft.IsVendorItem(mat.itemID) then parts[#parts + 1] = L["at vendors"] end
+    local ah = craft.AHPrice(mat.itemID)
+    if ah then parts[#parts + 1] = L["AH %s"]:format(craft.Short(ah)) end
+    local _, alt, altCount = craft.AltCount(mat.itemID)
+    if alt then parts[#parts + 1] = "|cffc9a1e8" .. alt .. ": " .. altCount .. "|r" end
+    return table.concat(parts, " · ")
 end
 
 local function UpdateDetail(entry)
@@ -400,7 +519,7 @@ local function UpdateDetail(entry)
     else
         d.hint:SetText(info.relativeDifficulty and L[DIFFICULTY_HINT[info.relativeDifficulty]] or "")
     end
-    d.star:SetTextColor(unpack(info.favorite and { 1, 0.82, 0 } or UI.MUTED))
+    d.star:SetVertexColor(unpack(info.favorite and { 1, 0.82, 0 } or UI.MUTED))
     -- Requirements (location, tool) and cooldown
     local parts, missing = {}, false
     for _, req in ipairs(Has("GetRecipeRequirements") and C_TradeSkillUI.GetRecipeRequirements(id) or {}) do
@@ -424,7 +543,7 @@ local function UpdateDetail(entry)
         card:SetWidth(colW)
         card:ClearAllPoints()
         local col, rowIndex = (i - 1) % 2, math.floor((i - 1) / 2)
-        card:SetPoint("TOPLEFT", d.matsLabel, "BOTTOMLEFT", col * (colW + 6), -6 - rowIndex * 40)
+        card:SetPoint("TOPLEFT", d.matsLabel, "BOTTOMLEFT", col * (colW + 6), -6 - rowIndex * (MAT_H + MAT_GAP))
         card.icon:SetTexture(mat.icon)
         card.name:SetText(mat.name or "")
         local ok = mat.have >= mat.need
@@ -432,8 +551,39 @@ local function UpdateDetail(entry)
         card.count:SetText(mat.have .. "/" .. mat.need)
         card.count:SetTextColor(unpack(ok and UI.TEXT or { 1, 0.31, 0.31 }))
         card.icon:SetDesaturated(not ok)
+        card.source:SetText(ok and "" or SourceText(mat))
         card:Show()
     end
+    -- profit (#53): cheapest material cost, auction value, cut, profit
+    local rowsUsed = math.ceil(#mats / 2)
+    d.profitLabel:ClearAllPoints()
+    d.profitLabel:SetPoint("TOPLEFT", d.matsLabel, "BOTTOMLEFT", 0, -6 - rowsUsed * (MAT_H + MAT_GAP) - 8)
+    local profit = ns.Craft and not info.isGatheringRecipe and ns.Craft.Profit(id) or nil
+    local money = ns.AH and ns.AH.Money or GetMoneyString
+    local showProfit = #mats > 0 and CraftInfo() ~= nil and not info.isGatheringRecipe
+    d.profitLabel:SetShown(showProfit)
+    d.profitAge:SetShown(showProfit)
+    d.profitBox:SetShown(showProfit)
+    d.profitAge:SetText(ns.AH and L["from your auction scan"] or "")
+    local noPrice = "|cff99978f" .. L["no price"] .. "|r"
+    local function Signed(line, amount)
+        if amount then
+            line.value:SetText((amount < 0 and "−" or "+") .. money(math.abs(amount)))
+            line.value:SetTextColor(unpack(amount < 0 and LOSS_COLOR or PROFIT_COLOR))
+        else
+            line.value:SetText("–")
+            line.value:SetTextColor(unpack(UI.MUTED))
+        end
+    end
+    local craftCost = ns.Craft and ns.Craft.Cost(id)
+    local toBuy = ns.Craft and ns.Craft.ToBuy(id)
+    local auction = ns.Craft and ns.Craft.Value(id)
+    d.profitLines[1].value:SetText(craftCost and money(math.floor(craftCost)) or noPrice)
+    d.profitLines[2].value:SetText(toBuy and (toBuy > 0 and money(math.floor(toBuy)) or L["nothing"]) or noPrice)
+    d.profitLines[3].value:SetText(auction and money(auction) or noPrice)
+    d.profitLines[4].value:SetText(auction and ("−" .. money(math.floor(auction * 0.05))) or "–")
+    Signed(d.profitLines[5], profit)
+    Signed(d.profitLines[6], (auction and toBuy) and math.floor(auction * 0.95 - toBuy) or nil)
     for i = #mats + 1, #d.mats do d.mats[i]:Hide() end
     d.matsLabel:SetShown(#mats > 0)
     -- Track, amount, create
@@ -900,7 +1050,7 @@ local function LayoutRecipes()
     if recipe.rankBar then recipe.rankBar:SetProfession(profession) end
     Banner(profession.name)
 
-    local groups, total, makeable = Recipes()
+    local groups, total, makeable, profitable = Recipes()
     local y, r, h = 0, 0, 0
     local selected, first
     for _, group in ipairs(groups) do
@@ -938,7 +1088,27 @@ local function LayoutRecipes()
                 row.skill:SetShown(skillAtlas and true or false)
                 row.name:SetPoint("LEFT", skillAtlas and row.skill or row.holder, "RIGHT", skillAtlas and 4 or 10, 0)
                 row.count:SetText(entry.count > 0 and ("[" .. entry.count .. "]") or "")
-                row.star:SetText(info.favorite and "*" or "")
+                if entry.profit then
+                    row.profit:SetText((entry.profit < 0 and "−" or "+") .. ns.Craft.Short(entry.profit))
+                    row.profit:SetTextColor(unpack(entry.profit < 0 and LOSS_COLOR or PROFIT_COLOR))
+                else
+                    row.profit:SetText("")
+                end
+                -- status icons only while not craftable; packed from the right
+                local last = row.profit
+                for i, spec in ipairs(STATUS_ICONS) do
+                    local icon = row.flags[i]
+                    local on = entry.status and entry.status[spec.key] or false
+                    icon:SetShown(on)
+                    if on then
+                        icon:ClearAllPoints()
+                        icon:SetPoint("RIGHT", last, last == row.profit and "LEFT" or "LEFT", -5, 0)
+                        last = icon
+                    end
+                end
+                row.count:ClearAllPoints()
+                row.count:SetPoint("RIGHT", last, "LEFT", -6, 0)
+                row.star:SetShown(info.favorite and true or false)
                 row.selected = entry.id == selectedID
                 row.strip:SetShown(row.selected)
                 row.bg:SetColorTexture(unpack(row.selected and { 0.133, 0.133, 0.149, 1 } or { 0.098, 0.098, 0.106, 1 }))
@@ -962,7 +1132,9 @@ local function LayoutRecipes()
         return
     end
     UpdateDetail(selected)
-    recipe.footer:SetText(L["%d recipes · %d makeable"]:format(total, makeable))
+    local footer = L["%d recipes · %d makeable"]:format(total, makeable)
+    if profitable > 0 then footer = footer .. " · " .. L["%d with profit"]:format(profitable) end
+    recipe.footer:SetText(footer)
 end
 
 local function Layout()
@@ -1058,6 +1230,7 @@ local function CreateWindow()
     local UI = ns.UI
     window = ns.CreateNpcWindow("MeredanUIProfessions", WIDTH, ns.NPC_HEIGHT, "professions")
     window.Refresh = Refresh
+    ns.RefreshProfessions = function() if window:IsShown() then Refresh() end end
     window.extraRight = 46 -- side tabs (40 + 6): neighbor windows keep clear
     ns.WatchBlizzardFrame(window, function()
         -- Only while a profession is open does Blizzard's parked frame drive our lifetime
@@ -1082,6 +1255,26 @@ local function CreateWindow()
     recipe.bar:SetShown(recipe.rankBar == nil)
     local filter = CreateFilter()
     filter:SetPoint("TOPRIGHT", -PAD, 6)
+    -- sort (#53): Blizzard's categories, skill-up chance, profit
+    local SORTS = { { value = "category", label = L["Category"] }, { value = "skill", label = L["Skill-up"] },
+        { value = "profit", label = L["Profit"] } }
+    local function SortLabel()
+        local current = ns.db.professionSort or "category"
+        for _, item in ipairs(SORTS) do if item.value == current then return L["Sort: %s"]:format(item.label) end end
+    end
+    local sort
+    sort = UI.Button(recipe.frame, "", function()
+        UI.OpenList(sort, SORTS, ns.db.professionSort or "category", function(value)
+            ns.db.professionSort = value ~= "category" and value or nil
+            sort.Text:SetText(SortLabel())
+            window.Refresh()
+        end)
+    end, 180)
+    sort:SetHeight(28)
+    sort.Text:SetText(SortLabel())
+    local sortChevron = UI.Icon(sort, "ChevronDown", 12, UI.MUTED)
+    sortChevron:SetPoint("RIGHT", -8, 0)
+    sort:SetPoint("RIGHT", filter, "LEFT", -8, 0)
 
     recipe.search = UI.EditBox(recipe.frame, 30)
     recipe.search:SetPoint("TOPLEFT", PAD, -30)
@@ -1128,7 +1321,8 @@ local function CreateWindow()
     local d = recipe
     d.iconButton = CreateFrame("Button", nil, d.detail)
     d.iconButton:SetSize(56, 56)
-    d.iconButton:SetPoint("TOPLEFT", 16, -(BANNER_H - 28))
+    -- icon, name and hints sit in the banner (top left), so reagents and profit get the room below
+    d.iconButton:SetPoint("TOPLEFT", 16, -16)
     d.iconButton:SetFrameLevel(recipe.banner:GetFrameLevel() + 5)
     ns.AddSlotBackground(d.iconButton)
     ns.AddItemFrame(d.iconButton, nil, 2)
@@ -1156,9 +1350,8 @@ local function CreateWindow()
     d.starButton:SetPoint("TOPRIGHT", -10, -10)
     d.starButton:SetFrameLevel(recipe.banner:GetFrameLevel() + 5)
     UI.Box(d.starButton, { 0, 0, 0, 0.55 })
-    d.star = UI.Text(d.starButton, 16, "CENTER")
-    d.star:SetPoint("CENTER", 0, -2)
-    d.star:SetText("*")
+    d.star = UI.Icon(d.starButton, "Star", 16, UI.MUTED)
+    d.star:SetPoint("CENTER")
     d.starButton:SetScript("OnClick", function()
         if d.entry then C_TradeSkillUI.SetRecipeFavorite(d.entry.id, not d.entry.info.favorite) end
     end)
@@ -1169,21 +1362,51 @@ local function CreateWindow()
     end)
     d.starButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     d.name = UI.Text(d.detail, 17, "LEFT")
-    d.name:SetPoint("TOPLEFT", d.iconButton, "BOTTOMLEFT", 0, -10)
-    d.name:SetPoint("RIGHT", -16, 0)
+    d.name:SetPoint("TOPLEFT", d.iconButton, "TOPRIGHT", 14, -2)
+    d.name:SetPoint("RIGHT", -56, 0) -- clear of the favorite star
     d.hint = UI.Text(d.detail, 12, "LEFT", UI.MUTED)
     d.hint:SetPoint("TOPLEFT", d.name, "BOTTOMLEFT", 0, -4)
     d.require = UI.Text(d.detail, 12, "LEFT", UI.MUTED)
-    d.require:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -10)
+    d.require:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.require:SetPoint("RIGHT", -16, 0)
     d.desc = UI.Text(d.detail, 12, "LEFT", { 0.79, 0.78, 0.75 })
-    d.desc:SetPoint("TOPLEFT", d.require, "BOTTOMLEFT", 0, -8)
+    d.desc:SetPoint("TOPLEFT", d.iconButton, "BOTTOMLEFT", 0, -26)
     d.desc:SetPoint("RIGHT", -16, 0)
     d.desc:SetWordWrap(true)
     d.desc:SetSpacing(2)
     d.matsLabel = UI.Heading(d.detail, 12, "LEFT")
     d.matsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -12)
     d.matsLabel:SetText(L["Reagents"])
+    -- profit box (#53)
+    d.profitLabel = UI.Heading(d.detail, 12, "LEFT")
+    d.profitLabel:SetText(L["Profit"])
+    d.profitAge = UI.Text(d.detail, 10, "LEFT", UI.MUTED)
+    d.profitAge:SetPoint("LEFT", d.profitLabel, "RIGHT", 8, 0)
+    d.profitBox = CreateFrame("Frame", nil, d.detail)
+    d.profitBox:SetPoint("TOPLEFT", d.profitLabel, "BOTTOMLEFT", 0, -6)
+    d.profitBox:SetPoint("RIGHT", -16, 0)
+    -- full material value (the list compares by it) plus what you still have to buy: your own
+    -- materials can be sold too, so both profits are shown. Two columns, three rows (compact).
+    d.profitBox:SetHeight(3 * 16 + 12)
+    UI.Card(d.profitBox)
+    d.profitLines = {}
+    local lines = { L["Materials"], L["still to buy"], L["Auction value"], L["Auction cut"],
+        L["Profit"], L["with your materials"] }
+    for i, label in ipairs(lines) do
+        local line = {}
+        local col, rowIndex = (i - 1) % 2, math.floor((i - 1) / 2)
+        line.label = UI.Text(d.profitBox, 11, "LEFT", rowIndex == 2 and UI.TEXT or UI.MUTED)
+        line.value = UI.Text(d.profitBox, 11, "RIGHT")
+        if col == 0 then
+            line.label:SetPoint("TOPLEFT", 10, -6 - rowIndex * 16)
+            line.value:SetPoint("TOPRIGHT", d.profitBox, "TOP", -10, -6 - rowIndex * 16)
+        else
+            line.label:SetPoint("TOPLEFT", d.profitBox, "TOP", 10, -6 - rowIndex * 16)
+            line.value:SetPoint("TOPRIGHT", -10, -6 - rowIndex * 16)
+        end
+        line.label:SetText(label)
+        d.profitLines[i] = line
+    end
     d.mats = {}
     -- Bottom: track, create all, amount, create
     d.create = UI.Button(d.detail, "", function()

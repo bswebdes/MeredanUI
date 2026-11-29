@@ -107,6 +107,7 @@ NPC/AutoQuest.lua
 NPC/ItemText.lua
 NPC/Mail.lua
 NPC/Trade.lua
+NPC/CraftData.lua
 NPC/Professions.lua
 Talents/Builds.lua
 Talents/Talents.lua

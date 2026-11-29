@@ -358,6 +358,7 @@ local DEFAULTS = {
     lfgHighlight = true,         -- highlight group finder messages in chat (Chat/LFGHighlight.lua, Forever only)
     professionReminder = true,   -- profession reminder: next rank learnable (Toasts/ProfessionReminder.lua, Forever only)
     weaponSkillReminder = true,  -- Comfort, Forever: equipped weapon with a low skill (Toasts/WeaponSkillReminder.lua)
+    professionCraftInfo = true,  -- Comfort, Forever: status, sources and profit in the profession window (NPC/CraftData.lua)
     autoBuy = false,             -- restock ammo/reagents at merchants (Bags/AutoBuy.lua)
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)

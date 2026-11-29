@@ -1,0 +1,202 @@
+-- Craft data for the professions window (#53): what a recipe needs, where each reagent can come
+-- from and what it is worth. All read-only (C_TradeSkillUI schematics, item counts, the mUI auction
+-- scan, learned vendor prices, alt counts from Tooltip/AltItems.lua).
+--
+--   Status(recipe)  -> flags: intermediate (a missing reagent can be crafted here), buy (a missing
+--                      reagent is sold by vendors), alt (an alt holds a missing reagent)
+--   Cost(recipe)    -> cheapest material cost: per reagent the lowest of auction, vendor, crafting
+--   Value(recipe)   -> auction value of the output; Profit = value after the 5 % cut - cost
+--
+-- Vendor prices are learned on every merchant visit (MeredanUIDB.vendorPrices, account-wide), so
+-- they are always the real price. A few classic trade supplies count as buyable before that.
+-- Results are cached per pass (BeginPass on every list refresh).
+local _, ns = ...
+if not ns.IS_FOREVER then return end
+
+local C = {}
+ns.Craft = C
+
+local AH_CUT = 0.05
+local MAX_DEPTH = 3 -- intermediates of intermediates ...
+
+-- Classic trade supplies sold by vendors (fluxes, threads, vials, spices, dyes, rods ...)
+local VENDOR_ITEMS = {
+    [2880] = true, [3466] = true, [2320] = true, [2321] = true, [4291] = true, [8343] = true, [14341] = true,
+    [3371] = true, [3372] = true, [8925] = true, [18256] = true, [2678] = true, [2692] = true, [159] = true,
+    [4289] = true, [2324] = true, [2604] = true, [6260] = true, [2325] = true, [6217] = true,
+}
+
+local schematics, costs, index = {}, {}, {} -- per pass
+
+function C.BeginPass(recipeIDs)
+    wipe(schematics)
+    wipe(costs)
+    wipe(index)
+    for _, id in ipairs(recipeIDs or {}) do
+        local s = C.Schematic(id)
+        if s and s.outputItemID then index[s.outputItemID] = id end
+    end
+end
+
+function C.Schematic(id)
+    local s = schematics[id]
+    if s == nil then
+        s = C_TradeSkillUI.GetRecipeSchematic(id, false) or false
+        schematics[id] = s
+    end
+    return s or nil
+end
+
+-- recipe that makes this item in the open profession
+function C.RecipeFor(itemID) return index[itemID] end
+
+-- basic reagents: { itemID, need, have (bags), bank }
+function C.Reagents(id)
+    local list = {}
+    local s = C.Schematic(id)
+    for _, slot in ipairs(s and s.reagentSlotSchematics or {}) do
+        local reagent = slot.reagents and slot.reagents[1]
+        local basic = not Enum.CraftingReagentType or slot.reagentType == Enum.CraftingReagentType.Basic
+        if reagent and reagent.itemID and basic and slot.required ~= false then
+            local itemID = reagent.itemID
+            local bags = C_Item.GetItemCount(itemID, false) or 0
+            local all = C_Item.GetItemCount(itemID, true) or bags
+            list[#list + 1] = { itemID = itemID, need = slot.quantityRequired or 1, have = bags, bank = math.max(0, all - bags) }
+        end
+    end
+    return list
+end
+
+-- other characters (bags, bank, mail): total and the one holding most
+function C.AltCount(itemID)
+    local total, bestName, bestCount = 0, nil, 0
+    for key, entry in pairs(ns.root and ns.root.items or {}) do
+        if key ~= ns.charKey and type(entry) == "table" then
+            local n = 0
+            for _, part in ipairs({ "bags", "bank", "mail" }) do n = n + ((entry[part] and entry[part][itemID]) or 0) end
+            if n > 0 then
+                total = total + n
+                if n > bestCount then bestName, bestCount = key:match("^(.-) %- ") or key, n end
+            end
+        end
+    end
+    return total, bestName, bestCount
+end
+
+-- every other character holding the item: { { name, count }, ... }, most first
+function C.AltList(itemID)
+    local list = {}
+    for key, entry in pairs(ns.root and ns.root.items or {}) do
+        if key ~= ns.charKey and type(entry) == "table" then
+            local n = 0
+            for _, part in ipairs({ "bags", "bank", "mail" }) do n = n + ((entry[part] and entry[part][itemID]) or 0) end
+            if n > 0 then list[#list + 1] = { name = key:match("^(.-) %- ") or key, count = n } end
+        end
+    end
+    table.sort(list, function(a, b) return a.count > b.count end)
+    return list
+end
+
+function C.VendorPrice(itemID) return ns.root and ns.root.vendorPrices and ns.root.vendorPrices[itemID] end
+function C.IsVendorItem(itemID) return C.VendorPrice(itemID) ~= nil or VENDOR_ITEMS[itemID] == true end
+function C.AHPrice(itemID) return ns.AH and ns.AH.PriceOf and ns.AH.PriceOf(itemID) end
+
+-- cheapest price of one item: copper, source ("vendor" | "ah" | "craft"); nil if unknown
+function C.UnitCost(itemID, depth)
+    depth = depth or 0
+    local best, source = C.VendorPrice(itemID), "vendor"
+    local ah = C.AHPrice(itemID)
+    if ah and (not best or ah < best) then best, source = ah, "ah" end
+    local recipeID = depth < MAX_DEPTH and C.RecipeFor(itemID)
+    if recipeID then
+        local s = C.Schematic(recipeID)
+        local cost = C.Cost(recipeID, depth + 1)
+        local made = s and math.max(1, s.quantityMin or 1)
+        if cost and (not best or cost / made < best) then best, source = cost / made, "craft" end
+    end
+    return best, source
+end
+
+-- material cost of one craft; nil if a reagent has no known price
+function C.Cost(id, depth)
+    depth = depth or 0
+    if depth == 0 and costs[id] ~= nil then return costs[id] or nil end
+    local total = 0
+    for _, r in ipairs(C.Reagents(id)) do
+        local unit = C.UnitCost(r.itemID, depth)
+        if not unit then
+            if depth == 0 then costs[id] = false end
+            return nil
+        end
+        total = total + unit * r.need
+    end
+    if depth == 0 then costs[id] = total end
+    return total
+end
+
+-- auction value of one craft (output price x amount made)
+function C.Value(id)
+    local s = C.Schematic(id)
+    local price = s and s.outputItemID and C.AHPrice(s.outputItemID)
+    return price and price * math.max(1, s.quantityMin or 1) or nil
+end
+
+function C.Profit(id)
+    local cost, value = C.Cost(id), C.Value(id)
+    if not (cost and value) then return nil end
+    return math.floor(value * (1 - AH_CUT) - cost), cost, value
+end
+
+-- cost of only what is still missing (bags and bank count as yours); nil if a price is unknown
+function C.ToBuy(id)
+    local total = 0
+    for _, r in ipairs(C.Reagents(id)) do
+        local missing = r.need - r.have - r.bank
+        if missing > 0 then
+            local unit = C.UnitCost(r.itemID)
+            if not unit then return nil end
+            total = total + unit * missing
+        end
+    end
+    return total
+end
+
+-- flags for the missing reagents of a recipe that can't be crafted from the bags right now
+function C.Status(id)
+    local flags = {}
+    for _, r in ipairs(C.Reagents(id)) do
+        local missing = r.need - r.have
+        if missing > 0 then
+            if C.RecipeFor(r.itemID) then flags.intermediate = true end
+            if C.IsVendorItem(r.itemID) then flags.buy = true end
+            if r.bank >= missing or C.AltCount(r.itemID) >= missing then flags.alt = true end
+        end
+    end
+    return flags
+end
+
+-- Learn vendor prices: unlimited items with a plain gold price, per single item
+local function LearnMerchant()
+    if not (C_MerchantFrame and C_MerchantFrame.GetItemInfo) then return end
+    ns.root.vendorPrices = ns.root.vendorPrices or {}
+    for i = 1, GetMerchantNumItems() do
+        local info = C_MerchantFrame.GetItemInfo(i)
+        local itemID = GetMerchantItemID(i)
+        if info and itemID and info.price and info.price > 0 and (info.numAvailable or -1) < 0
+            and not info.hasExtendedCost then
+            ns.root.vendorPrices[itemID] = info.price / math.max(1, info.stackCount or 1)
+        end
+    end
+end
+ns:On("MERCHANT_SHOW", function() C_Timer.After(0.3, LearnMerchant) end)
+ns:On("MERCHANT_UPDATE", LearnMerchant)
+
+-- Short money text for list rows: the two biggest units with coin icons ("1g 12s", "35s", "80c")
+local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:1:0|t"
+function C.Short(copper)
+    copper = math.floor(math.abs(copper or 0) + 0.5)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    if g > 0 then return g .. COIN:format("Gold") .. (s > 0 and (" " .. s .. COIN:format("Silver")) or "") end
+    if s > 0 then return s .. COIN:format("Silver") .. (c > 0 and s < 10 and (" " .. c .. COIN:format("Copper")) or "") end
+    return c .. COIN:format("Copper")
+end

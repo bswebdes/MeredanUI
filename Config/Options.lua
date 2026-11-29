@@ -863,6 +863,17 @@ local PAGES = {
         end,
     },
     {
+        key = "professions", label = L["Professions"], group = L["Windows"],
+        build = function(page)
+            page:AddTitle(L["Professions"], L["The mUI profession window."])
+            page:AddCheckbox(L["mUI profession window"], On("professionWindow"), Setter("professionWindow"), RELOAD)
+            page:Break()
+            page:AddCheckbox(L["Status, sources and profit"], On("professionCraftInfo"),
+                Setter("professionCraftInfo", function() if ns.RefreshProfessions then ns.RefreshProfessions() end end),
+                Help(L["Which reagents you can craft, buy or get from an alt, where missing ones come from, and the profit per recipe from your auction scan."]))
+        end,
+    },
+    {
         key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"],
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
