@@ -2,6 +2,14 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.17", items = {
+        "New: buff helper for mages, priests, druids and paladins. A button at the top of the notifications shows the next player nearby or in your group who lacks your buff. Click it or use a key binding to buff them, then the next one comes up. Weaker ranks get overwritten, and low-level players get the strongest rank they can take",
+        "New: quest log cleanup. The broom next to the quest log filter lists your gray quests, untick what you want to keep and abandon the rest in one go",
+        "New: bag size (Small, Medium, Large) and bag width (Narrow, Medium, Wide) under Bags, independent of the UI size. The bank grows with the bag size",
+        "New: weapon skill reminder. Equipping a weapon whose skill is far below your level, or one you haven't learned, shows a short notification",
+        "Notifications show long texts in full (up to three lines) with a lighter font. The queue entry stays on one line and shows the first dungeon plus how many more",
+        "Fixed: items in the reagent bag had a light frame around their icon",
+    } },
     { version = "v0.6.16", items = {
         "New: every character keeps its own screen layout, even when several characters share one profile. Pick the right layout once on each character",
         "New: minimap size setting (Small, Medium, Large) under Minimap & info bar, independent of the UI size",
@@ -31,11 +39,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.6.12", items = {
         "Fixed: with Immersion's \"Hide interface\" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload",
-    } },
-    { version = "v0.6.11", items = {
-        "New: quest log and tracker show quest levels the same way, in the quest's difficulty color with a \"+\" for elite quests",
-        "Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost",
-        "Fixed: the exit button for flights and vehicles no longer twitches when it appears, and it now also shows up during combat",
-        "Under the hood: micro menu, minimap buttons and the quest tracker keep their place without interfering with Blizzard's layout code, which could cause blocked actions",
     } },
 }
