@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.16", items = {
+        "New: every character keeps its own screen layout, even when several characters share one profile. Pick the right layout once on each character",
+        "New: minimap size setting (Small, Medium, Large) under Minimap & info bar, independent of the UI size",
+        "New: fishing key binding. One key casts and the same key reels in once the bobber bites (Esc > Key Bindings > MeredanUI)",
+        "mUI's key bindings now have their own MeredanUI section instead of sitting under AddOns",
+    } },
     { version = "v0.6.15", items = {
         "New: frame material \"Obsidian\" for a fully dark look. Near-black frames with a faint sheen and black-grey backgrounds",
         "New: the group frames show a mana bar for every mana user, not only the healer",
@@ -31,10 +37,5 @@ ns.CHANGELOG = {
         "Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost",
         "Fixed: the exit button for flights and vehicles no longer twitches when it appears, and it now also shows up during combat",
         "Under the hood: micro menu, minimap buttons and the quest tracker keep their place without interfering with Blizzard's layout code, which could cause blocked actions",
-    } },
-    { version = "v0.6.10", items = {
-        "New: with the class color theme, the pet frame uses your class color",
-        "Fixed: using potions, food or other items from the bags could be blocked (\"action blocked\") after opening and closing the bags",
-        "Fixed: warnings and a blocked action around the stance bar when Blizzard's Edit Mode updated its layout",
     } },
 }

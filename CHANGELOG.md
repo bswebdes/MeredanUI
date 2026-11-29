@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.6.16
+- New: every character keeps its own screen layout, even when several characters share one profile. Pick the right layout once on each character
+- New: minimap size setting (Small, Medium, Large) under Minimap & info bar, independent of the UI size
+- New: fishing key binding. One key casts and the same key reels in once the bobber bites (Esc > Key Bindings > MeredanUI)
+- mUI's key bindings now have their own MeredanUI section instead of sitting under AddOns
+
 ## v0.6.15
 - New: frame material "Obsidian" for a fully dark look. Near-black frames with a faint sheen and black-grey backgrounds
 - New: the group frames show a mana bar for every mana user, not only the healer
