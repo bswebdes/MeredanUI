@@ -396,8 +396,15 @@ function ns.InspectBusy() return window ~= nil and window:IsShown() end
 ns:On("PLAYER_LOGIN", function()
     if not Enabled() then return end
     CreateWindow()
-    -- Replace Blizzard's opener ("Inspect" menu, ctrl click ...) - only this global
-    InspectUnit = function(target) Open(target) end
+    -- Blizzard's opener ("Inspect" menu, /inspect, ctrl click ...) runs as usual and loads its
+    -- InspectFrame; the post-hook opens ours. Never replace InspectUnit: callers in Blizzard's own
+    -- code would then run mUI code (taint). Blizzard shows its frame only on INSPECT_READY, so that
+    -- event is taken from it (unregistering is taint-free) - it then never opens.
+    hooksecurefunc("InspectUnit", function(target)
+        if InspectFrame then InspectFrame:UnregisterEvent("INSPECT_READY") end
+        if InspectFrame and InspectFrame:IsShown() then HideUIPanel(InspectFrame) end
+        Open(target)
+    end)
     ns:On("INSPECT_READY", function(_, readyGUID)
         if not unit or readyGUID ~= guid then return end
         if not window:IsShown() then return end
