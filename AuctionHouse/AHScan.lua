@@ -171,7 +171,10 @@ end
 local function StackCount(data)
     if not data.guid or not C_Item.GetItemLocation then return 1 end
     local ok, loc = pcall(C_Item.GetItemLocation, data.guid)
-    if not ok or not loc or not loc:IsValid() then return 1 end
+    if not ok or not loc then return 1 end
+    -- buyback/merchant items return a location without bag slot: IsValid itself errors there
+    local okValid, valid = pcall(loc.IsValid, loc)
+    if not (okValid and valid) then return 1 end
     local okCount, count = pcall(C_Item.GetStackCount, loc)
     return okCount and count or 1
 end
