@@ -239,7 +239,12 @@ local function StyleButton(button)
     button.muiBorderInner = ns.AddBorder(edgeFrame, true, 2)
     local normal = button:GetNormalTexture()
     if normal then normal:SetAlpha(0) end
-    if button.IconBorder then button.IconBorder:SetAlpha(0) end -- our border shows quality
+    -- our border shows quality. Blizzard turns IconBorder back on for the reagent bag (light frame
+    -- around cloth, ore ...), so keep it at zero alpha whatever sets it
+    if button.IconBorder then
+        button.IconBorder:SetAlpha(0)
+        hooksecurefunc(button.IconBorder, "SetAlpha", function(border, alpha) if alpha ~= 0 then border:SetAlpha(0) end end)
+    end
     ns.InsetItemIcon(button, button.icon)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     -- Forever resets tex coords to (0, 1, 0, 1) on every icon change (SetItemButtonTexture):
@@ -1214,3 +1219,4 @@ ns:On("BAG_UPDATE_COOLDOWN", function()
     end
 end)
 ns:On("MERCHANT_SHOW", function() if window then SellJunkAndRepair() end end)
+
