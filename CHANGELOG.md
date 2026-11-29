@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.6.12
+- Fixed: with Immersion's "Hide interface" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload
+
 ## v0.6.11
 - New: quest log and tracker show quest levels the same way, in the quest's difficulty color with a "+" for elite quests
 - Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost

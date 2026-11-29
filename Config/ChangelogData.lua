@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.12", items = {
+        "Fixed: with Immersion's \"Hide interface\" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload",
+    } },
     { version = "v0.6.11", items = {
         "New: quest log and tracker show quest levels the same way, in the quest's difficulty color with a \"+\" for elite quests",
         "Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost",
@@ -35,13 +38,5 @@ ns.CHANGELOG = {
         "Dungeon maps: entrance swirl for Krol'dok Stronghold, and a more precise one for Ruins of Lordaeron",
         "Fixed: the boss \"The Butcher\" in Ruins of Lordaeron is now called The Baron, like in the game",
         "Fixed: Immersion's reward panel no longer has an empty strip at the bottom",
-    } },
-    { version = "v0.6.6", items = {
-        "New: Immersion support. With Immersion loaded, mUI's own conversation and quest windows step aside and Immersion gets the mUI look (talk box, answer buttons, objectives and rewards with upgrade arrows)",
-        "New: a sun or moon next to the minimap clock shows whether it is day or night. In RP mode a larger one sits in the top right corner",
-        "New: type the amount directly in the profession window. When you craft several, the create button fills up and the amount counts down",
-        "The exit button for flights and vehicles now matches the mUI look",
-        "Fixed: Blizzard's day/night icon peeked out behind the minimap and stayed visible in RP mode",
-        "Fixed: the tabs at the top of the guild bank could overlap",
     } },
 }
