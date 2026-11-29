@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.11", items = {
+        "Quest log and tracker now show quest levels the same way, in the quest's difficulty color with a \"+\" for elite quests",
+        "Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost",
+        "Fixed: the exit button for flights and vehicles no longer twitches when it appears, and it now also shows up during combat",
+        "Under the hood: micro menu, minimap buttons and the quest tracker keep their place without interfering with Blizzard's layout code, which could cause blocked actions",
+    } },
     { version = "v0.6.10", items = {
         "New: with the class color theme, the pet frame uses your class color",
         "Fixed: using potions, food or other items from the bags could be blocked (\"action blocked\") after opening and closing the bags",
@@ -37,10 +43,5 @@ ns.CHANGELOG = {
         "The exit button for flights and vehicles now matches the mUI look",
         "Fixed: Blizzard's day/night icon peeked out behind the minimap and stayed visible in RP mode",
         "Fixed: the tabs at the top of the guild bank could overlap",
-    } },
-    { version = "v0.6.5", items = {
-        "New: choose how long chat messages stay visible before they fade (20, 40 or 60 seconds) under Settings > Chat",
-        "Quest tracker: the quest sign and level now use the quest's difficulty color, and objective text is easier to read",
-        "Fixed: the mail icon on the minimap could come back after you had emptied your mailbox",
     } },
 }
