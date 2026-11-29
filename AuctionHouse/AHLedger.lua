@@ -409,6 +409,8 @@ function AH.CreateLedgerView(view)
     led.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     local hint = UI.Text(led.search, 12, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
+    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetWordWrap(false)
     hint:SetText(L["Search item"])
     led.search:HookScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
 

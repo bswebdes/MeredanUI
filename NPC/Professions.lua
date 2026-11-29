@@ -1086,6 +1086,8 @@ local function CreateWindow()
     recipe.search:SetWidth(LIST_W)
     local hint = UI.Text(recipe.search, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
+    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetWordWrap(false)
     hint:SetText(L["Search recipes"])
     recipe.search:HookScript("OnTextChanged", function(self)
         local text = self:GetText()

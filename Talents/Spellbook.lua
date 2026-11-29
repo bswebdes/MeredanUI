@@ -528,6 +528,8 @@ local function CreateWindow()
     searchBox:SetWidth(220)
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
+    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetWordWrap(false)
     hint:SetText(L["Search spells"])
     searchBox:HookScript("OnTextChanged", function(self)
         hint:SetShown(self:GetText() == "")

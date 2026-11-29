@@ -1061,6 +1061,8 @@ local function CreateBuyView(view)
     buy.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() buy.favorites, buy.listIndex = false, nil AH.Search() end)
     local hint = UI.Text(buy.search, 13, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
+    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetWordWrap(false)
     hint:SetText(L["Search … (e.g. leather, copper ore)"])
     buy.search:HookScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
     buy.search:HookScript("OnEditFocusGained", function(self)

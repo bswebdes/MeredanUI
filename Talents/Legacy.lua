@@ -346,6 +346,8 @@ local function BuildChallenges(page)
     page.search:SetWidth(200)
     local hint = UI.Text(page.search, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
+    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetWordWrap(false)
     hint:SetText(L["Search"])
     page.search:HookScript("OnTextChanged", function(self)
         local text = self:GetText()
