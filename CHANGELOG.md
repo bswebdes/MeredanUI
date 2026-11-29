@@ -1,7 +1,7 @@
 # MeredanUI Changelog
 
 ## v0.6.11
-- Quest log and tracker now show quest levels the same way, in the quest's difficulty color with a "+" for elite quests
+- New: quest log and tracker show quest levels the same way, in the quest's difficulty color with a "+" for elite quests
 - Fixed: the dungeon boss progress in the tracker was lost after dying and running back as a ghost
 - Fixed: the exit button for flights and vehicles no longer twitches when it appears, and it now also shows up during combat
 - Under the hood: micro menu, minimap buttons and the quest tracker keep their place without interfering with Blizzard's layout code, which could cause blocked actions
