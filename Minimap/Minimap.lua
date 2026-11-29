@@ -356,6 +356,15 @@ local function Setup()
     -- deep shell around the map (no translucent rim)
     ns.AddDeepShell(holder, ns.Snap(2), { parent = border, shadow = 12, shadowParent = holder })
 
+    -- Blizzard's (now empty) cluster takes the mouse at the same strata/level as our holder. Once it
+    -- is hidden and shown again (Immersion's "Hide interface") it sorts above our map and swallows
+    -- clicks and blip tooltips until /reload.
+    if MinimapCluster then
+        ns.AfterCombat(function()
+            MinimapCluster:EnableMouse(false)
+            if MinimapCluster.MinimapContainer then MinimapCluster.MinimapContainer:EnableMouse(false) end
+        end)
+    end
     Minimap:SetParent(holder)
     Minimap:ClearAllPoints()
     Minimap:SetPoint("CENTER")
