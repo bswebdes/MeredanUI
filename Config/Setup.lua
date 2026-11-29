@@ -484,7 +484,7 @@ local function Finish(useDefaults)
     end
     ns.ApplyStylePreset(st.style)
     ns.root.uiSize = st.size ~= "medium" and st.size or nil
-    ns.db.layout = st.role
+    ns.SetLayout(st.role)
     if st.role ~= "healer" then ns.db.barVariant = st.bars end
     ns.db.damageMeter = st.meter
     if st.nick and st.nick ~= "" then ns.root.nickname = st.nick end
@@ -822,7 +822,7 @@ function ns.OpenSetup()
     local style = ns.db.style or "classic"
     st = {
         size = ns.root.uiSize or "medium",
-        role = ns.db.layout or ns.DEFAULT_LAYOUT,
+        role = ns.CurrentLayout().id,
         style = style,
         bars = ns.db.barVariant or ns.StyleDefault(style, "barVariant"),
         meter = ns.db.damageMeter ~= false,

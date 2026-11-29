@@ -45,8 +45,16 @@ ns.LAYOUTS = {
 local byId = {}
 for _, layout in ipairs(ns.LAYOUTS) do byId[layout.id] = layout end
 
+-- The layout is remembered per character and profile (#42): characters sharing one profile each keep
+-- their own role (tank warrior, healer shaman ...), while spec profiles still switch it. Without an
+-- own choice yet, the profile's layout applies (also the start value for new characters).
+local function OwnLayout()
+    local char, profile = ns.char, ns.char and ns.char.profile
+    return char and profile and char.layouts and char.layouts[profile]
+end
+
 function ns.CurrentLayout()
-    return byId[ns.db and ns.db.layout] or byId[ns.DEFAULT_LAYOUT]
+    return byId[OwnLayout()] or byId[ns.db and ns.db.layout] or byId[ns.DEFAULT_LAYOUT]
 end
 
 function ns.LayoutFlag(flag)
@@ -83,6 +91,10 @@ end
 function ns.SetLayout(id)
     if not byId[id] then return end
     ns.db.layout = id
+    if ns.char and ns.char.profile then
+        ns.char.layouts = ns.char.layouts or {}
+        ns.char.layouts[ns.char.profile] = id
+    end
     ns.ApplyLayout()
 end
 

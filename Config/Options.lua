@@ -1062,7 +1062,7 @@ local PAGES = {
                 return items
             end
 
-            page:AddTitle(L["Profiles"], L["A profile holds all your settings, including the layout. Each character uses one. Switching reloads the UI."])
+            page:AddTitle(L["Profiles"], L["A profile holds all your settings. Each character uses one and keeps its own layout. Switching reloads the UI."])
             page:AddButton(L["Run the setup again"], function() ns.OpenSetup() end)
             -- Layout = where everything sits (Core/Layouts.lua), part of the profile; switches without reload
             page:AddDropdown(L["Screen layout"], function()

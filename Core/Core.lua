@@ -206,7 +206,8 @@ end
 --    New characters get their own profile named after them (see ADDON_LOADED).
 --    MeredanUIDB.newCharProfile = profile for newly logged-in characters (optional)
 --  Missing defaults are filled in on load. Profiles.lua manages profiles. The layout
---  (Core/Layouts.lua) is a per-profile setting: ns.db.layout.
+--  (Core/Layouts.lua) is remembered per character and profile (char.layouts[profile]), with the
+--  profile's ns.db.layout as start value.
 -------------------------------------------------------------------------------
 ns.DEFAULT_PROFILE = "Standard"
 -- One built-in profile (cannot be deleted/renamed); the role lives in the layout.
@@ -396,6 +397,7 @@ local function MoveProfile(root, old, new)
         for spec, profile in pairs(char.specProfiles or {}) do
             if profile == old then char.specProfiles[spec] = new end
         end
+        if char.layouts and char.layouts[old] then char.layouts[new], char.layouts[old] = char.layouts[old], nil end
     end
 end
 
@@ -645,6 +647,10 @@ ns:On("ADDON_LOADED", function(_, name)
     char.layout, char.specLayouts, root.newCharLayout = nil, nil, nil
     ns.char = char
     ns.UseProfile(char.profile)
+    -- remember the layout this character starts with, so another character on the same profile
+    -- can't change it later (#42)
+    char.layouts = char.layouts or {}
+    if not char.layouts[char.profile] and ns.db.layout then char.layouts[char.profile] = ns.db.layout end
 end)
 
 -- Load a profile as active settings (ns.db); created if missing.
