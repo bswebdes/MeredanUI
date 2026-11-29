@@ -28,7 +28,20 @@ local function PinsOf(instance)
     for _, src in ipairs({ ns.DUNGEON_PINS and ns.DUNGEON_PINS[instance] or {}, Saved()[instance] or {} }) do
         for _, p in ipairs(src) do
             local key = p.kind .. ":" .. p.id
-            if byKey[key] then list[byKey[key]] = p else list[#list + 1] = p; byKey[key] = #list end
+            if byKey[key] then
+                -- own placement wins, but keeps the shipped portrait when it has none of its own
+                local shipped = list[byKey[key]]
+                if not p.display and shipped.display then
+                    local merged = {}
+                    for k, v in pairs(p) do merged[k] = v end
+                    merged.display = shipped.display
+                    p = merged
+                end
+                list[byKey[key]] = p
+            else
+                list[#list + 1] = p
+                byKey[key] = #list
+            end
         end
     end
     return list
