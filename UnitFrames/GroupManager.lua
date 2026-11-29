@@ -8,7 +8,6 @@ local L = ns.L
 local WIDTH, PAD, TAB_W, TAB_H = 230, 12, 18, 40
 local INNER = WIDTH - 2 * PAD
 local CELL, GAP = 36, 5
-local PANEL_BG = { 0.086, 0.075, 0.059, 0.96 }
 local ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 
 -- Blizzard order: skull, cross, square, moon / triangle, diamond, circle, star
@@ -328,6 +327,7 @@ local function Build()
     panel:SetPoint("TOPLEFT")
     panel:SetSize(WIDTH, 300)
     panel:EnableMouse(true)
+    local PANEL_BG = ns.RuneBackground(0.96) -- read at build time (frame material)
     ns.UI.Box(panel, PANEL_BG, true)
     ns.RuneFrame(panel)
 

@@ -163,7 +163,11 @@ function ns.ApplySettings()
     -- Background opacity: "normal" = theme value
     local alpha = PANEL_OPACITY[db.panelOpacity] or theme.panelColor[4]
     local c = theme.panelColor
+    -- a material with its own background (obsidian) overrides the theme's colour, not its opacity
+    local panel = ns.Material().panel
+    if panel then c = panel end
     STYLE.panelColor = { c[1], c[2], c[3], alpha }
+    for i = 1, 3 do ns.RUNE_BG[i] = c[i] end
     STYLE.classHealth = theme.classHealth
     STYLE.emptyColor = theme.emptyColor
     STYLE.darkHealth = theme.darkHealth
@@ -412,6 +416,16 @@ ns.FRAME_MATERIALS = {
         rim = { 0, 0, 0, 0 },
         ornament = { desaturate = 1, tint = { 0.9, 0.9, 0.9 } },
     },
+    obsidian = { -- the dark counterpart of air: near-black volcanic glass with a faint cool sheen on
+        -- the lit edge; also turns every background black-grey (panel), whatever the theme
+        lit = { 0.30, 0.31, 0.36, 1 }, dark = { 0.025, 0.025, 0.03, 1 },
+        band = { 0.018, 0.018, 0.021, 0.95 },
+        item = { 0.19, 0.195, 0.22, 1 },
+        accentLine = { 0.27, 0.275, 0.31 },
+        rim = { 0, 0, 0, 0.6 },
+        ornament = { desaturate = 1, tint = { 0.38, 0.39, 0.44 } },
+        panel = { 0.043, 0.044, 0.05 },
+    },
     bronze = {
         lit = { 0.86, 0.70, 0.44, 1 }, dark = { 0.36, 0.25, 0.13, 1 },   -- edge lit from above
         band = { 0.075, 0.062, 0.045, 0.92 },                          -- warm dark band
@@ -491,7 +505,13 @@ end
 
 -- kept in place (tables other files hold on to), refreshed from the material in ApplySettings
 ns.BRONZE = { 0.72, 0.59, 0.36 }
-ns.RUNE_BG = { 0.086, 0.075, 0.059 } -- window background (themes keep it, "Dark" goes near-black)
+ns.RUNE_BG = { 0.086, 0.075, 0.059 } -- window background, refreshed in ApplySettings (obsidian: black-grey)
+-- Background for the big standalone windows (settings, setup, news): rune brown, or the material's
+function ns.RuneBackground(alpha)
+    local panel = ns.Material().panel
+    local c = panel or { 0.086, 0.075, 0.059 }
+    return { c[1], c[2], c[3], alpha }
+end
 ns.SHADOW_TEXTURE = ns.MEDIA .. "Shadow"
 
 -- Deep shell: stacked 1 px lines around region, from the inside out: black line, dark band (pad

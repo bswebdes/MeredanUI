@@ -210,7 +210,7 @@ local PAGES = {
                 ns.RefreshStyle()
             end, RELOAD)
             page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle))
-            page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] } } end,
+            page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] }, { value = "obsidian", label = L["Obsidian"] } } end,
                 Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
                 return {
@@ -1217,7 +1217,7 @@ local function CreateWindow()
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnDragStart", window.StartMoving)
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
-    UI.Box(window, { 0.086, 0.075, 0.059, 0.98 }, true)
+    UI.Box(window, ns.RuneBackground(0.98), true)
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIOptions") -- Esc closes
 

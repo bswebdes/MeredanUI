@@ -103,7 +103,7 @@ local function CreateWindow()
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnDragStart", window.StartMoving)
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
-    UI.Box(window, { 0.086, 0.075, 0.059, 0.98 }, true)
+    UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWhatsNew")
     window:SetScript("OnHide", function()
         for _, e in ipairs(pages or {}) do if not e.draft then Seen()[e.id] = true end end
