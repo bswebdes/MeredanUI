@@ -416,6 +416,9 @@ function UI.Button(parent, label, onClick, width)
     text:SetPoint("CENTER")
     text:SetText(label)
     button.Text = text
+    -- longer translations (French, Spanish ...): the button grows instead of the label running past it
+    local need = math.ceil((text:GetStringWidth() or 0) + 12) -- only when the text would touch the edges
+    if label and label ~= "" and need > button:GetWidth() then button:SetWidth(need) end
     button:SetScript("OnEnter", function(self) self.muiBevel("hover") text:SetTextColor(1, 0.95, 0.84) end)
     button:SetScript("OnLeave", function(self) self.muiBevel("normal") text:SetTextColor(unpack(UI.TEXT)) end)
     button:SetScript("OnClick", onClick)
