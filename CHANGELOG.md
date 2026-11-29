@@ -1,5 +1,10 @@
 # MeredanUI Changelog
 
+## v0.6.13
+- New: mUI is now available in French
+- Fixed: an empty row of stance buttons showed above the action bars on classes without stances, such as hunters
+- Fixed: longer texts no longer run past buttons and search boxes
+
 ## v0.6.12
 - Fixed: with Immersion's "Hide interface" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload
 

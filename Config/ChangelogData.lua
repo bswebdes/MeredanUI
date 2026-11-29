@@ -2,6 +2,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.13", items = {
+        "New: mUI is now available in French",
+        "Fixed: an empty row of stance buttons showed above the action bars on classes without stances, such as hunters",
+        "Fixed: longer texts no longer run past buttons and search boxes",
+    } },
     { version = "v0.6.12", items = {
         "Fixed: with Immersion's \"Hide interface\" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload",
     } },
@@ -28,15 +33,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.6.8", items = {
         "Fixed: an error with Immersion when a quest showed objectives text in the reward panel",
-    } },
-    { version = "v0.6.7", items = {
-        "New: a Credits page in the settings, with thanks to the people who helped shape mUI",
-        "New: experience, reputation and honor bars each have their own visibility setting under Settings > Minimap & info bar",
-        "Dungeon maps: Ruins of Lordaeron now shows the ruined city instead of the Undercity below it",
-        "Dungeon maps: The Drowned City map now shows the whole dungeon",
-        "Dungeon maps: boss markers for Ruins of Lordaeron, The Drowned City, Krol'dok Stronghold and Alcaz Prison",
-        "Dungeon maps: entrance swirl for Krol'dok Stronghold, and a more precise one for Ruins of Lordaeron",
-        "Fixed: the boss \"The Butcher\" in Ruins of Lordaeron is now called The Baron, like in the game",
-        "Fixed: Immersion's reward panel no longer has an empty strip at the bottom",
     } },
 }
