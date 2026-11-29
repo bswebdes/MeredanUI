@@ -319,9 +319,8 @@ local function Refresh()
     HideEye(true)
 
     local reserve = used > 0 and used * (ns.Snap(ns.TOAST_HEIGHT) + ns.Snap(ns.TOAST_GAP)) or 0
-    if reserve ~= (ns.toastReserve or 0) then
-        ns.toastReserve = reserve
-        if ns.ToastRelayout then ns.ToastRelayout() end
+    if reserve ~= ns.ToastReserveOf("queue") then
+        ns.SetToastReserve("queue", reserve)
     elseif used > 0 and ns.PlaceToastHolder then
         ns.PlaceToastHolder()
     end

@@ -4,4 +4,5 @@
     </Binding>
     <Binding name="CLICK MeredanUIQuestItem1:LeftButton" category="MeredanUI"/>
     <Binding name="CLICK MeredanUIFishingKey:LeftButton" category="MeredanUI"/>
+    <Binding name="CLICK MeredanUIBuffButton:LeftButton" category="MeredanUI"/>
 </Bindings>

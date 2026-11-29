@@ -300,6 +300,10 @@ local PAGES = {
                 page:AddCheckbox(L["Show swing timer"], On("swingTimer"), Setter("swingTimer", ns.UpdateSwingTimer),
                     Help(L["Thin bars below the main bar that fill up until your next automatic hit: Auto Shot or wand, main hand and off hand. Only while you attack. Test mode shows all three."]))
             end
+            if ns.IS_FOREVER and ({ MAGE = true, PRIEST = true, DRUID = true, PALADIN = true })[select(2, UnitClass("player"))] then
+                page:AddCheckbox(L["Buff nearby players"], On("buffHelper"), Setter("buffHelper", ns.UpdateBuffHelper),
+                    Help(L["Button at the top of the notifications: the next player nearby or in your group who lacks your buff. Click or key binding buffs them, then the next comes up. Hidden in combat."]))
+            end
             if ns.IS_FOREVER and select(2, UnitClass("player")) == "HUNTER" then
                 page:AddCheckbox(L["Show pet helper"], On("petHelper"), Setter("petHelper", ns.UpdatePetHelper),
                     Help(L["Paw left of your pet frame: colour shows its mood, click feeds it with suitable food from your bags. One notification when its mood drops."]))

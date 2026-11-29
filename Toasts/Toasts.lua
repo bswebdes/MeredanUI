@@ -644,6 +644,18 @@ function ns.ToastRelayout()
     Layout()
 end
 
+-- Sticky entries at the top of the toast column, in this order: queue (QueueStatus.lua), then the
+-- buff button (UnitFrames/BuffHelper.lua). Each reports its height; toasts start below all of them.
+local reserves = {}
+function ns.SetToastReserve(key, height)
+    if (reserves[key] or 0) == height then return end
+    reserves[key] = height
+    ns.toastReserve = (reserves.queue or 0) + (reserves.buff or 0)
+    ns.ToastRelayout()
+    if ns.OnToastReserveChanged then ns.OnToastReserveChanged() end
+end
+function ns.ToastReserveOf(key) return reserves[key] or 0 end
+
 -- For other modules: returns true if a toast is shown; false (toasts off) means show a fallback
 function ns.AddToast(data)
     if not Enabled() then return false end

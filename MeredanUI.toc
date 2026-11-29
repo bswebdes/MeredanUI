@@ -47,6 +47,7 @@ UnitFrames/ThreatBar.lua
 UnitFrames/SwingTimer.lua
 UnitFrames/ClassReagents.lua
 UnitFrames/PetHelper.lua
+UnitFrames/BuffHelper.lua
 UnitFrames/AspectIndicator.lua
 UnitFrames/MirrorTimers.lua
 Core/Test.lua
