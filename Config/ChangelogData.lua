@@ -2,6 +2,16 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.15", items = {
+        "New: frame material \"Obsidian\" for a fully dark look. Near-black frames with a faint sheen and black-grey backgrounds",
+        "New: the group frames show a mana bar for every mana user, not only the healer",
+        "New: boss portraits on the dungeon map of the Hall of Thanes",
+        "Fixed: dragging a spell off an action button no longer casts it. Blizzard's \"Lock action bars\" option now works with mUI's bars",
+        "Fixed: in dungeons, the tooltip of a mob could show a party member's health bar colour, sticking out of the tooltip",
+        "Fixed: in dungeons, party members' nameplates show just their name in class colour, and their totems no longer get nameplates",
+        "Fixed: aggro and your own heals over time didn't show on the group frames",
+        "The auction house scan starts faster and shows that it's waiting for the server",
+    } },
     { version = "v0.6.14", items = {
         "Fixed: the mUI settings and the game menu could stay open on top of each other. Opening the game menu now closes the settings, and its mUI button always opens them",
         "Fixed: an error when hovering items in the merchant's buyback tab",
@@ -26,15 +36,5 @@ ns.CHANGELOG = {
         "New: with the class color theme, the pet frame uses your class color",
         "Fixed: using potions, food or other items from the bags could be blocked (\"action blocked\") after opening and closing the bags",
         "Fixed: warnings and a blocked action around the stance bar when Blizzard's Edit Mode updated its layout",
-    } },
-    { version = "v0.6.9", items = {
-        "New: a transparent look. The background opacity setting has a new step \"Transparent\", the new theme \"Glass\" shows health bars as a light, see-through fill, and the new frame material \"Air\" replaces the metal borders with one fine line",
-        "New: every theme in the theme dropdown has a short tooltip that explains it",
-        "New: the small world map can be resized with the grip in its bottom right corner",
-        "New: auction house price check. \"Check prices\" in My Auctions compares each of your auctions with the cheapest offer from other players and marks it as undercut, cheapest or only offer",
-        "New: shopping lists in the auction house. Right-click an item to add it to a list, click a list in the Buy tab to see all its items with their cheapest price",
-        "New: the auction history shows item links in their quality color, with a tooltip on hover and shift-click to link them in chat",
-        "Fixed: the auction house could freeze the game for a moment when opening large categories",
-        "Fixed: skinned windows no longer show a dark strip next to their scrollbars",
     } },
 }

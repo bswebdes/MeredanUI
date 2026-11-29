@@ -1,5 +1,15 @@
 # MeredanUI Changelog
 
+## v0.6.15
+- New: frame material "Obsidian" for a fully dark look. Near-black frames with a faint sheen and black-grey backgrounds
+- New: the group frames show a mana bar for every mana user, not only the healer
+- New: boss portraits on the dungeon map of the Hall of Thanes
+- Fixed: dragging a spell off an action button no longer casts it. Blizzard's "Lock action bars" option now works with mUI's bars
+- Fixed: in dungeons, the tooltip of a mob could show a party member's health bar colour, sticking out of the tooltip
+- Fixed: in dungeons, party members' nameplates show just their name in class colour, and their totems no longer get nameplates
+- Fixed: aggro and your own heals over time didn't show on the group frames
+- The auction house scan starts faster and shows that it's waiting for the server
+
 ## v0.6.14
 - Fixed: the mUI settings and the game menu could stay open on top of each other. Opening the game menu now closes the settings, and its mUI button always opens them
 - Fixed: an error when hovering items in the merchant's buyback tab
