@@ -743,8 +743,8 @@ ns.AddCommand("lang", nil, function(arg)
     arg = (arg or ""):lower()
     local code = LANGS[arg] or (arg ~= "" and arg) or nil
     DevLogDB.muiLocale = code
-    ns.Print("Language: %s – reloading.", code or ("client (" .. GetLocale() .. ")"))
-    C_Timer.After(0.5, ReloadUI)
+    -- directly from the slash command: ReloadUI is only allowed from a key press (not via a timer)
+    ReloadUI()
 end, true)
 
 SLASH_XMEREDANUI1 = "/meredanui"
