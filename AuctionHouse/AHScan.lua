@@ -103,29 +103,40 @@ local function Process()
     end)
 end
 
+local timeout
 function AH.StartScan()
     if scan.running or SecondsLeft() > 0 then return end
     scan.running = true
     scan.waiting = true
     UpdateButton()
     ShowProgress(0)
+    if scan.bar then scan.bar.text:SetText(L["Waiting for the server …"]) end
     C_AuctionHouse.ReplicateItems()
+    -- no answer at all (server busy): give up after a minute instead of hanging at 0 %
+    if timeout then timeout:Cancel() end
+    timeout = C_Timer.NewTimer(60, function()
+        timeout = nil
+        if not scan.waiting then return end
+        scan.waiting, scan.running = false, false
+        ShowProgress(nil)
+        AH.SetFooter(L["The auction house didn't answer. Try again in a moment."])
+        UpdateButton()
+    end)
 end
 
--- The list can arrive in several updates; process once it has been quiet for a moment
-local settle
+-- Start on the first update: the row count, item IDs and buyouts are there right away. Later
+-- updates only follow item data loading (names, icons) - waiting for them to go quiet took minutes
+-- in a full auction house.
 ns:On("REPLICATE_ITEM_LIST_UPDATE", function()
     if not scan.waiting then return end
-    if settle then settle:Cancel() end
-    settle = C_Timer.NewTimer(1, function()
-        settle = nil
-        scan.waiting = false
-        Process()
-    end)
+    scan.waiting = false
+    if timeout then timeout:Cancel() timeout = nil end
+    Process()
 end)
 
 ns:On("AUCTION_HOUSE_CLOSED", function()
     if scan.waiting then scan.waiting, scan.running = false, false ShowProgress(nil) end
+    if timeout then timeout:Cancel() timeout = nil end
 end)
 
 -- Button in the buy tab's footer (only visible with that tab)
