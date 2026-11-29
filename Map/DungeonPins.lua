@@ -421,5 +421,36 @@ local function Learn(unit)
     if #queue == 1 then ProbeNext() end
 end
 
+-- Dev: read portraits from the client's creature cache without going back in: every NPC you have
+-- seen is cached, a model loads from its NPC ID. /mui portraits <npcID> <npcID> ...
+ns.AddCommand("portraits", nil, function(arg)
+    local ids = {}
+    for id in (arg or ""):gmatch("%d+") do ids[#ids + 1] = tonumber(id) end
+    if #ids == 0 then return ns.Print("/mui portraits <npcID> ...") end
+    local model = CreateFrame("PlayerModel", nil, UIParent)
+    model:SetSize(64, 64)
+    model:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -70, -70)
+    local i = 0
+    local function Next()
+        i = i + 1
+        local npc = ids[i]
+        if not npc then model:Hide() return end
+        model:ClearModel()
+        model:SetCreature(npc)
+        C_Timer.After(0.5, function()
+            local display = model:GetDisplayInfo()
+            if Readable(display) and display and display > 0 then
+                MeredanUIDB.npcDisplays = MeredanUIDB.npcDisplays or {}
+                MeredanUIDB.npcDisplays[npc] = { d = display, n = "cache", i = 0 }
+                ns.Print(("NPC %d: display %d"):format(npc, display))
+            else
+                ns.Print(("NPC %d: not in the cache"):format(npc))
+            end
+            Next()
+        end)
+    end
+    Next()
+end, true)
+
 ns:On("PLAYER_TARGET_CHANGED", function() Learn("target") end)
 ns:On("UPDATE_MOUSEOVER_UNIT", function() Learn("mouseover") end)

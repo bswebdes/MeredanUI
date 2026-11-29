@@ -352,10 +352,10 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 3409, floor = 1, x = 0.3120, y = 0.8021 }, -- Blazeroar
     },
     [3065] = {
-        { kind = "boss", id = 3493, floor = 1, x = 0.4920, y = 0.7290 },
-        { kind = "boss", id = 3494, floor = 1, x = 0.4939, y = 0.6392 },
-        { kind = "boss", id = 3495, floor = 1, x = 0.6291, y = 0.6030 },
-        { kind = "boss", id = 3496, floor = 1, x = 0.4930, y = 0.3728 },
+        { kind = "boss", id = 3493, floor = 1, x = 0.4920, y = 0.7290, display = 142826 },
+        { kind = "boss", id = 3494, floor = 1, x = 0.4939, y = 0.6392, display = 142840 },
+        { kind = "boss", id = 3495, floor = 1, x = 0.6291, y = 0.6030, display = 1070 },
+        { kind = "boss", id = 3496, floor = 1, x = 0.4930, y = 0.3728, display = 142837 },
     },
     [2959] = {
         { kind = "boss", id = 3311, floor = 1, x = 0.4986, y = 0.4754 },
