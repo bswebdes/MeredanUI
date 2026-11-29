@@ -516,27 +516,38 @@ end
 -- Blizzard tab indices -> our keys
 local BLIZZARD_TABS = { "mounts", "pets", "toys", "heirlooms", "wardrobe" }
 
+-- Blizzard's openers (micro button, key binding, links, toasts ...) stay Blizzard's own functions:
+-- replacing them would run mUI code inside Blizzard's callers (taint). Instead Blizzard's journal is
+-- parked invisibly the moment it loads (before it is ever visible, so its OnShow never runs) and
+-- secure post-hooks show our window and close the parked journal again (HideUIPanel is taint-safe).
+local parking = CreateFrame("Frame")
+parking:Hide()
+local function ParkJournal()
+    if CollectionsJournal and CollectionsJournal:GetParent() ~= parking then CollectionsJournal:SetParent(parking) end
+end
+local function CloseJournal()
+    if CollectionsJournal and CollectionsJournal:IsShown() then HideUIPanel(CollectionsJournal) end
+end
+
 ns:On("PLAYER_LOGIN", function()
     if not Enabled() then return end
-    -- Only these globals are replaced (micro button, key binding, links, toasts, tutorials call them)
-    ToggleCollectionsJournal = function(tab) C.Toggle(tab and BLIZZARD_TABS[tab] or nil) end
-    SetCollectionsJournalShown = function(shown, tab)
+    ParkJournal()
+    ns:On("ADDON_LOADED", function(_, name) if name == "Blizzard_Collections" then ParkJournal() end end)
+    -- ToggleCollectionsJournal and ToggleToyCollection both end in SetCollectionsJournalShown;
+    -- the toggle decides from Blizzard's (always closed) journal, so remember our state before
+    local before
+    if not (SetCollectionsJournalShown and ToggleCollectionsJournal) then return end
+    hooksecurefunc("SetCollectionsJournalShown", function(shown, tab)
+        ParkJournal()
+        CloseJournal()
+        before = { shown = window ~= nil and window:IsShown(), tab = current }
         if shown then C.Open(tab and BLIZZARD_TABS[tab] or nil) elseif window then window:Hide() end
-    end
-    ToggleToyCollection = function() C.Open("toys") end
-    -- If Blizzard's journal still opens somehow, close it and open ours
-    local function Watch()
-        if CollectionsJournal then
-            CollectionsJournal:HookScript("OnShow", function(frame)
-                frame:Hide()
-                C.Open()
-            end)
-            return true
-        end
-    end
-    if not Watch() then
-        ns:On("ADDON_LOADED", function(_, name)
-            if name == "Blizzard_Collections" then Watch() end
-        end)
-    end
+    end)
+    hooksecurefunc("ToggleCollectionsJournal", function(tab)
+        local was = before
+        before = nil
+        if not (was and was.shown and window) then return end
+        -- already open on that tab (or no tab asked): the toggle closes it
+        if not tab or TabIndex(BLIZZARD_TABS[tab]) == was.tab then window:Hide() end
+    end)
 end)
