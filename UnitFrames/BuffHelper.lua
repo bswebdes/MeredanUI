@@ -24,6 +24,8 @@ local BLESSINGS = { 19740, 19742, 20217, 1038, 19977, 20911 }
 local MANA_CLASSES = { PRIEST = true, MAGE = true, WARLOCK = true, DRUID = true, SHAMAN = true, PALADIN = true, HUNTER = true }
 
 local button, current, waiting, shownState, demo
+local justBuffed = {} -- name -> time: skipped for a moment after a click (the aura arrives later)
+local SKIP_AFTER_CLICK = 3
 
 -- own frame colour per buff (border, soft glow from the left, icon frame)
 local BUFF_COLOR = {
@@ -137,7 +139,9 @@ local function Scan()
         if not seen[key] then
             seen[key] = true
             local spellID, castID = Candidate(unit)
-            if spellID then
+            local name = UnitName(unit)
+            local recent = Readable(name) and justBuffed[name] and GetTime() - justBuffed[name] < SKIP_AFTER_CLICK
+            if spellID and not recent then
                 count = count + 1
                 if not first then first = { unit = unit, spellID = spellID, castID = castID } end
             end
@@ -249,7 +253,12 @@ local function Create()
     button.spell:SetPoint("RIGHT", button.more, "LEFT", -6, 0)
     button.spell:SetWordWrap(false)
     -- after the cast the next player comes up
-    button:SetScript("PostClick", function() C_Timer.After(0.6, Update) end)
+    -- (the clicked player is skipped briefly, so a second click doesn't hit them again)
+    button:SetScript("PostClick", function()
+        local name = current and UnitName(current.unit)
+        if Readable(name) then justBuffed[name] = GetTime() end
+        C_Timer.After(0.3, Update)
+    end)
 end
 
 -- Below the queue entry at the top of the toast column. Anchored to UIParent with the toast
