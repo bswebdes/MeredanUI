@@ -24,7 +24,12 @@ libs/LibActionButton-1.0/LibActionButton-1.0.lua
 libs/oUF/oUF.xml
 
 # Kern: Übersetzungen, Helfer, Optik, Verschieben, Testmodus, Profile
-Core/Locales.lua
+Locales/Locales.lua
+Locales/deDE.lua
+Locales/frFR.lua
+Locales/esES.lua
+Locales/itIT.lua
+Locales/ptBR.lua
 Core/Core.lua
 Core/Perf.lua
 Core/OtherAddons.lua

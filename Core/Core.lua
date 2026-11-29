@@ -735,6 +735,18 @@ commands.debug = { help = L["Developer mode on/off"], fn = function()
     ns.Print(L["Developer mode: %s"], ns.db.debug and L["on"] or L["off"])
 end, dev = true }
 
+-- Developer: show mUI in another language without switching the client (needs DevLog, which keeps
+-- the choice; see Locales/Locales.lua). "/mui lang" alone goes back to the client language.
+local LANGS = { de = "deDE", en = "enUS", fr = "frFR", es = "esES", mx = "esMX", it = "itIT", pt = "ptBR" }
+ns.AddCommand("lang", nil, function(arg)
+    if not DevLogDB then return ns.Print("/mui lang needs the DevLog addon.") end
+    arg = (arg or ""):lower()
+    local code = LANGS[arg] or (arg ~= "" and arg) or nil
+    DevLogDB.muiLocale = code
+    ns.Print("Language: %s – reloading.", code or ("client (" .. GetLocale() .. ")"))
+    C_Timer.After(0.5, ReloadUI)
+end, true)
+
 SLASH_XMEREDANUI1 = "/meredanui"
 SLASH_XMEREDANUI2 = "/mui"
 SlashCmdList["XMEREDANUI"] = function(msg)

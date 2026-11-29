@@ -33,7 +33,7 @@ local function Start(m)
     return raceID and m.starts[raceID]
 end
 
-local german = GetLocale() == "deDE"
+local german = ns.LOCALE == "deDE"
 
 local function Label(m, s)
     -- priests: each race has its own spell, the quest carries its name

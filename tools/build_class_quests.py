@@ -94,7 +94,7 @@ RACES = {1: (1, [1453, 1429]), 3: (4, [1455, 1426]), 4: (8, [1457, 1438]), 7: (6
          2: (2, [1454, 1411]), 5: (16, [1458, 1420]), 6: (32, [1456, 1412]), 8: (128, [1454, 1411]), 96: (1 << 33, [2521])}
 ALL = sum(b for b, _ in RACES.values())
 ALLIANCE_BITS = {1, 4, 8, 64, 1 << 32}
-# class, reward (English, translated in Core/Locales.lua), quest names of the reward quests ("name@level" if ambiguous)
+# class, reward (English, translated in Locales/*.lua), quest names of the reward quests ("name@level" if ambiguous)
 FAMILIES = [
     ('WARRIOR', 'Defensive Stance', {"Bartleby's Mug", "Vejrek", "Vorlus Vilehoof", "Path of Defense", "Ulag the Cleaver", "The Skybreaker Bulwark"}),
     ('WARRIOR', 'Berserker Stance', {"The Affray"}),

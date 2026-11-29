@@ -871,7 +871,7 @@ local function NpcTitle(unit) return Cached(titleCache, CacheKey(unit, true), Sc
 
 -- German genitive ("Kalitheras" / "Mox'") on deDE, otherwise "Kalithera's pet"
 local function PetTitle(owner)
-    if GetLocale() == "deDE" then
+    if ns.LOCALE == "deDE" then
         local ends = owner:lower():match("[sßxz]$") or owner:lower():match("tz$")
         return (ends and (owner .. "'") or (owner .. "s")) .. " " .. L["Companion"]
     end

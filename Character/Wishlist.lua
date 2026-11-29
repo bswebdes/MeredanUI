@@ -48,7 +48,7 @@ end
 local function BossName(entry)
     if type(entry.source) == "number" then
         for _, b in ipairs(ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[entry.instance] or {}) do
-            if b[1] == entry.source then return GetLocale() == "deDE" and b[3] or b[2] end
+            if b[1] == entry.source then return ns.LOCALE == "deDE" and b[3] or b[2] end
         end
     elseif type(entry.source) == "string" then
         local npc = tonumber(entry.source:match("rare:(%d+)"))

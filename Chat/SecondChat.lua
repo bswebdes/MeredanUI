@@ -49,7 +49,7 @@ local function ChannelNames()
         local info = C_ChatInfo.GetChannelInfoFromIdentifier(name)
         if info and info.zoneChannelID == TRADE then names[TRADE] = name end
     end
-    local fallback = FALLBACK[GetLocale()]
+    local fallback = FALLBACK[ns.CLIENT_LOCALE] -- the client names the channel
     if fallback then
         names[TRADE] = names[TRADE] or fallback[TRADE]
     end

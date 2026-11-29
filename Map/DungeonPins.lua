@@ -36,7 +36,7 @@ end
 
 local function BossName(instance, id)
     for i, b in ipairs(ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[instance] or {}) do
-        if b[1] == id then return GetLocale() == "deDE" and b[3] or b[2], i end
+        if b[1] == id then return ns.LOCALE == "deDE" and b[3] or b[2], i end
     end
 end
 

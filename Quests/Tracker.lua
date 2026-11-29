@@ -159,7 +159,7 @@ local function UpdateSticky(offset)
 end
 
 local function WowheadURL(questID)
-    local lang = GetLocale():sub(1, 2)
+    local lang = ns.LOCALE:sub(1, 2)
     lang = lang == "en" and "" or ((lang == "zh" and "cn" or lang) .. "/")
     return "https://www.wowhead.com/forever/" .. lang .. "quest=" .. questID
 end
@@ -749,7 +749,7 @@ local function DataBosses()
     local instanceID = select(8, GetInstanceInfo())
     local bosses = instanceID and ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[instanceID]
     if not bosses then return nil end
-    local german = GetLocale() == "deDE"
+    local german = ns.LOCALE == "deDE"
     local list = {}
     for _, boss in ipairs(bosses) do
         local name = german and boss[3] or boss[2]

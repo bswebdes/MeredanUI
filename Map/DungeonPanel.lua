@@ -72,7 +72,7 @@ local function Sources(instance)
     local display = {}
     for _, p in ipairs(pins) do if p.kind == "boss" then display[p.id] = p.display end end
     for i, b in ipairs(ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[instance] or {}) do
-        out[#out + 1] = { key = b[1], number = i, name = GetLocale() == "deDE" and b[3] or b[2], items = loot[b[1]] or {},
+        out[#out + 1] = { key = b[1], number = i, name = ns.LOCALE == "deDE" and b[3] or b[2], items = loot[b[1]] or {},
             display = display[b[1]] }
     end
     for _, p in ipairs(pins) do

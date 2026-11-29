@@ -271,7 +271,7 @@ local function OwnBuilds()
 end
 
 -- Shown name: generated builds carry German "name" (stable key in saved settings) and English "en"
-local IS_DE = GetLocale() == "deDE"
+local IS_DE = ns.LOCALE == "deDE"
 local function BuildLabel(build)
     if build.own or IS_DE then return build.name end
     return build.en or build.name

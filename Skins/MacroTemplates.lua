@@ -12,7 +12,7 @@ local _, ns = ...
 local M = {}
 ns.MacroTemplates = M
 
-local DE = GetLocale() == "deDE"
+local DE = ns.LOCALE == "deDE"
 local function Loc(pair) return pair and pair[DE and 2 or 1] or "" end
 
 local TEXT = {

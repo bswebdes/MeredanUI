@@ -250,7 +250,7 @@ local function PickQuote()
     repeat i = math.random(#list) until i ~= lastQuote or #list < 2
     lastQuote = i
     local q = list[i]
-    local de = GetLocale() == "deDE"
+    local de = ns.LOCALE == "deDE"
     quote:SetText(de and ("„" .. q[4] .. "“") or ("\"" .. q[3] .. "\""))
     speaker:SetText("— " .. (de and q[2] or q[1]))
 end

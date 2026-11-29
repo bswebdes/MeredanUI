@@ -22,7 +22,7 @@ ns.DungeonMapView = view
 
 -- A floor named like the instance itself (Dire Maul's wing overview) reads as "Overview"
 local function FloorName(instance, floor)
-    local name = GetLocale() == "deDE" and floor.de or floor.en
+    local name = ns.LOCALE == "deDE" and floor.de or floor.en
     local zone = GetRealZoneText and GetRealZoneText(instance) or ""
     if not name or name == "" or name == zone then return L["Overview"] end
     return name

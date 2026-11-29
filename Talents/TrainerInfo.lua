@@ -106,7 +106,7 @@ local function AnyKnown(list)
     return false
 end
 
-local GERMAN = GetLocale() == "deDE"
+local GERMAN = ns.LOCALE == "deDE"
 
 -- advice for a spell rank: code ("r" recommended, "o" optional, "s" skip), reason in the client language
 function T.Advice(spellID)
