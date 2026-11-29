@@ -510,6 +510,9 @@ local function CreateBar(def)
         -- Mouseover casting like Blizzard's buttons; whether it applies is decided by the
         -- enableMouseoverCast CVar ("Mouseover healing" setting, ns.ApplyMouseoverCast)
         button:SetAttribute("checkmouseovercast", true)
+        -- Mouse clicks cast on release, so pressing to drag a spell off the button no longer casts
+        -- it (keys still fire on press); LAB switches on-down casting off for pickup clicks then
+        button:SetAttribute("unlockedpreventdrag", true)
         StyleButton(button)
         AddHighlights(button)
         header.buttons[i] = button
@@ -529,6 +532,18 @@ local function CreateBar(def)
     hooksecurefunc(header, "StopMovingOrSizing", Update)
     return header
 end
+
+-- Blizzard's "Lock action bars" (CVar lockActionBars): locked bars only give up a spell with the
+-- pickup modifier (Shift), like Blizzard's buttons. Attributes change only out of combat.
+local function ApplyButtonLock()
+    if InCombatLockdown() then return ns.AfterCombat(ApplyButtonLock) end
+    local locked = C_CVar.GetCVarBool("lockActionBars") or false
+    for _, bar in ipairs(bars) do
+        for _, button in ipairs(bar.buttons or {}) do button:SetAttribute("buttonlock", locked) end
+    end
+end
+ns:On("CVAR_UPDATE", function(_, name) if name == "lockActionBars" or name == "LOCK_ACTIONBAR" then ApplyButtonLock() end end)
+ns:On("PLAYER_ENTERING_WORLD", ApplyButtonLock)
 
 -- Keys: Blizzard's binds (ACTIONBUTTON1, MULTIACTIONBAR1BUTTON1 ...) click our buttons.
 local bindOwner = CreateFrame("Frame")
