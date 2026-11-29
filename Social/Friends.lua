@@ -12,7 +12,7 @@
 --
 -- Data, tooltips, context menus and invites come from Blizzard (FriendsListUtil,
 -- FriendsListSocialCardMixin, UnitPopup_OpenMenu ...); only layout and look are ours.
--- O (TOGGLESOCIAL), the friends/raid keys, ToggleFriendsFrame and SocialUIControl (chat friends
+-- O (TOGGLESOCIAL) and the friends/raid keys open this window; Blizzard's openers (chat friends
 -- button, request notices) are redirected to this window.
 local _, ns = ...
 local L = ns.L
@@ -919,20 +919,56 @@ ns:On("PLAYER_LOGIN", function()
     BindKeys()
     ns:On("UPDATE_BINDINGS", BindKeys)
 
-    -- redirect Blizzard's openers (chat friends button, notices, menus) to this window
+    -- Blizzard's openers (chat friends button, notices, /raidinfo, menus) stay Blizzard's: replacing
+    -- ToggleFriendsFrame/ToggleSocialUI or the SocialUIControl functions ran mUI code inside Blizzard's
+    -- callers (taint). Now Blizzard's SocialUIFrame is parked invisibly and secure post-hooks on
+    -- SocialUIControl mirror each request to our window. Requests nest (ToggleToTab -> Toggle), so
+    -- they are collected and the outermost one (its hook fires last) wins on the next frame.
     local FRIEND_TAB = { [FRIEND_TAB_FRIENDS or 1] = "friends", [FRIEND_TAB_RAID or 2] = "raid" }
     local SOCIAL_TAB = {}
     for _, def in ipairs(TABS) do
         if def.social then SOCIAL_TAB[def.social] = def.key end
     end
-    ToggleFriendsFrame = function(tab) Toggle(tab and FRIEND_TAB[tab] or nil) end
-    ToggleSocialUI = function() Toggle() end
+    local parking = CreateFrame("Frame")
+    parking:Hide()
+    if SocialUIFrame then SocialUIFrame:SetParent(parking) end
+    local request
+    local function Resolve()
+        local r = request
+        request = nil
+        if SocialUIFrame and SocialUIFrame:IsShown() then HideUIPanel(SocialUIFrame) end
+        if not r then return end
+        if r.kind == "hide" then
+            if window then window:Hide() end
+        elseif r.kind == "open" then
+            Open(r.tab)
+        else -- toggle, judged from our window as it was before the request
+            if not window then CreateWindow() end
+            if r.wasShown and (not r.tab or TabIndex(r.tab) == r.wasTab) then window:Hide() else Open(r.tab) end
+        end
+    end
+    local function Request(kind, tab)
+        if not request then
+            request = { wasShown = window ~= nil and window:IsShown(), wasTab = current }
+            C_Timer.After(0, Resolve)
+        end
+        request.kind, request.tab = kind, tab
+    end
     if SocialUIControl then
-        SocialUIControl.Toggle = function() Toggle() end
-        SocialUIControl.ToggleToTab = function(tabType) Toggle(SOCIAL_TAB[tabType] or "friends") end
-        SocialUIControl.OpenToTab = function(tabType) Open(SOCIAL_TAB[tabType] or "friends") end
-        SocialUIControl.ToggleToTabAndSideWindow = function(tabType) Toggle(SOCIAL_TAB[tabType] or "friends") end
-        SocialUIControl.Hide = function() if window then window:Hide() end end
+        local function Hook(name, fn) if SocialUIControl[name] then hooksecurefunc(SocialUIControl, name, fn) end end
+        Hook("Toggle", function() Request("toggle") end)
+        Hook("ToggleToTab", function(tabType) Request("toggle", SOCIAL_TAB[tabType] or "friends") end)
+        Hook("ToggleToTabAndSideWindow", function(tabType) Request("toggle", SOCIAL_TAB[tabType] or "friends") end)
+        Hook("OpenToTab", function(tabType) Request("open", SOCIAL_TAB[tabType] or "friends") end)
+        Hook("Hide", function() Request("hide") end)
+    end
+    -- without the social UI Blizzard toggles its old FriendsFrame instead
+    if ToggleFriendsFrame then
+        hooksecurefunc("ToggleFriendsFrame", function(tab)
+            if SocialUIControl and SocialUIControl.IsEnabled() then return end -- handled above
+            if FriendsFrame and FriendsFrame:IsShown() then HideUIPanel(FriendsFrame) end
+            Request("toggle", tab and FRIEND_TAB[tab] or nil)
+        end)
     end
 
     for _, event in ipairs({ "BN_FRIEND_LIST_SIZE_CHANGED", "BN_FRIEND_INFO_CHANGED", "BN_CONNECTED", "BN_DISCONNECTED",
