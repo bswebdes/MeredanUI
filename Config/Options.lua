@@ -764,6 +764,8 @@ local PAGES = {
                     Help(L["Your class buffs missing or with an old rank, weapon oil or stone run out. Not in combat or in cities."]))
                 page:AddCheckbox(L["Profession reminder"], On("professionReminder"), Setter("professionReminder"),
                     Help(L["One notification when you can learn the next rank of a profession at the trainer – before the skill is capped."]))
+                page:AddCheckbox(L["Weapon skill reminder"], On("weaponSkillReminder"), Setter("weaponSkillReminder"),
+                    Help(L["One notification when you equip a weapon whose skill is far below your level, or one you haven't learned."]))
             end
             page:AddHeader(L["Blizzard noise"])
             page:AddCheckbox(L["Hide combat error messages"], On("hideErrors"),

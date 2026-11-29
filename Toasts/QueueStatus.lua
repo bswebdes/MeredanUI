@@ -74,12 +74,15 @@ local function CreateEntry()
     entry.status:SetJustifyH("LEFT")
     entry.status:SetWordWrap(false)
     entry.title = entry:CreateFontString(nil, "OVERLAY")
-    entry.title:SetFont(ns.STYLE.font, ns.FontPx(13), "OUTLINE")
+    -- same text style as the toasts, but always one line: with many dungeons queued the list ends
+    -- with "…" (the tooltip shows all of them)
+    ns.StyleToastText(entry.title)
+    entry.title:SetWordWrap(false)
+    entry.title:SetMaxLines(1)
+    entry.title:SetJustifyV("MIDDLE")
     entry.title:SetTextColor(unpack(UI.TEXT))
     entry.title:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", ns.Snap(8), 1)
     entry.title:SetPoint("RIGHT", -ns.Snap(8), 0)
-    entry.title:SetJustifyH("LEFT")
-    entry.title:SetWordWrap(false)
 
     local function Enter()
         local tip = GameTooltip
@@ -107,20 +110,23 @@ local function CreateEntry()
     return entry
 end
 
+-- One line however many dungeons are queued: first name + count ("Deadmines +9"); the tooltip
+-- lists all of them
+local function ShortList(names)
+    if not names or #names == 0 then return nil end
+    return #names > 1 and (names[1] .. " +" .. (#names - 1)) or names[1]
+end
+
 -- Listings in the vanilla-style group finder often have no name: name the activities instead
 local function ActivityNames()
     local info = C_LFGList.GetActiveEntryInfo and C_LFGList.GetActiveEntryInfo()
-    local ids = info and info.activityIDs
-    if not ids or #ids == 0 then return nil end
     local names = {}
-    for i = 1, math.min(#ids, 2) do
-        local activity = C_LFGList.GetActivityInfoTable(ids[i])
+    for _, id in ipairs(info and info.activityIDs or {}) do
+        local activity = C_LFGList.GetActivityInfoTable(id)
         local name = activity and (activity.shortName ~= "" and activity.shortName or activity.fullName)
         if name and name ~= "" then names[#names + 1] = name end
     end
-    local text = table.concat(names, ", ")
-    if #ids > 2 then text = text .. " +" .. (#ids - 2) end
-    return text ~= "" and text or nil
+    return ShortList(names)
 end
 
 local function AllActivityNames()
@@ -199,8 +205,15 @@ local function CollectRows()
         local line = status
         if sub then line = line and (line .. " · " .. sub) or sub end
         row.line = line or QUEUED_STATUS_IN_PROGRESS or ""
+        -- Blizzard's title can be a comma list of dungeons: shorten it too, keep all for the tooltip
+        local list
+        if title:find(", ", 1, true) then
+            list = {}
+            for name in title:gmatch("[^,]+") do list[#list + 1] = strtrim(name) end
+            title = ShortList(list)
+        end
         row.title = title ~= "" and title or (status or "")
-        row.status, row.names, row.detail = status or row.line, nil, sub
+        row.status, row.names, row.detail = status or row.line, list, sub
         -- queuedTime survives pool reuse on Blizzard's side: only trust it while the time line shows
         row.queuedTime = blizz.TimeInQueue and blizz.TimeInQueue:IsShown() and blizz.queuedTime or nil
         if status == QUEUED_STATUS_LISTED then
@@ -215,10 +228,12 @@ local function CollectRows()
     if count == 0 and demo then
         count = 1
         rows[1] = rows[1] or {}
-        rows[1].title = ns.L["Deadmines, Wailing Caverns"]
+        local names = {}
+        for name in ns.L["Deadmines, Wailing Caverns"]:gmatch("[^,]+") do names[#names + 1] = strtrim(name) end
+        rows[1].title = ShortList(names)
         rows[1].line = ns.L["%d applicants"]:format(2)
         rows[1].status = QUEUED_STATUS_LISTED or "Listed"
-        rows[1].names = { ns.L["Deadmines, Wailing Caverns"] }
+        rows[1].names = names
         rows[1].queuedTime = demoStart
     end
     return count

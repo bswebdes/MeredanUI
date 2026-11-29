@@ -356,6 +356,7 @@ local DEFAULTS = {
     petHelper = true,            -- pet helper: paw on the pet frame, feeding + happiness toast (Forever only, hunters)
     lfgHighlight = true,         -- highlight group finder messages in chat (Chat/LFGHighlight.lua, Forever only)
     professionReminder = true,   -- profession reminder: next rank learnable (Toasts/ProfessionReminder.lua, Forever only)
+    weaponSkillReminder = true,  -- Comfort, Forever: equipped weapon with a low skill (Toasts/WeaponSkillReminder.lua)
     autoBuy = false,             -- restock ammo/reagents at merchants (Bags/AutoBuy.lua)
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)

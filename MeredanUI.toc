@@ -183,6 +183,7 @@ Toasts/ShardTransfer.lua
 Toasts/CombatAlert.lua
 Toasts/Extras.lua
 Toasts/ProfessionReminder.lua
+Toasts/WeaponSkillReminder.lua
 Toasts/BuffReminder.lua
 BossMods/BossMods.lua
 BossMods/DBMSkin.lua

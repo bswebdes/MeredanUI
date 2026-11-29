@@ -10,6 +10,7 @@ local L = ns.L
 local Readable = ns.Readable
 
 local WIDTH, HEIGHT, GAP = 240, 40, 14 -- gap clears the small window frame of two toasts
+local MAX_LINES = 3        -- long texts wrap and the toast grows (one line = HEIGHT)
 local MAX_SHOWN = 5
 local HOLD = 5             -- seconds visible (paused while hovered)
 local FADE_IN, FADE_OUT = 0.2, 0.5
@@ -62,6 +63,18 @@ ns.PlaceToastHolder = PlaceHolder -- called by the mUI meter on show/hide
 ns.TOAST_WIDTH, ns.TOAST_HEIGHT, ns.TOAST_GAP = WIDTH, HEIGHT, GAP
 ns.ToastHolder = holder
 
+-- Body text of toasts and the queue entries: one rule for all (no outline: lighter to read,
+-- shadow for contrast; wraps up to MAX_LINES)
+function ns.StyleToastText(fs)
+    fs:SetFont(ns.STYLE.font, ns.FontPx(11), "")
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 1)
+    fs:SetJustifyH("LEFT")
+    fs:SetJustifyV("TOP")
+    fs:SetWordWrap(true)
+    fs:SetMaxLines(MAX_LINES)
+end
+
 -- Toast frames ------------------------------------------------------------------------------
 
 local pool, shown, queue = {}, {}, {}
@@ -83,7 +96,7 @@ local function CreateToast()
     local size = ns.Snap(HEIGHT - 8)
     toast.icon = CreateFrame("Frame", nil, toast)
     toast.icon:SetSize(size, size)
-    toast.icon:SetPoint("LEFT", ns.Snap(4), 0)
+    toast.icon:SetPoint("TOPLEFT", ns.Snap(4), -ns.Snap(4)) -- stays at the top when the toast grows
     ns.AddSlotBackground(toast.icon)
     toast.edges = ns.AddItemFrame(toast.icon, nil, 2) -- quality colour on the item frame
     toast.icon.tex = toast.icon:CreateTexture(nil, "ARTWORK")
@@ -92,17 +105,21 @@ local function CreateToast()
 
     toast.count = toast:CreateFontString(nil, "OVERLAY")
     toast.count:SetFont(ns.STYLE.font, ns.FontPx(13), "OUTLINE")
-    toast.count:SetPoint("RIGHT", -ns.Snap(8), 0)
+    toast.count:SetPoint("RIGHT", toast, "TOPRIGHT", -ns.Snap(8), -ns.Snap(HEIGHT) / 2)
     toast.title = ns.UI.Heading(toast, 10, "LEFT") -- Cinzel
     toast.title:SetPoint("TOPLEFT", toast.icon, "TOPRIGHT", ns.Snap(8), -1)
     toast.title:SetPoint("RIGHT", toast.count, "LEFT", -ns.Snap(6), 0)
     toast.title:SetJustifyH("LEFT")
     toast.text = toast:CreateFontString(nil, "OVERLAY")
-    toast.text:SetFont(ns.STYLE.font, ns.FontPx(13), "OUTLINE")
-    toast.text:SetPoint("BOTTOMLEFT", toast.icon, "BOTTOMRIGHT", ns.Snap(8), 1)
-    toast.text:SetPoint("RIGHT", toast.count, "LEFT", -ns.Snap(6), 0)
+    ns.StyleToastText(toast.text)
     toast.text:SetJustifyH("LEFT")
-    toast.text:SetWordWrap(false)
+    toast.text:SetJustifyV("TOP")
+    toast.text:SetWordWrap(true)
+    toast.text:SetMaxLines(MAX_LINES)
+    -- one line sits where it always did (bottom on the icon's bottom); more lines grow downward
+    toast.text:SetText("X")
+    toast.lineHeight = toast.text:GetStringHeight()
+    toast.text:SetPoint("TOPLEFT", toast.icon, "BOTTOMRIGHT", ns.Snap(8), 1 + toast.lineHeight)
 
     toast:SetScript("OnEnter", function(self)
         self.hovered = true
@@ -178,13 +195,22 @@ local function Render(toast)
     end
     local count = data.countText or (data.count and data.count > 1 and ("×" .. data.count)) or ""
     toast.count:SetText(count)
+    -- text width: up to the count (or the right edge); extra lines make the toast taller
+    local left = ns.Snap(4) + toast.icon:GetWidth() + ns.Snap(8)
+    local right = ns.Snap(8) + (count ~= "" and toast.count:GetUnboundedStringWidth() + ns.Snap(6) or 0)
+    toast.text:SetWidth(ns.Snap(WIDTH) - left - right)
+    local lines = math.max(1, math.floor(toast.text:GetStringHeight() / toast.lineHeight + 0.5))
+    toast.height = ns.Snap(HEIGHT) + math.ceil((lines - 1) * toast.lineHeight)
+    toast:SetHeight(toast.height)
 end
 
 -- Stack positions: new toasts snap in place, existing ones slide up in OnUpdate
 function Layout()
     local top = ns.toastReserve or 0 -- space taken by sticky entries (Toasts/QueueStatus.lua)
-    for i, toast in ipairs(shown) do
-        toast.targetY = -top - (i - 1) * (ns.Snap(HEIGHT) + ns.Snap(GAP))
+    local y = top
+    for _, toast in ipairs(shown) do
+        toast.targetY = -y
+        y = y + (toast.height or ns.Snap(HEIGHT)) + ns.Snap(GAP)
         if not toast.y then
             toast.y = toast.targetY
             toast:ClearAllPoints()
@@ -239,6 +265,7 @@ local function Add(data)
                 toast.age = math.min(toast.age, FADE_IN) -- restart timer
                 toast.flashLeft = FLASH_TIME
                 Render(toast)
+                Layout()
                 return
             end
         end
@@ -564,6 +591,9 @@ local function DemoActions()
             icon = "Interface\\Icons\\Trade_BlackSmithing", color = { 1, 0.6, 0.1 } },
         { demo = true, title = SpellName(2018, "Blacksmithing") .. " 75/75", icon = ns.IconPath("Crafting"), color = accent,
             text = L["%s can be learned at the trainer"]:format(L["Journeyman"]) },
+        -- weapon skill reminder (Toasts/WeaponSkillReminder.lua, Forever)
+        { demo = true, title = (C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, 7) or "Swords") .. " 45/100", icon = 135274, color = accent,
+            text = L["Too low for your level, you miss more often."] },
         { demo = true, title = "Uther#4711", color = { 0.6, 0.59, 0.56 }, icon = ns.IconPath("Friends"),
             text = BN_TOAST_OFFLINE or "offline" },
         -- buff reminder (Toasts/BuffReminder.lua, Forever)
