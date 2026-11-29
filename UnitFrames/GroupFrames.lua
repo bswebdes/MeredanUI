@@ -45,16 +45,17 @@ end
 
 -- Role with MUI icons (tank/healer; none for DPS)
 local ROLE_ICONS = { TANK = "RoleTank", HEALER = "RoleHeal" }
--- Mana for the ones who heal. With roles set (group finder, by hand) the role decides: only the
--- healer. Without a role (NONE, or secret in instances) the class decides: healing classes get it.
-local HEALING_CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
+-- Mana for every mana user (a tank wants to see whether healer and casters can still cast).
+-- Power type can be secret in instances: then the class decides.
+local MANA_CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true, MAGE = true,
+    WARLOCK = true, HUNTER = true }
 local function ShowsMana(self)
     local unit = UnitOf(self)
     if not unit then return false end
-    local role = UnitGroupRolesAssigned(unit)
-    if ns.Readable(role) and role ~= "NONE" then return role == "HEALER" end
+    local powerType = UnitPowerType(unit)
+    if ns.Readable(powerType) then return powerType == Enum.PowerType.Mana end
     local class = UnitClassBase and UnitClassBase(unit)
-    return ns.Readable(class) and HEALING_CLASSES[class] or false
+    return ns.Readable(class) and MANA_CLASSES[class] or false
 end
 
 local function PowerVisibility(power)
@@ -684,11 +685,11 @@ local DEMO_GROUP = {
         target = { false, false, true } },
     { name = "Lunara", class = "PRIEST", role = "HEALER", hp = { 100, 64, 100 }, mana = { 80, 55, 30 },
         aggro = { "red", "orange", nil } },
-    { name = "Felyra", class = "MAGE", hp = { 100, 90, 100 }, missing = { false, true, false },
+    { name = "Felyra", class = "MAGE", hp = { 100, 90, 100 }, mana = { 70, 35, 12 }, missing = { false, true, false },
         debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } } },
     { name = "Kesh", class = "ROGUE", hp = { 75, 28, 60 }, boss = { { BOSS_ICON, "Magic" }, nil, { BOSS_ICON, "Disease" } },
         debuff = { nil, { POISON, "Poison" }, nil } },
-    { name = "Thalor", class = "HUNTER", hp = { 100, 0, 100 }, leader = true, dead = { false, true, false },
+    { name = "Thalor", class = "HUNTER", hp = { 100, 0, 100 }, mana = { 90, 0, 60 }, leader = true, dead = { false, true, false },
         offline = { false, false, true }, ready = { "waiting", nil, "ready" } },
 }
 local demoPhase, demoTicker = 1, nil
@@ -777,7 +778,7 @@ local function ApplyDemo(button, data, phase)
         health.DamageAbsorb:SetValue(absorb)
         health.DamageAbsorb:SetShown(absorb > 0)
     end
-    -- Mana for the healer only
+    -- Mana for every mana user (like in play)
     local mana = data.mana and data.mana[phase]
     if button.Power then
         button.Power:SetShown(mana ~= nil)
