@@ -348,20 +348,34 @@ local function SkinElements(talkbox)
     -- Immersion sizes its reward block by counting every item as its own row, although two sit side
     -- by side: the panel got a large empty strip at the bottom. Shrink each shown block to its lowest
     -- visible part, then let Immersion fit the panel again.
+    -- nil as soon as one shown part has no position yet: then nothing is shrunk (else that part, e.g.
+    -- a single reward ring, ended up outside the panel)
     local function LowestBottom(frame)
-        local low
+        local low, unsure
         local function Check(region)
-            if region:IsShown() and region:GetBottom() and (not low or region:GetBottom() < low) then low = region:GetBottom() end
+            if not region:IsShown() then return end
+            local bottom = region:GetBottom()
+            if not bottom then unsure = true return end
+            if not low or bottom < low then low = bottom end
         end
         for _, region in ipairs({ frame:GetRegions() }) do Check(region) end
         for _, child in ipairs({ frame:GetChildren() }) do Check(child) end
-        return low
+        return not unsure and low or nil
+    end
+    -- the empty strip only appears with two or more items side by side
+    local function ShownButtons(block)
+        local count = 0
+        for _, button in ipairs(block.Buttons or {}) do
+            if button:IsShown() then count = count + 1 end
+        end
+        return count
     end
     local function Tighten()
         if not (elements:IsShown() and elements.Active and elements.AdjustToChildren) then return end
         for _, block in ipairs(elements.Active) do
             -- only frames hold parts; a plain text block (objectives text) has nothing to shrink
-            local top, low = block.GetChildren and block:IsShown() and block:GetTop(), block.GetChildren and LowestBottom(block)
+            local wide = block.GetChildren and ShownButtons(block) >= 2
+            local top, low = wide and block:IsShown() and block:GetTop(), wide and LowestBottom(block)
             if top and low and top - low + 4 < block:GetHeight() then block:SetHeight(top - low + 4) end
         end
         elements:AdjustToChildren(8, 8)
