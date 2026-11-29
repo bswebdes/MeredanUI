@@ -828,7 +828,18 @@ local function OnUnitTooltip(tooltip, data)
                 Readable(guid) and tostring(guid) or "secret", tostring(unit),
                 tostring(owner and owner.GetName and owner:GetName())))
         end
-        if not unit then return end
+        if not unit then
+            -- Unit and GUID secret (enemies in instances): no lines of ours, but the health bar must
+            -- not keep colour and anchors of the previous tooltip (a party member's class colour,
+            -- running out to the right, #32): neutral colour, placed inside at the bottom.
+            local bar = HealthBar()
+            if bar then
+                bar.muiColor = nil
+                bar:SetStatusBarColor(unpack(ns.HEALTH_COLOR))
+                PlaceHealthBar(tooltip, { free = 0, rows = {} })
+            end
+            return
+        end
     end
     AddUnitLines(tooltip, unit)
     AddForcesLine(tooltip, unit)
