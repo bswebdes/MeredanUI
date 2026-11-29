@@ -446,7 +446,32 @@ local function Setup()
     ns.layoutFrames.minimap = holder
 end
 
-ns:On("PLAYER_LOGIN", Setup)
+-- Immersion's "Hide interface" + "Hide minimap" fade UIParent, but the player arrow and blips ignore
+-- alpha and stayed on screen. Like RP mode: our holder is really hidden while Immersion hides the UI
+-- (ImmersionFrame.ignoredFadeFrames is set exactly then).
+local function SetupImmersion()
+    local frame = _G["ImmersionFrame"]
+    if not (holder and frame and frame.FadeIn and frame.FadeOut) then return end
+    local hiddenByImmersion
+    function ns.MinimapHiddenByImmersion() return hiddenByImmersion or false end -- RP mode restores it then
+    hooksecurefunc(frame, "FadeIn", function(self)
+        local cfg = _G["ImmersionSetup"]
+        if self.ignoredFadeFrames and cfg and cfg.hideminimap and holder:IsShown() then
+            hiddenByImmersion = true
+            holder:Hide()
+        end
+    end)
+    hooksecurefunc(frame, "FadeOut", function()
+        if not hiddenByImmersion then return end
+        hiddenByImmersion = nil
+        if not (ns.RPModeActive and ns.RPModeActive()) then holder:Show() end -- RP mode keeps it hidden
+    end)
+end
+
+ns:On("PLAYER_LOGIN", function()
+    Setup()
+    SetupImmersion()
+end)
 
 -- Blizzard's mail icon only listens to UPDATE_PENDING_MAIL, which doesn't always follow emptying the
 -- mailbox, and HasNewMail() stays true while read letters remain. After closing the mailbox we

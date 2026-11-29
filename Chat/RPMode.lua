@@ -88,7 +88,7 @@ local minimapWasShown
 local function HideMinimap()
     local holder = MeredanUIMinimap or MinimapCluster
     if holder and minimapWasShown == nil then
-        minimapWasShown = holder:IsShown()
+        minimapWasShown = holder:IsShown() or (ns.MinimapHiddenByImmersion and ns.MinimapHiddenByImmersion())
         holder:Hide()
     end
 end
