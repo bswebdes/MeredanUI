@@ -51,6 +51,8 @@ ns.WHATS_NEW = {
       text = "Alt + right-click an item and tick Favorite: it stays at the top of your bags with gold corners. Or drag items onto the Favorites heading." },
     { id = "small-map", image = "SmallMap", title = "Small map",
       text = "The square at the top right of the map switches to a small map above the chat. It fades while you move, mouse over shows it fully." },
+    { id = "quest-cleanup", image = "QuestCleanup", title = "Quest log cleanup",
+      text = "The broom next to the quest log filter lists your gray quests. Untick what you want to keep and abandon the rest in one go." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256
