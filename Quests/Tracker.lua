@@ -1443,11 +1443,11 @@ local function Setup()
             wipe(kills)
             killsInstance = instanceID
             -- kills survive /reload and disconnects: saved per character, only for the same instance while
-            -- inside; cleared once outside
+            -- inside; cleared once outside - except as a ghost (released after a wipe, running back)
             local saved = ns.char and ns.char.trackerKills
             if saved and inInstance and saved.instance == instanceID then
                 for key in pairs(saved.kills or {}) do kills[key] = true end
-            elseif ns.char and not inInstance then
+            elseif ns.char and not inInstance and not UnitIsDeadOrGhost("player") then
                 ns.char.trackerKills = nil
             end
         end
