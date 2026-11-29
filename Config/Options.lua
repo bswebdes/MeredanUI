@@ -1431,6 +1431,17 @@ local function CreateWindow()
     window:SetScript("OnHide", function()
         UI.CloseList()
     end)
+    -- Blizzard's game menu and our settings never stay open together (#35): when the menu opens
+    -- while the settings are up, the settings close. Polled in our own frame (no hook on the menu,
+    -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
+    local menuWatch = CreateFrame("Frame", nil, window)
+    local menuWasShown
+    menuWatch:SetScript("OnUpdate", function()
+        local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
+        if shown and menuWasShown == false then window:Hide() end
+        menuWasShown = shown
+    end)
+    menuWatch:SetScript("OnHide", function() menuWasShown = nil end)
     window:Hide()
 end
 

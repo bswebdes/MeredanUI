@@ -50,7 +50,7 @@ local function Create(menu)
     button = UI.Button(menu, "|cffe9e6ddm|r|cff8ecbb4UI|r" .. L["-Settings"], function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
         HideUIPanel(menu)
-        ns.OpenSettings()
+        ns.ShowSettings() -- always open (OpenSettings toggles)
     end, 200)
     button.layoutIndex = 0
     button.bottomPadding = 20 -- gap to "Options" like between Blizzard's sections
