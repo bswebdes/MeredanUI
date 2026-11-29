@@ -1345,8 +1345,11 @@ ns:On("PLAYER_LOGIN", function()
     BindKeys()
     ns:On("UPDATE_BINDINGS", BindKeys)
     if QuestLogMicroButton then QuestLogMicroButton:SetScript("OnClick", Toggle) end
-    -- Redirect Blizzard's global openers (tracker click, minimap zone name, map pin links ...) to our
-    -- window. Only these global names, no methods on Blizzard frames.
+    -- Redirect Blizzard's global openers (chat quest/waypoint links, dialogs ...) to our window. Only
+    -- these global names, no methods on Blizzard frames. Deliberately NOT hooks like the other
+    -- windows (Inspect, Collections, Friends): WorldMapFrame can't be parked (quest log and content
+    -- tracking depend on it), so Blizzard's map would run along on every open. M and the micro button
+    -- already use our own button; these paths never lead into protected actions.
     ToggleWorldMap = Toggle
     ToggleQuestLog = Toggle
     OpenWorldMap = function(mapID) Open(mapID) end
