@@ -24,7 +24,8 @@ local SIZE = 36                  -- item buttons
 local GAP, PAD = 6, 14
 local HEADER = 16                -- section header height
 local SECTION_GAP = 10           -- gap between sections
-local FLOW_MIN_SLOTS, FLOW_MAX_SLOTS = 10, 20 -- category view width in slots (widens while too tall)
+local FLOW_MAX_SLOTS = 20 -- category view width in slots: starts at the width setting, widens while too tall
+local FLOW_WIDTHS = { narrow = 10, medium = 14, wide = 18 }
 local BAGS = { 0, 1, 2, 3, 4, 5 } -- backpack, bags 1-4, reagent bag
 local REAGENT_BAG = 5
 -- Forever has the classic keyring (own tab, only while it holds keys)
@@ -224,6 +225,13 @@ local function QualityColor(quality)
         if r then return r, g, b end
     end
     return 1, 1, 1
+end
+
+local BAG_SCALES = { small = 0.85, medium = 1, large = 1.2 }
+function ns.BagScale() return BAG_SCALES[ns.db and ns.db.bagSize] or 1 end
+function ns.ApplyBagSize()
+    if ns.PlaceBagWindow then ns.PlaceBagWindow() end
+    if ns.PlaceBankWindow then ns.PlaceBankWindow() end
 end
 
 local function StyleButton(button)
@@ -641,7 +649,8 @@ local function SplitEmpties(empties)
     return free, special
 end
 
-local function MaxContentHeight() return UIParent:GetHeight() - 2 * ns.SCREEN_MARGIN - 120 end
+-- in window units: a scaled window (bag size setting) has less room
+local function MaxContentHeight() return (UIParent:GetHeight() - 2 * ns.SCREEN_MARGIN - 120) / ns.BagScale() end
 
 -- Empty slots are shown individually (like one big bag), so items can be dropped straight
 -- onto a free slot; they keep bag order instead of being sorted.
@@ -667,10 +676,10 @@ local function LayoutCategories(items, empties, special)
     table.sort(keys, SectionOrder)
 
     -- Flow layout: sections run left to right and wrap when the row is full; "New" (top) and
-    -- "Free" (bottom) take whole rows. Starts FLOW_MIN_SLOTS wide, widens while too tall.
+    -- "Free" (bottom) take whole rows. Starts at the bag width setting, widens while too tall.
     local maxHeight = MaxContentHeight()
     local width, placed, placedHeight
-    for slots = FLOW_MIN_SLOTS, FLOW_MAX_SLOTS do
+    for slots = FLOW_WIDTHS[ns.db.bagWidth] or FLOW_WIDTHS.narrow, FLOW_MAX_SLOTS do
         width = slots * (SIZE + GAP) - GAP
         placed, placedHeight = {}, 0
         local x, y, rowHeight = 0, 0, 0
@@ -844,11 +853,16 @@ local function CreateWindow()
 
     -- bottom right above the micro menu (room for micro menu and bag buttons), also with the second
     -- chat window (the bags lie over it); the window frame's outer edge sits on the margin
+    -- own size setting (#44), independent of the UI size: the window is scaled, so the offsets
+    -- (in UIParent units) are divided by the scale
     function ns.PlaceBagWindow()
+        local scale = ns.BagScale()
+        window:SetScale(scale)
         local margin = ns.Snap(ns.SCREEN_MARGIN)
         local reach = ns.WindowFrameReach()
         window:ClearAllPoints()
-        window:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin - reach, margin + 28 + 8 + 28 + 8 + reach)
+        window:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", (-margin - reach * scale) / scale,
+            (margin + 28 + 8 + 28 + 8 + reach * scale) / scale)
     end
     ns.PlaceBagWindow()
 

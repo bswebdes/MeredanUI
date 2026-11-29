@@ -785,6 +785,20 @@ local PAGES = {
             end
             page:Break() -- module switch on its own, the rest may be greyed out
             local bagsFirst = #page.items + 1
+            page:AddDropdown(L["Bag size"], function()
+                return {
+                    { value = "small", label = L["Small"] },
+                    { value = "medium", label = L["Medium"] },
+                    { value = "large", label = L["Large"] },
+                }
+            end, function() return ns.db.bagSize or "medium" end, Setter("bagSize", ns.ApplyBagSize))
+            page:AddDropdown(L["Bag width"], function()
+                return {
+                    { value = "narrow", label = L["Narrow"] },
+                    { value = "medium", label = L["Medium"] },
+                    { value = "wide", label = L["Wide"] },
+                }
+            end, function() return ns.db.bagWidth or "narrow" end, Setter("bagWidth", function() if ns.RefreshBags then ns.RefreshBags() end end))
             page:AddCheckbox(L["Sell junk and repair at merchants"], On("bagsAutoJunk"), Setter("bagsAutoJunk"))
             -- off unless the player turns it on: repairs are paid from their own gold by default
             page:AddCheckbox(L["Repair from the guild bank"], function() return ns.db.repairGuild == true end, Setter("repairGuild"),

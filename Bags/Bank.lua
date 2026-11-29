@@ -354,7 +354,14 @@ local function CreateWindow()
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIBank") -- Esc closes (and thus the bank)
     -- default: where the raid frames sit (90 px above chat, left aligned)
-    window:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", 0, ns.Snap(90))
+    -- bag size setting (#44) applies to the bank too
+    function ns.PlaceBankWindow()
+        local scale = ns.BagScale and ns.BagScale() or 1
+        window:SetScale(scale)
+        window:ClearAllPoints()
+        window:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", 0, ns.Snap(90) / scale)
+    end
+    ns.PlaceBankWindow()
     window.Layout = Layout
     -- drag by the header; position resets on open
     local dragArea = CreateFrame("Frame", nil, window)
