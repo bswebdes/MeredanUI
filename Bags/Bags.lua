@@ -86,6 +86,7 @@ local holders, buttons = {}, {}  -- holders[bag]: frame with ID = bag number; bu
 local headers = {}               -- header pool
 local categoryOf                 -- item ID -> Bears category (built on first open)
 local dirty = true
+local openedBy -- NPC window that opened the bags (only it closes them again)
 
 local function Enabled() return ns.ModuleOn("bags") end
 
@@ -1044,21 +1045,68 @@ local function CreateWindow()
         ExpireNewItems()
         view = "bags"
         dirty = true
-        -- close Blizzard's bags too, else "B" needs two presses afterwards
-        if IsAnyBagOpen() then CloseAllBags() end
+        openedBy = nil
+        -- Never call CloseAllBags here: from addon code it runs Blizzard's container code tainted
+        -- (TokenTrackerOwner, filterFlags ...) and using bag items gets blocked until reload.
     end)
 end
 
--- Open/close: Blizzard's bag logic stays (B key, vendor, bank ...); its frames are parked
--- invisibly and our window just follows their state (IsAnyBagOpen).
-local function Sync()
+-- Open/close: Blizzard's calls (B key, Esc, bank ...) are hooked and decide for our window; Blizzard's
+-- own (parked) frames may end up in a different state, that doesn't matter. Hooks of one call
+-- arrive nested (ToggleAllBags -> OpenBag ...), so they are collected and the outermost wins.
+local HOOK_KIND = {
+    ToggleAllBags = "toggle", ToggleBackpack = "toggle", ToggleBag = "toggle",
+    OpenAllBags = "open", OpenBackpack = "open", OpenBag = "open",
+    CloseAllBags = "close", CloseBackpack = "close", CloseBag = "close",
+}
+local batch
+local function ResolveBatch()
+    local b = batch
+    batch = nil
+    if not (b and window) then return end
+    local show
+    if b.kind == "toggle" then show = not b.wasShown else show = b.kind == "open" end
+    if show == window:IsShown() then return end
+    openedBy = nil -- the player decided; NPC windows no longer close it
+    window:SetShown(show)
+end
+local function OnBlizzardBagCall(kind)
     if not window then return end
-    local open = IsAnyBagOpen()
-    if open and not window:IsShown() then
-        window:Show()
-    elseif not open and window:IsShown() then
-        window:Hide()
+    if not batch then
+        batch = { wasShown = window:IsShown() }
+        C_Timer.After(0, ResolveBatch)
     end
+    batch.kind = kind -- post-hooks fire inner first, so the last one is the outermost call
+end
+
+-- Own open/close for mUI code (NPC windows, micro menu, info bar): never Blizzard's functions,
+-- those would run tainted. owner works like Blizzard's OpenAllBags(frame): only the window that
+-- opened the bags closes them again.
+function ns.OpenBagWindow(owner)
+    if not window then
+        if owner then OpenAllBags(owner) end -- mUI bags off: another bag addon follows Blizzard
+        return
+    end
+    if window:IsShown() then return end
+    window:Show()
+    openedBy = owner
+end
+
+function ns.CloseBagWindow(owner)
+    if not window then
+        if owner then CloseAllBags(owner) end
+        return
+    end
+    if openedBy and openedBy == owner then window:Hide() end
+end
+
+function ns.ToggleBagWindow()
+    if not window then
+        ToggleAllBags()
+        return
+    end
+    window:SetShown(not window:IsShown())
+    openedBy = nil
 end
 
 local function HideBlizzardBags()
@@ -1122,7 +1170,7 @@ ns:On("PLAYER_LOGIN", function()
     C_Timer.After(2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
-        if _G[name] then hooksecurefunc(name, Sync) end
+        if _G[name] then hooksecurefunc(name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
     end
 end)
 

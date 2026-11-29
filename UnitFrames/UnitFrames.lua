@@ -544,6 +544,15 @@ local function SmallStyle(self, unit)
     health:SetPoint("TOPRIGHT")
     health:SetReverseFill(mirrored)
     SetupHealthColors(health)
+    if unit == "pet" then
+        -- "class color" theme: the pet wears its owner's class color (oUF would color it by
+        -- reaction, pets are no players). Set before ShadeBar, which shades the final color.
+        health.PostUpdateColor = function(element)
+            if not ns.STYLE.classHealth then return end
+            local color = self.colors.class[UnitClassBase("player")]
+            if color then element:SetStatusBarColor(color:GetRGB()) end
+        end
+    end
     ns.ShadeBar(health, mirrored)
     ns.AddHealPrediction(health, mirrored) -- heals + shield (Core/Style.lua)
     self.Health = health

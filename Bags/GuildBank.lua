@@ -547,7 +547,7 @@ local function CreateWindow()
         SelectAvailableTab()
         QueryCurrent()
         Update()
-        OpenAllBags(window) -- open the bags too, like the bank
+        ns.OpenBagWindow(window) -- open the bags too, like the bank
     end)
     window:SetScript("OnHide", function()
         SaveInfo()
@@ -558,7 +558,7 @@ local function CreateWindow()
         StaticPopup_Hide("GUILDBANK_DEPOSIT")
         StaticPopup_Hide("CONFIRM_BUY_GUILDBANK_TAB")
         PlaySound(SOUNDKIT.GUILD_VAULT_CLOSE)
-        CloseAllBags(window)
+        ns.CloseBagWindow(window)
         if ns.StillInteracting("GuildBanker", GuildBankFrame) then CloseGuildBankFrame() end -- only our own interaction
     end)
 end

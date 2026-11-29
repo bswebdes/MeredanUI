@@ -151,7 +151,7 @@ local FIELDS = {
     {
         key = "gold", label = L["Gold"], icon = "Gold",
         text = function() return GoldShort(GetMoney()) end,
-        click = function() ToggleAllBags() end,
+        click = function() ns.ToggleBagWindow() end,
         rightClick = function(cell) ns.ForgetCharacterMenu(cell) end,
         tooltip = function() ns.GoldTooltip() end,
     },
@@ -161,7 +161,7 @@ local FIELDS = {
             local free = BagSlots()
             return FreeColor(free) .. free .. "|r"
         end,
-        click = function() ToggleAllBags() end,
+        click = function() ns.ToggleBagWindow() end,
         tooltip = function()
             local free, total, special = BagSlots()
             GameTooltip:AddLine(L["Bags"], 1, 1, 1)

@@ -156,7 +156,7 @@ local function CreateBagButton(bag)
         GameTooltip:Hide()
     end)
     button:SetScript("OnClick", function()
-        if bag == 0 then ToggleBackpack() else ToggleBag(bag) end
+        ns.ToggleBagWindow() -- own window: Blizzard's toggles would run tainted
     end)
     return button
 end

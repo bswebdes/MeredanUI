@@ -1333,7 +1333,7 @@ local function CreateWindow()
             buy.results = {}
             AH.RefreshResults()
         end
-        OpenAllBags(window)
+        ns.OpenBagWindow(window)
     end)
     window:HookScript("OnHide", function()
         PlaySound(SOUNDKIT.AUCTION_WINDOW_CLOSE or SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
@@ -1342,7 +1342,7 @@ local function CreateWindow()
         for _, popup in ipairs({ "BUYOUT_AUCTION", "BID_AUCTION", "CANCEL_AUCTION", "MEREDANUI_AH_POST_WARNING" }) do
             if StaticPopup_Visible(popup) then StaticPopup_Hide(popup) end
         end
-        CloseAllBags(window)
+        ns.CloseBagWindow(window)
         AH.ReleaseBlizzardItem()
         if ns.StillInteracting("Auctioneer", AuctionHouseFrame) then C_AuctionHouse.CloseAuctionHouse() end
     end)

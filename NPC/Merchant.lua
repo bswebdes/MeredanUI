@@ -415,14 +415,14 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         list:ScrollToTop()
         Layout()
-        OpenAllBags(window) -- bags open along, like Blizzard
+        ns.OpenBagWindow(window) -- bags open along, like Blizzard
     end)
     window:HookScript("OnHide", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         StackSplitFrame:Hide()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
-        CloseAllBags(window)
+        ns.CloseBagWindow(window)
         -- Only close if our merchant interaction is still running; after switching to the next NPC,
         -- CloseMerchant would end the NEW interaction
         if ns.StillInteracting("Merchant", MerchantFrame) then CloseMerchant() end

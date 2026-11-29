@@ -68,6 +68,10 @@ local MAIN_ONSTATE = ([[
 
 local hidden = CreateFrame("Frame")
 hidden:Hide()
+-- Created at load: older versions let Edit Mode save these names as anchors for Blizzard's pet/
+-- stance bar; a missing name gives "Couldn't find region" warnings on every layout update.
+local petHolder = CreateFrame("Frame", "MeredanUIPetBar", UIParent, "SecureHandlerStateTemplate")
+local stanceHolder = CreateFrame("Frame", "MeredanUIStanceBar", UIParent, "SecureHandlerStateTemplate")
 local bars = {}
 ns.actionBars = bars -- for keybind mode (KeyBind.lua)
 
@@ -563,8 +567,12 @@ end
 
 -- Pet and stance bars: Blizzard's buttons in our holder ---------------------------------
 
--- Keep a Blizzard bar in the holder permanently; Blizzard moves it on Edit Mode changes and
--- re-lays out the buttons - hooks undo both.
+-- Pet and stance bar: only Blizzard's buttons move into our holder. The bars themselves are
+-- Edit Mode systems: reparenting or hooking them (SetPoint) runs our code inside Edit Mode's
+-- secure layout pass, taints it (StanceBar:SetClampRectInsets blocked in combat) and Edit Mode
+-- even saved our holder as anchor. Blizzard's grid layout moves only the button containers,
+-- so our anchors stay. The bar stays in place, invisible (alpha 0, so its OnUpdate keeps
+-- range/autocast flashes running).
 local adopted = {} -- [bar key] = Blizzard buttons (pet, stance)
 local function AdoptBlizzardBar(bar, holder, prefix, count, cols, size, key)
     if not bar then return end
@@ -574,21 +582,12 @@ local function AdoptBlizzardBar(bar, holder, prefix, count, cols, size, key)
         local button = _G[prefix .. i]
         if button then
             StyleButton(button)
+            button:SetParent(holder)
             buttons[#buttons + 1] = button
         end
     end
-    local function Apply()
-        if InCombatLockdown() then return end
-        bar.muiPlacing = true
-        bar:SetParent(holder)
-        bar:ClearAllPoints()
-        bar:SetAllPoints(holder)
-        Arrange(holder, buttons, cols, size)
-        bar.muiPlacing = false
-    end
-    hooksecurefunc(bar, "SetPoint", function() if not bar.muiPlacing then Apply() end end)
-    if bar.UpdateGridLayout then hooksecurefunc(bar, "UpdateGridLayout", Apply) end
-    Apply()
+    bar:SetAlpha(0)
+    Arrange(holder, buttons, cols, size)
 end
 
 -- Visibility (Settings > Action Bars) ----------------------------------------------------
@@ -631,6 +630,9 @@ end
 local function VisibilityRule(key, mode)
     local rule = VISIBILITY[mode] or "show"
     if key == "bar1" and mode ~= "hidden" then rule = "[vehicleui][overridebar][possessbar] show; " .. rule end
+    -- buttons sit in our holders, not in Blizzard's bars, so these follow Blizzard's own hiding
+    if key == "petbar" and mode ~= "hidden" then rule = "[nopet] hide; " .. rule end
+    if key == "stancebar" and mode ~= "hidden" then rule = "[vehicleui][overridebar][possessbar] hide; " .. rule end
     return "[petbattle] hide; " .. rule
 end
 
@@ -891,7 +893,6 @@ local function Setup()
     -- pet bar below the pet frame, same width
     local pet = ns.smallFrames and ns.smallFrames.pet
     if PetActionBar and pet then
-        local petHolder = CreateFrame("Frame", "MeredanUIPetBar", UIParent, "SecureHandlerStateTemplate")
         local petSize = (ns.FrameWidth() - 9 * gap) / 10
         AdoptBlizzardBar(PetActionBar, petHolder, "PetActionButton", 10, 10, petSize, "petbar")
         -- clear of the pet frame's deep shell (4 lines + 2 units band)
@@ -906,7 +907,6 @@ local function Setup()
 
     -- stance bar above the Alt bar, one button in from the left, grows right (default: mouseover)
     if StanceBar then
-        local stanceHolder = CreateFrame("Frame", "MeredanUIStanceBar", UIParent, "SecureHandlerStateTemplate")
         AdoptBlizzardBar(StanceBar, stanceHolder, "StanceButton", 10, 10, SMALL_SIZE, "stancebar")
         if healer then
             -- healer: left of the bottom rows, level with the main bar (cast bar sits above)

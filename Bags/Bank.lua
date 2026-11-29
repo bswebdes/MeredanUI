@@ -466,13 +466,13 @@ local function CreateWindow()
         page = 1
         Layout()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
-        OpenAllBags(window) -- like Blizzard's bank: open the bags too
+        ns.OpenBagWindow(window) -- like Blizzard's bank: open the bags too
     end)
     window:SetScript("OnHide", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
-        CloseAllBags(window)
+        ns.CloseBagWindow(window)
         -- only end our own still-running bank interaction (else it would hit the next NPC)
         if ns.StillInteracting("Banker", BankFrame) then C_Bank.CloseBankFrame() end
     end)
