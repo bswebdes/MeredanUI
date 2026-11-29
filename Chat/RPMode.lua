@@ -173,9 +173,10 @@ end
 function ns.ToggleRPMode() ns.SetRPMode(not active) end
 
 -- Key bindings (Bindings.xml)
-BINDING_HEADER_MEREDANUI = "MeredanUI"
+BINDING_HEADER_MEREDANUI = "MeredanUI" -- unused since the bindings have their own category
 BINDING_NAME_MEREDANUI_RPMODE = L["Toggle RP mode"]
 _G["BINDING_NAME_CLICK MeredanUIQuestItem1:LeftButton"] = L["Use quest item"] -- Quests/Tracker.lua
+_G["BINDING_NAME_CLICK MeredanUIFishingKey:LeftButton"] = L["Fishing: cast / reel in"] -- Loot/Fishing.lua
 function MeredanUI_ToggleRPMode() ns.ToggleRPMode() end
 
 SLASH_MEREDANUIRP1 = "/rp"

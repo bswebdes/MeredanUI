@@ -709,6 +709,63 @@ end
 ns:On("GLOBAL_MOUSE_DOWN", function(_, button) if button == "RightButton" then OnRightDown() end end)
 ns:On("PLAYER_REGEN_DISABLED", function() if clickOwner then ClearOverrideBindings(clickOwner) end end)
 
+-- Fishing key (#40): one key bound in Blizzard's key bindings ("Fishing: cast / reel in") casts
+-- Fishing; while the line is out the same key is overridden with Blizzard's own "Interact with
+-- target" (INTERACTTARGET), which reels in the bobber via soft interact targeting. While a pole is
+-- equipped, soft interact is switched on temporarily with a range that reaches the bobber.
+local FISH_KEY_BINDING = "CLICK MeredanUIFishingKey:LeftButton"
+local keyButton, keyOwner
+local function FishingKeyButton()
+    if keyButton or InCombatLockdown() then return keyButton end
+    keyOwner = CreateFrame("Frame")
+    keyButton = CreateFrame("Button", "MeredanUIFishingKey", UIParent, "SecureActionButtonTemplate")
+    keyButton:RegisterForClicks("AnyDown", "AnyUp")
+    keyButton:SetAttribute("type", "spell")
+    return keyButton
+end
+local function UpdateFishingKey()
+    if InCombatLockdown() then return ns.AfterCombat(UpdateFishingKey) end
+    local b = FishingKeyButton()
+    local spellID = FishingSpellID()
+    if b and spellID then b:SetAttribute("spell", spellID) end
+end
+local function IsFishingCast(spellID)
+    for _, id in ipairs(FISHING_RANKS) do if id == spellID then return true end end
+    return false
+end
+local function ReelKeys(on)
+    if not keyOwner or InCombatLockdown() then return end
+    ClearOverrideBindings(keyOwner)
+    if not on then return end
+    for _, key in ipairs({ GetBindingKey(FISH_KEY_BINDING) }) do
+        SetOverrideBinding(keyOwner, true, key, "INTERACTTARGET")
+    end
+end
+local function SoftInteract(on)
+    ns.LookCVar("softTargetInteract", on and "3" or nil)
+    ns.LookCVar("SoftTargetInteractRange", on and "30" or nil)
+end
+ns:On("PLAYER_LOGIN", UpdateFishingKey)
+ns:On("SPELLS_CHANGED", UpdateFishingKey)
+ns:On("UNIT_SPELLCAST_CHANNEL_START", function(_, unit, _, spellID)
+    if unit == "player" and IsFishingCast(spellID) then ReelKeys(true) end
+end)
+ns:On("UNIT_SPELLCAST_CHANNEL_STOP", function(_, unit, _, spellID)
+    if unit == "player" and IsFishingCast(spellID) then ReelKeys(false) end
+end)
+ns:On("PLAYER_REGEN_DISABLED", function() if keyOwner then ClearOverrideBindings(keyOwner) end end)
+local poleSoft
+local function UpdateSoftInteract()
+    if not ns.IS_FOREVER then return end
+    local want = PoleEquipped() and GetBindingKey(FISH_KEY_BINDING) ~= nil
+    if want == poleSoft then return end
+    poleSoft = want
+    ns.AfterCombat(function() SoftInteract(want) end)
+end
+ns:On("PLAYER_EQUIPMENT_CHANGED", function(_, slot) if slot == POLE_SLOT then UpdateSoftInteract() end end)
+ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, UpdateSoftInteract) end)
+ns:On("UPDATE_BINDINGS", UpdateSoftInteract)
+
 -- Preview (/mui t) ------------------------------------------------------------------------------
 
 ns.FishingDemo = {

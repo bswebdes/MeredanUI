@@ -1,6 +1,7 @@
 <Bindings>
-    <Binding name="MEREDANUI_RPMODE" header="MEREDANUI" category="ADDONS">
+    <Binding name="MEREDANUI_RPMODE" category="MeredanUI">
         MeredanUI_ToggleRPMode()
     </Binding>
-    <Binding name="CLICK MeredanUIQuestItem1:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK MeredanUIQuestItem1:LeftButton" category="MeredanUI"/>
+    <Binding name="CLICK MeredanUIFishingKey:LeftButton" category="MeredanUI"/>
 </Bindings>
