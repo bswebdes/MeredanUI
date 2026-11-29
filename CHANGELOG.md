@@ -1,5 +1,10 @@
 # MeredanUI Changelog
 
+## v0.6.10
+- New: with the class color theme, the pet frame uses your class color
+- Fixed: using potions, food or other items from the bags could be blocked ("action blocked") after opening and closing the bags
+- Fixed: warnings and a blocked action around the stance bar when Blizzard's Edit Mode updated its layout
+
 ## v0.6.9
 - New: a transparent look. The background opacity setting has a new step "Transparent", the new theme "Glass" shows health bars as a light, see-through fill, and the new frame material "Air" replaces the metal borders with one fine line
 - New: every theme in the theme dropdown has a short tooltip that explains it

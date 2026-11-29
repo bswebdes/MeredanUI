@@ -2,6 +2,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.10", items = {
+        "New: with the class color theme, the pet frame uses your class color",
+        "Fixed: using potions, food or other items from the bags could be blocked (\"action blocked\") after opening and closing the bags",
+        "Fixed: warnings and a blocked action around the stance bar when Blizzard's Edit Mode updated its layout",
+    } },
     { version = "v0.6.9", items = {
         "New: a transparent look. The background opacity setting has a new step \"Transparent\", the new theme \"Glass\" shows health bars as a light, see-through fill, and the new frame material \"Air\" replaces the metal borders with one fine line",
         "New: every theme in the theme dropdown has a short tooltip that explains it",
@@ -37,15 +42,5 @@ ns.CHANGELOG = {
         "New: choose how long chat messages stay visible before they fade (20, 40 or 60 seconds) under Settings > Chat",
         "Quest tracker: the quest sign and level now use the quest's difficulty color, and objective text is easier to read",
         "Fixed: the mail icon on the minimap could come back after you had emptied your mailbox",
-    } },
-    { version = "v0.6.4", items = {
-        "New: the talent advisor has level 60 PvE builds for every spec, one for dungeons and one for raids. Druids get separate bear (tank) and cat (damage) builds, for leveling too",
-        "The Balance druid leveling build is updated for the reworked talent tree",
-        "Fixed: upgrade arrows ignored your talents and scored every character as if it were specced into its first talent tree",
-        "Upgrade arrows: bear druids are scored as tanks (based on the form you used last)",
-        "Upgrade arrows: more stamina or armor now always counts as better, and the arrow shows for every improvement",
-        "Upgrade arrows: dodge, parry, expertise, weapon skill and Feral Combat on items now count",
-        "Upgrade arrows: updated stat weights for all classes (Retribution paladins valued haste far too high)",
-        "Fixed: the class trainer tab listed spell ranks you had already replaced with a higher rank",
     } },
 }
