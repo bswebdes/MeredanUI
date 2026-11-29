@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.6.14
+- Fixed: the mUI settings and the game menu could stay open on top of each other. Opening the game menu now closes the settings, and its mUI button always opens them
+- Fixed: an error when hovering items in the merchant's buyback tab
+- Fixed: with Immersion, a quest with a single reward item showed an empty reward frame
+- Under the hood: the inspect, collections and friends windows open without replacing Blizzard's own functions, which could cause blocked actions
+
 ## v0.6.13
 - New: mUI is now available in French
 - Fixed: an empty row of stance buttons showed above the action bars on classes without stances, such as hunters
