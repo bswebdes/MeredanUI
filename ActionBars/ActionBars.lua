@@ -917,6 +917,22 @@ local function Setup()
         end
         ns.layoutFrames.stancebar = stanceHolder
         framesByKey.stancebar = stanceHolder
+        -- Blizzard hides its whole bar when a class has no forms (hunter) and never touches the buttons
+        -- then; ours sit in our holder, so unused ones are hidden here (out of combat: secure buttons).
+        -- Blizzard shows the needed ones again on its own update.
+        local function HideUnusedStances()
+            if InCombatLockdown() then return ns.AfterCombat(HideUnusedStances) end
+            local count = StanceBar:IsShown() and GetNumShapeshiftForms() or 0
+            for i, button in ipairs(adopted.stancebar or {}) do
+                if i > count and button:IsShown() then button:Hide() end
+            end
+        end
+        local function QueueStances() C_Timer.After(0, HideUnusedStances) end -- after Blizzard's handler
+        for _, event in ipairs({ "UPDATE_SHAPESHIFT_FORMS", "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR",
+            "ACTIONBAR_HIDEGRID", "PLAYER_REGEN_ENABLED" }) do
+            ns:On(event, QueueStances)
+        end
+        HideUnusedStances()
     end
 
     -- Leave vehicle / land early: own button right of the main bar. Blizzard's button is an Edit Mode
