@@ -39,8 +39,22 @@ function ns.QuestColor(questID)
     return color or { r = 1, g = 0.82, b = 0 }
 end
 
+-- Forever marks elite quests only through IsEliteQuest (Blizzard's log shows "[22+]"); the quest tag
+-- doesn't carry it
+local function IsElite(questID)
+    return C_QuestLog.IsEliteQuest and C_QuestLog.IsEliteQuest(questID) or false
+end
+
+-- "[22+]" in the quest's difficulty color - same in quest log and tracker
+function ns.QuestLevelText(info, color)
+    color = color or ns.QuestColor(info.questID)
+    return ("|cff%02x%02x%02x[%s%s]|r "):format(math.floor(color.r * 255), math.floor(color.g * 255),
+        math.floor(color.b * 255), info.difficultyLevel or info.level or 0, IsElite(info.questID) and "+" or "")
+end
+
 function ns.IsGroupQuest(info)
     if (info.suggestedGroup or 0) > 1 then return true end
+    if IsElite(info.questID) then return true end
     local tag = C_QuestLog.GetQuestTagInfo(info.questID)
     if not tag then return false end
     if tag.isElite then return true end
@@ -584,7 +598,8 @@ local function QuestTag(info)
     if T and tag and (tag.tagID == T.Dungeon) then return L["Dungeon"] end
     if T and tag and (tag.tagID == T.Raid) then return L["Raid"] end
     if (info.suggestedGroup or 0) > 1 then return L["Group %d"]:format(info.suggestedGroup) end
-    if tag and tag.isElite then return L["Elite"] end
+    -- elite: the "+" behind the level says it; the word only without the level
+    if not Opt("trackerShowLevel") and ((tag and tag.isElite) or IsElite(info.questID)) then return L["Elite"] end
 end
 
 -- Questie target line: "Objective · 320 yd (Zone)"; complete quests only the distance (the turn-in
@@ -880,8 +895,7 @@ local function Layout()
         row.sign:SetText(complete and "?" or "!")
         row.sign:SetTextColor(unpack(failed and RED or (complete and { 1, 0.82, 0 } or stripColor)))
         local tag = QuestTag(info)
-        local level = Opt("trackerShowLevel") and (("|cff%02x%02x%02x["):format(math.floor(color.r * 255), math.floor(color.g * 255), math.floor(color.b * 255))
-            .. (info.difficultyLevel or info.level or 0) .. "]|r ") or ""
+        local level = Opt("trackerShowLevel") and ns.QuestLevelText(info, color) or ""
         row.title:SetText(level .. (info.title or "")
             .. (tag and ("|cff99978f  · " .. tag .. "|r") or ""))
         if failed then

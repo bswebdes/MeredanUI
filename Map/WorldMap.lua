@@ -695,10 +695,9 @@ local function LayoutLog()
                 row.strip:SetColorTexture(color.r, color.g, color.b, 1)
                 row.sign:SetText(complete and "?" or "!")
                 row.ready:SetShown(complete)
-                row.sign:SetTextColor(unpack(complete and { 1, 0.82, 0 } or { 0.55, 0.55, 0.55 }))
-                local prefix = QuestUtilsOverrides and QuestUtilsOverrides.GetQuestTitlePrefix and QuestUtilsOverrides.GetQuestTitlePrefix(info)
-                    or ("[" .. (info.level or 0) .. "] ")
-                row.title:SetText("|cff99978f" .. prefix .. "|r" .. (info.title or ""))
+                -- sign and level like the tracker (difficulty color, "+" for elite)
+                row.sign:SetTextColor(unpack(complete and { 1, 0.82, 0 } or { color.r, color.g, color.b }))
+                row.title:SetText(ns.QuestLevelText(info, color) .. (info.title or ""))
                 row.title:SetTextColor(color.r, color.g, color.b)
                 if info.questID == superTracked then row.title:SetTextColor(1, 1, 1) end
                 -- objectives
