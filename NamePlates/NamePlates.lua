@@ -1022,6 +1022,16 @@ function ns.SetMuiNames(useMui)
             local value = useMui and ((inInstance and INSTANCE_OFF[cvar]) and "0" or "1") or nil
             ns.LookCVar(cvar, value)
         end
+        -- Blizzard's own friendly player plates (instances): name only, in class colour - like ours
+        -- outside. Blizzard's options for exactly that, set temporarily like the rest.
+        -- totems, guardians and minions of friendly players: no Blizzard bars in instances (outside
+        -- the player's own settings stay)
+        for _, cvar in ipairs({ "nameplateShowFriendlyPlayerTotems", "nameplateShowFriendlyPlayerGuardians",
+            "nameplateShowFriendlyPlayerMinions" }) do
+            ns.LookCVar(cvar, (useMui and inInstance) and "0" or nil)
+        end
+        ns.LookCVar("nameplateShowOnlyNameForFriendlyPlayerUnits", useMui and "1" or nil)
+        ns.LookCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", useMui and "1" or nil)
     end)
 end
 ns:On("PLAYER_ENTERING_WORLD", function()

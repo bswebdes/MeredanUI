@@ -38,20 +38,25 @@ hidden:Hide()
 
 local function Enabled() return ns.db.groupFrames ~= false end
 
+-- oUF keeps a header button's unit in __unit; .unit may stay empty (see UnitFrames.lua)
+local function UnitOf(frame)
+    return frame and (frame.__unit or frame.unit or frame:GetAttribute("unit"))
+end
+
 -- Role with MUI icons (tank/healer; none for DPS)
 local ROLE_ICONS = { TANK = "RoleTank", HEALER = "RoleHeal" }
--- Mana for healers only; oUF would always show the bar, so decide after every update.
--- Groups formed by hand (common on Forever) have no roles: then every mana user gets the bar,
--- otherwise a tank would never see the healer's mana.
+-- Mana for the ones who heal. Forever has no real healer role: groups are formed by hand or the
+-- role says "damage" for a healing priest, so the class decides - healing classes always get the
+-- bar, others only when explicitly marked as healer. (Class is readable in instances, role and
+-- power type can be secret there.)
+local HEALING_CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
 local function ShowsMana(self)
-    local unit = self.unit
+    local unit = UnitOf(self)
     if not unit then return false end
+    local class = UnitClassBase and UnitClassBase(unit)
+    if ns.Readable(class) and HEALING_CLASSES[class] then return true end
     local role = UnitGroupRolesAssigned(unit)
-    if not ns.Readable(role) then return false end
-    if role == "HEALER" then return true end
-    if role ~= "NONE" then return false end
-    local powerType = UnitPowerType(unit)
-    return ns.Readable(powerType) and powerType == Enum.PowerType.Mana
+    return ns.Readable(role) and role == "HEALER" or false
 end
 
 local function PowerVisibility(power)
@@ -60,7 +65,7 @@ end
 
 local function UpdateRole(self)
     local element = self.GroupRoleIndicator
-    local role = UnitGroupRolesAssigned(self.unit)
+    local role = UnitGroupRolesAssigned(UnitOf(self))
     local icon = ns.Readable(role) and ROLE_ICONS[role]
     if self.Power then PowerVisibility(self.Power) end
     if icon then
@@ -73,7 +78,7 @@ end
 
 -- Offline and AFK icons (secret values -> show nothing); from Health.PostUpdate and flag events
 local function UpdateFlags(self)
-    local unit = self.unit
+    local unit = UnitOf(self)
     if not unit or not self.OfflineIcon then return end
     local connected, afk = UnitIsConnected(unit), UnitIsAFK(unit)
     local offline = ns.Readable(connected) and connected == false
@@ -100,7 +105,7 @@ end
 local function UpdateNameOrDeficit(self, unit)
     local deficit = self.muiDeficit
     if not deficit or self.muiDemo or not nameAlphaCurve then return end
-    unit = unit or self.unit
+    unit = unit or UnitOf(self)
     local dead, online = UnitIsDeadOrGhost(unit), UnitIsConnected(unit)
     if (ns.Readable(dead) and dead) or (ns.Readable(online) and not online) then
         local r, g, b = self.muiName:GetTextColor()
@@ -146,7 +151,7 @@ local aggroLog = {}
 local AGGRO_COLOR, WARN_COLOR = { 0.85, 0.12, 0.12 }, { 1, 0.6, 0.1 }
 function UpdateAggro(self, _, unit)
     if self.muiDemo then return end
-    local own = self.unit
+    local own = UnitOf(self)
     if unit and unit ~= own then return end
     local element = self.ThreatIndicator
     local status = own and UnitThreatSituation(own)
@@ -178,7 +183,7 @@ do
         if not inCombat and not wasInCombat then return end
         wasInCombat = inCombat and true or false
         for frame in pairs(missingFrames or {}) do
-            if frame.unit and frame.ThreatIndicator and frame:IsVisible() then UpdateAggro(frame) end
+            if UnitOf(frame) and frame.ThreatIndicator and frame:IsVisible() then UpdateAggro(frame) end
         end
     end)
 end
@@ -211,7 +216,7 @@ end
 
 function UpdateMissingBuff(self, _, unit)
     if self.muiDemo then return end
-    local own = self.unit
+    local own = UnitOf(self)
     if unit and unit ~= own then return end
     local icon = self.MissingBuff
     if InCombatLockdown() then return end -- auras may be secret: keep the last state
@@ -249,7 +254,7 @@ local function Style(self, unit)
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
     self:SetScript("OnEnter", function(frame)
-        local target = frame.unit or frame:GetAttribute("unit")
+        local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
