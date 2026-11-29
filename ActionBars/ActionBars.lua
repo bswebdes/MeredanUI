@@ -922,15 +922,14 @@ local function Setup()
     -- leave vehicle: Blizzard's button right of the main bar
     local leave = MainMenuBarVehicleLeaveButton
     if leave then
-        local function PlaceLeave()
-            leave.muiPlacing = true
+        -- Blizzard re-anchors it on vehicle/Edit Mode updates; restored without a hook (ns.KeepPlaced)
+        ns.KeepPlaced(function()
+            return leave:GetParent() == UIParent and ns.IsAnchored(leave, "LEFT", main, "RIGHT", gap, 0)
+        end, function()
             leave:SetParent(UIParent)
             leave:ClearAllPoints()
             leave:SetPoint("LEFT", main, "RIGHT", gap, 0)
-            leave.muiPlacing = false
-        end
-        hooksecurefunc(leave, "SetPoint", function() if not leave.muiPlacing and not InCombatLockdown() then PlaceLeave() end end)
-        PlaceLeave()
+        end)
         -- mUI look: slot + item frame like the bar buttons beside it, flat landing icon. The icon
         -- turns accent while the landing request is pending (Blizzard disables the button then).
         local size = ns.Snap(ns.MAIN_BAR.size or SIZE)

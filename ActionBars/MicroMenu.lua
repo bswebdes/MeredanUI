@@ -40,27 +40,14 @@ local function ClassColor()
     return ns.UI.TEXT
 end
 
--- Pin a Blizzard frame to a point permanently (Edit Mode would move it back otherwise)
-local function Pin(frame, ...)
-    local args = { ... }
-    local waiting
-    local function Apply()
-        -- locked in combat: redo after combat (Blizzard resets the menu to its Edit Mode position after
-        -- vehicles/special bars - otherwise it stayed centered until /reload)
-        if InCombatLockdown() then
-            if not waiting then
-                waiting = true
-                ns.AfterCombat(function() waiting = false; Apply() end)
-            end
-            return
-        end
-        frame.muiPlacing = true
-        frame:ClearAllPoints()
-        frame:SetPoint(unpack(args))
-        frame.muiPlacing = false
-    end
-    hooksecurefunc(frame, "SetPoint", function() if not frame.muiPlacing then Apply() end end)
-    Apply()
+-- Pin a Blizzard frame to a point permanently (Edit Mode and vehicles move it back otherwise);
+-- no hook, see ns.KeepPlaced
+local function Pin(frame, point, relativeTo, relativePoint, x, y)
+    ns.KeepPlaced(function() return ns.IsAnchored(frame, point, relativeTo, relativePoint, x, y) end,
+        function()
+            frame:ClearAllPoints()
+            frame:SetPoint(point, relativeTo, relativePoint, x, y)
+        end)
 end
 
 -- Micro button: Blizzard art invisible, square tile with class-colored icon on top
@@ -202,6 +189,24 @@ local function LayoutMicroButtons()
     if changed and ns.PlaceSecondChat then ns.PlaceSecondChat() end -- the second chat matches the width
 end
 
+-- Still our row? (shown buttons in Blizzard's order, side by side at our size)
+local function MicroButtonsInRow()
+    if not MicroMenu then return true end
+    local buttons = {}
+    for _, child in ipairs({ MicroMenu:GetChildren() }) do
+        if child.layoutIndex and child.muiOverlay and child:IsShown() then buttons[#buttons + 1] = child end
+    end
+    table.sort(buttons, function(a, b) return a.layoutIndex < b.layoutIndex end)
+    local size, gap = ns.Snap(SIZE), GAP_PIXELS * ns.PixelSize()
+    for i, button in ipairs(buttons) do
+        if not ns.IsAnchored(button, "BOTTOMLEFT", MicroMenu, "BOTTOMLEFT", (i - 1) * (size + gap), 0)
+            or math.abs(button:GetWidth() - size) > 0.01 then
+            return false
+        end
+    end
+    return true
+end
+
 -- Width of the visible micro menu (the second chat window matches it), nil while hidden or off
 function ns.MicroMenuWidth()
     local container = MicroMenuContainer
@@ -247,9 +252,9 @@ local function Setup()
         Pin(container, "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin, margin)
         if MicroMenu then
             Pin(MicroMenu, "BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
-            hooksecurefunc(MicroMenu, "Layout", LayoutMicroButtons)
-            if container.Layout then hooksecurefunc(container, "Layout", LayoutMicroButtons) end
-            LayoutMicroButtons()
+            -- Blizzard's layout passes (Edit Mode, vehicles, new buttons) re-lay the buttons; no Layout
+            -- hook (taint), our row is restored once it no longer matches
+            ns.KeepPlaced(MicroButtonsInRow, LayoutMicroButtons)
         end
         ns.RegisterMouseover(container)
         -- The tiles aren't parented to the (invisible) Blizzard buttons, so they don't inherit the

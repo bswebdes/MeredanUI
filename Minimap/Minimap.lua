@@ -19,25 +19,28 @@ local hidden = CreateFrame("Frame") -- parking spot for Blizzard parts that must
 hidden:Hide()
 
 -- Pin a Blizzard element to a fixed spot in our minimap. Blizzard re-anchors some elements on
--- Edit Mode changes; the SetPoint hook puts them back.
+-- Edit Mode changes; restored without a SetPoint hook (ns.KeepPlaced).
+local placed = {}
 local function Place(frame, point, x, y, scale)
     if not frame then return end
-    local function Apply()
-        frame.muiPlacing = true
-        frame:ClearAllPoints()
-        frame:SetPoint(point, holder, point, x, y)
-        frame.muiPlacing = false
-    end
     frame:SetParent(holder)
     if scale then frame:SetScale(scale) end
     frame:SetFrameLevel(Minimap:GetFrameLevel() + 5)
-    Apply()
-    if not frame.muiHooked then
-        frame.muiHooked = true
-        hooksecurefunc(frame, "SetPoint", function()
-            if not frame.muiPlacing then Apply() end
-        end)
+    frame:ClearAllPoints()
+    frame:SetPoint(point, holder, point, x, y)
+    if placed[frame] then -- placed again (new position): the keeper reads the current values
+        placed[frame].point, placed[frame].x, placed[frame].y = point, x, y
+        return
     end
+    local spot = { point = point, x = x, y = y }
+    placed[frame] = spot
+    ns.KeepPlaced(function()
+        return frame:GetParent() == holder and ns.IsAnchored(frame, spot.point, holder, spot.point, spot.x, spot.y)
+    end, function()
+        frame:SetParent(holder)
+        frame:ClearAllPoints()
+        frame:SetPoint(spot.point, holder, spot.point, spot.x, spot.y)
+    end)
 end
 
 local function Hide(frame)

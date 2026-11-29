@@ -156,6 +156,49 @@ ns:On("PLAYER_REGEN_ENABLED", function()
     for i = 1, #queue do queue[i]() end
 end)
 
+-- Keep Blizzard frames where mUI wants them, without hooking them. A SetPoint/SetParent/Layout hook
+-- runs mUI code inside Blizzard's own pass (Edit Mode layout, vehicle bar switch) and taints the rest
+-- of it (StanceBar:SetClampRectInsets blocked, #30). Instead: after the events on which Blizzard moves
+-- frames, plus a cheap 1 s check, each entry is restored in mUI's own execution (out of combat).
+-- check() returns true while the frame is still placed right; apply() restores it.
+local keepers = {}
+local keepPending
+local function RunKeepers()
+    keepPending = nil
+    if InCombatLockdown() then return end
+    for _, k in ipairs(keepers) do
+        if not k.check() then k.apply() end
+    end
+end
+local function QueueKeepers()
+    if keepPending then return end
+    keepPending = true
+    C_Timer.After(0, RunKeepers) -- next frame: Blizzard's handler has finished
+end
+local KEEP_EVENTS = {
+    "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED",
+    "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_POSSESS_BAR", "UPDATE_BONUS_ACTIONBAR",
+    "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "PET_BATTLE_CLOSE", "PLAYER_LEVEL_UP", "DISPLAY_SIZE_CHANGED",
+}
+local keepTicker
+function ns.KeepPlaced(check, apply)
+    keepers[#keepers + 1] = { check = check, apply = apply }
+    if not keepTicker then
+        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, QueueKeepers) end -- skips unknown events
+        if EventRegistry then EventRegistry:RegisterCallback("EditMode.Exit", QueueKeepers, keepers) end
+        keepTicker = C_Timer.NewTicker(1, RunKeepers)
+    end
+    if not InCombatLockdown() then apply() end
+end
+
+-- True if frame's first anchor is exactly (point, relativeTo, relativePoint, x, y)
+function ns.IsAnchored(frame, point, relativeTo, relativePoint, x, y)
+    if frame:GetNumPoints() ~= 1 then return false end
+    local p, rel, rp, px, py = frame:GetPoint(1)
+    return p == point and rel == relativeTo and rp == relativePoint
+        and math.abs((px or 0) - (x or 0)) < 0.01 and math.abs((py or 0) - (y or 0)) < 0.01
+end
+
 -------------------------------------------------------------------------------
 --  SavedVariables (account-wide) with profiles:
 --    MeredanUIDB.profiles[name] = settings (DEFAULTS), ns.db = active profile

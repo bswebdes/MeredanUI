@@ -1281,10 +1281,9 @@ local function Setup()
     if ObjectiveTrackerFrame then
         -- reload in combat: reparent afterwards, but hide right away (alpha is allowed)
         ObjectiveTrackerFrame:SetAlpha(0)
-        ns.AfterCombat(Park)
-        hooksecurefunc(ObjectiveTrackerFrame, "SetParent", function(_, parent)
-            if parent ~= hidden then ns.AfterCombat(Park) end
-        end)
+        -- Blizzard's frame manager takes it back on Edit Mode updates; parked again without a
+        -- SetParent hook (that ran inside Edit Mode's pass, see ns.KeepPlaced)
+        ns.KeepPlaced(function() return ObjectiveTrackerFrame:GetParent() == hidden end, Park)
     end
 
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
