@@ -372,12 +372,14 @@ local function ProbeNext()
     probe:SetUnit(job.unit)
     C_Timer.After(0.2, function()
         local display = probe:GetDisplayInfo()
-        local guid = UnitGUID(job.unit)
-        -- unit changed meanwhile (mouseover moved on): drop it, it comes again
-        if Readable(guid) and guid == job.guid and Readable(display) and display > 0 then
+        -- unit changed meanwhile (mouseover moved on): drop it, it comes again. Instances hide the
+        -- GUID (secret), then the name has to match.
+        local guid, name = UnitGUID(job.unit), UnitName(job.unit)
+        local same = (job.guid and Readable(guid) and guid == job.guid) or (not job.guid and Readable(name) and name == job.name)
+        if same and Readable(display) and display > 0 then
             MeredanUIDB.npcDisplays = MeredanUIDB.npcDisplays or {}
-            local known = MeredanUIDB.npcDisplays[job.npc]
-            MeredanUIDB.npcDisplays[job.npc] = { d = display, n = job.name, i = job.instance }
+            local known = MeredanUIDB.npcDisplays[job.key]
+            MeredanUIDB.npcDisplays[job.key] = { d = display, n = job.name, i = job.instance }
             if not known and job.boss then ns.Print(L["Portrait learned:"] .. " " .. job.name) end
         end
         probe:ClearModel()
@@ -389,17 +391,25 @@ local function Learn(unit)
     if not (DevLog and IsInInstance()) then return end
     if not UnitExists(unit) or UnitIsPlayer(unit) then return end
     local guid, name = UnitGUID(unit), UnitName(unit)
-    if not (Readable(guid) and Readable(name)) then return end
-    local kind, _, _, _, _, npc = strsplit("-", guid)
-    npc = tonumber(npc)
-    if not (npc and (kind == "Creature" or kind == "Vehicle")) then return end
-    if MeredanUIDB.npcDisplays and MeredanUIDB.npcDisplays[npc] then return end
-    for _, job in ipairs(queue) do if job.npc == npc then return end end
+    if not Readable(name) then return end
     local instance = select(8, GetInstanceInfo())
     local boss = false
     for _, b in ipairs(ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[instance] or {}) do
         if b[2] == name or b[3] == name then boss = true end
     end
+    -- key: NPC ID from the GUID; in instances the GUID is secret, then bosses are kept by name
+    local key
+    if Readable(guid) then
+        local kind, _, _, _, _, npc = strsplit("-", guid)
+        npc = tonumber(npc)
+        if npc and (kind == "Creature" or kind == "Vehicle") then key = npc end
+    else
+        guid = nil
+        if boss then key = "name:" .. name end
+    end
+    if not key then return end
+    if MeredanUIDB.npcDisplays and MeredanUIDB.npcDisplays[key] then return end
+    for _, job in ipairs(queue) do if job.key == key then return end end
     if not probe then
         -- a model only loads while shown: tiny, invisible, off to the side
         probe = CreateFrame("PlayerModel", nil, UIParent)
@@ -407,7 +417,7 @@ local function Learn(unit)
         probe:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -10, -10)
         probe:SetAlpha(0)
     end
-    queue[#queue + 1] = { unit = unit, guid = guid, npc = npc, name = name, instance = instance, boss = boss }
+    queue[#queue + 1] = { unit = unit, guid = guid, key = key, name = name, instance = instance, boss = boss }
     if #queue == 1 then ProbeNext() end
 end
 
