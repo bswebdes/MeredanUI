@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.2", items = {
+        "Weapon masters: weapons you can still learn name the nearest weapon master of your faction in the tooltip, and the city maps mark weapon masters with their own icon. Hover it to see what each one can still teach you. Masters in the same shop share one marker. If Questie already shows its weapon masters, mUI leaves the map to Questie",
+        "Loss of control alert (stunned, feared, silenced …) in the mUI look, with the icon in an item frame. Position and timing stay Blizzard's. Can be turned off under Skins",
+        "Friend notifications show the name a bit larger",
+        "Professions window: the status icons list each missing reagent with a short summary, alts added up",
+    } },
     { version = "v0.7.1", items = {
         "Roll results in a group stay on screen until you close them (X on hover). Hovering shows every roll in a compact list with the same icons as the roll frame, the item tooltip sits on the icon",
         "New setting Alerts > Roll results. With a time set, a result stays until you've hovered it once and then goes after that time, shown by a small countdown. At most three stay at the top, more wait and move up",
@@ -39,15 +45,5 @@ ns.CHANGELOG = {
         "New: minimap size setting (Small, Medium, Large) under Minimap & info bar, independent of the UI size",
         "New: fishing key binding. One key casts and the same key reels in once the bobber bites (Esc > Key Bindings > MeredanUI)",
         "mUI's key bindings now have their own MeredanUI section instead of sitting under AddOns",
-    } },
-    { version = "v0.6.15", items = {
-        "New: frame material \"Obsidian\" for a fully dark look. Near-black frames with a faint sheen and black-grey backgrounds",
-        "New: the group frames show a mana bar for every mana user, not only the healer",
-        "New: boss portraits on the dungeon map of the Hall of Thanes",
-        "Fixed: dragging a spell off an action button no longer casts it. Blizzard's \"Lock action bars\" option now works with mUI's bars",
-        "Fixed: in dungeons, the tooltip of a mob could show a party member's health bar colour, sticking out of the tooltip",
-        "Fixed: in dungeons, party members' nameplates show just their name in class colour, and their totems no longer get nameplates",
-        "Fixed: aggro and your own heals over time didn't show on the group frames",
-        "The auction house scan starts faster and shows that it's waiting for the server",
     } },
 }

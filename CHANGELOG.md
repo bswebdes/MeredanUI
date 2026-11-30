@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.7.2
+- Weapon masters: weapons you can still learn name the nearest weapon master of your faction in the tooltip, and the city maps mark weapon masters with their own icon. Hover it to see what each one can still teach you. Masters in the same shop share one marker. If Questie already shows its weapon masters, mUI leaves the map to Questie
+- Loss of control alert (stunned, feared, silenced …) in the mUI look, with the icon in an item frame. Position and timing stay Blizzard's. Can be turned off under Skins
+- Friend notifications show the name a bit larger
+- Professions window: the status icons list each missing reagent with a short summary, alts added up
+
 ## v0.7.1
 - Roll results in a group stay on screen until you close them (X on hover). Hovering shows every roll in a compact list with the same icons as the roll frame, the item tooltip sits on the icon
 - New setting Alerts > Roll results. With a time set, a result stays until you've hovered it once and then goes after that time, shown by a small countdown. At most three stay at the top, more wait and move up
