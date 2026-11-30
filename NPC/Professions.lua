@@ -321,8 +321,16 @@ StatusTooltip = function(flag)
             local name = C_Item.GetItemNameByID(r.itemID) or ("#" .. r.itemID)
             local parts = {}
             if flag.key == "alt" then
-                if r.bank > 0 then parts[#parts + 1] = L["Bank %d"]:format(r.bank) end
-                for _, alt in ipairs(craft.AltList(r.itemID)) do parts[#parts + 1] = alt.name .. " " .. alt.count end
+                -- one line per source, count on the right (like the alt lines in item tooltips):
+                -- ten alts stay readable instead of one endless line
+                local alts = craft.AltList(r.itemID)
+                if r.bank > 0 or #alts > 0 then
+                    GameTooltip:AddLine(name, 1, 1, 1)
+                    if r.bank > 0 then GameTooltip:AddDoubleLine("   " .. (BANK or L["Bank"]), r.bank, 0.6, 0.6, 0.6, 1, 1, 1) end
+                    for _, alt in ipairs(alts) do
+                        GameTooltip:AddDoubleLine("   " .. alt.name, alt.count, 0.79, 0.63, 0.91, 1, 1, 1)
+                    end
+                end
             elseif flag.key == "intermediate" then
                 if craft.RecipeFor(r.itemID) then parts[#parts + 1] = L["%d missing"]:format(missing) end
             elseif flag.key == "buy" and craft.IsVendorItem(r.itemID) then
