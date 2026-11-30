@@ -1778,3 +1778,7 @@ L["Only what's not in your bags or bank. Your own reagents count as free."] = "S
 L["Profit with your materials"] = "Bénéfice avec vos composants"
 L["With the full material value."] = "Avec la pleine valeur des composants."
 L["Counting only what you still have to buy."] = "En comptant seulement ce qu'il reste à acheter."
+-- What's new v0.7
+L["Craft what pays off"] = "Fabriquer ce qui rapporte"
+L["Recipes show where missing reagents come from and what they earn, from your auction scan. Sort by skill-up chance or by profit."] = "Les recettes indiquent d'où viennent les composants manquants et ce qu'elles rapportent d'après votre scan de l'hôtel des ventes. Tri par chance de progression ou par bénéfice."
+L["Click the hourglass to queue a recipe. Missing intermediates are queued too, one click crafts each step, and merchants offer what the queue still needs."] = "Cliquez sur le sablier pour mettre une recette en file. Les intermédiaires manquants suivent, un clic fabrique chaque étape et les marchands proposent ce qui manque encore."

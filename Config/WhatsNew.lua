@@ -53,6 +53,15 @@ ns.WHATS_NEW = {
       text = "The square at the top right of the map switches to a small map above the chat. It fades while you move, mouse over shows it fully." },
     { id = "quest-cleanup", image = "QuestCleanup", title = "Quest log cleanup",
       text = "The broom next to the quest log filter lists your gray quests. Untick what you want to keep and abandon the rest in one go." },
+    -- v0.7: professions
+    { id = "profession-profit", image = "ProfessionProfit", title = "Craft what pays off",
+      setting = "professionCraftInfo", foreverOnly = true,
+      text = "Recipes show where missing reagents come from and what they earn, from your auction scan. Sort by skill-up chance or by profit.",
+      apply = function() if ns.RefreshProfessions then ns.RefreshProfessions() end end },
+    { id = "crafting-queue", image = "CraftingQueue", title = "Crafting queue",
+      setting = "professionQueue", foreverOnly = true,
+      text = "Click the hourglass to queue a recipe. Missing intermediates are queued too, one click crafts each step, and merchants offer what the queue still needs.",
+      apply = function() if ns.RefreshProfessions then ns.RefreshProfessions() end end },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256

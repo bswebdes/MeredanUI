@@ -1,5 +1,14 @@
 # MeredanUI Changelog
 
+## v0.7.0
+- New: crafting queue in the professions window. Click the hourglass next to the amount to queue a recipe. Missing intermediates you can craft yourself are queued as their own steps, and one click (or a key binding) crafts the next step. The queue stays after logout
+- New: shopping list for the queue with what you still lack and where to get it (bank, alts, vendor and auction prices). With the auction house open, the magnifier searches it there
+- New: merchants that sell reagents your queue still needs show them at the top with a "Buy all" button. It buys exactly the missing amount, only on click
+- The profit box in the professions window uses icons instead of labels, hover them for details
+- Reagent cards and recipe details have more room, and the details scroll when a recipe has many reagents
+- The filter buttons in the professions window and auction house use the same filter icon as the map
+- Fixed: the banner art in the professions and trainer windows showed a double edge
+
 ## v0.6.18
 - New: the professions window shows where missing reagents can come from (bank, an alt, craftable here, vendor). Hover the small icons for details
 - New: sort recipes by skill-up chance or by profit
