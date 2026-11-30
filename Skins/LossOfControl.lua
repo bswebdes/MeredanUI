@@ -43,21 +43,24 @@ local function Build(anchorIcon, texts)
     layer.icon = holder:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(holder, layer.icon, nil, 2)
     layer.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    -- the box reaches past the longest text (texts change width with the effect and the time)
+    -- The box reaches past the longest text (texts change width with the effect and the time).
+    -- In combat Forever hands the alert's text out as a secret value: never read or compare the
+    -- text, only the text edge, and only when that number is readable; otherwise a fixed width.
     local right = 0
+    local FALLBACK = 230
     layer:SetScript("OnUpdate", function()
         local edge
         for _, fs in ipairs(texts) do
-            local r = fs:IsVisible() and fs:GetText() and fs:GetText() ~= "" and fs:GetRight()
-            if r and (not edge or r > edge) then edge = r end
+            -- issecretvalue first: even a nil test on a secret errors
+            local r = fs:IsVisible() and fs:GetRight()
+            if not issecretvalue(r) and r and (not edge or r > edge) then edge = r end
         end
         local left = anchorIcon:GetLeft()
-        if edge and left then
-            local width = math.floor(edge - left + PAD_X * 2 + 6 + 0.5)
-            if width ~= right then
-                right = width
-                box:SetWidth(width)
-            end
+        local width = FALLBACK
+        if edge and not issecretvalue(left) and left then width = math.floor(edge - left + PAD_X * 2 + 6 + 0.5) end
+        if width ~= right then
+            right = width
+            box:SetWidth(width)
         end
     end)
     return layer
@@ -88,14 +91,16 @@ local function Skin()
     local function Sync()
         layer:SetShown(frame:IsShown())
         layer:SetAlpha(frame:GetAlpha())
-        layer.icon:SetTexture(frame.Icon:GetTexture())
+        layer.icon:SetTexture(frame.Icon:GetTexture()) -- a secret texture may be passed on, not compared
     end
     frame:HookScript("OnShow", Sync)
     frame:HookScript("OnHide", function() layer:Hide() end)
     layer:HookScript("OnUpdate", function()
         layer:SetAlpha(frame:GetAlpha())
         local texture = frame.Icon:GetTexture()
-        if texture ~= layer.texture then
+        if issecretvalue(texture) then
+            layer.icon:SetTexture(texture) -- secret: pass it on every frame, never compare
+        elseif texture ~= layer.texture then
             layer.texture = texture
             layer.icon:SetTexture(texture)
         end
