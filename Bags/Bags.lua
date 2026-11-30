@@ -278,10 +278,12 @@ local function StyleButton(button)
     if button.Count then
         button.Count:SetFont(ns.STYLE.font, ns.FontPx(12), "OUTLINE")
         button.Count:ClearAllPoints()
-        button.Count:SetPoint("BOTTOMRIGHT", -2, 2)
+        -- on the icon, not the button edge: the inner border sits on its own higher frame
+        -- (edgeFrame) and would cut off the bottom of the digits
+        button.Count:SetPoint("BOTTOMRIGHT", button.icon, "BOTTOMRIGHT", 0, 1)
     end
     button.muiLevel = ns.CreateText(button, 11, "LEFT", "OUTLINE")
-    button.muiLevel:SetPoint("BOTTOMLEFT", 2, 2)
+    button.muiLevel:SetPoint("BOTTOMLEFT", button.icon, "BOTTOMLEFT", 0, 1)
     -- upgrade arrow (Upgrades.lua) with a dark shadow so it stands out on any icon
     button.muiUpgrade = CreateFrame("Frame", nil, button)
     button.muiUpgrade:SetSize(18, 18)
