@@ -837,6 +837,9 @@ function ns.FontFor(role)
     if role == "bold" then return STYLE.boldFont or ns.BOLD_FONT end
     if role == "text" then return STYLE.textFont or ns.TEXT_FONT end
     if role == "light" then return ns.LIGHT_FONT end -- grey and small texts, one step thinner
+    if role == "displayLight" then -- small headings (bag categories): Cinzel stays, the mUI choice gets the thin cut
+        return ns.DisplayFontChoice() == "mui" and ns.LIGHT_FONT or ns.DISPLAY_FONT
+    end
     return STYLE.font
 end
 

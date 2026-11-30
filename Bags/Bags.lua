@@ -551,6 +551,7 @@ local function GetHeader(index)
         header = CreateFrame("Button", nil, content)
         header:SetHeight(HEADER - 2)
         header.text = ns.UI.Heading(header, 12, "LEFT")
+        ns.SetFont(header.text, 12, nil, "displayLight") -- category names: thinner than window headings
         header.text:SetPoint("LEFT")
         header:SetScript("OnClick", DropOnHeader)
         header:SetScript("OnReceiveDrag", DropOnHeader)
