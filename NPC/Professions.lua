@@ -459,61 +459,6 @@ local function Banner(name)
     if atlas then FillArt(art, atlas) end -- without the art's own edge: only our line below the banner
 end
 
-local function MatCard(i)
-    if recipe.mats[i] then return recipe.mats[i] end
-    local UI = ns.UI
-    local card = CreateFrame("Button", nil, recipe.body.child)
-    card:SetHeight(MAT_H)
-    UI.Card(card)
-    local holder = CreateFrame("Frame", nil, card)
-    holder:SetSize(30, 30)
-    holder:SetPoint("LEFT", 6, 0)
-    ns.AddItemFrame(holder, nil, 2)
-    card.icon = holder:CreateTexture(nil, "ARTWORK")
-    ns.InsetItemIcon(holder, card.icon, nil, 2)
-    card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    card.count = UI.Text(card, 12, "RIGHT")
-    card.count:SetPoint("RIGHT", -8, 0)
-    card.name = UI.Text(card, 12, "LEFT")
-    card.name:SetWordWrap(false)
-    card.holder = holder
-    -- where the missing part can come from (#53): bank, alt, crafting, vendor, auction
-    card.sources = SourceRow(card)
-    card.sources:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
-    card.sources:SetPoint("RIGHT", -8, 0)
-    -- two lines with a source, else name and count centred
-    function card:SetTwoLines(two)
-        self.name:ClearAllPoints()
-        self.count:ClearAllPoints()
-        if two then
-            self.name:SetPoint("BOTTOMLEFT", self.holder, "RIGHT", 10, 3)
-            self.count:SetPoint("BOTTOMRIGHT", self, "RIGHT", -8, 3)
-        else
-            self.name:SetPoint("LEFT", self.holder, "RIGHT", 10, 0)
-            self.count:SetPoint("RIGHT", -8, 0)
-        end
-        self.name:SetPoint("RIGHT", self.count, "LEFT", -6, 0)
-    end
-    card:SetScript("OnEnter", function(self)
-        if not self.itemID then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(self.itemID)
-        GameTooltip:Show()
-    end)
-    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    card:SetScript("OnClick", function(self)
-        if self.itemID and IsModifiedClick() then
-            local _, link = C_Item.GetItemInfo(self.itemID)
-            HandleModifiedItemClick(link)
-        end
-    end)
-    recipe.mats[i] = card
-    return card
-end
-
--- Where a missing reagent can come from, cheapest first: bank, crafting here, vendor, auction, alt
-local function CraftInfo() return ns.db.professionCraftInfo ~= false and ns.Craft or nil end
-
 -- Where a missing reagent can come from, as small icons with numbers (the names are in the item
 -- tooltip): bank, alts (all together), craftable here, vendor, auction. Same icons as the recipe list.
 local SOURCE_ICONS = {
@@ -579,6 +524,61 @@ local function SourceRow(parent)
     end
     return row
 end
+
+local function MatCard(i)
+    if recipe.mats[i] then return recipe.mats[i] end
+    local UI = ns.UI
+    local card = CreateFrame("Button", nil, recipe.body.child)
+    card:SetHeight(MAT_H)
+    UI.Card(card)
+    local holder = CreateFrame("Frame", nil, card)
+    holder:SetSize(30, 30)
+    holder:SetPoint("LEFT", 6, 0)
+    ns.AddItemFrame(holder, nil, 2)
+    card.icon = holder:CreateTexture(nil, "ARTWORK")
+    ns.InsetItemIcon(holder, card.icon, nil, 2)
+    card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    card.count = UI.Text(card, 12, "RIGHT")
+    card.count:SetPoint("RIGHT", -8, 0)
+    card.name = UI.Text(card, 12, "LEFT")
+    card.name:SetWordWrap(false)
+    card.holder = holder
+    -- where the missing part can come from (#53): bank, alt, crafting, vendor, auction
+    card.sources = SourceRow(card)
+    card.sources:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
+    card.sources:SetPoint("RIGHT", -8, 0)
+    -- two lines with a source, else name and count centred
+    function card:SetTwoLines(two)
+        self.name:ClearAllPoints()
+        self.count:ClearAllPoints()
+        if two then
+            self.name:SetPoint("BOTTOMLEFT", self.holder, "RIGHT", 10, 3)
+            self.count:SetPoint("BOTTOMRIGHT", self, "RIGHT", -8, 3)
+        else
+            self.name:SetPoint("LEFT", self.holder, "RIGHT", 10, 0)
+            self.count:SetPoint("RIGHT", -8, 0)
+        end
+        self.name:SetPoint("RIGHT", self.count, "LEFT", -6, 0)
+    end
+    card:SetScript("OnEnter", function(self)
+        if not self.itemID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    card:SetScript("OnClick", function(self)
+        if self.itemID and IsModifiedClick() then
+            local _, link = C_Item.GetItemInfo(self.itemID)
+            HandleModifiedItemClick(link)
+        end
+    end)
+    recipe.mats[i] = card
+    return card
+end
+
+-- Where a missing reagent can come from, cheapest first: bank, crafting here, vendor, auction, alt
+local function CraftInfo() return ns.db.professionCraftInfo ~= false and ns.Craft or nil end
 
 local function UpdateDetail(entry)
     local UI = ns.UI
