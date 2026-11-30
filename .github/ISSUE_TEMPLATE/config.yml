@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: 💡 Idea or feature request
+    url: https://github.com/bswebdes/MeredanUI/discussions/new?category=ideas
+    about: Post new ideas in Discussions, everyone can upvote them there.
