@@ -17,13 +17,17 @@ local PORTRAIT_TURN = 0.5    -- target portrait turn (radians) so it looks inwar
 local PORTRAIT_SHIFT = 0.36  -- target portrait head moved right by this share of the bar width
 
 -- Setting "barPortrait": oUF's Portrait element on or off for player and target
+-- Immersion's "Hide interface" only fades UIParent's alpha, but 3D models ignore it and stayed on
+-- screen during NPC talks (GitHub #54). Like the minimap: really hidden while Immersion hides the UI.
+local portraitsHiddenByImmersion
+
 function ns.ApplyBarPortraits()
     for _, key in ipairs({ "player", "target" }) do
         local frame = ns.frames and ns.frames[key]
         if frame and frame.Portrait then
             if ns.db.barPortrait then
                 frame:EnableElement("Portrait")
-                frame.Portrait:Show()
+                frame.Portrait:SetShown(not portraitsHiddenByImmersion)
                 frame.Portrait:ForceUpdate()
             else
                 frame:DisableElement("Portrait")
@@ -33,6 +37,21 @@ function ns.ApplyBarPortraits()
         end
     end
 end
+
+ns:On("PLAYER_LOGIN", function()
+    local immersion = _G["ImmersionFrame"]
+    if not (immersion and immersion.FadeIn and immersion.FadeOut) then return end
+    hooksecurefunc(immersion, "FadeIn", function(self)
+        if not self.ignoredFadeFrames or portraitsHiddenByImmersion then return end -- set only on "Hide interface"
+        portraitsHiddenByImmersion = true
+        ns.ApplyBarPortraits()
+    end)
+    hooksecurefunc(immersion, "FadeOut", function()
+        if not portraitsHiddenByImmersion then return end
+        portraitsHiddenByImmersion = nil
+        ns.ApplyBarPortraits()
+    end)
+end)
 local oUF = ns.oUF
 
 local SIZE = {
