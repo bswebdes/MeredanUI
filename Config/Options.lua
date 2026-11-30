@@ -614,7 +614,7 @@ local PAGES = {
             local fields = {}
             for _, entry in ipairs({
                 { "gold", L["Gold"] }, { "bags", L["Bags"] }, { "durability", L["Durability"] }, { "fps", "FPS" },
-                { "spec", L["Spec"] }, { "guild", L["Guild"] }, { "friends", L["Friends"] }, { "time", L["Time"] },
+                { "spec", L["Spec"] }, { "guild", L["Guild"] }, { "friends", L["Friends"] }, { "bnet", "Battle.net" }, { "time", L["Time"] },
                 ns.IS_FOREVER and { "weaponskill", L["Weapon skill"] } or nil,
             }) do
                 local key = entry[1]
@@ -625,9 +625,6 @@ local PAGES = {
                 }
             end
             page:AddCheckboxGrid(fields, 3)
-            page:AddCheckbox(L["Battle.net friends in the friends tooltip"],
-                function() return ns.db.infoBar.bnetFriends ~= false end,
-                function(value) ns.db.infoBar.bnetFriends = value end)
         end,
     },
     {

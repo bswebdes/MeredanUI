@@ -828,7 +828,7 @@ function UI.Page(parent)
                     local box = CreateFrame("Frame", nil, button)
                     box:SetSize(16, 16)
                     box:SetPoint("LEFT")
-                    UI.Box(box)
+                    UI.CheckBg(box) -- same box as AddCheckbox
                     local check = UI.Icon(box, "Check", 14, UI.ACCENT)
                     check:SetPoint("CENTER")
                     local text = UI.Text(button, 12, "LEFT")
