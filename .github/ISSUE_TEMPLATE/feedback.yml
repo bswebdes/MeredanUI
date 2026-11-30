@@ -1,10 +1,10 @@
-name: Idea or feedback
-description: Suggest a feature or share feedback
+name: Feedback
+description: Feedback on something that is already in mUI
 labels: [feedback]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: Your idea or feedback
+      label: Your feedback
     validations:
       required: true
