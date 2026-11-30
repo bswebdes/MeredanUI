@@ -5,8 +5,8 @@ MeredanUI itself: (c) Koratal, All Rights Reserved.
 The third-party parts below keep their own licenses.
 
 Thanks
-- TheKolonel – for lots of great feedback and ideas
-- The Chain Warden – for lots of great feedback and ideas
+- TheKolonel
+- The Chain Warden
 
 Libraries (libs/)
 - oUF – MIT License – https://github.com/oUF-wow/oUF
