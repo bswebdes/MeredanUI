@@ -107,11 +107,13 @@ ns.MEDIA = "Interface\\AddOns\\MeredanUI\\Media\\"
 ns.DEFAULT_FONT = ns.MEDIA .. "Fonts\\mUI.ttf"
 ns.TEXT_FONT = ns.MEDIA .. "Fonts\\mUI-Text.ttf"
 ns.BOLD_FONT = ns.MEDIA .. "Fonts\\mUI-Bold.ttf"
+ns.LIGHT_FONT = ns.MEDIA .. "Fonts\\mUI-Medium.ttf" -- one step thinner: grey and small texts (UI.Text)
 ns.DISPLAY_FONT = ns.MEDIA .. "Cinzel-Bold.ttf" -- display font: logo, large headings (capitals style only)
 if LSM then
     LSM:Register(LSM.MediaType.FONT, "mUI", ns.DEFAULT_FONT)
     LSM:Register(LSM.MediaType.FONT, "mUI Text", ns.TEXT_FONT)
     LSM:Register(LSM.MediaType.FONT, "mUI Bold", ns.BOLD_FONT)
+    LSM:Register(LSM.MediaType.FONT, "mUI Medium", ns.LIGHT_FONT)
 end
 
 -- Border: a thin bronze line (rune look). Debuffs tint it by dispel type (then 2px).
@@ -834,6 +836,7 @@ function ns.FontFor(role)
     if role == "display" then return ns.DisplayFont() end -- titles and section headings
     if role == "bold" then return STYLE.boldFont or ns.BOLD_FONT end
     if role == "text" then return STYLE.textFont or ns.TEXT_FONT end
+    if role == "light" then return ns.LIGHT_FONT end -- grey and small texts, one step thinner
     return STYLE.font
 end
 

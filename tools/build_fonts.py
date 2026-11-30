@@ -122,15 +122,27 @@ jobs = [
     # Fließtext: Halbfett (Benny 2026-11-07, Regular war zu dünn) + 1 % Abstand
     ("Blue Highway Rg.otf", "mUI-Text.ttf", ("mUI Text", "SemiBold", "mUI Text SemiBold", "mUIText-SemiBold"), 0),
     ("Blue Highway Bd.otf", "mUI-Bold.ttf", ("mUI", "Bold", "mUI Bold", "mUI-Bold"), 0),
+    # kleine und graue Texte (Benny 2026-11-30): eine Stufe dünner als mUI, halbe Verbreiterung
+    ("Blue Highway Rg.otf", "mUI-Medium.ttf", ("mUI Medium", "Medium", "mUI Medium", "mUI-Medium"), 0),
 ]
+# Aufruf mit Dateinamen baut nur diese (z. B. „mUI-Medium.ttf“), die anderen bleiben unverändert
+import sys as _sys
+ONLY = set(_sys.argv[1:])
+if ONLY:
+    jobs = [j for j in jobs if j[1] in ONLY]
 for src, out, names, percent in jobs:
     f = TTFont(SRC + src)
     semibold = names[1] == "SemiBold"  # mUI und mUI Text: kräftig (Regular gibt es nicht mehr)
-    otf_to_ttf(f, embolden=EMBOLDEN if semibold else (BOLD_EXTRA if names[1] == "Bold" else 0))
+    medium = names[1] == "Medium"
+    otf_to_ttf(f, embolden=EMBOLDEN if semibold else (EMBOLDEN // 2 if medium
+        else (BOLD_EXTRA if names[1] == "Bold" else 0)))
     if semibold:
         f["OS/2"].usWeightClass = 600
+    if medium:
+        f["OS/2"].usWeightClass = 500
     # eine Stufe kräftiger als der Name sagt: Blue Highway ist zusätzlich verbreitert (EMBOLDEN)
-    borrowed = borrow_glyphs(f, OVERPASS + ("Overpass-Black.ttf" if names[1] == "Bold" else "Overpass-ExtraBold.ttf"))
+    borrowed = borrow_glyphs(f, OVERPASS + ("Overpass-Black.ttf" if names[1] == "Bold"
+        else ("Overpass-Bold.ttf" if medium else "Overpass-ExtraBold.ttf")))
     print(out, "borrowed", borrowed, "glyphs from Overpass")
     rename(f, *names)
     extra = track(f, percent) if percent else 0
@@ -147,6 +159,8 @@ for src, out, names, percent in jobs:
     os.remove(raw)
     print(out, "ok (hinted)", "tracking", extra, "units of", f["head"].unitsPerEm)
 
+if ONLY:
+    raise SystemExit(0)
 # Zeichenabdeckung (für Chat/Glyphs.lua)
 cmap = sorted(TTFont(OUT + "mUI.ttf").getBestCmap().keys())
 ranges, start, prev = [], None, None

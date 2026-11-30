@@ -270,8 +270,11 @@ function UI.CheckBg(frame)
     return bg
 end
 
+-- Grey texts and everything below 12 get the thinner cut (mUI Medium): half-bold is too heavy
+-- there. Headings, names, values and white texts stay half-bold.
 function UI.Text(parent, size, justify, color)
-    local text = ns.CreateText(parent, size or 12, justify)
+    local light = (size or 12) < 12 or color == UI.MUTED
+    local text = ns.CreateText(parent, size or 12, justify, nil, light and "light" or nil)
     text:SetTextColor(unpack(color or UI.TEXT))
     return text
 end
