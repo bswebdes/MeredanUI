@@ -108,6 +108,7 @@ NPC/ItemText.lua
 NPC/Mail.lua
 NPC/Trade.lua
 NPC/CraftData.lua
+NPC/CraftQueue.lua
 NPC/Professions.lua
 Talents/Builds.lua
 Talents/Talents.lua

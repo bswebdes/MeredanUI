@@ -552,6 +552,15 @@ local function DefaultFilters()
     return list
 end
 
+-- search a name from outside (crafting queue shopping list); true if the window was open
+function AH.SearchFor(text)
+    if not (window and window:IsShown() and buy.search) then return false end
+    buy.search:SetText(text or "")
+    buy.cat1, buy.cat2, buy.cat3, buy.favorites, buy.listIndex = nil, nil, nil, false, nil
+    AH.Search()
+    return true
+end
+
 function AH.Search()
     if not window or not window:IsShown() then return end
     buy.mode = "browse"

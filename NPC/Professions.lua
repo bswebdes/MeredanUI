@@ -143,6 +143,7 @@ local selectedID, amount = nil, 1
 local recipe, overview = {}, {}
 local rows, headers, collapsed = {}, {}, {}
 local pendingRefresh
+local queueView            -- right panel shows the crafting queue (#53) instead of the recipe
 
 local function Enabled()
     return ns.IS_FOREVER and ns.db and ns.db.professionWindow ~= false and C_TradeSkillUI
@@ -246,11 +247,11 @@ local function Recipes()
     local total, makeable, profitable = 0, 0, 0
     local mode = ns.db.professionSort or "category"
     local craft = ns.db.professionCraftInfo ~= false and ns.Craft or nil
-    if craft then
+    if craft or (ns.CraftQueue and ns.CraftQueue.Enabled()) then
         -- index over all learned recipes (not only the filtered ones): intermediates count even
         -- when a search hides them
         local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
-        craft.BeginPass(all)
+        ns.Craft.BeginPass(all)
     end
     for _, id in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs() or {}) do
         local info = C_TradeSkillUI.GetRecipeInfo(id)
@@ -397,7 +398,7 @@ local function Row(i)
             C_TradeSkillUI.SetRecipeFavorite(id, not self.entry.info.favorite)
             return
         end
-        selectedID, amount = id, 1
+        selectedID, amount, queueView = id, 1, false
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         window.Refresh()
     end)
@@ -602,6 +603,7 @@ local function UpdateDetail(entry)
     d.create.Text:SetTextColor(unpack(canCraft and UI.ACCENT or UI.MUTED))
     d.canCraft = canCraft
     d.entry = entry
+    d.queueAdd:SetShown(ns.CraftQueue and ns.CraftQueue.Enabled() and #mats > 0 and not info.isGatheringRecipe and true or false)
 end
 
 -- Countdown while crafting several: the amount box shows how many are still to come, the create
@@ -626,15 +628,23 @@ local function StopCountdown()
     if recipe.ShowAmount then recipe.ShowAmount() end
 end
 
+-- every run is counted (also single crafts): finished crafts count against the queue
+local function CraftRecipeID(id, count)
+    C_TradeSkillUI.CraftRecipe(id, count)
+    StopCountdown()
+    crafting, craftTotal, idleSince = id, count, GetTime()
+    recipe.ShowAmount()
+    -- refused without any cast (reagent missing, moving ...): the countdown driver only runs for the
+    -- recipe shown in the details, so end the run here too
+    C_Timer.After(IDLE_LIMIT + 0.5, function()
+        if crafting == id and craftDone == 0 and not casting then StopCountdown() end
+    end)
+end
+
 local function Craft(count)
     local entry = recipe.entry
     if not (entry and recipe.canCraft) then return end
-    C_TradeSkillUI.CraftRecipe(entry.id, count)
-    if count > 1 then
-        StopCountdown()
-        crafting, craftTotal, idleSince = entry.id, count, GetTime()
-        recipe.ShowAmount()
-    end
+    CraftRecipeID(entry.id, count)
 end
 
 local function OnCraftCast(event, unit, guid)
@@ -653,6 +663,8 @@ local function OnCraftCast(event, unit, guid)
         if countedGUID == guid then return end
         countedGUID = guid
         craftDone = craftDone + 1
+        local profession = ns.CraftQueue and CurrentProfession()
+        if profession and ns.CraftQueue.OnCrafted(profession.skillLine, crafting) and window then window.Refresh() end
         casting, idleSince = false, GetTime()
         if craftDone >= craftTotal then return StopCountdown() end
     else -- STOP (comes with SUCCEEDED or INTERRUPTED, order not fixed)
@@ -660,6 +672,277 @@ local function OnCraftCast(event, unit, guid)
         idleSince = idleSince or GetTime()
     end
     recipe.ShowAmount()
+end
+
+-- Crafting queue (#53) ---------------------------------------------------------------------------
+
+local STEP_H, BUY_H, QUEUE_GAP = 40, 34, 4
+local nextStep -- { id, casts } the craft button and the key binding start
+
+local function SourceLine(item)
+    local C, parts = ns.Craft, {}
+    if item.bank > 0 then parts[#parts + 1] = L["Bank: %d"]:format(item.bank) end
+    local alt = item.alts and item.alts[1]
+    if alt then parts[#parts + 1] = "|cffc9a1e8" .. alt.name .. ": " .. alt.count .. "|r" end
+    local vendor = C.VendorPrice(item.itemID)
+    if vendor then parts[#parts + 1] = L["Vendor %s"]:format(C.Short(vendor))
+    elseif C.IsVendorItem(item.itemID) then parts[#parts + 1] = L["at vendors"] end
+    local ah = C.AHPrice(item.itemID)
+    if ah then parts[#parts + 1] = L["AH %s"]:format(C.Short(ah)) end
+    return table.concat(parts, " · ")
+end
+
+local function QueueRow(kind, i)
+    local q = recipe.queue
+    local pool = kind == "step" and q.steps or q.buys
+    if pool[i] then return pool[i] end
+    local UI = ns.UI
+    local row = CreateFrame("Button", nil, q.list.child)
+    row:SetHeight(kind == "step" and STEP_H or BUY_H)
+    row.bg = UI.Card(row)
+    local x = 6
+    if kind == "step" then
+        row.num = UI.Text(row, 12, "CENTER", UI.MUTED)
+        row.num:SetPoint("LEFT", 4, 0)
+        row.num:SetWidth(18)
+        x = 26
+    end
+    local size = kind == "step" and 28 or 24
+    local holder = CreateFrame("Frame", nil, row)
+    holder:SetSize(size, size)
+    holder:SetPoint("LEFT", x, 0)
+    ns.AddItemFrame(holder, nil, 2)
+    row.icon = holder:CreateTexture(nil, "ARTWORK")
+    ns.InsetItemIcon(holder, row.icon, nil, 2)
+    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    row.action = UI.IconButton(row, kind == "step" and "Close" or "Search", nil, 20)
+    row.action:SetPoint("RIGHT", -8, 0)
+    row.name = UI.Text(row, 12, "LEFT")
+    row.name:SetPoint("BOTTOMLEFT", holder, "RIGHT", 8, 1)
+    row.name:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
+    row.name:SetWordWrap(false)
+    row.sub = UI.Text(row, 10, "LEFT", UI.MUTED)
+    row.sub:SetPoint("TOPLEFT", holder, "RIGHT", 8, -2)
+    row.sub:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
+    row.sub:SetWordWrap(false)
+    row:SetScript("OnEnter", function(self)
+        if not self.itemID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    pool[i] = row
+    return row
+end
+
+local function ItemName(itemID) return C_Item.GetItemNameByID(itemID) or ("#" .. itemID) end
+
+local function UpdateQueue(profession)
+    local UI, Q, q = ns.UI, ns.CraftQueue, recipe.queue
+    local skillLine = profession and profession.skillLine
+    local steps, shopping = Q.Plan(skillLine)
+    q.subtitle:SetText(#steps == 1 and L["1 step"] or L["%d steps"]:format(#steps))
+    q.clear:SetShown(#steps > 0)
+    q.empty:SetShown(#steps == 0)
+    local y = 0
+    q.stepsLabel:SetShown(#steps > 0)
+    if #steps > 0 then y = y + 20 end
+    nextStep = nil
+    for i, step in ipairs(steps) do
+        local row = QueueRow("step", i)
+        local info = C_TradeSkillUI.GetRecipeInfo(step.id)
+        local schematic = ns.Craft.Schematic(step.id)
+        row.itemID = schematic and schematic.outputItemID
+        row.recipeID = step.id
+        row.num:SetText(i)
+        row.icon:SetTexture(info and info.icon)
+        row.name:SetText(step.casts .. "× " .. (info and info.name or ""))
+        row.name:SetTextColor(unpack(info and DIFFICULTY[info.relativeDifficulty or 3] or UI.TEXT))
+        local craftable = Has("GetCraftableCount") and C_TradeSkillUI.GetCraftableCount(step.id) or 0
+        local canNow = step.ready and craftable > 0 and info and not info.disabled
+        if #step.missing > 0 then
+            local parts = {}
+            for _, m in ipairs(step.missing) do parts[#parts + 1] = m.count .. "× " .. ItemName(m.itemID) end
+            row.sub:SetText("|cffff5a4a" .. L["Missing: %s"]:format(table.concat(parts, ", ")) .. "|r")
+        elseif canNow then
+            row.sub:SetText("|cff8ecbb4" .. L["Ready"] .. "|r" .. (step.goal and "" or (" · " .. L["Intermediate"])))
+        else
+            row.sub:SetText(step.goal and L["Waiting for the steps before"] or L["Intermediate"])
+        end
+        if canNow and not nextStep then
+            nextStep = { id = step.id, casts = math.min(step.casts, craftable), name = info.name, index = i }
+        end
+        -- only recipes you queued can be removed; intermediates follow them
+        row.action:SetShown(step.goal and true or false)
+        row.action:SetScript("OnClick", function()
+            Q.Remove(skillLine, step.id)
+            window.Refresh()
+        end)
+        row.action:SetScript("OnEnter", function(self)
+            self.icon:SetVertexColor(unpack(UI.ACCENT))
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["Remove from queue"], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        row.action:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(UI.TEXT)) GameTooltip:Hide() end)
+        row:SetScript("OnClick", function(self) -- open the recipe
+            selectedID, amount, queueView = self.recipeID, 1, false
+            window.Refresh()
+        end)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", q.list.child, "RIGHT")
+        row:Show()
+        y = y + STEP_H + QUEUE_GAP
+    end
+    for i = #steps + 1, #q.steps do q.steps[i]:Hide() end
+    -- shopping list
+    local showBuy = #steps > 0
+    q.buyLabel:SetShown(showBuy)
+    q.buyNone:SetShown(showBuy and #shopping == 0)
+    if showBuy then
+        q.buyLabel:ClearAllPoints()
+        q.buyLabel:SetPoint("TOPLEFT", 0, -(y + 8))
+        y = y + 8 + 20
+        if #shopping == 0 then
+            q.buyNone:ClearAllPoints()
+            q.buyNone:SetPoint("TOPLEFT", 0, -y)
+            y = y + 20
+        end
+    end
+    local ahOpen = ns.AH and ns.AH.window and ns.AH.window:IsShown()
+    for i, item in ipairs(shopping) do
+        local row = QueueRow("buy", i)
+        row.itemID = item.itemID
+        row.icon:SetTexture(C_Item.GetItemIconByID(item.itemID))
+        row.name:SetText(item.count .. "× " .. ItemName(item.itemID))
+        row.sub:SetText(SourceLine(item))
+        row.action:SetShown(ahOpen and true or false)
+        row.action:SetScript("OnClick", function() ns.AH.SearchFor(ItemName(item.itemID)) end)
+        row.action:SetScript("OnEnter", function(self)
+            self.icon:SetVertexColor(unpack(UI.ACCENT))
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["Search in the auction house"], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        row.action:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(UI.TEXT)) GameTooltip:Hide() end)
+        row:SetScript("OnClick", function(self)
+            if IsModifiedClick() then
+                local _, link = C_Item.GetItemInfo(self.itemID)
+                if link then HandleModifiedItemClick(link) end
+            end
+        end)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", q.list.child, "RIGHT")
+        row:Show()
+        y = y + BUY_H + QUEUE_GAP
+    end
+    for i = #shopping + 1, #q.buys do q.buys[i]:Hide() end
+    q.list:SetContentHeight(y)
+    -- totals and the craft button
+    local cost, profit = Q.Totals(skillLine, shopping)
+    local money = ns.AH and ns.AH.Money or GetMoneyString
+    q.cost:SetShown(#steps > 0)
+    q.profit:SetShown(#steps > 0 and profit ~= nil)
+    q.cost:SetText(L["Still to buy: %s"]:format(cost and (cost > 0 and money(math.floor(cost)) or L["nothing"]) or L["no price"]))
+    if profit then
+        local color = profit < 0 and "|cffd46b59" or "|cff8ecbb4"
+        q.profit:SetText(L["Profit: %s"]:format(color .. (profit < 0 and "−" or "+") .. money(math.abs(math.floor(profit))) .. "|r"))
+    end
+    q.craft:SetShown(#steps > 0)
+    if nextStep then
+        q.craft.Text:SetText(L["Step %d: create %d× %s"]:format(nextStep.index, nextStep.casts, nextStep.name or ""))
+        q.craft.Text:SetTextColor(unpack(UI.ACCENT))
+    else
+        q.craft.Text:SetText(L["Nothing to craft yet"])
+        q.craft.Text:SetTextColor(unpack(UI.MUTED))
+    end
+end
+
+local function CraftNextStep()
+    if not (window and window:IsShown() and mode == "recipes" and nextStep) then return end
+    if crafting and casting then return end -- a run is going on
+    CraftRecipeID(nextStep.id, nextStep.casts)
+end
+ns.CraftNextQueueStep = CraftNextStep
+
+local function UpdateQueueButton(profession)
+    local Q = ns.CraftQueue
+    local on = Q and Q.Enabled()
+    recipe.queueToggle:SetShown(on and true or false)
+    if not on then
+        queueView = false
+        return
+    end
+    local n = Q.Count(profession and profession.skillLine)
+    recipe.queueToggle.Text:SetText(n)
+    recipe.queueToggle.countColor = n > 0 and ns.UI.ACCENT or ns.UI.MUTED
+    recipe.queueToggle.Text:SetTextColor(unpack(recipe.queueToggle.countColor))
+    for _, e in ipairs(recipe.queueToggle.focusEdges) do e:SetShown(queueView and true or false) end
+end
+
+local function CreateQueueView(panel)
+    local UI, Q = ns.UI, ns.CraftQueue
+    local q = CreateFrame("Frame", nil, panel)
+    q:SetAllPoints()
+    q:Hide()
+    q.steps, q.buys = {}, {}
+    q.title = UI.Text(q, 17, "LEFT")
+    q.title:SetPoint("TOPLEFT", 18, -20)
+    q.title:SetText(L["Queue"])
+    q.subtitle = UI.Text(q, 12, "LEFT", UI.MUTED)
+    q.subtitle:SetPoint("TOPLEFT", q.title, "BOTTOMLEFT", 0, -4)
+    q.clear = UI.IconButton(q, "Broom", function()
+        local profession = CurrentProfession()
+        if profession then Q.Clear(profession.skillLine) end
+        window.Refresh()
+    end, 24)
+    q.clear:SetPoint("TOPRIGHT", -12, -12)
+    q.clear:SetFrameLevel(recipe.banner:GetFrameLevel() + 5)
+    q.clear:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(L["Clear queue"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    q.clear:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    q.empty = UI.Text(q, 13, "CENTER", UI.MUTED)
+    q.empty:SetPoint("CENTER", 0, -30)
+    q.empty:SetWidth(300)
+    q.empty:SetText(L["The queue is empty. Pick a recipe and click the hourglass next to the amount."])
+    q.list = UI.ScrollArea(q)
+    q.list:SetPoint("TOPLEFT", 16, -BANNER_H - 12)
+    q.list:SetPoint("BOTTOMRIGHT", -16, 84)
+    q.list.child:SetWidth(math.max(panel:GetWidth() - 32 - 8, 1))
+    q.list:HookScript("OnSizeChanged", function(self, w) self.child:SetWidth(math.max(w - 8, 1)) end)
+    q.stepsLabel = UI.Heading(q.list.child, 12, "LEFT")
+    q.stepsLabel:SetPoint("TOPLEFT")
+    q.stepsLabel:SetText(L["Steps"])
+    q.buyLabel = UI.Heading(q.list.child, 12, "LEFT")
+    q.buyLabel:SetText(L["Shopping list"])
+    q.buyNone = UI.Text(q.list.child, 12, "LEFT", UI.MUTED)
+    q.buyNone:SetText(L["Nothing to buy."])
+    q.cost = UI.Text(q, 12, "LEFT", UI.MUTED)
+    q.cost:SetPoint("BOTTOMLEFT", 16, 56)
+    q.profit = UI.Text(q, 12, "RIGHT", UI.MUTED)
+    q.profit:SetPoint("BOTTOMRIGHT", -16, 56)
+    q.craft = UI.Button(q, "", CraftNextStep, 10)
+    q.craft:SetHeight(32)
+    q.craft:SetPoint("BOTTOMLEFT", 14, 14)
+    q.craft:SetPoint("BOTTOMRIGHT", -14, 14)
+    q.craft:HookScript("OnEnter", function(self)
+        local key = GetBindingKey("CLICK MeredanUIQueueStep:LeftButton")
+        if not key then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Key binding: %s"]:format(GetBindingText(key)), 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    q.craft:HookScript("OnLeave", function(self)
+        GameTooltip:Hide()
+        self.Text:SetTextColor(unpack(nextStep and UI.ACCENT or UI.MUTED)) -- the bevel resets it
+    end)
+    recipe.queue = q
 end
 
 -- Overview --------------------------------------------------------------------------------------
@@ -1132,6 +1415,15 @@ local function LayoutRecipes()
         return
     end
     UpdateDetail(selected)
+    UpdateQueueButton(profession)
+    if ns.CraftQueue and ns.CraftQueue.Enabled() then
+        UpdateQueue(profession) -- also when hidden: keeps the merchant box up to date
+    end
+    recipe.queue:SetShown(queueView and true or false)
+    if queueView then
+        recipe.detail:Hide()
+        recipe.empty:Hide()
+    end
     local footer = L["%d recipes · %d makeable"]:format(total, makeable)
     if profitable > 0 then footer = footer .. " · " .. L["%d with profit"]:format(profitable) end
     recipe.footer:SetText(footer)
@@ -1275,6 +1567,32 @@ local function CreateWindow()
     local sortChevron = UI.Icon(sort, "ChevronDown", 12, UI.MUTED)
     sortChevron:SetPoint("RIGHT", -8, 0)
     sort:SetPoint("RIGHT", filter, "LEFT", -8, 0)
+    -- crafting queue (#53): switches the right panel between recipe and queue
+    recipe.queueToggle = UI.Button(recipe.frame, "", function()
+        queueView = not queueView
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        window.Refresh()
+    end, 56)
+    recipe.queueToggle:SetHeight(28)
+    recipe.queueToggle:SetPoint("RIGHT", sort, "LEFT", -8, 0)
+    local queueIcon = UI.Icon(recipe.queueToggle, "Hourglass", 14)
+    queueIcon:SetPoint("LEFT", 10, 0)
+    recipe.queueToggle.Text:ClearAllPoints()
+    recipe.queueToggle.Text:SetPoint("LEFT", queueIcon, "RIGHT", 6, 0)
+    recipe.queueToggle:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Queue"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    recipe.queueToggle:HookScript("OnLeave", function(self)
+        GameTooltip:Hide()
+        if self.countColor then self.Text:SetTextColor(unpack(self.countColor)) end -- the bevel resets it
+    end)
+    recipe.queueToggle.focusEdges = ns.AddBorder(recipe.queueToggle, true)
+    for _, e in ipairs(recipe.queueToggle.focusEdges) do
+        e:SetVertexColor(unpack(UI.ACCENT))
+        e:Hide()
+    end
 
     recipe.search = UI.EditBox(recipe.frame, 30)
     recipe.search:SetPoint("TOPLEFT", PAD, -30)
@@ -1318,6 +1636,7 @@ local function CreateWindow()
     recipe.empty = UI.Text(panel, 13, "CENTER", UI.MUTED)
     recipe.empty:SetPoint("CENTER", 0, -30)
     recipe.empty:SetText(L["No recipes."])
+    CreateQueueView(panel)
     local d = recipe
     d.iconButton = CreateFrame("Button", nil, d.detail)
     d.iconButton:SetSize(56, 56)
@@ -1506,6 +1825,34 @@ local function CreateWindow()
     end, 26)
     minus:SetHeight(30)
     minus:SetPoint("RIGHT", box, "LEFT", -4, 0)
+    -- add the amount to the crafting queue (#53)
+    d.queueAdd = CreateFrame("Button", nil, d.detail)
+    d.queueAdd:SetSize(30, 30)
+    d.queueAdd:SetPoint("RIGHT", minus, "LEFT", -10, 0)
+    UI.Bevel(d.queueAdd)
+    local hourglass = UI.Icon(d.queueAdd, "Hourglass", 16)
+    hourglass:SetPoint("CENTER")
+    d.queueAdd:SetScript("OnEnter", function(self)
+        self.muiBevel("hover")
+        hourglass:SetVertexColor(unpack(UI.ACCENT))
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Add to queue"], 1, 1, 1)
+        GameTooltip:AddLine(L["Missing intermediates are queued too."], 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+    end)
+    d.queueAdd:SetScript("OnLeave", function(self)
+        self.muiBevel("normal")
+        hourglass:SetVertexColor(unpack(UI.TEXT))
+        GameTooltip:Hide()
+    end)
+    d.queueAdd:SetScript("OnClick", function()
+        d.amountBox:ClearFocus()
+        local profession = CurrentProfession()
+        if not (d.entry and profession and ns.CraftQueue) then return end
+        ns.CraftQueue.Add(profession.skillLine, d.entry.id, amount)
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        window.Refresh()
+    end)
     d.createAll = UI.Button(d.detail, "", function() if d.entry then Craft(d.entry.count) end end, 10)
     d.createAll:SetHeight(30)
     d.createAll:SetWidth(130)
@@ -1643,6 +1990,12 @@ ns:On("PLAYER_LOGIN", function()
         end)
     end)
     ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", function() selectedID = nil; Refresh() end)
+    -- key binding: craft the next queue step (Bindings.xml)
+    local stepKey = CreateFrame("Button", "MeredanUIQueueStep", UIParent)
+    stepKey:SetScript("OnClick", CraftNextStep)
+    for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do -- search buttons on the shopping list
+        ns:On(event, function() C_Timer.After(0.2, function() if window:IsShown() then Refresh() end end) end)
+    end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
         "UNIT_SPELLCAST_INTERRUPTED" }) do
         ns:On(event, OnCraftCast)

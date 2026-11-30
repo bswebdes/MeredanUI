@@ -19,6 +19,8 @@ local window, list, searchBox, gold, repairButton, junkButton, emptyText
 local tabs = {}
 local cards = {}
 local view = "shop" -- "shop" or "buyback"
+local queueBox      -- reagents the crafting queue still needs (#53)
+local QUEUE_ROW = 30
 
 local function Enabled()
     return ns.IS_FOREVER and ns.db and ns.db.merchantWindow ~= false and ns.ModuleOn("bags")
@@ -279,9 +281,81 @@ local function UpdateTabs()
     end
 end
 
+-- Box above the list: what this vendor sells that the crafting queue still lacks, "Buy all" by click
+local function QueueItem(i)
+    local UI = ns.UI
+    queueBox.items = queueBox.items or {}
+    if queueBox.items[i] then return queueBox.items[i] end
+    local item = CreateFrame("Button", nil, queueBox)
+    item:SetHeight(QUEUE_ROW)
+    UI.Card(item)
+    local holder = CreateFrame("Frame", nil, item)
+    holder:SetSize(22, 22)
+    holder:SetPoint("LEFT", 4, 0)
+    ns.AddItemFrame(holder, nil, 2)
+    item.icon = holder:CreateTexture(nil, "ARTWORK")
+    ns.InsetItemIcon(holder, item.icon, nil, 2)
+    item.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    item.price = UI.Text(item, 12, "RIGHT", UI.MUTED)
+    item.price:SetPoint("RIGHT", -8, 0)
+    item.name = UI.Text(item, 12, "LEFT")
+    item.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
+    item.name:SetPoint("RIGHT", item.price, "LEFT", -6, 0)
+    item.name:SetWordWrap(false)
+    item:SetScript("OnEnter", function(self)
+        if not self.itemID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    item:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    queueBox.items[i] = item
+    return item
+end
+
+local function UpdateQueueBox()
+    local entries = view == "shop" and ns.CraftQueue and ns.CraftQueue.ForMerchant() or {}
+    queueBox.entries = entries
+    queueBox:SetShown(#entries > 0)
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", #entries > 0 and queueBox or searchBox, "BOTTOMLEFT", 0, -14)
+    list:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 64)
+    if #entries == 0 then return end
+    local width = (WIDTH - 2 * PAD - 2 * 10 - CARD_GAP) / 2
+    local total = 0
+    for i, entry in ipairs(entries) do
+        local item = QueueItem(i)
+        local quantity, unit = ns.MerchantQuantity(entry.index, entry.count)
+        local cost = (quantity or 0) * (unit or entry.unitPrice)
+        total = total + cost
+        item.itemID = entry.itemID
+        item.icon:SetTexture(C_Item.GetItemIconByID(entry.itemID))
+        item.name:SetText(entry.count .. "× " .. (C_Item.GetItemNameByID(entry.itemID) or ""))
+        item.price:SetText(GetMoneyString(math.ceil(cost), true))
+        item:SetWidth(width)
+        item:ClearAllPoints()
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        item:SetPoint("TOPLEFT", 10 + col * (width + CARD_GAP), -40 - row * (QUEUE_ROW + 4))
+        item:Show()
+    end
+    for i = #entries + 1, #(queueBox.items or {}) do queueBox.items[i]:Hide() end
+    queueBox.total:SetText(GetMoneyString(math.ceil(total), true))
+    local rows = math.ceil(#entries / 2)
+    queueBox:SetHeight(40 + rows * (QUEUE_ROW + 4) + 6)
+end
+
+local function BuyQueue()
+    for _, entry in ipairs(queueBox.entries or {}) do
+        local quantity = ns.MerchantQuantity(entry.index, entry.count)
+        if quantity and quantity > 0 then ns.MerchantBuy(entry.index, quantity) end
+    end
+    PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+end
+
 local function Layout()
     if not (window and window:IsShown()) then return end
     UpdateTabs()
+    UpdateQueueBox()
     local query = searchBox:GetText():lower()
     local entries = view == "shop" and ShopEntries(query) or BuybackEntries(query)
     local width = (WIDTH - 2 * PAD - CARD_GAP) / 2
@@ -382,6 +456,24 @@ local function CreateWindow()
         hint:SetShown(self:GetText() == "")
         Layout()
     end)
+
+    queueBox = CreateFrame("Frame", nil, window)
+    queueBox:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -14)
+    queueBox:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -14)
+    queueBox:SetHeight(80)
+    queueBox:Hide()
+    UI.Box(queueBox)
+    local queueEdges = ns.AddBorder(queueBox, true)
+    for _, e in ipairs(queueEdges) do e:SetVertexColor(unpack(UI.ACCENT)) end
+    local queueIcon = UI.Icon(queueBox, "Hourglass", 14, UI.ACCENT)
+    queueIcon:SetPoint("TOPLEFT", 12, -12)
+    local queueTitle = UI.Text(queueBox, 13, "LEFT", UI.ACCENT)
+    queueTitle:SetPoint("LEFT", queueIcon, "RIGHT", 8, 0)
+    queueTitle:SetText(L["For your crafting queue"])
+    local buyAll = UI.Button(queueBox, L["Buy all"], BuyQueue, 100)
+    buyAll:SetPoint("TOPRIGHT", -10, -7)
+    queueBox.total = UI.Text(queueBox, 12, "RIGHT")
+    queueBox.total:SetPoint("RIGHT", buyAll, "LEFT", -10, 0)
 
     -- Scrolling list (scrollbar outside the cards)
     list = UI.ScrollArea(window)

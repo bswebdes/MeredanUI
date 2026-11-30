@@ -8,7 +8,7 @@ local _, ns = ...
 local MODULES = { "groupFrames", "groupManager", "nameplates", "bossMods", "toasts", "damageMeter",
     "bags", "lootWindow", "lootRolls" }
 local HELPERS = { "questAutoAccept", "questAutoTurnIn", "questBestReward", "autoSummon",
-    "autoResurrect", "declineDuels", "skipCinematics", "buffReminder", "weaponSkillReminder", "buffHelper", "professionCraftInfo", "altItemCount", "chatClassIcons",
+    "autoResurrect", "declineDuels", "skipCinematics", "buffReminder", "weaponSkillReminder", "buffHelper", "professionCraftInfo", "professionQueue", "altItemCount", "chatClassIcons",
     "tooltipClassIcon", "tooltipClassification", "classAccent", "sparkle", "sparkleOther", "classQuestReminder" }
 
 local function Report()

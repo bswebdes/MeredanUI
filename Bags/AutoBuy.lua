@@ -127,7 +127,7 @@ local function MerchantIndex(itemID)
 end
 
 -- purchase quantity: round up to Blizzard's step, cap by gold and vendor stock
-local function Quantity(index, need)
+local function Quantity(index, need) -- also used by the crafting queue (NPC/Merchant.lua)
     local info = C_MerchantFrame.GetItemInfo(index)
     if not info or need <= 0 then return 0 end
     local step = math.max(info.stackCount or 1, 1)
@@ -155,6 +155,8 @@ local function Buy(index, quantity)
         delay = delay + 0.3
     end
 end
+
+ns.MerchantQuantity, ns.MerchantBuy = Quantity, Buy
 
 local equipAfter   -- item ID of new ammo to equip after purchase
 local discardAfter -- ammo class: after equipping, offer to discard the old ammo

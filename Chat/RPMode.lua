@@ -178,6 +178,7 @@ BINDING_NAME_MEREDANUI_RPMODE = L["Toggle RP mode"]
 _G["BINDING_NAME_CLICK MeredanUIQuestItem1:LeftButton"] = L["Use quest item"] -- Quests/Tracker.lua
 _G["BINDING_NAME_CLICK MeredanUIFishingKey:LeftButton"] = L["Fishing: cast / reel in"] -- Loot/Fishing.lua
 _G["BINDING_NAME_CLICK MeredanUIBuffButton:LeftButton"] = L["Buff nearby player"] -- UnitFrames/BuffHelper.lua
+_G["BINDING_NAME_CLICK MeredanUIQueueStep:LeftButton"] = L["Craft next queue step"] -- NPC/Professions.lua
 function MeredanUI_ToggleRPMode() ns.ToggleRPMode() end
 
 SLASH_MEREDANUIRP1 = "/rp"
