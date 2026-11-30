@@ -625,6 +625,9 @@ local PAGES = {
                 }
             end
             page:AddCheckboxGrid(fields, 3)
+            page:AddCheckbox(L["Battle.net friends in the friends tooltip"],
+                function() return ns.db.infoBar.bnetFriends ~= false end,
+                function(value) ns.db.infoBar.bnetFriends = value end)
         end,
     },
     {

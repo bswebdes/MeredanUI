@@ -345,6 +345,7 @@ local DEFAULTS = {
         mode = "always",
         fields = { gold = true, bags = true, durability = true, fps = true,
             spec = false, guild = false, friends = false, time = false, weaponskill = true },
+        bnetFriends = true, -- friends tooltip also lists Battle.net friends playing WoW (#65)
     },
     -- Progress bars: one visibility for XP, reputation, honor, house favor
     xpBar = { mode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"

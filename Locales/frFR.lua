@@ -1802,3 +1802,7 @@ L["Blizzard's stun, fear and silence alert in the mUI look: box with the small r
 L["Stunned"] = "Étourdi"
 L["seconds"] = "secondes"
 L["Combat"] = "Combat"
+L["Nobody online."] = "Personne en ligne."
+L["Not in a guild."] = "Vous n'êtes dans aucune guilde."
+L["Battle.net friends"] = "Amis Battle.net"
+L["Battle.net friends in the friends tooltip"] = "Amis Battle.net dans l'infobulle des amis"

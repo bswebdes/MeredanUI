@@ -145,6 +145,84 @@ function ns.ForgetCharacterMenu(owner)
     end)
 end
 
+-- Who's online (#65): guild and friends tooltips ---------------------------------------------
+
+local MAX_ONLINE = 30 -- longer lists end in "+N more"
+local classTokens -- localized class name -> class token (friend lists only give the localized name)
+local function ClassToken(localized)
+    if not classTokens then
+        classTokens = {}
+        for _, names in ipairs({ LOCALIZED_CLASS_NAMES_MALE or {}, LOCALIZED_CLASS_NAMES_FEMALE or {} }) do
+            for token, name in pairs(names) do classTokens[name] = token end
+        end
+    end
+    return localized and classTokens[localized]
+end
+
+-- One line per player: "60 Name" in class colour on the left, zone on the right
+local function OnlineLine(name, level, token, zone)
+    local color = token and RAID_CLASS_COLORS[token]
+    local left = color and color:WrapTextInColorCode(name) or name
+    if level and level > 0 then left = ("|cff999999%d|r %s"):format(level, left) end
+    GameTooltip:AddDoubleLine(left, zone or "", 1, 1, 1, 0.8, 0.8, 0.8)
+end
+
+local function OnlineList(title, entries)
+    GameTooltip:AddLine(title, 1, 1, 1)
+    if #entries == 0 then
+        GameTooltip:AddLine(L["Nobody online."], 0.6, 0.6, 0.6)
+        return
+    end
+    for i = 1, math.min(#entries, MAX_ONLINE) do
+        local e = entries[i]
+        OnlineLine(e.name, e.level, e.token, e.zone)
+    end
+    if #entries > MAX_ONLINE then GameTooltip:AddLine(L["+%d more"]:format(#entries - MAX_ONLINE), 0.6, 0.6, 0.6) end
+end
+
+local function GuildTooltip()
+    if not IsInGuild() then
+        GameTooltip:AddLine(L["Guild"], 1, 1, 1)
+        GameTooltip:AddLine(L["Not in a guild."], 0.6, 0.6, 0.6)
+        return
+    end
+    local entries = {}
+    for i = 1, GetNumGuildMembers() do
+        local name, _, _, level, _, zone, _, _, isOnline, _, class = GetGuildRosterInfo(i)
+        if isOnline and name then
+            entries[#entries + 1] = { name = Ambiguate(name, "guild"), level = level, token = class, zone = zone }
+        end
+    end
+    OnlineList(GetGuildInfo("player") or L["Guild"], entries)
+end
+
+local function FriendsTooltip()
+    local entries = {}
+    for i = 1, C_FriendList.GetNumFriends() or 0 do
+        local info = C_FriendList.GetFriendInfoByIndex(i)
+        if info and info.connected and info.name then
+            entries[#entries + 1] = { name = Ambiguate(info.name, "none"), level = info.level,
+                token = ClassToken(info.className), zone = info.area }
+        end
+    end
+    OnlineList(L["Friends"], entries)
+    if ns.db.infoBar.bnetFriends == false then return end
+    -- Battle.net friends only while they play WoW: character name, Battle.net name behind it
+    local bnet = {}
+    for i = 1, BNGetNumFriends() or 0 do
+        local account = C_BattleNet.GetFriendAccountInfo(i)
+        local game = account and account.gameAccountInfo
+        if game and game.isOnline and game.clientProgram == BNET_CLIENT_WOW and game.characterName then
+            local name = game.characterName
+            if account.accountName then name = ("%s |cff82c5ff(%s)|r"):format(name, account.accountName) end
+            bnet[#bnet + 1] = { name = name, level = game.characterLevel, token = ClassToken(game.className),
+                zone = game.areaName }
+        end
+    end
+    GameTooltip:AddLine(" ")
+    OnlineList(L["Battle.net friends"], bnet)
+end
+
 -- Fields: text() returns the content, tooltip/click optional -------------------------------
 
 local FIELDS = {
@@ -241,6 +319,7 @@ local FIELDS = {
             return tostring(online or 0)
         end,
         click = function() if ToggleGuildFrame then ToggleGuildFrame() end end,
+        tooltip = GuildTooltip,
     },
     {
         key = "friends", label = L["Friends"], icon = "Friends",
@@ -250,6 +329,7 @@ local FIELDS = {
             return tostring(online + (bnetOnline or 0))
         end,
         click = function() ToggleFriendsFrame(1) end,
+        tooltip = FriendsTooltip,
     },
     {
         -- Forever only: skill of the primary weapon ("212/300"); tooltip lists all, primary first.
