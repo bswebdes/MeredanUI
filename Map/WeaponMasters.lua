@@ -96,7 +96,7 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
-local PIN_SIZE = 18 -- plain icon, about the size of Questie's map icons
+local PIN_SIZE = 22 -- plain icon with a dark outline, no ring
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -155,11 +155,12 @@ function Provider:RefreshAllData()
                 local pin = self.pins[self.used]
                 if not pin then
                     pin = CreateFrame("Frame", nil, map:GetCanvas())
-                    -- no ring: the swords alone, a soft dark copy behind keeps them readable on the map
-                    pin.shadow = ns.UI.Icon(pin, "Combat", 18, { 0, 0, 0 })
-                    pin.shadow:SetPoint("CENTER", 1, -1)
-                    pin.shadow:SetAlpha(0.7)
-                    pin.icon = ns.UI.Icon(pin, "Combat", 18, { 0.9, 0.74, 0.38 })
+                    -- no ring: the swords alone with a dark outline (a slightly larger black copy
+                    -- behind), so they stand out on the light map
+                    pin.shadow = ns.UI.Icon(pin, "Combat", 26, { 0, 0, 0 })
+                    pin.shadow:SetPoint("CENTER")
+                    pin.shadow:SetAlpha(0.85)
+                    pin.icon = ns.UI.Icon(pin, "Combat", 22, { 1, 0.82, 0.42 })
                     pin.icon:SetPoint("CENTER")
                     pin:EnableMouse(true)
                     pin:SetScript("OnEnter", PinEnter)
@@ -173,7 +174,7 @@ function Provider:RefreshAllData()
                 local size = PIN_SIZE
                 pin:SetSize(size, size)
                 pin.icon:SetSize(size, size)
-                pin.shadow:SetSize(size, size)
+                pin.shadow:SetSize(size + 5, size + 5)
                 pin:SetFrameLevel(level)
                 pin.master, pin.x, pin.y = m, x, y
                 pin:Show()
