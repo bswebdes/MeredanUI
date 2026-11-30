@@ -265,6 +265,11 @@ local function Render(toast)
     toast.icon:SetMouseMotionEnabled(data.rolls ~= nil)
     toast.icon:SetMouseClickEnabled(false)
     toast.icon.tex:SetTexture(data.icon or DEFAULT_ICON)
+    -- the name is the main thing in friend toasts: a larger title there (data.titleSize)
+    if toast.titleSize ~= (data.titleSize or 10) then
+        toast.titleSize = data.titleSize or 10
+        ns.SetFont(toast.title, toast.titleSize, nil, "display")
+    end
     toast.title:SetText(data.title)
     toast.text:SetText(data.text)
     local r, g, b = 1, 1, 1
@@ -779,9 +784,9 @@ local function DemoActions()
             } },
         DemoMoney(98765),
         -- Battle.net (Toasts/BNetToasts.lua): friend online / broadcast / offline
-        { demo = true, title = "Jaina#2104", color = { 0.51, 0.773, 1 }, icon = ns.IconPath("Friends"),
+        { demo = true, titleSize = 12, title = "Jaina#2104", color = { 0.51, 0.773, 1 }, icon = ns.IconPath("Friends"),
             text = "Jaina, " .. L["Level %d %s"]:format(60, LOCALIZED_CLASS_NAMES_FEMALE and LOCALIZED_CLASS_NAMES_FEMALE.MAGE or "Mage") .. " – |cff33ff33" .. (BN_TOAST_ONLINE or "online") .. "|r" },
-        { demo = true, title = "Thrall#1337", color = { 0.51, 0.773, 1 }, icon = ns.IconPath("Friends"),
+        { demo = true, titleSize = 12, title = "Thrall#1337", color = { 0.51, 0.773, 1 }, icon = ns.IconPath("Friends"),
             text = L["Onyxia tonight?"] },
         -- durability (Toasts/Extras.lua) and profession reminder (Toasts/ProfessionReminder.lua)
         { demo = true, title = L["Repair soon"], text = L["Lowest item at %d %%"]:format(18),
@@ -791,7 +796,7 @@ local function DemoActions()
         -- weapon skill reminder (Toasts/WeaponSkillReminder.lua, Forever)
         { demo = true, title = (C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, 7) or "Swords") .. " 45/100", icon = 135274, color = accent,
             text = L["Too low for your level, you miss more often."] },
-        { demo = true, title = "Uther#4711", color = { 0.6, 0.59, 0.56 }, icon = ns.IconPath("Friends"),
+        { demo = true, titleSize = 12, title = "Uther#4711", color = { 0.6, 0.59, 0.56 }, icon = ns.IconPath("Friends"),
             text = BN_TOAST_OFFLINE or "offline" },
         -- buff reminder (Toasts/BuffReminder.lua, Forever)
         { demo = true, title = L["Buff missing"], text = SpellName(1459, "Arcane Intellect") .. ", " .. L["%s (old rank)"]:format(SpellName(168, "Frost Armor")),

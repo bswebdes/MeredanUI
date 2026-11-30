@@ -62,16 +62,16 @@ local function Show(toastType, toastData)
         local info = Account(toastData)
         if not info then return end
         local character = CharacterLine(info)
-        data = { title = info.accountName, color = BNET_BLUE, onClick = Whisper(info),
+        data = { title = info.accountName, titleSize = 12, color = BNET_BLUE, onClick = Whisper(info),
             text = (character and character .. " – " or "") .. "|cff33ff33" .. (BN_TOAST_ONLINE or "online") .. "|r" }
     elseif toastType == T.OFFLINE then
         local info = Account(toastData)
         if not info then return end
-        data = { title = info.accountName, color = GREY, text = BN_TOAST_OFFLINE or "offline" }
+        data = { title = info.accountName, titleSize = 12, color = GREY, text = BN_TOAST_OFFLINE or "offline" }
     elseif toastType == T.BROADCAST then
         local info = Account(toastData)
         if not info or not info.customMessage or info.customMessage == "" then return end
-        data = { title = info.accountName, color = BNET_BLUE, text = info.customMessage, onClick = Whisper(info) }
+        data = { title = info.accountName, titleSize = 12, color = BNET_BLUE, text = info.customMessage, onClick = Whisper(info) }
     elseif toastType == T.NEW_INVITE then
         data = { title = FRIENDS or "Friends", color = BNET_BLUE, text = BN_TOAST_NEW_INVITE, onClick = OpenFriends }
     elseif toastType == T.PENDING_INVITES then
