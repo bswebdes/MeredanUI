@@ -196,6 +196,9 @@ local function GuildTooltip()
     OnlineList(GetGuildInfo("player") or L["Guild"], entries)
 end
 
+local BattleNetInWoW
+
+-- WoW friends, below them Battle.net friends playing WoW (#65)
 local function FriendsTooltip()
     local entries = {}
     for i = 1, C_FriendList.GetNumFriends() or 0 do
@@ -206,10 +209,12 @@ local function FriendsTooltip()
         end
     end
     OnlineList(L["Friends"], entries)
+    GameTooltip:AddLine(" ")
+    OnlineList(L["Battle.net friends"], BattleNetInWoW())
 end
 
 -- Battle.net friends only while they play WoW: character name, Battle.net name behind it
-local function BattleNetInWoW()
+function BattleNetInWoW()
     local bnet = {}
     for i = 1, BNGetNumFriends() or 0 do
         local account = C_BattleNet.GetFriendAccountInfo(i)
@@ -365,16 +370,10 @@ local FIELDS = {
     {
         key = "friends", label = L["Friends"], icon = "Friends",
         text = function()
-            return tostring(C_FriendList.GetNumOnlineFriends() or 0)
+            return tostring((C_FriendList.GetNumOnlineFriends() or 0) + #BattleNetInWoW())
         end,
         click = function() ToggleFriendsFrame(1) end,
         tooltip = FriendsTooltip,
-    },
-    {
-        key = "bnet", label = "Battle.net", iconFile = 796351, -- Blizzard's Battle.net logo, tinted like the others
-        text = function() return tostring(#BattleNetInWoW()) end,
-        click = function() ToggleFriendsFrame(1) end,
-        tooltip = function() OnlineList(L["Battle.net friends"], BattleNetInWoW()) end,
     },
     {
         -- Forever only: skill of the primary weapon ("212/300"); tooltip lists all, primary first.
@@ -522,12 +521,6 @@ local function CreateCell(field)
     -- Icon left of the value; both centered together in the cell
     if field.icon then
         cell.icon = ns.UI.Icon(cell, field.icon, 12, ClassColor())
-    elseif field.iconFile then
-        cell.icon = cell:CreateTexture(nil, "OVERLAY")
-        cell.icon:SetSize(14, 14)
-        cell.icon:SetTexture(field.iconFile)
-        cell.icon:SetDesaturated(true)
-        cell.icon:SetVertexColor(unpack(ClassColor()))
     elseif field.specIcon then
         cell.icon = cell:CreateTexture(nil, "OVERLAY")
         cell.icon:SetSize(13, 13)

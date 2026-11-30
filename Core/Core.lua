@@ -344,7 +344,7 @@ local DEFAULTS = {
     infoBar = {
         mode = "always",
         fields = { gold = true, bags = true, durability = true, fps = true,
-            spec = false, guild = false, friends = false, bnet = false, time = false, weaponskill = true },
+            spec = false, guild = false, friends = false, time = false, weaponskill = true },
     },
     -- Progress bars: one visibility for XP, reputation, honor, house favor
     xpBar = { mode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"
