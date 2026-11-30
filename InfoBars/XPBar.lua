@@ -14,7 +14,6 @@ local SECTIONS = 10 -- subtle tick lines like Blizzard's bar (every 10 %)
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local COLORS = {
-    xp = { 0.557, 0.796, 0.706 },        -- Surf Green
     complete = { 1, 0.6, 0.15 },         -- completed quests: ready to turn in
     incomplete = { 1, 1, 1, 0.18 },      -- open quests: faint
     rested = { 0.31, 0.56, 1, 1 },       -- rested (bottom strip)
@@ -22,6 +21,17 @@ local COLORS = {
 }
 
 local bar, petBar
+
+-- Experience in the unit frames' colour (#59): class colour where the theme colours the player
+-- by class (Class colour, Glass, Dark via its power bars), otherwise the theme's health colour
+local function XPColor()
+    if ns.STYLE.classHealth or ns.STYLE.powerClassColor then
+        local _, class = UnitClass("player")
+        local c = class and RAID_CLASS_COLORS[class]
+        if c then return { c.r, c.g, c.b } end
+    end
+    return ns.HEALTH_COLOR
+end
 local session = { start = GetTime(), gained = 0, kills = 0, killXP = 0, levelStart = GetTime() }
 local lastXP, lastMax, pendingKill, lastGain, lastGainTime
 local questXP = { complete = 0, incomplete = 0, completeCount = 0, incompleteCount = 0 }
@@ -193,7 +203,7 @@ local function ShowTooltip(self)
     end
 
     GameTooltip:AddLine(L["Level %d"]:format(UnitLevel("player")), 1, 1, 1)
-    Line(Key(COLORS.xp, L["Experience"]), ("%s / %s (%s)"):format(BreakUpLargeNumbers(xp), BreakUpLargeNumbers(max), Pct(xp)))
+    Line(Key(XPColor(), L["Experience"]), ("%s / %s (%s)"):format(BreakUpLargeNumbers(xp), BreakUpLargeNumbers(max), Pct(xp)))
     Line(L["Remaining"], BreakUpLargeNumbers(remaining))
     local journey = JourneyPercent(UnitLevel("player"), xp)
     if journey then Line(L["Way to level %d"]:format(#XP_TABLE + 1), ("%.1f %%"):format(journey)) end
@@ -248,7 +258,7 @@ local function Create()
     bar.incomplete = Segment(COLORS.incomplete, "BORDER", 1)
     bar.rested = Segment(COLORS.rested, "OVERLAY", 1)
     bar.complete = Segment(COLORS.complete, "ARTWORK", 1)
-    bar.xp = Segment(COLORS.xp, "ARTWORK", 2)
+    bar.xp = Segment(XPColor(), "ARTWORK", 2)
 
     -- Tick lines above all segments, 1 px, semi-transparent dark
     local px = ns.PixelSize()
@@ -332,4 +342,9 @@ ns:On("CHAT_MSG_COMBAT_XP_GAIN", function()
     else
         pendingKill = true
     end
+end)
+
+-- theme switch in the settings: follow the unit frames right away
+hooksecurefunc(ns, "RefreshStyle", function()
+    if bar then bar.xp:SetVertexColor(unpack(XPColor())) end
 end)
