@@ -227,7 +227,7 @@ end
 
 local function Render(toast)
     local data = toast.data
-    toast.icon:SetMouseMotionEnabled(data.rolls ~= nil and not data.demo)
+    toast.icon:SetMouseMotionEnabled(data.rolls ~= nil)
     toast.icon:SetMouseClickEnabled(false)
     toast.icon.tex:SetTexture(data.icon or DEFAULT_ICON)
     toast.title:SetText(data.title)
@@ -731,7 +731,7 @@ local function DemoActions()
         DemoItem(L["Stormforged Shoulderguards"], 135056, Enum.ItemQuality.Rare, "demo:shoulder"),
         DemoItem(L["Stormbreaker"], 135350, Enum.ItemQuality.Legendary, "demo:legendary"),
         -- group roll result (hover: all rolls)
-        { key = "demo:roll", demo = true, closable = true, title = L["Won · %s"]:format((NEED or "Need") .. " 87"),
+        { key = "demo:roll", demo = true, closable = true, hold = RollHold(), title = L["Won · %s"]:format((NEED or "Need") .. " 87"),
             text = (C_Item.GetItemNameByID(19019) or "Donnerzorn") .. "  " .. ns.UI.ArrowMarkup(11) .. "  " .. RAID_CLASS_COLORS.SHAMAN:WrapTextInColorCode("Thrall"),
             icon = C_Item.GetItemIconByID(19019), quality = Enum.ItemQuality.Legendary, link = "item:19019",
             rolls = {
@@ -772,8 +772,11 @@ local function DemoTick()
     demoStep = demoStep + 1
     if actions[demoStep] then
         Add(actions[demoStep])
-    elseif #shown == 0 and #queue == 0 then
-        demoStep = 0 -- all expired -> restart
+    else
+        -- all expired -> restart (a roll result that stays doesn't hold the loop up)
+        for _, toast in ipairs(shown) do if not toast.data.hold then return end end
+        for _, data in ipairs(queue) do if not data.hold then return end end
+        demoStep = 0
     end
 end
 
