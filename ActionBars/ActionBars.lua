@@ -235,7 +235,7 @@ local function StyleButton(button)
     if button.HotKey then
         ns.SetFont(button.HotKey, 11, "OUTLINE")
         button.HotKey:ClearAllPoints()
-        button.HotKey:SetPoint("TOPRIGHT", -2, -3)
+        button.HotKey:SetPoint("TOPRIGHT", -4, -5) -- inside the icon, clear of the frame
         button.HotKey:SetJustifyH("RIGHT")
         hooksecurefunc(button.HotKey, "SetText", function(self, text)
             if self.muiSetting then return end
@@ -445,7 +445,7 @@ local function HotkeySize() return HOTKEY_SIZES[ns.db and ns.db.actionBarFont or
 local function HotkeyText()
     return { hotkey = {
         font = { font = ns.FontFor and ns.FontFor() or ns.STYLE.font, size = ns.FontPx(HotkeySize()), flags = "OUTLINE" },
-        position = { anchor = "TOPRIGHT", relAnchor = "TOPRIGHT", offsetX = -2, offsetY = -3 },
+        position = { anchor = "TOPRIGHT", relAnchor = "TOPRIGHT", offsetX = -4, offsetY = -5 }, -- inside the icon
     } }
 end
 

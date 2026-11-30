@@ -458,7 +458,7 @@ local function ItemButton(i)
         glow:SetPoint("BOTTOMRIGHT", 5, -5)
         glow:SetColorTexture(DONE[1], DONE[2], DONE[3], 0.22)
         button.hotkey = ns.CreateText(button, 11, "RIGHT", "OUTLINE")
-        button.hotkey:SetPoint("TOPRIGHT", -2, -3)
+        button.hotkey:SetPoint("TOPRIGHT", -4, -5) -- like the action bars
     end
     button.icon = button:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(button, button.icon, i == 1 and 2 or nil, 2)
