@@ -676,7 +676,7 @@ end
 
 -- Crafting queue (#53) ---------------------------------------------------------------------------
 
-local STEP_H, BUY_H, QUEUE_GAP = 40, 34, 4
+local STEP_H, BUY_H, QUEUE_GAP = 48, 44, 6 -- two text lines with air between them
 local nextStep -- { id, casts } the craft button and the key binding start
 
 local function SourceLine(item)
@@ -707,7 +707,7 @@ local function QueueRow(kind, i)
         row.num:SetWidth(18)
         x = 26
     end
-    local size = kind == "step" and 28 or 24
+    local size = kind == "step" and 32 or 30
     local holder = CreateFrame("Frame", nil, row)
     holder:SetSize(size, size)
     holder:SetPoint("LEFT", x, 0)
@@ -718,11 +718,11 @@ local function QueueRow(kind, i)
     row.action = UI.IconButton(row, kind == "step" and "Close" or "Search", nil, 20)
     row.action:SetPoint("RIGHT", -8, 0)
     row.name = UI.Text(row, 12, "LEFT")
-    row.name:SetPoint("BOTTOMLEFT", holder, "RIGHT", 8, 1)
+    row.name:SetPoint("BOTTOMLEFT", holder, "RIGHT", 10, 3)
     row.name:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
     row.name:SetWordWrap(false)
     row.sub = UI.Text(row, 10, "LEFT", UI.MUTED)
-    row.sub:SetPoint("TOPLEFT", holder, "RIGHT", 8, -2)
+    row.sub:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
     row.sub:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
     row.sub:SetWordWrap(false)
     row:SetScript("OnEnter", function(self)
