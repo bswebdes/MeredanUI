@@ -478,10 +478,9 @@ local function MatCard(i)
     card.name:SetWordWrap(false)
     card.holder = holder
     -- where the missing part can come from (#53): bank, alt, crafting, vendor, auction
-    card.source = UI.Text(card, 10, "LEFT", UI.MUTED)
-    card.source:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
-    card.source:SetPoint("RIGHT", -8, 0)
-    card.source:SetWordWrap(false)
+    card.sources = SourceRow(card)
+    card.sources:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
+    card.sources:SetPoint("RIGHT", -8, 0)
     -- two lines with a source, else name and count centred
     function card:SetTwoLines(two)
         self.name:ClearAllPoints()
@@ -515,21 +514,70 @@ end
 -- Where a missing reagent can come from, cheapest first: bank, crafting here, vendor, auction, alt
 local function CraftInfo() return ns.db.professionCraftInfo ~= false and ns.Craft or nil end
 
-local function SourceText(mat)
-    local craft, parts = CraftInfo(), {}
-    if not craft then return "" end
-    local bags = C_Item.GetItemCount(mat.itemID, false) or 0
-    local bank = (C_Item.GetItemCount(mat.itemID, true) or bags) - bags
-    if bank > 0 then parts[#parts + 1] = L["Bank: %d"]:format(bank) end
-    if craft.RecipeFor(mat.itemID) then parts[#parts + 1] = "|cff9fb5e8" .. L["craftable here"] .. "|r" end
-    local vendor = craft.VendorPrice(mat.itemID)
-    if vendor then parts[#parts + 1] = L["Vendor %s"]:format(craft.Short(vendor))
-    elseif craft.IsVendorItem(mat.itemID) then parts[#parts + 1] = L["at vendors"] end
-    local ah = craft.AHPrice(mat.itemID)
-    if ah then parts[#parts + 1] = L["AH %s"]:format(craft.Short(ah)) end
-    local _, alt, altCount = craft.AltCount(mat.itemID)
-    if alt then parts[#parts + 1] = "|cffc9a1e8" .. alt .. ": " .. altCount .. "|r" end
-    return table.concat(parts, " · ")
+-- Where a missing reagent can come from, as small icons with numbers (the names are in the item
+-- tooltip): bank, alts (all together), craftable here, vendor, auction. Same icons as the recipe list.
+local SOURCE_ICONS = {
+    bank = { icon = "Bag", color = { 0.79, 0.78, 0.75 } },
+    alt = { icon = "Friends", color = { 0.79, 0.63, 0.91 } },
+    craft = { icon = "Crafting", color = { 0.62, 0.71, 0.91 } },
+    vendor = { icon = "Gold", color = { 0.9, 0.76, 0.36 } },
+}
+
+local function SourceParts(itemID, withCraft)
+    local craft, parts = ns.Craft, {}
+    if not craft then return parts end
+    local bags = C_Item.GetItemCount(itemID, false) or 0
+    local bank = (C_Item.GetItemCount(itemID, true) or bags) - bags
+    if bank > 0 then parts[#parts + 1] = { icon = "bank", text = bank } end
+    local alts = 0
+    for _, alt in ipairs(craft.AltList(itemID)) do alts = alts + alt.count end
+    if alts > 0 then parts[#parts + 1] = { icon = "alt", text = alts } end
+    if withCraft and craft.RecipeFor(itemID) then parts[#parts + 1] = { icon = "craft" } end
+    local vendor = craft.VendorPrice(itemID)
+    if vendor then parts[#parts + 1] = { icon = "vendor", text = craft.Short(vendor) }
+    elseif craft.IsVendorItem(itemID) then parts[#parts + 1] = { icon = "vendor" } end
+    local ah = craft.AHPrice(itemID)
+    if ah then parts[#parts + 1] = { text = L["AH %s"]:format(craft.Short(ah)) } end
+    return parts
+end
+
+-- one line of icon + number pairs; real textures anchored LEFT/RIGHT, so they sit centred on the text
+local function SourceRow(parent)
+    local UI = ns.UI
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(12)
+    row.segs = {}
+    function row:SetParts(parts)
+        local prev
+        for i, part in ipairs(parts) do
+            local seg = self.segs[i]
+            if not seg then
+                seg = { icon = UI.Icon(self, "Bag", 11), text = UI.Text(self, 10, "LEFT", UI.MUTED) }
+                seg.text:SetWordWrap(false)
+                self.segs[i] = seg
+            end
+            local spec = part.icon and SOURCE_ICONS[part.icon]
+            seg.icon:SetShown(spec ~= nil)
+            seg.icon:ClearAllPoints()
+            seg.text:ClearAllPoints()
+            local first = spec and seg.icon or seg.text
+            if prev then first:SetPoint("LEFT", prev, "RIGHT", 10, 0) else first:SetPoint("LEFT", self, "LEFT", 0, 0) end
+            if spec then
+                ns.SetIcon(seg.icon, spec.icon)
+                seg.icon:SetVertexColor(unpack(spec.color))
+                seg.text:SetPoint("LEFT", seg.icon, "RIGHT", 3, 0)
+            end
+            seg.text:SetText(part.text or "")
+            seg.text:SetTextColor(unpack(part.icon == "alt" and spec.color or UI.MUTED))
+            seg.text:Show()
+            prev = (part.text and part.text ~= "") and seg.text or seg.icon
+        end
+        for i = #parts + 1, #self.segs do
+            self.segs[i].icon:Hide()
+            self.segs[i].text:Hide()
+        end
+    end
+    return row
 end
 
 local function UpdateDetail(entry)
@@ -592,9 +640,9 @@ local function UpdateDetail(entry)
         card.count:SetText(mat.have .. "/" .. mat.need)
         card.count:SetTextColor(unpack(ok and UI.TEXT or { 1, 0.31, 0.31 }))
         card.icon:SetDesaturated(not ok)
-        local source = ok and "" or SourceText(mat)
-        card.source:SetText(source)
-        card:SetTwoLines(source ~= "")
+        local parts = (ok or not CraftInfo()) and {} or SourceParts(mat.itemID, true)
+        card.sources:SetParts(parts)
+        card:SetTwoLines(#parts > 0)
         card:Show()
     end
     -- profit (#53): cheapest material cost, auction value, cut, profit
@@ -739,19 +787,6 @@ end
 local STEP_H, BUY_H, QUEUE_GAP = 48, 44, 6 -- two text lines with air between them
 local nextStep -- { id, casts } the craft button and the key binding start
 
-local function SourceLine(item)
-    local C, parts = ns.Craft, {}
-    if item.bank > 0 then parts[#parts + 1] = L["Bank: %d"]:format(item.bank) end
-    local alt = item.alts and item.alts[1]
-    if alt then parts[#parts + 1] = "|cffc9a1e8" .. alt.name .. ": " .. alt.count .. "|r" end
-    local vendor = C.VendorPrice(item.itemID)
-    if vendor then parts[#parts + 1] = L["Vendor %s"]:format(C.Short(vendor))
-    elseif C.IsVendorItem(item.itemID) then parts[#parts + 1] = L["at vendors"] end
-    local ah = C.AHPrice(item.itemID)
-    if ah then parts[#parts + 1] = L["AH %s"]:format(C.Short(ah)) end
-    return table.concat(parts, " · ")
-end
-
 local function QueueRow(kind, i)
     local q = recipe.queue
     local pool = kind == "step" and q.steps or q.buys
@@ -785,6 +820,11 @@ local function QueueRow(kind, i)
     row.sub:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
     row.sub:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
     row.sub:SetWordWrap(false)
+    if kind == "buy" then -- where to get it: icons with numbers
+        row.sources = SourceRow(row)
+        row.sources:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
+        row.sources:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
+    end
     row:SetScript("OnEnter", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -887,7 +927,8 @@ local function UpdateQueue(profession)
         row.itemID = item.itemID
         row.icon:SetTexture(C_Item.GetItemIconByID(item.itemID))
         row.name:SetText(item.count .. "× " .. ItemName(item.itemID))
-        row.sub:SetText(SourceLine(item))
+        row.sub:SetText("")
+        row.sources:SetParts(SourceParts(item.itemID, false))
         row.action:SetShown(ahOpen and true or false)
         row.action:SetScript("OnClick", function() ns.AH.SearchFor(ItemName(item.itemID)) end)
         row.action:SetScript("OnEnter", function(self)
