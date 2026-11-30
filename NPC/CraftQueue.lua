@@ -83,7 +83,8 @@ function Q.OnCrafted(skillLine, recipeID)
 end
 
 -- Plan for the open profession (ns.Craft.BeginPass has run):
---   steps    = { { id, casts, goal = true|nil, ready = bool, missing = { {itemID, count} } }, ... }
+--   steps    = { { id, casts, goal = true|nil, ready = bool, missing = { {itemID, count} },
+--                  users = { step, ... } (intermediates: the steps that use them) }, ... }
 --   shopping = { { itemID, count, bank, alts }, ... } (what the bags still lack)
 -- Also stores line.uses for the merchant box.
 function Q.Plan(skillLine)
@@ -101,7 +102,7 @@ function Q.Plan(skillLine)
 
     -- returns true when nothing is missing for this craft, its intermediates included
     local function Need(recipeID, casts, depth, isGoal)
-        local missing, ok = {}, true
+        local missing, ok, subs = {}, true, {}
         for _, r in ipairs(C.Reagents(recipeID)) do
             local total = r.need * casts
             local take = math.min(Avail(r.itemID), total)
@@ -113,6 +114,7 @@ function Q.Plan(skillLine)
                 local made = math.max(1, s and s.quantityMin or 1)
                 local subCasts = math.ceil(rest / made)
                 if not Need(sub, subCasts, depth + 1, false) then ok = false end
+                subs[#subs + 1] = intermediate[sub]
                 avail[r.itemID] = Avail(r.itemID) + subCasts * made - rest -- leftover of the last cast
             else
                 if not C.RecipeFor(r.itemID) or depth >= MAX_DEPTH then
@@ -136,6 +138,13 @@ function Q.Plan(skillLine)
             step = { id = recipeID, casts = casts, goal = isGoal or nil, missing = missing, ready = ok }
             steps[#steps + 1] = step
             if not isGoal then intermediate[recipeID] = step end
+        end
+        -- which steps use an intermediate ("for step 3")
+        for _, s in ipairs(subs) do
+            s.users = s.users or {}
+            local known = false
+            for _, u in ipairs(s.users) do if u == step then known = true end end
+            if not known then s.users[#s.users + 1] = step end
         end
         return ok
     end

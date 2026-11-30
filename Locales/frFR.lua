@@ -1768,3 +1768,5 @@ L["Missing intermediates are queued too."] = "Les intermédiaires manquants sont
 L["For your crafting queue"] = "Pour votre file de fabrication"
 L["Buy all"] = "Tout acheter"
 L["Craft next queue step"] = "Fabriquer l'étape suivante de la file"
+L["Intermediate for step %d"] = "Intermédiaire pour l'étape %d"
+L["Intermediate for steps %s"] = "Intermédiaire pour les étapes %s"

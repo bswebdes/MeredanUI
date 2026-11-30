@@ -749,6 +749,16 @@ local function UpdateQueue(profession)
     q.stepsLabel:SetShown(#steps > 0)
     if #steps > 0 then y = y + 20 end
     nextStep = nil
+    local position = {}
+    for i, step in ipairs(steps) do position[step] = i end
+    local function ForSteps(step) -- "Intermediate for step 3" / "for steps 3, 5"
+        local list = {}
+        for _, user in ipairs(step.users or {}) do list[#list + 1] = position[user] end
+        table.sort(list)
+        if #list == 0 then return L["Intermediate"] end
+        if #list == 1 then return L["Intermediate for step %d"]:format(list[1]) end
+        return L["Intermediate for steps %s"]:format(table.concat(list, ", "))
+    end
     for i, step in ipairs(steps) do
         local row = QueueRow("step", i)
         local info = C_TradeSkillUI.GetRecipeInfo(step.id)
@@ -766,9 +776,9 @@ local function UpdateQueue(profession)
             for _, m in ipairs(step.missing) do parts[#parts + 1] = m.count .. "× " .. ItemName(m.itemID) end
             row.sub:SetText("|cffff5a4a" .. L["Missing: %s"]:format(table.concat(parts, ", ")) .. "|r")
         elseif canNow then
-            row.sub:SetText("|cff8ecbb4" .. L["Ready"] .. "|r" .. (step.goal and "" or (" · " .. L["Intermediate"])))
+            row.sub:SetText("|cff8ecbb4" .. L["Ready"] .. "|r" .. (step.goal and "" or (" · " .. ForSteps(step))))
         else
-            row.sub:SetText(step.goal and L["Waiting for the steps before"] or L["Intermediate"])
+            row.sub:SetText(step.goal and L["Waiting for the steps before"] or ForSteps(step))
         end
         if canNow and not nextStep then
             nextStep = { id = step.id, casts = math.min(step.casts, craftable), name = info.name, index = i }

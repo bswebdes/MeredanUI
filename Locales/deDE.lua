@@ -1913,3 +1913,5 @@ L["Missing intermediates are queued too."] = "Fehlende Zwischenteile kommen auto
 L["For your crafting queue"] = "Für deine Warteschlange"
 L["Buy all"] = "Alles kaufen"
 L["Craft next queue step"] = "Nächsten Schritt der Warteschlange herstellen"
+L["Intermediate for step %d"] = "Zwischenteil für Schritt %d"
+L["Intermediate for steps %s"] = "Zwischenteil für Schritte %s"
