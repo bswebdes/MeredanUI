@@ -24,9 +24,10 @@ local bar, petBar
 
 -- Experience in the unit frames' colour (#59): class colour where the theme colours the player
 -- by class (Class colour, Glass), Dark in its grey (the near-black health fill would vanish on the
--- bar's dark background), otherwise the theme's health colour
+-- bar's dark background), Blizzard in its purple XP colour, otherwise the theme's health colour
 local function XPColor()
     if ns.STYLE.darkHealth then return ns.STYLE.healthEmpty or { 0.3, 0.3, 0.3 } end
+    if ns.STYLE.blizzardPower then return { 0.58, 0, 0.55 } end -- Blizzard theme: the classic purple XP bar
     if ns.STYLE.classHealth then
         local _, class = UnitClass("player")
         local c = class and RAID_CLASS_COLORS[class]
