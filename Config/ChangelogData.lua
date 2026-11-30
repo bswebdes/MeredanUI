@@ -2,6 +2,13 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.6.18", items = {
+        "New: the professions window shows where missing reagents can come from (bank, an alt, craftable here, vendor). Hover the small icons for details",
+        "New: sort recipes by skill-up chance or by profit",
+        "New: every recipe shows its profit from mUI's auction house scan, once with the full material value and once counting the materials you already have. Turn it on or off under Windows > Professions",
+        "Fixed: with Immersion's \"Hide interface\", the 3D portraits in the player and target frames stayed on screen during NPC talks",
+        "Fixed: the spell card text in the professions window sits centred on the icon again",
+    } },
     { version = "v0.6.17", items = {
         "New: buff helper for mages, priests, druids and paladins. A button at the top of the notifications shows the next player nearby or in your group who lacks your buff. Click it or use a key binding to buff them, then the next one comes up. Weaker ranks get overwritten, and low-level players get the strongest rank they can take",
         "New: quest log cleanup. The broom next to the quest log filter lists your gray quests, untick what you want to keep and abandon the rest in one go",
@@ -36,8 +43,5 @@ ns.CHANGELOG = {
         "New: mUI is now available in French",
         "Fixed: an empty row of stance buttons showed above the action bars on classes without stances, such as hunters",
         "Fixed: longer texts no longer run past buttons and search boxes",
-    } },
-    { version = "v0.6.12", items = {
-        "Fixed: with Immersion's \"Hide interface\" option, the minimap arrow and icons stayed on screen during conversations, and afterwards the minimap could stop reacting to clicks and tooltips until a /reload",
     } },
 }
