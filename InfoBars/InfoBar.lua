@@ -323,7 +323,7 @@ local FIELDS = {
     },
     {
         -- Frame rate and latency in one field: "101 | 23 ms" (world latency, else home)
-        key = "fps", label = "FPS · ms", icon = "FPS",
+        key = "fps", label = "FPS · ms", icon = "FPS", sample = "999 · 999 ms",
         text = function()
             local _, _, home, world = GetNetStats()
             local latency = world or home
@@ -399,7 +399,7 @@ local FIELDS = {
         end,
     },
     {
-        key = "time", label = L["Time"], icon = "Clock",
+        key = "time", label = L["Time"], icon = "Clock", sample = "00:00",
         text = function() return date("%H:%M") end,
         click = function() ToggleCalendar() end,
     },
@@ -467,6 +467,30 @@ end
 
 -- live: only the fields that change by the second (FPS, clock); everything else is event-driven
 local LIVE = { fps = true, time = true }
+
+-- Fields sit side by side with the same gap between their contents (fixed slots left wild gaps
+-- next to short values). Fields that tick every second reserve the width of a sample text, so
+-- their neighbours do not jump.
+local GAP = 28
+local function Layout()
+    local shown = bar.muiShown or {}
+    local x = 0
+    for _, cell in ipairs(shown) do
+        local width = cell.text:GetUnboundedStringWidth()
+        if cell.field.sample then
+            cell.sizer:SetText(cell.field.sample)
+            width = math.max(width, cell.sizer:GetUnboundedStringWidth())
+        end
+        width = ns.Snap(width + (cell.icon and 17 or 0))
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", bar, "TOPLEFT", x, 0)
+        cell:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
+        cell:SetWidth(width)
+        x = x + width + ns.Snap(GAP)
+    end
+    bar:SetWidth(math.max(x - ns.Snap(GAP), 1))
+end
+
 local function Refresh(live)
     if not bar or not bar:IsShown() then return end
     live = live == true
@@ -487,6 +511,7 @@ local function Refresh(live)
             end
         end
     end
+    if not live then Layout() end
 end
 
 -- Lay out visible fields evenly across the bar
@@ -502,15 +527,7 @@ function ns.UpdateInfoBar()
         cell:SetShown(on)
         if on then shown[#shown + 1] = cell end
     end
-    -- Fixed field width: 4 fields = Shift bar width, more fields make the bar wider (centered)
-    local width = math.floor(ns.ExtraBarWidth() / 4 / ns.PixelSize()) * ns.PixelSize()
-    bar:SetWidth(math.max(#shown, 1) * width)
-    for i, cell in ipairs(shown) do
-        cell:ClearAllPoints()
-        cell:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * width, 0)
-        cell:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", (i - 1) * width, 0)
-        cell:SetWidth(width)
-    end
+    bar.muiShown = shown
     Refresh()
 end
 
@@ -527,10 +544,14 @@ local function CreateCell(field)
         cell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     if cell.icon then
-        cell.icon:SetPoint("RIGHT", cell.text, "LEFT", -4, 0)
-        cell.text:SetPoint("CENTER", 8, 0)
+        cell.icon:SetPoint("LEFT")
+        cell.text:SetPoint("LEFT", cell.icon, "RIGHT", 4, 0)
     else
-        cell.text:SetPoint("CENTER")
+        cell.text:SetPoint("LEFT")
+    end
+    if field.sample then -- hidden twin text that measures the reserved width (Layout)
+        cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
+        cell.sizer:Hide()
     end
     cell:SetScript("OnEnter", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
