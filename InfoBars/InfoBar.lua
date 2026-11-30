@@ -223,6 +223,41 @@ local function FriendsTooltip()
     OnlineList(L["Battle.net friends"], bnet)
 end
 
+-- Talents (Forever) ---------------------------------------------------------------------------
+
+local function MainTree(trees)
+    local main
+    for _, tree in ipairs(trees or {}) do
+        if tree.points > 0 and (not main or tree.points > main.points) then main = tree end
+    end
+    return main
+end
+
+-- "Arms  31 / 20 / 0" per spec group; the second group only once Forever has dual specs
+local function TalentTooltip()
+    local groups = GetNumSpecGroups and GetNumSpecGroups() or 1
+    local active = C_SpecializationInfo.GetActiveSpecGroup and C_SpecializationInfo.GetActiveSpecGroup() or 1
+    GameTooltip:AddLine(L["Talents"], 1, 1, 1)
+    for group = 1, groups do
+        local trees = ns.TalentTrees and ns.TalentTrees(group)
+        if trees then
+            if groups > 1 then
+                local label = group == 1 and L["Primary"] or L["Secondary"]
+                if group == active then label = label .. " |cff8ecbb4(" .. L["active"] .. ")|r" end
+                GameTooltip:AddLine(label, 0.8, 0.8, 0.8)
+            end
+            for _, tree in ipairs(trees) do
+                local icon = tree.icon and ("|T%s:14:14:0:0:64:64:5:59:5:59|t "):format(tree.icon) or ""
+                local r = tree.points > 0 and 1 or 0.6
+                GameTooltip:AddDoubleLine(icon .. tree.name, tostring(tree.points), r, r, r, r, r, r)
+            end
+            local points = {}
+            for i, tree in ipairs(trees) do points[i] = tree.points end
+            GameTooltip:AddDoubleLine(" ", table.concat(points, " / "), 1, 1, 1, 0.6, 0.6, 0.6)
+        end
+    end
+end
+
 -- Fields: text() returns the content, tooltip/click optional -------------------------------
 
 local FIELDS = {
@@ -300,11 +335,16 @@ local FIELDS = {
     {
         key = "spec", label = L["Spec"], specIcon = true,
         text = function()
+            if ns.IS_FOREVER then -- no specs in Forever: the talent tree with the most points (#74)
+                local main = MainTree(ns.TalentTrees and ns.TalentTrees())
+                return main and main.name or "–"
+            end
             local index = C_SpecializationInfo.GetSpecialization()
             local name = index and select(2, C_SpecializationInfo.GetSpecializationInfo(index))
             return name or "–"
         end,
         tooltip = function()
+            if ns.IS_FOREVER then return TalentTooltip() end
             local loot = GetLootSpecialization and GetLootSpecialization() or 0
             local lootName = loot > 0 and select(2, GetSpecializationInfoByID(loot)) or L["Current specialization"]
             GameTooltip:AddLine(L["Spec"], 1, 1, 1)
@@ -430,8 +470,14 @@ local function Refresh(live)
         if cell:IsShown() and (not live or LIVE[cell.field.key]) then
             cell.text:SetText(cell.field.text())
             if cell.field.specIcon then
-                local index = C_SpecializationInfo.GetSpecialization()
-                local icon = index and select(4, C_SpecializationInfo.GetSpecializationInfo(index))
+                local icon
+                if ns.IS_FOREVER then
+                    local main = MainTree(ns.TalentTrees and ns.TalentTrees())
+                    icon = main and main.icon
+                else
+                    local index = C_SpecializationInfo.GetSpecialization()
+                    icon = index and select(4, C_SpecializationInfo.GetSpecializationInfo(index))
+                end
                 cell.icon:SetTexture(icon)
                 cell.icon:SetShown(icon ~= nil)
             end
@@ -558,6 +604,7 @@ ns:On("PLAYER_MONEY", function()
 end)
 for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "PLAYER_SPECIALIZATION_CHANGED",
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
-    "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL" }) do
+    "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
+    "ACTIVE_TALENT_GROUP_CHANGED" }) do
     ns:On(event, function() Refresh() end)
 end

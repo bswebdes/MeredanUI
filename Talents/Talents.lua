@@ -57,6 +57,32 @@ local function Editable()
     return viewTab == ActiveTab() and not committing and C_ClassTalents.CanEditTalents and C_ClassTalents.CanEditTalents() ~= false
 end
 
+-- The three trees of a spec group with their committed points, for the info bar (#74).
+-- Needs only C_Traits, so it works with Blizzard's talent window too.
+function ns.TalentTrees(specGroup)
+    if not (C_Traits and C_ClassTalents) then return end
+    specGroup = specGroup or ActiveTab()
+    local configID = specGroup == ActiveTab() and C_ClassTalents.GetActiveConfigID()
+        or C_SpecializationInfo.GetCombatConfigIDForSpecGroup(specGroup)
+    local config = configID and C_Traits.GetConfigInfo(configID)
+    local treeID = config and config.treeIDs and config.treeIDs[1]
+    if not treeID then return end
+    local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID) or {}
+    table.sort(groups, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
+    local trees, ids = {}, {}
+    for i = 1, math.min(#groups, 3) do
+        trees[i] = { name = groups[i].displayName, icon = groups[i].icon, points = 0 }
+        ids[i] = groups[i].groupID
+    end
+    for _, info in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids) or {}) do
+        local currency = info.currencyInfos and info.currencyInfos[1]
+        for i, id in ipairs(ids) do
+            if id == info.traitNodeGroupID then trees[i].points = currency and currency.spent or 0 end
+        end
+    end
+    return trees
+end
+
 -- Background: Blizzard's class art (three panels side by side), one third per tree
 local function TreeArt(texture, index)
     local _, class = UnitClass("player")
