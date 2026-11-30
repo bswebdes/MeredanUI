@@ -1792,3 +1792,4 @@ L["The time starts when the mouse leaves the notification."] = "Le temps démarr
 L["Stays until you hover it once, then disappears after this time."] = "Reste jusqu'au premier survol, puis disparaît après ce délai."
 L["Roll results stay"] = "Les résultats des jets restent"
 L["Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them."] = "Les résultats des jets de groupe restent jusqu'à ce que vous les fermiez. Survolez-en un pour voir tous les jets. Dans Alertes, vous pouvez les faire disparaître seuls une fois consultés."
+L["Alts %d"] = "Rerolls %d"
