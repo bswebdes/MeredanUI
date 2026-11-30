@@ -400,7 +400,8 @@ function UI.IconMarkup(name, size, color, yOffset)
 end
 
 function UI.ArrowMarkup(size)
-    return CreateAtlasMarkup("common-icon-forwardarrow", size or 10, size or 10, 0, 0, 150, 150, 150)
+    -- 1 px lower: the atlas sits above the text's middle otherwise
+    return CreateAtlasMarkup("common-icon-forwardarrow", size or 10, size or 10, 0, -1, 150, 150, 150)
 end
 
 -- Help tooltip (the "i" in settings): plain 12 px body text instead of Blizzard's bold, larger

@@ -535,7 +535,7 @@ ns:On("LOOT_HISTORY_UPDATE_DROP", function(_, encounterID, lootListKey)
     if winner then
         title = L["Won · %s"]:format(RollStateText(winner.state) .. (winner.roll and (" " .. winner.roll) or ""))
         local who = winner.isSelf and L["you"] or winner.playerName or "?"
-        text = text .. "  " .. ns.UI.ArrowMarkup(11) .. "  " .. ClassColored(who, winner.playerClass)
+        text = text .. "  " .. ns.UI.ArrowMarkup(11) .. " " .. ClassColored(who, winner.playerClass)
         wonLinks[link] = GetTime()
         if winner.isSelf then recentLoot[link] = GetTime() end -- avoid a duplicate own loot toast
     end
@@ -732,7 +732,7 @@ local function DemoActions()
         DemoItem(L["Stormbreaker"], 135350, Enum.ItemQuality.Legendary, "demo:legendary"),
         -- group roll result (hover: all rolls)
         { key = "demo:roll", demo = true, closable = true, hold = RollHold(), title = L["Won · %s"]:format((NEED or "Need") .. " 87"),
-            text = (C_Item.GetItemNameByID(19019) or "Donnerzorn") .. "  " .. ns.UI.ArrowMarkup(11) .. "  " .. RAID_CLASS_COLORS.SHAMAN:WrapTextInColorCode("Thrall"),
+            text = (C_Item.GetItemNameByID(19019) or "Donnerzorn") .. "  " .. ns.UI.ArrowMarkup(11) .. " " .. RAID_CLASS_COLORS.SHAMAN:WrapTextInColorCode("Thrall"),
             icon = C_Item.GetItemIconByID(19019), quality = Enum.ItemQuality.Legendary, link = "item:19019",
             rolls = {
                 { playerName = "Thrall", playerClass = "SHAMAN", state = 0, roll = 87, isWinner = true },
