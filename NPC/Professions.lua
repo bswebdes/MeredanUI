@@ -608,25 +608,39 @@ local function UpdateDetail(entry)
     d.profitAge:SetShown(showProfit)
     d.profitBox:SetShown(showProfit)
     d.profitAge:SetText(ns.AH and L["from your auction scan"] or "")
-    local noPrice = "|cff99978f" .. L["no price"] .. "|r"
-    local function Signed(line, amount)
-        if amount then
-            line.value:SetText((amount < 0 and "−" or "+") .. money(math.abs(amount)))
-            line.value:SetTextColor(unpack(amount < 0 and LOSS_COLOR or PROFIT_COLOR))
-        else
-            line.value:SetText("–")
-            line.value:SetTextColor(unpack(UI.MUTED))
-        end
-    end
+    -- icons instead of labels, the names are in the tooltips:
+    --   [gold] value  [down] cut  [hammer] materials      = profit
+    --                             [bag]    still to buy   = profit with your materials
     local craftCost = ns.Craft and ns.Craft.Cost(id)
     local toBuy = ns.Craft and ns.Craft.ToBuy(id)
     local auction = ns.Craft and ns.Craft.Value(id)
-    d.profitLines[1].value:SetText(craftCost and money(math.floor(craftCost)) or noPrice)
-    d.profitLines[2].value:SetText(toBuy and (toBuy > 0 and money(math.floor(toBuy)) or L["nothing"]) or noPrice)
-    d.profitLines[3].value:SetText(auction and money(auction) or noPrice)
-    d.profitLines[4].value:SetText(auction and ("−" .. money(math.floor(auction * 0.05))) or "–")
-    Signed(d.profitLines[5], profit)
-    Signed(d.profitLines[6], (auction and toBuy) and math.floor(auction * 0.95 - toBuy) or nil)
+    local cells, results = d.profitCells, d.profitResults
+    local function Cost(cell, amount, sign)
+        if amount then
+            cell.text:SetText((sign and amount > 0 and "−" or "") .. money(math.floor(amount)))
+            cell.text:SetTextColor(unpack(UI.TEXT))
+        else
+            cell.text:SetText("–")
+            cell.text:SetTextColor(unpack(UI.MUTED))
+        end
+        cell:SetWidth(cell.icon:GetWidth() + 5 + cell.text:GetUnboundedStringWidth())
+    end
+    Cost(cells.auction, auction)
+    Cost(cells.cut, auction and math.floor(auction * 0.05), true)
+    Cost(cells.mats, craftCost, true)
+    Cost(cells.buy, toBuy, true)
+    local function Result(result, amount)
+        if amount then
+            result.text:SetText((amount < 0 and "−" or "+") .. money(math.abs(amount)))
+            result.text:SetTextColor(unpack(amount < 0 and LOSS_COLOR or PROFIT_COLOR))
+        else
+            result.text:SetText("–")
+            result.text:SetTextColor(unpack(UI.MUTED))
+        end
+        result:SetWidth(result.text:GetUnboundedStringWidth() + 2)
+    end
+    Result(results[1], profit)
+    Result(results[2], (auction and toBuy) and math.floor(auction * 0.95 - toBuy) or nil)
     -- scroll range: everything below the banner (many reagents scroll instead of running into the buttons)
     local bottomElement = showProfit and d.profitBox or (#mats > 0 and d.mats[#mats]) or d.desc
     local top, bottom = d.body.child:GetTop(), bottomElement:GetBottom()
@@ -1755,28 +1769,54 @@ local function CreateWindow()
     d.profitBox:SetPoint("TOPLEFT", d.profitLabel, "BOTTOMLEFT", 0, -6)
     d.profitBox:SetPoint("RIGHT", body, "RIGHT", 0, 0)
     -- full material value (the list compares by it) plus what you still have to buy: your own
-    -- materials can be sold too, so both profits are shown. Two columns, three rows (compact).
-    local LINE = 20 -- row height in the profit box (12 px text with air)
-    d.profitBox:SetHeight(3 * LINE + 12)
+    -- materials can be sold too, so both profits are shown. Icons instead of labels (tooltips name
+    -- them); row 2 swaps the material value for what's still to buy, right under it.
+    local ROW1, ROW2 = -16, -42 -- row centres
+    d.profitBox:SetHeight(58)
     UI.Card(d.profitBox)
-    d.profitLines = {}
-    local lines = { L["Materials"], L["still to buy"], L["Auction value"], L["Auction cut"],
-        L["Profit"], L["with your materials"] }
-    for i, label in ipairs(lines) do
-        local line = {}
-        local col, rowIndex = (i - 1) % 2, math.floor((i - 1) / 2)
-        line.label = UI.Text(d.profitBox, 12, "LEFT", rowIndex == 2 and UI.TEXT or UI.MUTED)
-        line.value = UI.Text(d.profitBox, 12, "RIGHT")
-        local y = -9 - rowIndex * LINE
-        if col == 0 then
-            line.label:SetPoint("TOPLEFT", 10, y)
-            line.value:SetPoint("TOPRIGHT", d.profitBox, "TOP", -10, y)
-        else
-            line.label:SetPoint("TOPLEFT", d.profitBox, "TOP", 10, y)
-            line.value:SetPoint("TOPRIGHT", -10, y)
-        end
-        line.label:SetText(label)
-        d.profitLines[i] = line
+    local function Cell(icon, color, title, text)
+        local cell = CreateFrame("Frame", nil, d.profitBox)
+        cell:SetHeight(20)
+        cell.icon = UI.Icon(cell, icon, 14, color)
+        cell.icon:SetPoint("LEFT")
+        cell.text = UI.Text(cell, 12, "LEFT")
+        cell.text:SetPoint("LEFT", cell.icon, "RIGHT", 5, 0)
+        cell:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(title, 1, 1, 1)
+            GameTooltip:AddLine(text, 0.6, 0.6, 0.6, true)
+            GameTooltip:Show()
+        end)
+        cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        return cell
+    end
+    local cells = {
+        auction = Cell("Gold", { 0.9, 0.76, 0.36 }, L["Auction value"], L["What one craft sells for, from your auction scan."]),
+        cut = Cell("Downgrade", LOSS_COLOR, L["Auction cut"], L["5 % fee when it sells."]),
+        mats = Cell("Crafting", { 0.62, 0.71, 0.91 }, L["Materials"], L["All reagents at full value, the cheapest way each (vendor, auction or crafting)."]),
+        buy = Cell("Bag", UI.TEXT, L["Still to buy"], L["Only what's not in your bags or bank. Your own reagents count as free."]),
+    }
+    cells.auction:SetPoint("LEFT", d.profitBox, "TOPLEFT", 12, ROW1)
+    cells.cut:SetPoint("LEFT", cells.auction, "RIGHT", 18, 0)
+    cells.mats:SetPoint("LEFT", cells.cut, "RIGHT", 18, 0)
+    cells.buy:SetPoint("LEFT", cells.mats, "LEFT", 0, ROW2 - ROW1)
+    d.profitCells = cells
+    d.profitResults = {}
+    for i, spec in ipairs({ { ROW1, L["Profit"], L["With the full material value."] },
+        { ROW2, L["Profit with your materials"], L["Counting only what you still have to buy."] } }) do
+        local result = CreateFrame("Frame", nil, d.profitBox)
+        result:SetHeight(20)
+        result:SetPoint("RIGHT", d.profitBox, "TOPRIGHT", -12, spec[1])
+        result.text = UI.Text(result, 14, "RIGHT")
+        result.text:SetPoint("RIGHT")
+        result:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(spec[2], 1, 1, 1)
+            GameTooltip:AddLine(spec[3], 0.6, 0.6, 0.6, true)
+            GameTooltip:Show()
+        end)
+        result:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        d.profitResults[i] = result
     end
     d.mats = {}
     -- Bottom: track, create all, amount, create
