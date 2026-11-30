@@ -1,5 +1,12 @@
 # MeredanUI Changelog
 
+## v0.6.18
+- New: the professions window shows where missing reagents can come from (bank, an alt, craftable here, vendor). Hover the small icons for details
+- New: sort recipes by skill-up chance or by profit
+- New: every recipe shows its profit from mUI's auction house scan, once with the full material value and once counting the materials you already have. Turn it on or off under Windows > Professions
+- Fixed: with Immersion's "Hide interface", the 3D portraits in the player and target frames stayed on screen during NPC talks
+- Fixed: the spell card text in the professions window sits centred on the icon again
+
 ## v0.6.17
 - New: buff helper for mages, priests, druids and paladins. A button at the top of the notifications shows the next player nearby or in your group who lacks your buff. Click it or use a key binding to buff them, then the next one comes up. Weaker ranks get overwritten, and low-level players get the strongest rank they can take
 - New: quest log cleanup. The broom next to the quest log filter lists your gray quests, untick what you want to keep and abandon the rest in one go
