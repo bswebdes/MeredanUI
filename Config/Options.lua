@@ -755,7 +755,7 @@ local PAGES = {
                 return { { value = 0, label = L["Stay until closed"] }, { value = 10, label = L["10 seconds"] },
                     { value = 30, label = L["30 seconds"] }, { value = 60, label = L["1 minute"] } }
             end, function() return ns.db.rollResultHold or 0 end, Setter("rollResultHold"),
-                Help(L["The time starts when the mouse leaves the notification."]))
+                Help(L["Stays until you hover it once, then disappears after this time."]))
             page:AddCheckbox(L["Repair warning"], On("durabilityWarning"), Setter("durabilityWarning"),
                 Help(L["Once, when an item drops below 20 % durability."]))
             if type(Screenshot) == "function" then -- Forever: addons can't take screenshots

@@ -160,6 +160,7 @@ local function CreateToast()
 
     toast:SetScript("OnEnter", function(self)
         self.hovered = true
+        self.seen = true -- roll results: their time only runs once you've looked at them
         self:SetAlpha(1)
         local data = self.data
         if data and data.closable then self.close:Show() end
@@ -210,7 +211,10 @@ local function CreateToast()
         end
         if self.hovered then return end
         local hold = HoldOf(self)
-        if hold == math.huge and self.age >= FADE_IN then return self:SetAlpha(1) end -- until closed
+        -- until closed, or (roll results with a time) until hovered once
+        if self.age >= FADE_IN and (hold == math.huge or (self.data.hold and not self.seen)) then
+            return self:SetAlpha(1)
+        end
         self.age = self.age + elapsed
         if self.age < FADE_IN then
             self:SetAlpha(self.age / FADE_IN)
@@ -279,7 +283,7 @@ end
 local function Show(data)
     if #shown == 0 then PlaceHolder() end -- meter may have moved
     local toast = table.remove(pool) or CreateToast()
-    toast.data, toast.age, toast.hovered, toast.flashLeft = data, 0, false, 0
+    toast.data, toast.age, toast.hovered, toast.flashLeft, toast.seen = data, 0, false, 0, false
     toast:SetAlpha(0)
     Render(toast)
     shown[#shown + 1] = toast
