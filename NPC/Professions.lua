@@ -425,16 +425,38 @@ end
 
 -- Details ---------------------------------------------------------------------------------------
 
+local ART_INSET = 12
+-- Blizzard's card art has its own frame edge: cut it off (ART_INSET image pixels), then cover-fit
+-- the rest into the parent. Shared with the trainer banner (NPC/Trainer.lua).
+local function FillArt(tex, atlas)
+    local info = atlas and C_Texture.GetAtlasInfo(atlas)
+    local w, h = tex:GetParent():GetSize()
+    if not info or not info.file or w <= 0 or h <= 0 then
+        if atlas then tex:SetAtlas(atlas) end
+        return
+    end
+    local l, r, t, b = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+    local du, dv = (r - l) / info.width, (b - t) / info.height -- tex coords per image pixel
+    l, r, t, b = l + ART_INSET * du, r - ART_INSET * du, t + ART_INSET * dv, b - ART_INSET * dv
+    local artW, artH = info.width - 2 * ART_INSET, info.height - 2 * ART_INSET
+    if artW / artH > w / h then -- image wider than card: crop left/right
+        local cut = (artW - artH * w / h) / 2 * du
+        l, r = l + cut, r - cut
+    else                         -- image taller: crop top/bottom
+        local cut = (artH - artW * h / w) / 2 * dv
+        t, b = t + cut, b - cut
+    end
+    tex:SetTexture(info.file)
+    tex:SetTexCoord(l, r, t, b)
+end
+
+ns.FillProfessionArt = FillArt
+
 local function Banner(name)
     local atlas = ns.ProfessionBannerAtlas and ns.ProfessionBannerAtlas(name)
     local art = recipe.banner.art
     art:SetShown(atlas ~= nil)
-    if not atlas then return end
-    local info = C_Texture.GetAtlasInfo(atlas)
-    art:SetAtlas(atlas)
-    local w, h = recipe.banner:GetWidth(), BANNER_H
-    local ratio = info.height / info.width
-    if w * ratio >= h then art:SetSize(w, w * ratio) else art:SetSize(h / ratio, h) end
+    if atlas then FillArt(art, atlas) end -- without the art's own edge: only our line below the banner
 end
 
 local function MatCard(i)
@@ -1018,29 +1040,6 @@ end
 
 -- Profession art fills the card: crop the atlas's own frame and rounded corners (ART_INSET px),
 -- then crop the rest to the card's aspect ratio instead of stretching
-local ART_INSET = 12
-local function FillArt(tex, atlas)
-    local info = atlas and C_Texture.GetAtlasInfo(atlas)
-    local w, h = tex:GetParent():GetSize()
-    if not info or not info.file or w <= 0 or h <= 0 then
-        if atlas then tex:SetAtlas(atlas) end
-        return
-    end
-    local l, r, t, b = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
-    local du, dv = (r - l) / info.width, (b - t) / info.height -- tex coords per image pixel
-    l, r, t, b = l + ART_INSET * du, r - ART_INSET * du, t + ART_INSET * dv, b - ART_INSET * dv
-    local artW, artH = info.width - 2 * ART_INSET, info.height - 2 * ART_INSET
-    if artW / artH > w / h then -- image wider than card: crop left/right
-        local cut = (artW - artH * w / h) / 2 * du
-        l, r = l + cut, r - cut
-    else                         -- image taller: crop top/bottom
-        local cut = (artH - artW * h / w) / 2 * dv
-        t, b = t + cut, b - cut
-    end
-    tex:SetTexture(info.file)
-    tex:SetTexCoord(l, r, t, b)
-end
-
 local function Card(slot)
     local UI = ns.UI
     local primary = slot <= 2
@@ -1646,7 +1645,7 @@ local function CreateWindow()
     recipe.banner:SetHeight(BANNER_H)
     recipe.banner:SetClipsChildren(true)
     recipe.banner.art = recipe.banner:CreateTexture(nil, "BACKGROUND")
-    recipe.banner.art:SetPoint("CENTER")
+    recipe.banner.art:SetAllPoints()
     recipe.banner.art:SetVertexColor(0.45, 0.45, 0.45)
     local line = recipe.banner:CreateTexture(nil, "BORDER")
     line:SetPoint("BOTTOMLEFT")

@@ -329,6 +329,10 @@ local function UpdateBanner(skillLine)
     local atlas = BannerAtlas(skillLine)
     detail.banner.art:SetShown(atlas ~= nil)
     if not atlas then return end
+    if ns.FillProfessionArt then -- without the art's own frame edge (NPC/Professions.lua)
+        detail.banner.art:SetAllPoints()
+        return ns.FillProfessionArt(detail.banner.art, atlas)
+    end
     local info = C_Texture.GetAtlasInfo(atlas)
     detail.banner.art:SetAtlas(atlas)
     -- Cover-fit, centered (the banner clips)
