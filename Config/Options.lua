@@ -157,6 +157,7 @@ local WINDOWS = {
     { "questieSkin", "Questie settings in mUI look", "Questie's settings window in the mUI look (only with Questie installed); functions stay Questie's." },
     { "macroSkin", "Macros in mUI look", "Blizzard's macro window in the mUI look: macros on the left, large edit area on the right; functions stay Blizzard's." },
     { "groupFinderSkin", "Group finder in mUI look", "Blizzard's group finder in the mUI look: list your group, browse groups, who list; at the fixed window spot, functions stay Blizzard's." },
+    { "lossOfControlSkin", "Loss of control in mUI look", "Blizzard's stun, fear and silence alert in the mUI look: box with the small rune frame, icon in an item frame; position and timing stay Blizzard's." },
     { "merchantWindow", "mUI merchant window", "Own merchant window in the bag look instead of Blizzard's: cards in two columns, search, buyback, repair and sell junk." },
 }
 local WINDOW_BY_KEY = {}
@@ -167,6 +168,7 @@ local SKIN_GROUPS = {
     { L["World"], { "mapWindow", "flightWindow" } },
     { L["NPCs"], { "merchantWindow", "trainerWindow", "gossipWindow", "questWindow", "mailWindow", "tradeWindow", "auctionWindow" } },
     { L["Social"], { "friendsWindow", "guildSkin", "groupFinderSkin", "scoreboardSkin", "petitionSkin", "skinDialogs", "readyCheckWindow", "guildOverview", "guildInactive" } },
+    { L["Combat"], { "lossOfControlSkin" } },
     { L["System"], { "addonListWindow", "macroSkin", "calendarSkin", "clockSkin", "deathRecapSkin", "questieSkin" } },
 }
 

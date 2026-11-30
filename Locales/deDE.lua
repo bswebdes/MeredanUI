@@ -1942,3 +1942,8 @@ L["Alts %d"] = "Twinks %d"
 L["Weapon Master"] = "Waffenmeister"
 L["learned"] = "gelernt"
 L["Nothing for your class."] = "Nichts für deine Klasse."
+-- Loss of control skin
+L["Loss of control in mUI look"] = "Kontrollverlust im mUI-Look"
+L["Blizzard's stun, fear and silence alert in the mUI look: box with the small rune frame, icon in an item frame; position and timing stay Blizzard's."] = "Blizzards Anzeige für Betäubung, Furcht und Stille im mUI-Look: Kasten mit kleinem Runenrahmen, Symbol im Itemrahmen; Position und Ablauf bleiben Blizzards."
+L["Stunned"] = "Betäubt"
+L["seconds"] = "Sekunden"
