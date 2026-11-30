@@ -1062,12 +1062,12 @@ local PAGES = {
             for _, person in ipairs({ { "TheKolonel", L["for lots of great feedback and ideas"] } }) do
                 local card = page:Row(52)
                 UI.Inset(card)
-                local gem = UI.Diamond(card, 5)
-                gem:SetPoint("LEFT", 14, 0)
                 local name = card:CreateFontString(nil, "OVERLAY")
                 name:SetFont(ns.DISPLAY_FONT, 16, "")
                 name:SetTextColor(unpack(UI.TAG))
                 name:SetPoint("TOPLEFT", 30, -9)
+                local gem = UI.Diamond(card, 5)
+                gem:SetPoint("RIGHT", name, "LEFT", -6, 0) -- centred on the name
                 name:SetText(person[1])
                 local why = UI.Text(card, 11, "LEFT", UI.MUTED)
                 why:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)

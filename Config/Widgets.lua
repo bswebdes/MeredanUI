@@ -730,10 +730,10 @@ function UI.Page(parent)
     -- rune look: diamond, Cinzel heading, bronze line running to the right
     function page:AddHeader(text)
         local row = self:Row(22)
-        local diamond = UI.Diamond(row, 5)
-        diamond:SetPoint("BOTTOMLEFT", 1, 4)
         local label = UI.Heading(row, 12, "LEFT")
         label:SetPoint("BOTTOMLEFT", 14, 0)
+        local diamond = UI.Diamond(row, 5)
+        diamond:SetPoint("RIGHT", label, "LEFT", -4, 0) -- LEFT/RIGHT anchor: centred on the text
         label:SetText(text:upper())
         local line = row:CreateTexture(nil, "ARTWORK")
         local br, bg, bb = unpack(ns.BRONZE)
