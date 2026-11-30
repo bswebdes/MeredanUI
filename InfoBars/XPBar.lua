@@ -23,9 +23,11 @@ local COLORS = {
 local bar, petBar
 
 -- Experience in the unit frames' colour (#59): class colour where the theme colours the player
--- by class (Class colour, Glass, Dark via its power bars), otherwise the theme's health colour
+-- by class (Class colour, Glass), Dark in its grey (the near-black health fill would vanish on the
+-- bar's dark background), otherwise the theme's health colour
 local function XPColor()
-    if ns.STYLE.classHealth or ns.STYLE.powerClassColor then
+    if ns.STYLE.darkHealth then return ns.STYLE.healthEmpty or { 0.3, 0.3, 0.3 } end
+    if ns.STYLE.classHealth then
         local _, class = UnitClass("player")
         local c = class and RAID_CLASS_COLORS[class]
         if c then return { c.r, c.g, c.b } end
