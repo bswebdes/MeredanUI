@@ -874,7 +874,7 @@ local function UpdateQueue(profession)
         if #step.missing > 0 then
             local parts = {}
             for _, m in ipairs(step.missing) do parts[#parts + 1] = m.count .. "× " .. ItemName(m.itemID) end
-            row.sub:SetText("|cffff5a4a" .. L["Missing: %s"]:format(table.concat(parts, ", ")) .. "|r")
+            row.sub:SetText("|cffff5a4a" .. table.concat(parts, ", ") .. "|r") -- red says "missing" already
         elseif canNow then
             row.sub:SetText("|cff8ecbb4" .. L["Ready"] .. "|r" .. (step.goal and "" or (" · " .. ForSteps(step))))
         else
