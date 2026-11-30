@@ -260,7 +260,12 @@ end
 function Layout()
     local top = ns.toastReserve or 0 -- space taken by sticky entries (Toasts/QueueStatus.lua)
     local y = top
-    for _, toast in ipairs(shown) do
+    -- roll results that stay (#52) get the fixed places at the top; the passing toasts run below
+    -- them, so coming and going loot doesn't push them around
+    local order = {}
+    for _, toast in ipairs(shown) do if toast.data and toast.data.hold then order[#order + 1] = toast end end
+    for _, toast in ipairs(shown) do if not (toast.data and toast.data.hold) then order[#order + 1] = toast end end
+    for _, toast in ipairs(order) do
         toast.targetY = -y
         y = y + (toast.height or ns.Snap(HEIGHT)) + ns.Snap(GAP)
         if not toast.y then
