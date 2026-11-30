@@ -96,7 +96,7 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
-local PIN_SIZE = 22 -- plain icon with a dark outline, no ring
+local PIN_SIZE = 20 -- plain icon with a dark outline, no ring
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -160,7 +160,7 @@ function Provider:RefreshAllData()
                     pin.shadow = ns.UI.Icon(pin, "Combat", 26, { 0, 0, 0 })
                     pin.shadow:SetPoint("CENTER")
                     pin.shadow:SetAlpha(0.85)
-                    pin.icon = ns.UI.Icon(pin, "Combat", 22, { 1, 0.82, 0.42 })
+                    pin.icon = ns.UI.Icon(pin, "Combat", 20, { 0.94, 0.94, 0.9 }) -- light like Blizzard's map icons: gold vanishes on the parchment
                     pin.icon:SetPoint("CENTER")
                     pin:EnableMouse(true)
                     pin:SetScript("OnEnter", PinEnter)
