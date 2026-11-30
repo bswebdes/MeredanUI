@@ -78,6 +78,9 @@ local function ClassColor()
     return { 0.6, 0.59, 0.56 }
 end
 
+local function Heading(text, second)
+    if ns.TooltipHeading then ns.TooltipHeading(GameTooltip, text, second) else GameTooltip:AddLine(text, 1, 1, 1) end
+end
 local function Line(label, value) GameTooltip:AddDoubleLine(label, value, 0.8, 0.8, 0.8, 1, 1, 1) end
 
 -- Remember gold of all characters (for the tooltip)
@@ -89,7 +92,7 @@ end
 
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
 function ns.GoldTooltip()
-    GameTooltip:AddLine(L["Gold"], 1, 1, 1)
+    Heading(L["Gold"])
     local diff = GetMoney() - sessionMoney
     Line(L["This session"], (diff < 0 and "|cffff6060-" or "|cff60ff60+") .. Gold(math.abs(diff)) .. "|r")
     GameTooltip:AddLine(" ")
@@ -167,8 +170,8 @@ local function OnlineLine(name, level, token, zone)
     GameTooltip:AddDoubleLine(left, zone or "", 1, 1, 1, 0.8, 0.8, 0.8)
 end
 
-local function OnlineList(title, entries)
-    GameTooltip:AddLine(title, 1, 1, 1)
+local function OnlineList(title, entries, second)
+    Heading(title, second)
     if #entries == 0 then
         GameTooltip:AddLine(L["Nobody online."], 0.6, 0.6, 0.6)
         return
@@ -182,7 +185,7 @@ end
 
 local function GuildTooltip()
     if not IsInGuild() then
-        GameTooltip:AddLine(L["Guild"], 1, 1, 1)
+        Heading(L["Guild"])
         GameTooltip:AddLine(L["Not in a guild."], 0.6, 0.6, 0.6)
         return
     end
@@ -210,7 +213,7 @@ local function FriendsTooltip()
     end
     OnlineList(L["Friends"], entries)
     GameTooltip:AddLine(" ")
-    OnlineList(L["Battle.net friends"], BattleNetInWoW())
+    OnlineList(L["Battle.net friends"], BattleNetInWoW(), true)
 end
 
 -- Battle.net friends only while they play WoW: character name, Battle.net name behind it
@@ -243,7 +246,7 @@ end
 local function TalentTooltip()
     local groups = GetNumSpecGroups and GetNumSpecGroups() or 1
     local active = C_SpecializationInfo.GetActiveSpecGroup and C_SpecializationInfo.GetActiveSpecGroup() or 1
-    GameTooltip:AddLine(L["Talents"], 1, 1, 1)
+    Heading(L["Talents"])
     for group = 1, groups do
         local trees = ns.TalentTrees and ns.TalentTrees(group)
         if trees then
@@ -283,7 +286,7 @@ local FIELDS = {
         click = function() ns.ToggleBagWindow() end,
         tooltip = function()
             local free, total, special = BagSlots()
-            GameTooltip:AddLine(L["Bags"], 1, 1, 1)
+            Heading(L["Bags"])
             Line(L["Free slots"], ("%d/%d"):format(free, total))
             for _, key in ipairs({ "Quiver", "Ammo pouch", "Soul bag", "Special bag" }) do
                 local info = special[key]
@@ -307,7 +310,7 @@ local FIELDS = {
         end,
         click = function() ToggleCharacter("PaperDollFrame") end,
         tooltip = function()
-            GameTooltip:AddLine(L["Durability"], 1, 1, 1)
+            Heading(L["Durability"])
             local any = false
             for slot = 1, 18 do
                 local cur, max = GetInventoryItemDurability(slot)
@@ -333,7 +336,7 @@ local FIELDS = {
         end,
         tooltip = function()
             local _, _, home, world = GetNetStats()
-            GameTooltip:AddLine(L["Latency"], 1, 1, 1)
+            Heading(L["Latency"])
             if type(home) == "number" then Line(L["Home"], home .. " ms") end
             if type(world) == "number" then Line(L["World"], world .. " ms") end
         end,
@@ -353,7 +356,7 @@ local FIELDS = {
             if ns.IS_FOREVER then return TalentTooltip() end
             local loot = GetLootSpecialization and GetLootSpecialization() or 0
             local lootName = loot > 0 and select(2, GetSpecializationInfoByID(loot)) or L["Current specialization"]
-            GameTooltip:AddLine(L["Spec"], 1, 1, 1)
+            Heading(L["Spec"])
             Line(L["Loot specialization"], lootName or "–")
         end,
     },
@@ -387,7 +390,7 @@ local FIELDS = {
         end,
         click = function() ToggleCharacter("PaperDollFrame") end,
         tooltip = function()
-            GameTooltip:AddLine(L["Weapon skills"], 1, 1, 1)
+            Heading(L["Weapon skills"])
             for _, skill in ipairs(ns.WeaponSkills and ns.WeaponSkills() or {}) do
                 local done = skill.rank >= skill.maxRank
                 local name = skill.equipped and (skill.name .. " |cff8ecbb4•|r") or skill.name

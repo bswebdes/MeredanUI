@@ -919,6 +919,15 @@ function ns.TooltipSection(tooltip)
     PlaceDivider(tooltip, Left(tooltip, tooltip:NumLines()))
 end
 
+-- Heading for mUI's own tooltips (info bar ...): title, then the gem divider on a spacer line,
+-- which also gives the breathing room below the title. second = a second heading in the same tooltip.
+function ns.TooltipHeading(tooltip, text, second)
+    tooltip:AddLine(text, unpack(ns.UI.TITLE))
+    if not tooltip:GetName() then return end
+    tooltip:AddLine(" ")
+    PlaceDivider(tooltip, Left(tooltip, tooltip:NumLines()), second and "muiDivider2" or nil)
+end
+
 -- IDs: grey "Spell ID   12345" line at the bottom (number in Surf Green). Not on comparison
 -- tooltips (Blizzard builds them in a secure context). Secret IDs are just omitted.
 local ID_LABELS = {
