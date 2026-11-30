@@ -96,7 +96,7 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
-local PIN_SIZE = 20 -- plain icon with a dark outline, no ring
+local PIN_SIZE = 20 -- plain icon, no ring, no outline
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -155,12 +155,8 @@ function Provider:RefreshAllData()
                 local pin = self.pins[self.used]
                 if not pin then
                     pin = CreateFrame("Frame", nil, map:GetCanvas())
-                    -- no ring: the swords alone with a dark outline (a slightly larger black copy
-                    -- behind), so they stand out on the light map
-                    pin.shadow = ns.UI.Icon(pin, "Combat", 26, { 0, 0, 0 })
-                    pin.shadow:SetPoint("CENTER")
-                    pin.shadow:SetAlpha(0.85)
-                    pin.icon = ns.UI.Icon(pin, "Combat", 20, { 0.94, 0.94, 0.9 }) -- light like Blizzard's map icons: gold vanishes on the parchment
+                    -- the swords alone in dark ink, as if drawn on the parchment map (no ring, no outline)
+                    pin.icon = ns.UI.Icon(pin, "Combat", 20, { 0.24, 0.16, 0.09 })
                     pin.icon:SetPoint("CENTER")
                     pin:EnableMouse(true)
                     pin:SetScript("OnEnter", PinEnter)
@@ -174,7 +170,6 @@ function Provider:RefreshAllData()
                 local size = PIN_SIZE
                 pin:SetSize(size, size)
                 pin.icon:SetSize(size, size)
-                pin.shadow:SetSize(size + 5, size + 5)
                 pin:SetFrameLevel(level)
                 pin.master, pin.x, pin.y = m, x, y
                 pin:Show()
