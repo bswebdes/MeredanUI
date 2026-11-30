@@ -308,6 +308,13 @@ local PROFICIENCY = {
 }
 local playerClass
 
+-- Can the player's class ever use this weapon subclass? (weapon masters on the map, Map/WeaponMasters.lua)
+function ns.ClassCanUseWeapon(subclass)
+    playerClass = playerClass or select(2, UnitClass("player"))
+    local allowed = PROFICIENCY[playerClass]
+    return allowed and allowed[WEAPON] and allowed[WEAPON][subclass] or false
+end
+
 -- Can the player's class learn this item's weapon type? (true for non-weapons)
 function ns.ClassCanLearn(link)
     playerClass = playerClass or select(2, UnitClass("player"))
@@ -404,6 +411,14 @@ function ns.AddUpgradeLine(tooltip, data)
         if skill then
             ns.TooltipSection(tooltip)
             tooltip:AddLine(L["Learnable at a weapon master: %s"]:format(skill), 0.56, 0.8, 0.71)
+            -- the nearest weapon master who teaches it (#51, Map/WeaponMasters.lua)
+            local subclass = select(7, C_Item.GetItemInfoInstant(link))
+            local master, city
+            if ns.WeaponMasterFor then master, city = ns.WeaponMasterFor(subclass) end
+            if master then
+                tooltip:AddLine(ns.UI.IconMarkup("Combat", 12, { 0.85, 0.7, 0.36 }, 1) .. " " .. master
+                    .. "|cff99978f · " .. city .. "|r", 0.91, 0.9, 0.87)
+            end
             if second then
                 Line(first, INVTYPE_WEAPONMAINHAND or "Main Hand", GREY)
                 Line(second, INVTYPE_WEAPONOFFHAND or "Off Hand", GREY)

@@ -1938,3 +1938,7 @@ L["Stays until you hover it once, then disappears after this time."] = "Bleibt, 
 L["Roll results stay"] = "Wurf-Ergebnisse bleiben"
 L["Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them."] = "Wurf-Ergebnisse in der Gruppe bleiben, bis du sie schließt. Maus drüber zeigt alle Würfe. Unter Meldungen kannst du sie nach dem Anschauen von selbst verschwinden lassen."
 L["Alts %d"] = "Twinks %d"
+-- Weapon masters (#51)
+L["Weapon Master"] = "Waffenmeister"
+L["learned"] = "gelernt"
+L["Nothing for your class."] = "Nichts für deine Klasse."

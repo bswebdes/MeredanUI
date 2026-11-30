@@ -179,6 +179,7 @@ local function CreateCanvas(parent)
     AddProviders(map)
     -- reveal whole map, levels on zone names (Map/MapExtras.lua)
     if ns.AttachMapExtras then ns.AttachMapExtras(map, map.areaLabelProvider) end
+    if ns.AttachWeaponMasters then ns.AttachWeaponMasters(map) end -- #51, Map/WeaponMasters.lua
     return map
 end
 
