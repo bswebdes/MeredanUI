@@ -39,7 +39,6 @@ function AH.IconMarkup(name, size, color)
     return ("|T%s:%d:%d:0:0:16:16:0:16:0:16:%d:%d:%d|t"):format(ns.IconPath(name), size, size,
         c[1] * 255, c[2] * 255, c[3] * 255)
 end
-local function Chevron() return AH.IconMarkup("ChevronDown", 12) end
 local function Tick() return AH.IconMarkup("Check", 12, ns.UI.ACCENT) end
 
 -- Building blocks --------------------------------------------------------------------------------
@@ -1060,9 +1059,19 @@ local function CreateBuyView(view)
     local searchButton = UI.Button(view, SEARCH or L["Search"], function() buy.favorites, buy.listIndex = false, nil AH.Search() end, 110)
     searchButton:SetHeight(30)
     searchButton:SetPoint("TOPRIGHT")
-    local filter = UI.Button(view, L["Filter"] .. "  " .. Chevron(), function(self) AH.OpenFilter(self) end, 90)
-    filter:SetHeight(30)
+    -- icon only like the map and friends filters
+    local filter = UI.IconButton(view, "Filter", function(self)
+        GameTooltip:Hide()
+        AH.OpenFilter(self)
+    end, 30)
+    filter.icon:SetSize(16, 16)
     filter:SetPoint("RIGHT", searchButton, "LEFT", -6, 0)
+    filter:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(FILTER or L["Filter"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    filter:HookScript("OnLeave", function() GameTooltip:Hide() end)
     buy.search = UI.EditBox(view, 30)
     buy.search:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     buy.search:SetPoint("LEFT", favButton, "RIGHT", 6, 0)

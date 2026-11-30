@@ -1332,6 +1332,7 @@ local function LayoutRecipes()
     recipe.bar.text:SetText(profession.rank .. " / " .. profession.maxRank)
     if recipe.rankBar then recipe.rankBar:SetProfession(profession) end
     Banner(profession.name)
+    if recipe.filterUpdate then recipe.filterUpdate() end -- filter icon green while a filter is on
 
     local groups, total, makeable, profitable = Recipes()
     local y, r, h = 0, 0, 0
@@ -1456,10 +1457,9 @@ end
 
 local function CreateFilter()
     local UI = ns.UI
-    local button = UI.Button(recipe.frame, L["Filter"], nil, 130)
-    button:SetHeight(28)
-    local chevron = UI.Icon(button, "ChevronDown", 12, UI.MUTED)
-    chevron:SetPoint("RIGHT", -8, 0)
+    -- icon only like the map and friends filters; green while a filter is on
+    local button = UI.IconButton(recipe.frame, "Filter", nil, 30)
+    button.icon:SetSize(16, 16)
     local menu = CreateFrame("Frame", nil, recipe.frame)
     menu:SetSize(220, 2 * 28 + 12)
     menu:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -4)
@@ -1478,10 +1478,21 @@ local function CreateFilter()
             entry.tick:SetShown(on)
             any = any or on
         end
-        for _, e in ipairs(button.focusEdges) do e:SetShown(any) end
+        button.active = any
+        button.icon:SetVertexColor(unpack(any and UI.ACCENT or UI.TEXT))
     end
-    button.focusEdges = ns.AddBorder(button, true)
-    for _, e in ipairs(button.focusEdges) do e:SetVertexColor(unpack(UI.ACCENT)) end
+    button:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(FILTER or L["Filter"], 1, 1, 1)
+        for _, entry in ipairs(options) do
+            if Has(entry.get) and C_TradeSkillUI[entry.get]() then GameTooltip:AddLine(entry.label, 0.56, 0.8, 0.71) end
+        end
+        GameTooltip:Show()
+    end)
+    button:HookScript("OnLeave", function(self)
+        GameTooltip:Hide()
+        self.icon:SetVertexColor(unpack(self.active and UI.ACCENT or UI.TEXT))
+    end)
     for i, entry in ipairs(options) do
         local row = CreateFrame("Button", nil, menu)
         row:SetHeight(28)
@@ -1508,6 +1519,7 @@ local function CreateFilter()
     button:SetScript("OnClick", function()
         Update()
         menu:SetShown(not menu:IsShown())
+        GameTooltip:Hide()
     end)
     menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
     menu:SetScript("OnEvent", function(self)
