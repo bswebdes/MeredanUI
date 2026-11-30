@@ -17,7 +17,7 @@ local FADE_IN, FADE_OUT = 0.2, 0.5
 local SLIDE_SPEED = 12     -- slide: fraction of remaining distance per second (ease-out)
 local FLASH_TIME = 0.4     -- flash duration when a count goes up
 local MERGE_WINDOW = 3     -- seconds: dedupe the same loot from chat and loot toast
-local MAX_STICKY = 3       -- roll results that stay: a fourth closes the oldest (others still get room)
+local MAX_STICKY = 3       -- roll results that stay: more wait in the queue and move up when one closes
 -- Retail: Rare and up; Forever: Uncommon and up (greens are real upgrades while leveling)
 local MIN_QUALITY = ns.IS_FOREVER and Enum.ItemQuality.Uncommon or Enum.ItemQuality.Rare
 local DEFAULT_ICON = 134400 -- question mark
@@ -295,9 +295,21 @@ end
 local EncounterInProgress = (C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress) or IsEncounterInProgress
 local function Paused() return EncounterInProgress and EncounterInProgress() or false end
 
+-- Next queued toast that may show: roll results that stay wait while MAX_STICKY are up,
+-- other toasts pass them in the queue
+local function NextIndex()
+    local sticky = 0
+    for _, toast in ipairs(shown) do if toast.data and toast.data.hold then sticky = sticky + 1 end end
+    for i, data in ipairs(queue) do
+        if not data.hold or sticky < MAX_STICKY then return i end
+    end
+end
+
 local function Pump()
     while #queue > 0 and #shown < MAX_SHOWN and not Paused() do
-        Show(table.remove(queue, 1))
+        local index = NextIndex()
+        if not index then return end
+        Show(table.remove(queue, index))
     end
 end
 
@@ -334,12 +346,6 @@ local function Add(data)
                 return
             end
         end
-    end
-    -- roll results that stay: at most MAX_STICKY, the oldest makes room
-    if data.hold then
-        local sticky = {}
-        for _, toast in ipairs(shown) do if toast.data.hold then sticky[#sticky + 1] = toast end end
-        if #sticky >= MAX_STICKY then Release(sticky[1]) end
     end
     queue[#queue + 1] = data
     Pump()
