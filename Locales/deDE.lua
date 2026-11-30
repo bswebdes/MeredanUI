@@ -1938,3 +1938,8 @@ L["Stays until you hover it once, then disappears after this time."] = "Bleibt, 
 L["Roll results stay"] = "Wurf-Ergebnisse bleiben"
 L["Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them."] = "Wurf-Ergebnisse in der Gruppe bleiben, bis du sie schließt. Maus drüber zeigt alle Würfe. Unter Meldungen kannst du sie nach dem Anschauen von selbst verschwinden lassen."
 L["Alts %d"] = "Twinks %d"
+-- Loss of control skin
+L["Loss of control in mUI look"] = "Kontrollverlust im mUI-Look"
+L["Blizzard's stun, fear and silence alert in the mUI look: box with the small rune frame, icon in an item frame; position and timing stay Blizzard's."] = "Blizzards Anzeige für Betäubung, Furcht und Stille im mUI-Look: Kasten mit kleinem Runenrahmen, Symbol im Itemrahmen; Position und Ablauf bleiben Blizzards."
+L["Stunned"] = "Betäubt"
+L["seconds"] = "Sekunden"

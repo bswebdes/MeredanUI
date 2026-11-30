@@ -85,6 +85,7 @@ Skins/Kit.lua
 Skins/Dialogs.lua
 Skins/Communities.lua
 Skins/ReadyCheck.lua
+Skins/LossOfControl.lua
 Skins/DressUp.lua
 Skins/GroupFinder.lua
 Skins/Macros.lua

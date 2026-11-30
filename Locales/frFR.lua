@@ -1793,3 +1793,8 @@ L["Stays until you hover it once, then disappears after this time."] = "Reste ju
 L["Roll results stay"] = "Les résultats des jets restent"
 L["Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them."] = "Les résultats des jets de groupe restent jusqu'à ce que vous les fermiez. Survolez-en un pour voir tous les jets. Dans Alertes, vous pouvez les faire disparaître seuls une fois consultés."
 L["Alts %d"] = "Rerolls %d"
+-- Loss of control skin
+L["Loss of control in mUI look"] = "Perte de contrôle au style mUI"
+L["Blizzard's stun, fear and silence alert in the mUI look: box with the small rune frame, icon in an item frame; position and timing stay Blizzard's."] = "L'alerte d'étourdissement, de peur et de silence de Blizzard au style mUI : cadre runique, icône dans un cadre d'objet ; position et durée restent celles de Blizzard."
+L["Stunned"] = "Étourdi"
+L["seconds"] = "secondes"
