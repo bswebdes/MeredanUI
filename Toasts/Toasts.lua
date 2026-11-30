@@ -138,6 +138,35 @@ local function CreateToast()
     end, 18)
     toast.close:SetPoint("TOPRIGHT", -ns.Snap(4), -ns.Snap(4))
     toast.close:Hide()
+    -- roll results with a time: a small round countdown in the close button's place while the
+    -- time runs (Blizzard's cooldown swipe, round like the gamepad bars)
+    local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+    toast.timerBase = toast:CreateTexture(nil, "OVERLAY")
+    toast.timerBase:SetSize(13, 13)
+    toast.timerBase:SetPoint("CENTER", toast.close, "CENTER")
+    toast.timerBase:SetTexture(ROUND)
+    toast.timerBase:SetVertexColor(0.3, 0.3, 0.3, 0.6)
+    toast.timerBase:Hide()
+    toast.timer = CreateFrame("Cooldown", nil, toast, "CooldownFrameTemplate")
+    toast.timer:SetAllPoints(toast.timerBase)
+    toast.timer:SetSwipeTexture(ROUND)
+    toast.timer:SetSwipeColor(ns.UI.ACCENT[1], ns.UI.ACCENT[2], ns.UI.ACCENT[3], 0.9)
+    -- not reversed: the swipe starts full and shrinks, so the coloured part is the time left
+    toast.timer:SetDrawEdge(false)
+    toast.timer:SetDrawBling(false)
+    toast.timer:SetHideCountdownNumbers(true)
+    function toast:StartTimer()
+        local hold = self.data and self.data.hold
+        if not hold or hold == math.huge then return self:StopTimer() end
+        self.timerBase:Show()
+        self.timer:SetCooldown(GetTime(), hold)
+        self.timer:Show()
+    end
+    function toast:StopTimer()
+        self.timer:Clear()
+        self.timer:Hide()
+        self.timerBase:Hide()
+    end
     toast.close:HookScript("OnLeave", function(self)
         local parent = self:GetParent()
         if not StillOver(parent) then parent:GetScript("OnLeave")(parent) end
@@ -161,6 +190,7 @@ local function CreateToast()
     toast:SetScript("OnEnter", function(self)
         self.hovered = true
         self.seen = true -- roll results: their time only runs once you've looked at them
+        self:StopTimer() -- the close button takes the countdown's place
         self:SetAlpha(1)
         local data = self.data
         if data and data.closable then self.close:Show() end
@@ -190,6 +220,7 @@ local function CreateToast()
         self.hovered = false
         if self.data and self.data.hold then
             self.age = FADE_IN -- roll results: the set time starts when the mouse leaves
+            self:StartTimer()
         else
             self.age = math.min(self.age, HOLD) -- stay briefly after mouse leaves
         end
@@ -320,6 +351,7 @@ end
 function Release(toast)
     toast:Hide()
     toast.close:Hide()
+    toast:StopTimer()
     HideRollPanel(toast)
     toast.data, toast.y = nil, nil
     for i, t in ipairs(shown) do
@@ -338,6 +370,7 @@ local function Add(data)
             if old.key == data.key then
                 if data.merge then data.merge(old, data) end
                 toast.age = math.min(toast.age, FADE_IN) -- restart timer
+                if toast.timer:IsShown() then toast:StartTimer() end -- countdown restarts with it
                 toast.flashLeft = FLASH_TIME
                 Render(toast)
                 Layout()
