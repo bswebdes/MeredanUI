@@ -96,7 +96,10 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
-local PIN_SIZE = 20 -- plain icon, no ring, no outline
+-- A drawn, coloured game icon (crossed swords, "Dual Wield"), cut round: flat one-colour icons
+-- vanish on the parchment map whatever their colour, drawn icons stand out like the map's own.
+local PIN_SIZE = 22
+local PIN_ICON = 132147 -- Interface\\Icons\\ability_dualwield
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -155,8 +158,14 @@ function Provider:RefreshAllData()
                 local pin = self.pins[self.used]
                 if not pin then
                     pin = CreateFrame("Frame", nil, map:GetCanvas())
-                    -- the swords alone in dark ink, as if drawn on the parchment map (no ring, no outline)
-                    pin.icon = ns.UI.Icon(pin, "Combat", 20, { 0.24, 0.16, 0.09 })
+                    pin.icon = pin:CreateTexture(nil, "ARTWORK")
+                    pin.icon:SetAllPoints()
+                    pin.icon:SetTexture(PIN_ICON)
+                    pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    local mask = pin:CreateMaskTexture()
+                    mask:SetAllPoints()
+                    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                    pin.icon:AddMaskTexture(mask)
                     pin.icon:SetPoint("CENTER")
                     pin:EnableMouse(true)
                     pin:SetScript("OnEnter", PinEnter)
@@ -169,7 +178,6 @@ function Provider:RefreshAllData()
                 end
                 local size = PIN_SIZE
                 pin:SetSize(size, size)
-                pin.icon:SetSize(size, size)
                 pin:SetFrameLevel(level)
                 pin.master, pin.x, pin.y = m, x, y
                 pin:Show()
