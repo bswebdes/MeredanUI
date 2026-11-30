@@ -233,9 +233,11 @@ local function StyleButton(button)
     AddSpecialHighlights(button)
 
     if button.HotKey then
-        ns.SetFont(button.HotKey, 11, "OUTLINE")
+        -- smaller buttons (stance, pet) get a smaller label, in proportion to the button
+        local scale = button.muiHotkeyScale or 1
+        ns.SetFont(button.HotKey, 11 * scale, "OUTLINE")
         button.HotKey:ClearAllPoints()
-        button.HotKey:SetPoint("TOPRIGHT", -4, -5) -- inside the icon, clear of the frame
+        button.HotKey:SetPoint("TOPRIGHT", -math.floor(4 * scale + 0.5), -math.floor(5 * scale + 0.5)) -- inside the icon, clear of the frame
         button.HotKey:SetJustifyH("RIGHT")
         hooksecurefunc(button.HotKey, "SetText", function(self, text)
             if self.muiSetting then return end
@@ -596,6 +598,7 @@ local function AdoptBlizzardBar(bar, holder, prefix, count, cols, size, key)
     for i = 1, count do
         local button = _G[prefix .. i]
         if button then
+            button.muiHotkeyScale = math.min(size / SIZE, 1) -- key label in proportion to the button
             StyleButton(button)
             button:SetParent(holder)
             buttons[#buttons + 1] = button
@@ -701,7 +704,7 @@ function ns.ApplyActionBarTexts()
         for _, button in ipairs(buttons) do
             if button.HotKey then
                 button.HotKey:SetAlpha(TextShown(key, "hotkey") and 1 or 0)
-                ns.SetFont(button.HotKey, HotkeySize(), "OUTLINE")
+                ns.SetFont(button.HotKey, HotkeySize() * (button.muiHotkeyScale or 1), "OUTLINE")
             end
             if button.Name then button.Name:SetAlpha(TextShown(key, "macro") and 1 or 0) end
         end
