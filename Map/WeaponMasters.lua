@@ -187,5 +187,18 @@ function Provider:OnCanvasSizeChanged() self:Place() end
 
 -- Attach to a map canvas (Map/WorldMap.lua)
 function ns.AttachWeaponMasters(canvas)
-    canvas:AddDataProvider(CreateFromMixins(Provider))
+    local provider = CreateFromMixins(Provider)
+    canvas:AddDataProvider(provider)
+    -- Questie's "Weapon Master" can be ticked while the map is open: look every half second
+    -- and redraw when it changed (only reads Questie's setting)
+    local watcher = CreateFrame("Frame", nil, canvas)
+    local elapsed, last = 0, nil
+    watcher:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed < 0.5 then return end
+        elapsed = 0
+        local now = QuestieShows()
+        if last ~= nil and now ~= last then provider:RefreshAllData() end
+        last = now
+    end)
 end
