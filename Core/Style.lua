@@ -859,6 +859,12 @@ function ns.SetFont(text, size, flags, role)
     text:SetFont(ns.FontFor(role), ns.FontPx(size), flags or "")
 end
 
+-- switch a text's font role, keeping its size and flags (UI.Text: grey texts follow their colour)
+function ns.SetFontRole(text, role)
+    local entry = registry.texts[text]
+    if entry and entry[3] ~= role then ns.SetFont(text, entry[1], entry[2], role) end
+end
+
 function ns.CreateText(parent, size, justify, flags, role)
     local text = parent:CreateFontString(nil, "OVERLAY")
     ns.SetFont(text, size or STYLE.fontSize, flags, role)

@@ -271,10 +271,21 @@ function UI.CheckBg(frame)
 end
 
 -- Grey texts and everything below 12 get the thinner cut (mUI Medium): half-bold is too heavy
--- there. Headings, names, values and white texts stay half-bold.
+-- there. Headings, names, values and white texts stay half-bold. The weight follows the colour:
+-- a text turned grey later (missing reagent, disabled button) gets thin too, and back.
+local function IsGrey(r, g, b)
+    if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return false end
+    return math.max(r, g, b) < 0.75 and math.max(r, g, b) - math.min(r, g, b) < 0.12
+end
+
 function UI.Text(parent, size, justify, color)
-    local light = (size or 12) < 12 or color == UI.MUTED
-    local text = ns.CreateText(parent, size or 12, justify, nil, light and "light" or nil)
+    local small = (size or 12) < 12
+    local text = ns.CreateText(parent, size or 12, justify, nil, small and "light" or nil)
+    if not small then
+        hooksecurefunc(text, "SetTextColor", function(self, r, g, b)
+            ns.SetFontRole(self, IsGrey(r, g, b) and "light" or nil)
+        end)
+    end
     text:SetTextColor(unpack(color or UI.TEXT))
     return text
 end

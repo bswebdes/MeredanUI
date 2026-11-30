@@ -1848,7 +1848,7 @@ local function CreateWindow()
         local result = CreateFrame("Frame", nil, d.profitBox)
         result:SetHeight(20)
         result:SetPoint("RIGHT", d.profitBox, "TOPRIGHT", -12, spec[1])
-        result.text = UI.Text(result, 14, "RIGHT")
+        result.text = UI.Text(result, 12, "RIGHT") -- same size as the other numbers; colour marks it
         result.text:SetPoint("RIGHT")
         result:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
