@@ -120,26 +120,32 @@ function Provider:Place()
     end
 end
 
+-- One pin can stand for several masters in the same shop (Ironforge, Orgrimmar): each with the
+-- weapons he can still teach you (green) and those you already know (grey); weapons your class can
+-- never use are left out.
 local function PinEnter(pin)
     local UI = ns.UI
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(pin.master.name, 1, 1, 1)
-    GameTooltip:AddLine(L["Weapon Master"], 0.6, 0.59, 0.56)
-    GameTooltip:AddLine(" ")
-    -- what this master can still teach you (green), what you already know (grey); weapons your
-    -- class can never use are left out
-    local learn, known = {}, {}
-    for _, subclass in ipairs(pin.master.skills) do
-        if ns.ClassCanUseWeapon and ns.ClassCanUseWeapon(subclass) then
-            local name = C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, subclass) or "?"
-            if Known(subclass) then known[#known + 1] = name else learn[#learn + 1] = name end
+    GameTooltip:SetText(L["Weapon Master"], 1, 1, 1)
+    for _, master in ipairs(pin.masters) do
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(master.name, UI.HEADING[1], UI.HEADING[2], UI.HEADING[3])
+        local learn, known = {}, {}
+        for _, subclass in ipairs(master.skills) do
+            if ns.ClassCanUseWeapon and ns.ClassCanUseWeapon(subclass) then
+                local name = C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, subclass) or "?"
+                if Known(subclass) then known[#known + 1] = name else learn[#learn + 1] = name end
+            end
         end
+        for _, name in ipairs(learn) do GameTooltip:AddLine(name, UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3]) end
+        for _, name in ipairs(known) do GameTooltip:AddDoubleLine(name, L["learned"], 0.6, 0.59, 0.56, 0.6, 0.59, 0.56) end
+        if #learn == 0 and #known == 0 then GameTooltip:AddLine(L["Nothing for your class."], 0.6, 0.59, 0.56) end
     end
-    for _, name in ipairs(learn) do GameTooltip:AddLine(name, UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3]) end
-    for _, name in ipairs(known) do GameTooltip:AddDoubleLine(name, L["learned"], 0.6, 0.59, 0.56, 0.6, 0.59, 0.56) end
-    if #learn == 0 and #known == 0 then GameTooltip:AddLine(L["Nothing for your class."], 0.6, 0.59, 0.56) end
     GameTooltip:Show()
 end
+
+-- masters closer than this (map percent) share one pin: a 24 px pin would cover the other anyway
+local SAME_SPOT = 2.5
 
 function Provider:RefreshAllData()
     self:RemoveAllData()
@@ -149,34 +155,45 @@ function Provider:RefreshAllData()
     if not mapID then return end
     self.pins = self.pins or {}
     local level = map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_DUNGEON_ENTRANCE")
-    -- only on the city map itself (Benny: the big maps don't need them)
+    -- only on the city map itself (Benny: the big maps don't need them); masters in the same shop
+    -- are grouped into one pin
+    local groups = {}
     for _, m in ipairs(MyMasters()) do
         if m.map == mapID then
-            local x, y = m.x / 100, m.y / 100
-            do
-                self.used = self.used + 1
-                local pin = self.pins[self.used]
-                if not pin then
-                    pin = CreateFrame("Frame", nil, map:GetCanvas())
-                    pin.icon = pin:CreateTexture(nil, "ARTWORK")
-                    pin.icon:SetAllPoints()
-                    pin.icon:SetTexture(PIN_ICON)
-                    pin:EnableMouse(true)
-                    pin:SetScript("OnEnter", PinEnter)
-                    pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-                    local provider = self
-                    pin:SetScript("OnMouseUp", function(_, button)
-                        if button == "RightButton" then provider:GetMap():NavigateToParentMap() end
-                    end)
-                    self.pins[self.used] = pin
-                end
-                local size = PIN_SIZE
-                pin:SetSize(size, size)
-                pin:SetFrameLevel(level)
-                pin.master, pin.x, pin.y = m, x, y
-                pin:Show()
+            local group
+            for _, g in ipairs(groups) do
+                if math.abs(g.x - m.x) < SAME_SPOT and math.abs(g.y - m.y) < SAME_SPOT then group = g end
+            end
+            if group then
+                group.masters[#group.masters + 1] = m
+            else
+                groups[#groups + 1] = { x = m.x, y = m.y, masters = { m } }
             end
         end
+    end
+    for _, g in ipairs(groups) do
+        local x, y = g.x / 100, g.y / 100
+        self.used = self.used + 1
+        local pin = self.pins[self.used]
+        if not pin then
+            pin = CreateFrame("Frame", nil, map:GetCanvas())
+            pin.icon = pin:CreateTexture(nil, "ARTWORK")
+            pin.icon:SetAllPoints()
+            pin.icon:SetTexture(PIN_ICON)
+            pin:EnableMouse(true)
+            pin:SetScript("OnEnter", PinEnter)
+            pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            local provider = self
+            pin:SetScript("OnMouseUp", function(_, button)
+                if button == "RightButton" then provider:GetMap():NavigateToParentMap() end
+            end)
+            self.pins[self.used] = pin
+        end
+        local size = PIN_SIZE
+        pin:SetSize(size, size)
+        pin:SetFrameLevel(level)
+        pin.masters, pin.x, pin.y = g.masters, x, y
+        pin:Show()
     end
     self:Place()
 end
