@@ -96,7 +96,7 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
-local PIN_SIZE = { continent = 20, zone = 28 }
+local PIN_SIZE = 28
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -143,21 +143,14 @@ function Provider:RefreshAllData()
     if QuestieShows() then return end
     local map = self:GetMap()
     local mapID = map:GetMapID()
-    local info = mapID and C_Map.GetMapInfo(mapID)
-    if not info or info.mapType <= Enum.UIMapType.World then return end -- continent and below
+    if not mapID then return end
     self.pins = self.pins or {}
     local level = map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_DUNGEON_ENTRANCE")
-    local onContinent = info.mapType == Enum.UIMapType.Continent
-    local seenCity = {}
+    -- only on the city map itself (Benny: the big maps don't need them)
     for _, m in ipairs(MyMasters()) do
-        local world = WorldPos(m)
-        -- continent map: one marker per city (two masters can share a shop)
-        if world and not (onContinent and seenCity[m.map]) then
-            local _, pos = C_Map.GetMapPosFromWorldPos(world[1], world[2], mapID)
-            local x, y
-            if pos then x, y = pos:GetXY() end
-            if x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
-                seenCity[m.map] = true
+        if m.map == mapID then
+            local x, y = m.x / 100, m.y / 100
+            do
                 self.used = self.used + 1
                 local pin = self.pins[self.used]
                 if not pin then
@@ -177,7 +170,7 @@ function Provider:RefreshAllData()
                     end)
                     self.pins[self.used] = pin
                 end
-                local size = onContinent and PIN_SIZE.continent or PIN_SIZE.zone
+                local size = PIN_SIZE
                 pin:SetSize(size, size)
                 pin.icon:SetSize(size * 0.6, size * 0.6)
                 pin:SetFrameLevel(level)
