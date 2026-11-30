@@ -305,41 +305,15 @@ end
 
 -- Recipe list -----------------------------------------------------------------------------------
 
--- Hover on a status icon: which missing reagent it is about and where exactly it is
+-- Hover on a status icon: just what it means. The details (which reagent, which alt, prices) are
+-- on the reagent cards once the recipe is selected, so the list stays short.
 local STATUS_TITLE = { alt = "On an alt or in your bank", intermediate = "Craftable here", buy = "Sold by vendors" }
 StatusTooltip = function(flag)
-    local entry = flag:GetParent().entry
-    local craft = ns.Craft
-    if not (entry and craft) then return end
     local spec
     for _, s in ipairs(STATUS_ICONS) do if s.key == flag.key then spec = s end end
+    if not spec then return end
     GameTooltip:SetOwner(flag, "ANCHOR_RIGHT")
     GameTooltip:SetText(L[STATUS_TITLE[flag.key]], spec.color[1], spec.color[2], spec.color[3])
-    for _, r in ipairs(craft.Reagents(entry.id)) do
-        local missing = r.need - r.have
-        if missing > 0 then
-            local name = C_Item.GetItemNameByID(r.itemID) or ("#" .. r.itemID)
-            local parts = {}
-            if flag.key == "alt" then
-                -- one line per source, count on the right (like the alt lines in item tooltips):
-                -- ten alts stay readable instead of one endless line
-                local alts = craft.AltList(r.itemID)
-                if r.bank > 0 or #alts > 0 then
-                    GameTooltip:AddLine(name, 1, 1, 1)
-                    if r.bank > 0 then GameTooltip:AddDoubleLine("   " .. (BANK or L["Bank"]), r.bank, 0.6, 0.6, 0.6, 1, 1, 1) end
-                    for _, alt in ipairs(alts) do
-                        GameTooltip:AddDoubleLine("   " .. alt.name, alt.count, 0.79, 0.63, 0.91, 1, 1, 1)
-                    end
-                end
-            elseif flag.key == "intermediate" then
-                if craft.RecipeFor(r.itemID) then parts[#parts + 1] = L["%d missing"]:format(missing) end
-            elseif flag.key == "buy" and craft.IsVendorItem(r.itemID) then
-                local price = craft.VendorPrice(r.itemID)
-                parts[#parts + 1] = price and L["%d missing · %s each"]:format(missing, craft.Short(price)) or L["%d missing"]:format(missing)
-            end
-            if #parts > 0 then GameTooltip:AddDoubleLine(name, table.concat(parts, ", "), 1, 1, 1, 0.6, 0.6, 0.6) end
-        end
-    end
     GameTooltip:Show()
 end
 
