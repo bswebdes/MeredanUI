@@ -1061,7 +1061,10 @@ local PAGES = {
 
             -- Thanks: one inset card per person, name in the display font
             page:AddHeader(L["Thanks"])
-            for _, person in ipairs({ { "TheKolonel", L["for lots of great feedback and ideas"] } }) do
+            for _, person in ipairs({
+                { "TheKolonel", L["for lots of great feedback and ideas"] },
+                { "The Chain Warden", L["for lots of great feedback and ideas"] },
+            }) do
                 local card = page:Row(52)
                 UI.Inset(card)
                 local name = card:CreateFontString(nil, "OVERLAY")
