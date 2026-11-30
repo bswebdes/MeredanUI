@@ -96,10 +96,10 @@ end
 
 -- Map pins ----------------------------------------------------------------------------------------
 
--- A drawn, coloured game icon (crossed swords, "Dual Wield"), cut round: flat one-colour icons
--- vanish on the parchment map whatever their colour, drawn icons stand out like the map's own.
-local PIN_SIZE = 22
-local PIN_ICON = 132147 -- Interface\\Icons\\ability_dualwield
+-- Own map icon (Media/Map/WeaponMaster.tga): short crossed sword and axe with a dark outline, in
+-- the style of the map's own markers. Flat one-colour icons vanish on the parchment map.
+local PIN_SIZE = 24
+local PIN_ICON = ns.MEDIA .. "Map\\WeaponMaster"
 local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
 function Provider:RemoveAllData()
@@ -161,11 +161,6 @@ function Provider:RefreshAllData()
                     pin.icon = pin:CreateTexture(nil, "ARTWORK")
                     pin.icon:SetAllPoints()
                     pin.icon:SetTexture(PIN_ICON)
-                    pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-                    local mask = pin:CreateMaskTexture()
-                    mask:SetAllPoints()
-                    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                    pin.icon:AddMaskTexture(mask)
                     pin:EnableMouse(true)
                     pin:SetScript("OnEnter", PinEnter)
                     pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
