@@ -863,9 +863,13 @@ local function CreateWindow()
         window:SetScale(scale)
         local margin = ns.Snap(ns.SCREEN_MARGIN)
         local reach = ns.WindowFrameReach()
+        -- above the micro menu and the addon bar; with the second chat on, the addon bar moves up
+        -- above that chat, so the bags sit right on the micro menu (covering the chat, #67)
+        local below = 28 + 8
+        if not (ns.SecondChatTop and ns.SecondChatTop()) then below = below + 28 + 8 end
         window:ClearAllPoints()
         window:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", (-margin - reach * scale) / scale,
-            (margin + 28 + 8 + 28 + 8 + reach * scale) / scale)
+            (margin + below + reach * scale) / scale)
     end
     ns.PlaceBagWindow()
 
