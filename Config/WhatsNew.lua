@@ -62,6 +62,8 @@ ns.WHATS_NEW = {
       setting = "professionQueue", foreverOnly = true,
       text = "Click the hourglass to queue a recipe. Missing intermediates are queued too, one click crafts each step, and merchants offer what the queue still needs.",
       apply = function() if ns.RefreshProfessions then ns.RefreshProfessions() end end },
+    { id = "roll-results", image = "RollResults", title = "Roll results stay",
+      text = "Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256

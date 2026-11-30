@@ -2,6 +2,14 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.1", items = {
+        "Roll results in a group stay on screen until you close them (X on hover). Hovering shows every roll in a compact list with the same icons as the roll frame, the item tooltip sits on the icon",
+        "New setting Alerts > Roll results. With a time set, a result stays until you've hovered it once and then goes after that time, shown by a small countdown. At most three stay at the top, more wait and move up",
+        "Grey and small texts use a slightly thinner font, also the category names in the bags",
+        "Professions window: reagent sources as icons with numbers instead of names, missing reagents in red without the extra word",
+        "Key labels on the action bars sit inside the icon, smaller on the stance and pet bar",
+        "Settings: the gem in front of headings sits centred on the text",
+    } },
     { version = "v0.7.0", items = {
         "New: crafting queue in the professions window. Click the hourglass next to the amount to queue a recipe. Missing intermediates you can craft yourself are queued as their own steps, and one click (or a key binding) crafts the next step. The queue stays after logout",
         "New: shopping list for the queue with what you still lack and where to get it (bank, alts, vendor and auction prices). With the auction house open, the magnifier searches it there",
@@ -41,11 +49,5 @@ ns.CHANGELOG = {
         "Fixed: in dungeons, party members' nameplates show just their name in class colour, and their totems no longer get nameplates",
         "Fixed: aggro and your own heals over time didn't show on the group frames",
         "The auction house scan starts faster and shows that it's waiting for the server",
-    } },
-    { version = "v0.6.14", items = {
-        "Fixed: the mUI settings and the game menu could stay open on top of each other. Opening the game menu now closes the settings, and its mUI button always opens them",
-        "Fixed: an error when hovering items in the merchant's buyback tab",
-        "Fixed: with Immersion, a quest with a single reward item showed an empty reward frame",
-        "Under the hood: the inspect, collections and friends windows open without replacing Blizzard's own functions, which could cause blocked actions",
     } },
 }
