@@ -1927,3 +1927,10 @@ L["Counting only what you still have to buy."] = "Nur mit dem, was du noch kaufe
 L["Craft what pays off"] = "Herstellen, was sich lohnt"
 L["Recipes show where missing reagents come from and what they earn, from your auction scan. Sort by skill-up chance or by profit."] = "Rezepte zeigen, woher fehlendes Material kommt und was sie laut deinem AH-Scan einbringen. Sortieren nach Skill-Chance oder Gewinn."
 L["Click the hourglass to queue a recipe. Missing intermediates are queued too, one click crafts each step, and merchants offer what the queue still needs."] = "Klick auf die Sanduhr reiht ein Rezept ein. Fehlende Zwischenteile kommen mit, ein Klick stellt jeden Schritt her, und Händler bieten an, was der Warteschlange noch fehlt."
+-- Roll results (#52)
+L["Roll results"] = "Wurf-Ergebnisse"
+L["Stay until closed"] = "Bleiben bis geschlossen"
+L["10 seconds"] = "10 Sekunden"
+L["30 seconds"] = "30 Sekunden"
+L["1 minute"] = "1 Minute"
+L["The time starts when the mouse leaves the notification."] = "Die Zeit läuft, sobald die Maus die Meldung verlässt."

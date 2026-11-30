@@ -17,6 +17,7 @@ local FADE_IN, FADE_OUT = 0.2, 0.5
 local SLIDE_SPEED = 12     -- slide: fraction of remaining distance per second (ease-out)
 local FLASH_TIME = 0.4     -- flash duration when a count goes up
 local MERGE_WINDOW = 3     -- seconds: dedupe the same loot from chat and loot toast
+local MAX_STICKY = 3       -- roll results that stay: a fourth closes the oldest (others still get room)
 -- Retail: Rare and up; Forever: Uncommon and up (greens are real upgrades while leveling)
 local MIN_QUALITY = ns.IS_FOREVER and Enum.ItemQuality.Uncommon or Enum.ItemQuality.Rare
 local DEFAULT_ICON = 134400 -- question mark
@@ -79,6 +80,13 @@ end
 
 local pool, shown, queue = {}, {}, {}
 local Layout, Release
+local ShowRollPanel, HideRollPanel -- roll results (#52), below
+
+-- Seconds a toast stays: its own hold (roll results: setting, math.huge = until closed) or HOLD
+local function HoldOf(toast) return toast.data and toast.data.hold or HOLD end
+
+-- still over the toast or one of its parts (close button, icon)? Then a child took the mouse.
+local function StillOver(toast) return toast:IsVisible() and toast:IsMouseOver() end
 
 local function CreateToast()
     local toast = CreateFrame("Button", nil, holder)
@@ -121,14 +129,47 @@ local function CreateToast()
     toast.lineHeight = toast.text:GetStringHeight()
     toast.text:SetPoint("TOPLEFT", toast.icon, "BOTTOMRIGHT", ns.Snap(8), 1 + toast.lineHeight)
 
+    -- close button (roll results that stay): only while hovered
+    toast.close = ns.UI.IconButton(toast, "Close", function(self)
+        local parent = self:GetParent()
+        HideRollPanel(parent)
+        GameTooltip:Hide()
+        Release(parent)
+    end, 18)
+    toast.close:SetPoint("TOPRIGHT", -ns.Snap(4), -ns.Snap(4))
+    toast.close:Hide()
+    toast.close:HookScript("OnLeave", function(self)
+        local parent = self:GetParent()
+        if not StillOver(parent) then parent:GetScript("OnLeave")(parent) end
+    end)
+    -- roll results: the item tooltip sits on the icon, the toast itself shows the rolls
+    toast.icon:SetScript("OnEnter", function(self)
+        local parent = self:GetParent()
+        local data = parent.data
+        if not (data and data.rolls and data.link) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT", 0, self:GetHeight())
+        GameTooltip:SetHyperlink(data.link)
+        if data.link:find("|Hitem:") then ns.ShowItemCompare(GameTooltip) end
+        GameTooltip:Show()
+    end)
+    toast.icon:SetScript("OnLeave", function(self)
+        GameTooltip:Hide()
+        local parent = self:GetParent()
+        if not StillOver(parent) then parent:GetScript("OnLeave")(parent) end
+    end)
+
     toast:SetScript("OnEnter", function(self)
         self.hovered = true
         self:SetAlpha(1)
         local data = self.data
+        if data and data.closable then self.close:Show() end
+        if data and data.rolls then
+            ShowRollPanel(self, data.rolls)
+            return
+        end
         if data and data.link then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT", 0, self:GetHeight())
             GameTooltip:SetHyperlink(data.link)
-            if data.rolls and ns.AddRollLines then ns.AddRollLines(GameTooltip, data.rolls) end
             if data.link:find("|Hitem:") then ns.ShowItemCompare(GameTooltip) end
             GameTooltip:Show()
             self.UpdateTooltip = self:GetScript("OnEnter") -- refresh on Shift while hovered
@@ -144,8 +185,15 @@ local function CreateToast()
         end
     end)
     toast:SetScript("OnLeave", function(self)
+        if StillOver(self) then return end -- moved onto the close button or the icon
         self.hovered = false
-        self.age = math.min(self.age, HOLD) -- stay briefly after mouse leaves
+        if self.data and self.data.hold then
+            self.age = FADE_IN -- roll results: the set time starts when the mouse leaves
+        else
+            self.age = math.min(self.age, HOLD) -- stay briefly after mouse leaves
+        end
+        self.close:Hide()
+        HideRollPanel(self)
         GameTooltip:Hide()
     end)
     -- Fade via OnUpdate alpha; hovering pauses the timer
@@ -161,13 +209,15 @@ local function CreateToast()
             self.flash:SetAlpha(0.35 * self.flashLeft / FLASH_TIME)
         end
         if self.hovered then return end
+        local hold = HoldOf(self)
+        if hold == math.huge and self.age >= FADE_IN then return self:SetAlpha(1) end -- until closed
         self.age = self.age + elapsed
         if self.age < FADE_IN then
             self:SetAlpha(self.age / FADE_IN)
-        elseif self.age < FADE_IN + HOLD then
+        elseif self.age < FADE_IN + hold then
             self:SetAlpha(1)
-        elseif self.age < FADE_IN + HOLD + FADE_OUT then
-            self:SetAlpha(1 - (self.age - FADE_IN - HOLD) / FADE_OUT)
+        elseif self.age < FADE_IN + hold + FADE_OUT then
+            self:SetAlpha(1 - (self.age - FADE_IN - hold) / FADE_OUT)
         else
             Release(self)
         end
@@ -177,6 +227,8 @@ end
 
 local function Render(toast)
     local data = toast.data
+    toast.icon:SetMouseMotionEnabled(data.rolls ~= nil and not data.demo)
+    toast.icon:SetMouseClickEnabled(false)
     toast.icon.tex:SetTexture(data.icon or DEFAULT_ICON)
     toast.title:SetText(data.title)
     toast.text:SetText(data.text)
@@ -246,6 +298,8 @@ end
 
 function Release(toast)
     toast:Hide()
+    toast.close:Hide()
+    HideRollPanel(toast)
     toast.data, toast.y = nil, nil
     for i, t in ipairs(shown) do
         if t == toast then table.remove(shown, i) break end
@@ -275,6 +329,12 @@ local function Add(data)
                 return
             end
         end
+    end
+    -- roll results that stay: at most MAX_STICKY, the oldest makes room
+    if data.hold then
+        local sticky = {}
+        for _, toast in ipairs(shown) do if toast.data.hold then sticky[#sticky + 1] = toast end end
+        if #sticky >= MAX_STICKY then Release(sticky[1]) end
     end
     queue[#queue + 1] = data
     Pump()
@@ -359,6 +419,94 @@ function ns.AddRollLines(tooltip, rolls)
     end
 end
 
+-- Compact roll list next to a roll result (#52): same icons as the mUI roll frame
+-- (Loot/LootRoll.lua). Loot history knows no disenchant state.
+local ROLL_ICON
+local function RollIcon(state)
+    if not ROLL_ICON and Enum.EncounterLootDropRollState then
+        local S = Enum.EncounterLootDropRollState
+        ROLL_ICON = {
+            [S.NeedMainSpec] = { "RollNeed", { 0.9, 0.76, 0.36 } },
+            [S.NeedOffSpec] = { "RollNeed", { 0.7, 0.62, 0.42 } },
+            [S.Transmog] = { "RollTransmog", { 0.56, 0.8, 0.71 } },
+            [S.Greed] = { "Gold", { 0.79, 0.79, 0.79 } },
+            [S.NoRoll] = { "Hourglass", { 0.48, 0.47, 0.44 } },
+            [S.Pass] = { "Close", { 0.48, 0.47, 0.44 } },
+        }
+    end
+    return ROLL_ICON and ROLL_ICON[state] or { "Hourglass", { 0.48, 0.47, 0.44 } }
+end
+
+local ROLL_ROW, ROLL_PAD = 20, 8
+local rollPanel
+local function RollPanel()
+    if rollPanel then return rollPanel end
+    local UI = ns.UI
+    rollPanel = CreateFrame("Frame", nil, UIParent)
+    rollPanel:SetFrameStrata("TOOLTIP")
+    rollPanel:SetWidth(ns.Snap(190))
+    local bg = rollPanel:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(unpack(ns.STYLE.panelColor))
+    ns.RuneFrame(rollPanel, { small = true })
+    rollPanel.rows = {}
+    function rollPanel:Row(i)
+        if self.rows[i] then return self.rows[i] end
+        local row = CreateFrame("Frame", nil, self)
+        row:SetHeight(ROLL_ROW)
+        row:SetPoint("TOPLEFT", ROLL_PAD, -ROLL_PAD - (i - 1) * ROLL_ROW)
+        row:SetPoint("RIGHT", -ROLL_PAD, 0)
+        row.icon = UI.Icon(row, "RollNeed", 14)
+        row.icon:SetPoint("LEFT")
+        row.roll = UI.Text(row, 12, "RIGHT")
+        row.roll:SetPoint("LEFT", row.icon, "RIGHT", 2, 0)
+        row.roll:SetWidth(30)
+        row.check = UI.Icon(row, "Check", 13, UI.ACCENT)
+        row.check:SetPoint("RIGHT")
+        row.name = UI.Text(row, 12, "LEFT")
+        row.name:SetPoint("LEFT", row.roll, "RIGHT", 10, 0)
+        row.name:SetPoint("RIGHT", row.check, "LEFT", -4, 0)
+        row.name:SetWordWrap(false)
+        self.rows[i] = row
+        return row
+    end
+    return rollPanel
+end
+
+ShowRollPanel = function(toast, rolls)
+    local panel = RollPanel()
+    for i, roll in ipairs(rolls) do
+        local row = panel:Row(i)
+        local spec = RollIcon(roll.state)
+        ns.SetIcon(row.icon, spec[1])
+        row.icon:SetVertexColor(unpack(spec[2]))
+        row.roll:SetText(roll.roll or "–")
+        row.roll:SetTextColor(unpack(roll.isWinner and ns.UI.ACCENT or (roll.roll and ns.UI.TEXT or ns.UI.MUTED)))
+        row.name:SetText(ClassColored(roll.playerName or "?", roll.playerClass))
+        row.check:SetShown(roll.isWinner and true or false)
+        row:Show()
+    end
+    for i = #rolls + 1, #panel.rows do panel.rows[i]:Hide() end
+    panel:SetHeight(ns.Snap(2 * ROLL_PAD + #rolls * ROLL_ROW))
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPLEFT", toast, "TOPRIGHT", ns.Snap(12) + ns.SmallFrameReach() * 2, 0)
+    panel.owner = toast
+    panel:Show()
+end
+
+HideRollPanel = function(toast)
+    if rollPanel and rollPanel.owner == toast then
+        rollPanel:Hide()
+        rollPanel.owner = nil
+    end
+end
+
+-- How long roll results stay (setting, seconds; 0 = until closed)
+local function RollHold()
+    local seconds = ns.db.rollResultHold or 0
+    return seconds > 0 and seconds or math.huge
+end
+
 local function Quality(link)
     local quality = C_Item.GetItemQualityByID(link)
     return Readable(quality) and quality or nil
@@ -383,6 +531,7 @@ ns:On("LOOT_HISTORY_UPDATE_DROP", function(_, encounterID, lootListKey)
     Add({
         key = "drop:" .. encounterID .. ":" .. lootListKey, title = title, text = text, link = link,
         icon = C_Item.GetItemIconByID(link), quality = quality, rolls = info.rollInfos,
+        hold = RollHold(), closable = true, -- #52: stays until closed or the set time after hovering
     })
 end)
 
@@ -571,7 +720,7 @@ local function DemoActions()
         DemoItem(L["Stormforged Shoulderguards"], 135056, Enum.ItemQuality.Rare, "demo:shoulder"),
         DemoItem(L["Stormbreaker"], 135350, Enum.ItemQuality.Legendary, "demo:legendary"),
         -- group roll result (hover: all rolls)
-        { key = "demo:roll", demo = true, title = L["Won · %s"]:format((NEED or "Need") .. " 87"),
+        { key = "demo:roll", demo = true, closable = true, title = L["Won · %s"]:format((NEED or "Need") .. " 87"),
             text = (C_Item.GetItemNameByID(19019) or "Donnerzorn") .. "  " .. ns.UI.ArrowMarkup(11) .. "  " .. RAID_CLASS_COLORS.SHAMAN:WrapTextInColorCode("Thrall"),
             icon = C_Item.GetItemIconByID(19019), quality = Enum.ItemQuality.Legendary, link = "item:19019",
             rolls = {

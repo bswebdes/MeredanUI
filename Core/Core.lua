@@ -275,6 +275,7 @@ local DEFAULTS = {
     hideTalkingHead = true,
     combatAlert = true,          -- "+ Combat"/"- Combat" above screen center (Toasts/CombatAlert.lua)
     toastsGroupLoot = true,      -- toasts: roll results and group loot
+    rollResultHold = 0,          -- roll result toasts: seconds after the mouse leaves, 0 = until closed (#52)
     spellRanks = true,           -- Forever: arrow + toast for outdated spell ranks on the bars
     trainerReminder = true,      -- Forever: toast on level-up when spells await at the trainer
     trainerAdvice = true,        -- Forever: leveling advice per spell rank (trainer, spellbook, level-up)
