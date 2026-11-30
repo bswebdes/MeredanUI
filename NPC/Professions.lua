@@ -10,7 +10,7 @@ local L = ns.L
 local WIDTH, PAD = 820, 18
 local LIST_W = 340
 local ROW_H, ROW_GAP, HEADER_H = 40, 4, 26
-local MAT_H, MAT_GAP = 40, 6
+local MAT_H, MAT_GAP = 46, 6 -- two text lines with air, like the queue rows
 local BANNER_H = 110
 local SKILL_BLUE = { 0.15, 0.45, 1 }
 local DIFFICULTY = { -- Enum.TradeskillRelativeDifficulty: Optimal, Medium, Easy, Trivial
@@ -462,12 +462,12 @@ end
 local function MatCard(i)
     if recipe.mats[i] then return recipe.mats[i] end
     local UI = ns.UI
-    local card = CreateFrame("Button", nil, recipe.detail)
+    local card = CreateFrame("Button", nil, recipe.body.child)
     card:SetHeight(MAT_H)
     UI.Card(card)
     local holder = CreateFrame("Frame", nil, card)
-    holder:SetSize(26, 26)
-    holder:SetPoint("LEFT", 4, 0)
+    holder:SetSize(30, 30)
+    holder:SetPoint("LEFT", 6, 0)
     ns.AddItemFrame(holder, nil, 2)
     card.icon = holder:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(holder, card.icon, nil, 2)
@@ -475,16 +475,26 @@ local function MatCard(i)
     card.count = UI.Text(card, 12, "RIGHT")
     card.count:SetPoint("RIGHT", -8, 0)
     card.name = UI.Text(card, 12, "LEFT")
-    card.name:SetPoint("BOTTOMLEFT", holder, "RIGHT", 8, 1)
-    card.name:SetPoint("RIGHT", card.count, "LEFT", -6, 0)
     card.name:SetWordWrap(false)
-    card.count:ClearAllPoints()
-    card.count:SetPoint("BOTTOMRIGHT", card, "RIGHT", -8, 1)
+    card.holder = holder
     -- where the missing part can come from (#53): bank, alt, crafting, vendor, auction
     card.source = UI.Text(card, 10, "LEFT", UI.MUTED)
-    card.source:SetPoint("TOPLEFT", holder, "RIGHT", 8, -2)
+    card.source:SetPoint("TOPLEFT", holder, "RIGHT", 10, -4)
     card.source:SetPoint("RIGHT", -8, 0)
     card.source:SetWordWrap(false)
+    -- two lines with a source, else name and count centred
+    function card:SetTwoLines(two)
+        self.name:ClearAllPoints()
+        self.count:ClearAllPoints()
+        if two then
+            self.name:SetPoint("BOTTOMLEFT", self.holder, "RIGHT", 10, 3)
+            self.count:SetPoint("BOTTOMRIGHT", self, "RIGHT", -8, 3)
+        else
+            self.name:SetPoint("LEFT", self.holder, "RIGHT", 10, 0)
+            self.count:SetPoint("RIGHT", -8, 0)
+        end
+        self.name:SetPoint("RIGHT", self.count, "LEFT", -6, 0)
+    end
     card:SetScript("OnEnter", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -557,9 +567,17 @@ local function UpdateDetail(entry)
     d.require:SetText(text)
     local description = Has("GetRecipeDescription") and C_TradeSkillUI.GetRecipeDescription(id, {}) or ""
     d.desc:SetText(description or "")
+    d.matsLabel:ClearAllPoints() -- no description: reagents start at the top
+    if (description or "") ~= "" then
+        d.matsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -12)
+    else
+        d.matsLabel:SetPoint("TOPLEFT", d.body.child, "TOPLEFT", 0, 0)
+    end
     -- Reagents in two columns
     local mats = Reagents(id)
-    local colW = (d.detail:GetWidth() - 32 - 6) / 2
+    if d.shownID ~= id then d.body:ScrollToTop() end
+    d.shownID = id
+    local colW = (math.max(d.body:GetWidth() - 2, 100) - 6) / 2
     for i, mat in ipairs(mats) do
         local card = MatCard(i)
         card.itemID = mat.itemID
@@ -574,7 +592,9 @@ local function UpdateDetail(entry)
         card.count:SetText(mat.have .. "/" .. mat.need)
         card.count:SetTextColor(unpack(ok and UI.TEXT or { 1, 0.31, 0.31 }))
         card.icon:SetDesaturated(not ok)
-        card.source:SetText(ok and "" or SourceText(mat))
+        local source = ok and "" or SourceText(mat)
+        card.source:SetText(source)
+        card:SetTwoLines(source ~= "")
         card:Show()
     end
     -- profit (#53): cheapest material cost, auction value, cut, profit
@@ -607,6 +627,10 @@ local function UpdateDetail(entry)
     d.profitLines[4].value:SetText(auction and ("−" .. money(math.floor(auction * 0.05))) or "–")
     Signed(d.profitLines[5], profit)
     Signed(d.profitLines[6], (auction and toBuy) and math.floor(auction * 0.95 - toBuy) or nil)
+    -- scroll range: everything below the banner (many reagents scroll instead of running into the buttons)
+    local bottomElement = showProfit and d.profitBox or (#mats > 0 and d.mats[#mats]) or d.desc
+    local top, bottom = d.body.child:GetTop(), bottomElement:GetBottom()
+    d.body:SetContentHeight(top and bottom and (top - bottom + 4) or 0)
     for i = #mats + 1, #d.mats do d.mats[i]:Hide() end
     d.matsLabel:SetShown(#mats > 0)
     -- Track, amount, create
@@ -944,8 +968,8 @@ local function CreateQueueView(panel)
     q.empty:SetWidth(300)
     q.empty:SetText(L["The queue is empty. Pick a recipe and click the hourglass next to the amount."])
     q.list = UI.ScrollArea(q)
-    q.list:SetPoint("TOPLEFT", 16, -BANNER_H - 12)
-    q.list:SetPoint("BOTTOMRIGHT", -16, 84)
+    q.list:SetPoint("TOPLEFT", 15, -BANNER_H - 12)
+    q.list:SetPoint("BOTTOMRIGHT", -20, 84)
     q.list.child:SetWidth(math.max(panel:GetWidth() - 32 - 8, 1))
     q.list:HookScript("OnSizeChanged", function(self, w) self.child:SetWidth(math.max(w - 8, 1)) end)
     q.stepsLabel = UI.Heading(q.list.child, 12, "LEFT")
@@ -1709,25 +1733,31 @@ local function CreateWindow()
     d.require = UI.Text(d.detail, 12, "LEFT", UI.MUTED)
     d.require:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.require:SetPoint("RIGHT", -16, 0)
-    d.desc = UI.Text(d.detail, 12, "LEFT", { 0.79, 0.78, 0.75 })
-    d.desc:SetPoint("TOPLEFT", d.iconButton, "BOTTOMLEFT", 0, -26)
-    d.desc:SetPoint("RIGHT", -16, 0)
+    -- everything below the banner scrolls when it doesn't fit (recipes with many reagents)
+    d.body = UI.ScrollArea(d.detail)
+    d.body:SetPoint("TOPLEFT", recipe.banner, "BOTTOMLEFT", 15, -12)
+    d.body:SetPoint("BOTTOMRIGHT", d.detail, "BOTTOMRIGHT", -20, 84)
+    local body = d.body.child
+    d.desc = UI.Text(body, 12, "LEFT", { 0.79, 0.78, 0.75 })
+    d.desc:SetPoint("TOPLEFT", 0, 0)
+    d.desc:SetPoint("RIGHT", body, "RIGHT", 0, 0)
     d.desc:SetWordWrap(true)
     d.desc:SetSpacing(2)
-    d.matsLabel = UI.Heading(d.detail, 12, "LEFT")
+    d.matsLabel = UI.Heading(body, 12, "LEFT")
     d.matsLabel:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -12)
     d.matsLabel:SetText(L["Reagents"])
     -- profit box (#53)
-    d.profitLabel = UI.Heading(d.detail, 12, "LEFT")
+    d.profitLabel = UI.Heading(body, 12, "LEFT")
     d.profitLabel:SetText(L["Profit"])
-    d.profitAge = UI.Text(d.detail, 10, "LEFT", UI.MUTED)
+    d.profitAge = UI.Text(body, 10, "LEFT", UI.MUTED)
     d.profitAge:SetPoint("LEFT", d.profitLabel, "RIGHT", 8, 0)
-    d.profitBox = CreateFrame("Frame", nil, d.detail)
+    d.profitBox = CreateFrame("Frame", nil, body)
     d.profitBox:SetPoint("TOPLEFT", d.profitLabel, "BOTTOMLEFT", 0, -6)
-    d.profitBox:SetPoint("RIGHT", -16, 0)
+    d.profitBox:SetPoint("RIGHT", body, "RIGHT", 0, 0)
     -- full material value (the list compares by it) plus what you still have to buy: your own
     -- materials can be sold too, so both profits are shown. Two columns, three rows (compact).
-    d.profitBox:SetHeight(3 * 16 + 12)
+    local LINE = 20 -- row height in the profit box (12 px text with air)
+    d.profitBox:SetHeight(3 * LINE + 12)
     UI.Card(d.profitBox)
     d.profitLines = {}
     local lines = { L["Materials"], L["still to buy"], L["Auction value"], L["Auction cut"],
@@ -1735,14 +1765,15 @@ local function CreateWindow()
     for i, label in ipairs(lines) do
         local line = {}
         local col, rowIndex = (i - 1) % 2, math.floor((i - 1) / 2)
-        line.label = UI.Text(d.profitBox, 11, "LEFT", rowIndex == 2 and UI.TEXT or UI.MUTED)
-        line.value = UI.Text(d.profitBox, 11, "RIGHT")
+        line.label = UI.Text(d.profitBox, 12, "LEFT", rowIndex == 2 and UI.TEXT or UI.MUTED)
+        line.value = UI.Text(d.profitBox, 12, "RIGHT")
+        local y = -9 - rowIndex * LINE
         if col == 0 then
-            line.label:SetPoint("TOPLEFT", 10, -6 - rowIndex * 16)
-            line.value:SetPoint("TOPRIGHT", d.profitBox, "TOP", -10, -6 - rowIndex * 16)
+            line.label:SetPoint("TOPLEFT", 10, y)
+            line.value:SetPoint("TOPRIGHT", d.profitBox, "TOP", -10, y)
         else
-            line.label:SetPoint("TOPLEFT", d.profitBox, "TOP", 10, -6 - rowIndex * 16)
-            line.value:SetPoint("TOPRIGHT", -10, -6 - rowIndex * 16)
+            line.label:SetPoint("TOPLEFT", d.profitBox, "TOP", 10, y)
+            line.value:SetPoint("TOPRIGHT", -10, y)
         end
         line.label:SetText(label)
         d.profitLines[i] = line
