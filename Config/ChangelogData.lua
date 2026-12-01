@@ -2,6 +2,19 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.4", items = {
+        "Cast bar: new setting Unit frames > Cast bar position, in the player frame or above the action bars. The default still follows your layout",
+        "The cast bar above the action bars is slimmer, with the spell name on the left and the time on the right. It sits right on the bars below and only leaves room for the stance bar when that bar is always shown. A stance bar on mouseover shows on top of the cast bar",
+        "Healer layout: the group frames use the space the slimmer cast bar frees up",
+        "Tick marks on channelled spells now work with Forever's spell ranks (Drain Life, Mind Flay, Arcane Missiles, Blizzard, Tranquility, Volley and more). Cast bar setting \"Full\"",
+        "All icons and emoji redrawn in high resolution, so they no longer look pixelated",
+        "New combat icon, crossed broadswords in a warm ember colour",
+        "Status icons on the unit and group frames (combat, resting, dead, leader, ready check …) are drawn pixel-exact for your screen and get a clean drop shadow instead of the dark rim",
+        "Dungeon maps: drop chances from Forever, loot for Kirtonos, more Forever quests and markers for summoned bosses (Valthalak, Kormok, Hel'nurath, Ezra Grimm)",
+        "Bags: own sections for poisons, sharpening stones, oils, conjured items, reagents, engineering items and keys",
+        "Upgrades: updated stat weights for hunters, tanks and feral druids, mages and warlocks are now rated per talent tree",
+        "Credits: thanks to TheKolonel84 and hamilton-junior for the ideas and feedback",
+    } },
     { version = "v0.7.3", items = {
         "New: optional chat background in four steps (None, Light, Medium, Dark) under Chat > Background. A soft strip sits behind every message, fading in on the left and out to the right, and it fades out together with its message",
         "New messages fade in while they slide into the chat, and faded messages fade back in smoothly when you hover the chat",
@@ -44,13 +57,5 @@ ns.CHANGELOG = {
         "New: every recipe shows its profit from mUI's auction house scan, once with the full material value and once counting the materials you already have. Turn it on or off under Windows > Professions",
         "Fixed: with Immersion's \"Hide interface\", the 3D portraits in the player and target frames stayed on screen during NPC talks",
         "Fixed: the spell card text in the professions window sits centred on the icon again",
-    } },
-    { version = "v0.6.17", items = {
-        "New: buff helper for mages, priests, druids and paladins. A button at the top of the notifications shows the next player nearby or in your group who lacks your buff. Click it or use a key binding to buff them, then the next one comes up. Weaker ranks get overwritten, and low-level players get the strongest rank they can take",
-        "New: quest log cleanup. The broom next to the quest log filter lists your gray quests, untick what you want to keep and abandon the rest in one go",
-        "New: bag size (Small, Medium, Large) and bag width (Narrow, Medium, Wide) under Bags, independent of the UI size. The bank grows with the bag size",
-        "New: weapon skill reminder. Equipping a weapon whose skill is far below your level, or one you haven't learned, shows a short notification",
-        "Notifications show long texts in full (up to three lines) with a lighter font. The queue entry stays on one line and shows the first dungeon plus how many more",
-        "Fixed: items in the reagent bag had a light frame around their icon",
     } },
 }
