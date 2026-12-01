@@ -422,7 +422,16 @@ local EDGE_FADE = 16                      -- soft top edge, bottom edge while sc
 local NEW_FADE = 0.3                      -- new message fades in while it slides in
 local REVEAL_FADE = 0.4                   -- hover: faded messages fade back in
 
-local function BackgroundStrength() return ns.db and (ns.db.chatBackground or 0) / 100 or 0 end
+-- Four steps, never fully opaque; older values snap to the nearest step
+ns.CHAT_BACKGROUND_STEPS = { 0, 20, 40, 60 }
+function ns.ChatBackgroundStep()
+    local value, best = ns.db and ns.db.chatBackground or 0, 0
+    for _, step in ipairs(ns.CHAT_BACKGROUND_STEPS) do
+        if math.abs(step - value) < math.abs(best - value) then best = step end
+    end
+    return best
+end
+local function BackgroundStrength() return ns.ChatBackgroundStep() / 100 end
 
 -- Brightest line still shown (Blizzard fades every line on its own)
 local function MaxLineAlpha(frame)

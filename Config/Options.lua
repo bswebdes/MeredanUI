@@ -634,9 +634,13 @@ local PAGES = {
             page:AddHeader(L["Chat window"])
             page:AddDropdown(L["Size"], StageItems, Getter("chatSize"), Setter("chatSize", ns.PlaceMainChat))
             page:AddDropdown(L["Font size"], StageItems, Getter("chatFontSize"), Setter("chatFontSize", ns.ApplyChatFont))
-            page:AddSlider(L["Background"], 0, 100, 10, function() return ns.db.chatBackground or 0 end,
-                Setter("chatBackground", ns.ApplyChatBackground),
-                function(value) return value == 0 and L["Off"] or value .. " %" end, 0)
+            page:AddDropdown(L["Background"], function()
+                local items = {}
+                for _, value in ipairs(ns.CHAT_BACKGROUND_STEPS) do
+                    items[#items + 1] = { value = value, label = value == 0 and L["Off"] or value .. " %" }
+                end
+                return items
+            end, function() return ns.ChatBackgroundStep() end, Setter("chatBackground", ns.ApplyChatBackground))
             page:AddDropdown(L["Fade out after"], function()
                 local items = {}
                 for _, seconds in ipairs({ 20, 40, 60 }) do
