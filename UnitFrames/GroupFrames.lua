@@ -129,7 +129,7 @@ end
 
 -- oUF sets Blizzard's texture for leader and ready check every time: switch back to ours
 local function UpdateLeaderIcon(icon, isLeader)
-    if isLeader then ns.SetIcon(icon, "Leader") end
+    if isLeader then ns.SetStatusIcon(icon, "Leader") end
 end
 
 local READY_ICONS = { ready = "Check", notready = "Close", waiting = "ReadyPending" }
