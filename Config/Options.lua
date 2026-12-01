@@ -636,8 +636,9 @@ local PAGES = {
             page:AddDropdown(L["Font size"], StageItems, Getter("chatFontSize"), Setter("chatFontSize", ns.ApplyChatFont))
             page:AddDropdown(L["Background"], function()
                 local items = {}
+                local labels = { [0] = L["None"], [20] = L["Light"], [40] = L["Medium"], [60] = L["Dark"] }
                 for _, value in ipairs(ns.CHAT_BACKGROUND_STEPS) do
-                    items[#items + 1] = { value = value, label = value == 0 and L["Off"] or value .. " %" }
+                    items[#items + 1] = { value = value, label = labels[value] }
                 end
                 return items
             end, function() return ns.ChatBackgroundStep() end, Setter("chatBackground", ns.ApplyChatBackground))
