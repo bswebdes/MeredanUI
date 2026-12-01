@@ -408,9 +408,10 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
--- Optional background behind the messages (#57, Settings > Chat): the glass look stays the
--- default (0 = off); on bright ground a panel in the theme colour keeps the text readable.
-local BG_PAD = 6
+-- Optional shade behind the messages (#57, Settings > Chat): the glass look stays the default
+-- (0 = off). Not a box: a soft dark veil fading out on all sides (Media/ChatShade, nine-sliced so
+-- the fade keeps its width at any chat size), in the theme colour.
+local SHADE_PAD, SHADE_FADE = 30, 60 -- reaches 30 beyond the text; fade width (texture slice margin)
 local function ApplyChatBackground(frame)
     local percent = ns.db.chatBackground or 0
     if percent <= 0 then
@@ -419,11 +420,24 @@ local function ApplyChatBackground(frame)
     end
     if not frame.muiBg then
         frame.muiBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-        frame.muiBg:SetPoint("TOPLEFT", -BG_PAD, BG_PAD)
-        frame.muiBg:SetPoint("BOTTOMRIGHT", BG_PAD, -BG_PAD)
+        frame.muiBg:SetTexture(ns.MEDIA .. "ChatShade")
+        frame.muiBg:SetTextureSliceMargins(SHADE_FADE, SHADE_FADE, SHADE_FADE, SHADE_FADE)
+        frame.muiBg:SetPoint("TOPLEFT", -SHADE_PAD, SHADE_PAD)
+        frame.muiBg:SetPoint("BOTTOMRIGHT", SHADE_PAD, -SHADE_PAD)
+        -- fades with the text: as visible as the brightest line still shown (Blizzard fades
+        -- every line on its own; mouseover brings them back, and the shade with them)
+        frame:HookScript("OnUpdate", function(self)
+            local bg = self.muiBg
+            if not bg:IsShown() then return end
+            local alpha = 0
+            for _, line in ipairs(self.visibleLines or {}) do
+                if line:IsShown() then alpha = math.max(alpha, line:GetAlpha()) end
+            end
+            bg:SetAlpha(alpha)
+        end)
     end
     local c = ns.STYLE.panelColor
-    frame.muiBg:SetColorTexture(c[1], c[2], c[3], percent / 100)
+    frame.muiBg:SetVertexColor(c[1], c[2], c[3], percent / 100)
     frame.muiBg:Show()
 end
 
