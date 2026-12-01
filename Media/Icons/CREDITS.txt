@@ -1,4 +1,4 @@
-Status, role and interface icons, rasterized to 64x64 white TGA (tinted in game).
+Status, role and interface icons, rasterized to 128x128 white TGA by tools/build_icons.py (tinted in game).
 
 Material Design Icons (Pictogrammers) – Apache License 2.0
 https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/MaterialDesign

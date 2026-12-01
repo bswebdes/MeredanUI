@@ -264,7 +264,7 @@ local function Render(toast)
     local data = toast.data
     toast.icon:SetMouseMotionEnabled(data.rolls ~= nil)
     toast.icon:SetMouseClickEnabled(false)
-    toast.icon.tex:SetTexture(data.icon or DEFAULT_ICON)
+    toast.icon.tex:SetTexture(data.icon or DEFAULT_ICON, nil, nil, "TRILINEAR")
     -- the name is the main thing in friend toasts: a larger title there (data.titleSize)
     if toast.titleSize ~= (data.titleSize or 10) then
         toast.titleSize = data.titleSize or 10

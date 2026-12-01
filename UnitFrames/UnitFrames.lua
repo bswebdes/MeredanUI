@@ -736,7 +736,7 @@ local function SideStyle(self, unit)
         local flag = self:CreateTexture(nil, "OVERLAY")
         local size = S.health + px + S.power
         flag:SetSize(size, size)
-        flag:SetTexture(ns.MEDIA .. "Icons\\Flag")
+        ns.SetIcon(flag, "Flag")
         flag:SetPoint("RIGHT", self, "LEFT", -(S.step + 2 * S.plateOut), 0)
         flag:Hide()
         health.PostUpdate = function(_, frameUnit)

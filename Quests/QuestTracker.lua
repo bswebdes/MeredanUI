@@ -68,7 +68,7 @@ end
 local function UpdateCollapsedIcon(header, collapsed)
     local button = header.MinimizeButton
     local icon = button and button.muiIcon
-    if icon then icon:SetTexture(ns.MEDIA .. "Icons\\" .. (collapsed and "Plus" or "Minus")) end
+    if icon then ns.SetIcon(icon, collapsed and "Plus" or "Minus") end
     if button then HideButtonArt(button) end -- Blizzard swaps the textures on toggle
 end
 
