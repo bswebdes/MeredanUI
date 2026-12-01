@@ -1241,37 +1241,111 @@ function ns.SetIcon(tex, name)
     tex:SetTexture(ns.IconPath(name), nil, nil, "TRILINEAR")
 end
 
--- Status icon (Media/Icons/<name>.tga, white) tinted in color, with a same-size dark copy
--- offset down-right as drop shadow (a rim looked muddy). The shadow follows the icon's Show/Hide.
+-- Pixel-exact status icons: Media/Icons/Status/<n>.tga holds these icons drawn at n x n physical
+-- pixels (tools/build_status_icons.py, same order, 4x4 grid on a power-of-two canvas). Shown at
+-- exactly n pixels on whole-pixel positions they stay sharp; a scaled 128 px texture never does.
+local STATUS_SHEET = { Dead = 0, Ghost = 1, Resurrect = 2, Combat = 3, Summon = 4, Resting = 5, Quest = 6,
+    Phase = 7, Offline = 8, ReadyPending = 9, Check = 10, Close = 11, Leader = 12, Assistant = 13 }
+local SHEET_MIN, SHEET_MAX, SHEET_GRID = 10, 40, 4
+
+local function SetStatusTexture(tex, name, n)
+    local slot = STATUS_SHEET[name]
+    if not slot or not n then
+        tex:SetTexCoord(0, 1, 0, 1)
+        return ns.SetIcon(tex, name)
+    end
+    local canvas = 1
+    while canvas < SHEET_GRID * n do canvas = canvas * 2 end
+    local col, row = slot % SHEET_GRID, math.floor(slot / SHEET_GRID)
+    tex:SetTexture(ns.MEDIA .. "Icons\\Status\\" .. n, nil, nil, "NEAREST")
+    tex:SetTexCoord(col * n / canvas, (col + 1) * n / canvas, row * n / canvas, (row + 1) * n / canvas)
+end
+
+-- Move a status icon by less than a pixel so its edges sit on the screen's pixel grid. Keeps the
+-- anchor it was given (icon.muiAnchor); needs a resolved position, else the next resnap does it.
+local statusIcons = setmetatable({}, { __mode = "k" })
+local function SnapStatusIcon(icon)
+    local a = icon.muiAnchor
+    if not a then
+        local point, rel, relPoint, x, y = icon:GetPoint(1)
+        if not point then return end
+        a = { point, rel, relPoint, x, y }
+        icon.muiAnchor = a
+    end
+    icon:SetPoint(a[1], a[2], a[3], a[4], a[5])
+    local left, top, px = icon:GetLeft(), icon:GetTop(), icon.muiPx
+    if not left or not top then return end
+    local dx = (math.floor(left / px + 0.5) - left / px) * px
+    local dy = (math.floor(top / px + 0.5) - top / px) * px
+    if math.abs(dx) > 0.001 or math.abs(dy) > 0.001 then
+        icon:SetPoint(a[1], a[2], a[3], a[4] + dx, a[5] + dy)
+    end
+end
+
+-- Anchor a status icon (replaces SetPoint for them) and snap it.
+function ns.PlaceStatusIcon(icon, point, rel, relPoint, x, y)
+    icon:ClearAllPoints()
+    icon.muiAnchor = { point, rel, relPoint, x or 0, y or 0 }
+    SnapStatusIcon(icon)
+end
+
+-- Frames move (group roster, layout change): snap every visible status icon again, a moment later
+-- when the secure headers have placed their buttons.
+local function ResnapAll()
+    for icon in pairs(statusIcons) do
+        if icon:IsVisible() then SnapStatusIcon(icon) end
+    end
+end
+local resnapQueued
+function ns.SnapStatusIcons()
+    if resnapQueued then return end
+    resnapQueued = true
+    C_Timer.After(0.2, function() resnapQueued = false; ResnapAll() end)
+end
+ns:On("PLAYER_ENTERING_WORLD", ns.SnapStatusIcons)
+ns:On("GROUP_ROSTER_UPDATE", ns.SnapStatusIcons)
+
+-- Status icon tinted in color, with a same-size dark copy offset down-right as drop shadow (a rim
+-- looked muddy). size is rounded to whole pixels. The shadow follows the icon's Show/Hide.
 -- Icons: Material Design Icons / Material Symbols, Apache 2.0 (Media/Icons/CREDITS.txt).
 function ns.CreateStatusIcon(parent, name, size, color)
-    local px = ns.PixelSize()
+    local px = PixelUtil.GetPixelToUIUnitFactor() / parent:GetEffectiveScale()
+    local n = math.max(math.floor(size / px + 0.5), 1)
     local icon = parent:CreateTexture(nil, "OVERLAY", nil, 7)
-    icon:SetSize(size, size)
-    ns.SetIcon(icon, name)
+    icon:SetSize(n * px, n * px)
+    icon.muiPx = px
+    icon.muiPixels = (n >= SHEET_MIN and n <= SHEET_MAX) and n or nil
+    SetStatusTexture(icon, name, icon.muiPixels)
     icon:SetVertexColor(unpack(color))
 
     local shadow = parent:CreateTexture(nil, "OVERLAY", nil, 6)
-    ns.SetIcon(shadow, name)
+    SetStatusTexture(shadow, name, icon.muiPixels)
     shadow:SetVertexColor(0, 0, 0, 0.85)
-    shadow:SetSize(size, size)
+    shadow:SetSize(n * px, n * px)
     shadow:SetPoint("CENTER", icon, "CENTER", 2 * px, -2 * px)
-    hooksecurefunc(icon, "Show", function() shadow:Show() end)
-    hooksecurefunc(icon, "Hide", function() shadow:Hide() end)
-    hooksecurefunc(icon, "SetShown", function(_, shown) shadow:SetShown(shown) end)
+    -- snap once when it appears (Show is called on every health update, so only on the change)
+    local function Shown(shown)
+        shadow:SetShown(shown)
+        if shown and not icon.muiSnapped then SnapStatusIcon(icon) end
+        icon.muiSnapped = shown
+    end
+    hooksecurefunc(icon, "Show", function() Shown(true) end)
+    hooksecurefunc(icon, "Hide", function() Shown(false) end)
+    hooksecurefunc(icon, "SetShown", function(_, shown) Shown(shown and true or false) end)
     shadow:Hide()
     icon.shadow = shadow
+    statusIcons[icon] = true
     return icon
 end
 
 -- Change a status icon's texture (shadow follows), e.g. ready check.
 function ns.SetStatusIcon(icon, name)
-    ns.SetIcon(icon, name)
-    if icon.shadow then ns.SetIcon(icon.shadow, name) end
+    SetStatusTexture(icon, name, icon.muiPixels)
+    if icon.shadow then SetStatusTexture(icon.shadow, name, icon.muiPixels) end
 end
 
 -- Row of status icons centered on anchor: visible icons close ranks,
--- whichever are currently active.
+-- whichever are currently active. Widths and gaps in whole pixels.
 function ns.CreateStatusRow(anchor, size, spacing)
     local row = { icons = {} }
     local shown, lastMask = {}, -1
@@ -1289,15 +1363,18 @@ function ns.CreateStatusRow(anchor, size, spacing)
         for _, icon in ipairs(row.icons) do
             if icon:IsShown() then shown[#shown + 1] = icon end
         end
-        local total = #shown * size + math.max(#shown - 1, 0) * spacing
+        if #shown == 0 then return end
+        local w, px = shown[1]:GetWidth(), shown[1].muiPx
+        local gap = math.floor(spacing / px + 0.5) * px
+        local total = #shown * w + (#shown - 1) * gap
         for i, icon in ipairs(shown) do
-            icon:ClearAllPoints()
-            icon:SetPoint("CENTER", anchor, "CENTER", -total / 2 + size / 2 + (i - 1) * (size + spacing), 0)
+            ns.PlaceStatusIcon(icon, "CENTER", anchor, "CENTER", -total / 2 + w / 2 + (i - 1) * (w + gap), 0)
         end
     end
     function row.Add(icon)
         row.icons[#row.icons + 1] = icon
         lastMask = -1
+        icon.muiAnchor = { "CENTER", anchor, "CENTER", 0, 0 }
         icon:SetPoint("CENTER", anchor, "CENTER")
         hooksecurefunc(icon, "Show", row.Layout)
         hooksecurefunc(icon, "Hide", row.Layout)
@@ -1669,6 +1746,7 @@ function ns.Relayout()
         if not ok then geterrorhandler()(err) end
     end
 end
+hooksecurefunc(ns, "Relayout", function() ns.SnapStatusIcons() end)
 
 local layoutSize, layoutPixel -- size and pixel size at the last layout pass
 local function SizeKey() return ("%.0f:%.0f"):format(UIParent:GetWidth(), UIParent:GetHeight()) end
