@@ -11,7 +11,6 @@
 - Dungeon maps: drop chances from Forever, loot for Kirtonos, more Forever quests and markers for summoned bosses (Valthalak, Kormok, Hel'nurath, Ezra Grimm)
 - Bags: own sections for poisons, sharpening stones, oils, conjured items, reagents, engineering items and keys
 - Upgrades: updated stat weights for hunters, tanks and feral druids, mages and warlocks are now rated per talent tree
-- Credits: thanks to TheKolonel84 and hamilton-junior for the ideas and feedback
 
 ## v0.7.3
 - New: optional chat background in four steps (None, Light, Medium, Dark) under Chat > Background. A soft strip sits behind every message, fading in on the left and out to the right, and it fades out together with its message
@@ -24,7 +23,6 @@
 - Checkboxes in setting grids look like all other checkboxes
 - Fixed: stack counts and item levels in the bags were cut off at the bottom
 - Fixed: the +20 and +100 buttons in the auction house now step to full amounts (1, 20, 40 …)
-- Credits: thanks to The Chain Warden
 
 ## v0.7.2
 - Weapon masters: weapons you can still learn name the nearest weapon master of your faction in the tooltip, and the city maps mark weapon masters with their own icon. Hover it to see what each one can still teach you. Masters in the same shop share one marker. If Questie already shows its weapon masters, mUI leaves the map to Questie
