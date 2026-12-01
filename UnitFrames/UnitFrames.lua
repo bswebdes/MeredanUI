@@ -1192,7 +1192,17 @@ function ns.PlacePlayerCastbar()
         local stance = ns.layoutFrames.stancebar
         -- deep shell like the icon's; the outer edges of icon and bar line up with the buttons below
         local reach = ns.ShellReach(2)
-        local above = (healer and gap or ((stance and stance:GetHeight() or 0) + 2 * gap)) + reach
+        -- room for the stance bar only if the class has forms and the bar is always (or in combat)
+        -- visible; hidden or mouseover: the cast bar sits right on the bar below, and a mouseover
+        -- stance bar shows on top of it
+        local forms = GetNumShapeshiftForms()
+        local mode = ns.ActionBarMode and ns.ActionBarMode("stancebar")
+        local stanceRoom = stance and ns.Readable(forms) and forms > 0 and mode ~= "hidden" and mode ~= "mouseover"
+        if stance and not InCombatLockdown() then -- secure holder: strata/level only out of combat
+            stance:SetFrameStrata(castbar:GetFrameStrata())
+            stance:SetFrameLevel(castbar:GetFrameLevel() + 10)
+        end
+        local above = (healer and gap or (stanceRoom and stance:GetHeight() + 2 * gap or gap)) + reach
         local iconSpace = reach + height + 2 * reach + gap
         castbar:SetHeight(height)
         castbar:SetPoint("BOTTOMLEFT", alt, "TOPLEFT", iconSpace, above)
@@ -1235,5 +1245,8 @@ ns:On("PLAYER_LOGIN", function()
             castbar.muiIconPoint = { point, relPoint, x }
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
+        -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
+        ns:On("UPDATE_SHAPESHIFT_FORMS", ns.PlacePlayerCastbar)
+        if ns.ApplyActionBarVisibility then hooksecurefunc(ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
