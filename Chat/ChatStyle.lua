@@ -417,34 +417,92 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
--- Optional shade behind the messages (#57, Settings > Chat): the glass look stays the default
--- (0 = off). Not a box: a soft dark veil fading out on all sides (Media/ChatShade, nine-sliced so
--- the fade keeps its width at any chat size), in the theme colour.
-local SHADE_PAD, SHADE_FADE = 30, 60 -- reaches 30 beyond the text; fade width (texture slice margin)
-local function ApplyChatBackground(frame)
-    local percent = ns.db.chatBackground or 0
-    if percent <= 0 then
-        if frame.muiBg then frame.muiBg:Hide() end
-        return
-    end
-    if not frame.muiBg then
-        frame.muiBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-        frame.muiBg:SetTexture(ns.MEDIA .. "ChatShade")
-        frame.muiBg:SetTextureSliceMargins(SHADE_FADE, SHADE_FADE, SHADE_FADE, SHADE_FADE)
-        frame.muiBg:SetPoint("TOPLEFT", -SHADE_PAD, SHADE_PAD)
-        frame.muiBg:SetPoint("BOTTOMRIGHT", SHADE_PAD, -SHADE_PAD)
-        -- fades with the text: as visible as the brightest line still shown (Blizzard fades
-        -- every line on its own; mouseover brings them back, and the shade with them)
-        frame:HookScript("OnUpdate", function(self)
-            local bg = self.muiBg
-            if not bg:IsShown() then return end
-            local container = self.FontStringContainer
-            bg:SetAlpha(MaxLineAlpha(self) * (container and container:GetAlpha() or 1))
-        end)
-    end
+-- Optional background behind the messages (#57, Settings > Chat), the way Glass does it: not a
+-- box but one soft strip behind every message - short fade-in on the left, dark middle, long
+-- fade-out to the right - that fades together with its message. 0 = off (pure glass look).
+-- The strips live in Blizzard's clipped line container, so they clip and hover-fade with the text.
+local BAND_PAD = 2         -- strip reaches this far above/below the text
+local BAND_LEFT = 16       -- fade-in width on the left
+local BAND_RIGHT = 0.45    -- fade-out: share of the chat width on the right
+
+local function BandTexture(container)
+    local t = container:CreateTexture(nil, "BACKGROUND", nil, -8)
+    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t:SetSnapToPixelGrid(false)
+    t:SetTexelSnappingBias(0)
+    return t
+end
+
+local function ColorBand(band)
     local c = ns.STYLE.panelColor
-    frame.muiBg:SetVertexColor(c[1], c[2], c[3], percent / 100)
-    frame.muiBg:Show()
+    local solid, clear = CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0)
+    band.left:SetGradient("HORIZONTAL", clear, solid)
+    band.middle:SetVertexColor(c[1], c[2], c[3], 1)
+    band.right:SetGradient("HORIZONTAL", solid, clear)
+end
+
+-- One strip per line object; Blizzard reuses the line font strings, so the strip moves with them
+local function LineBand(frame, line, container)
+    local band = line.muiBand
+    if not band then
+        band = { left = BandTexture(container), middle = BandTexture(container), right = BandTexture(container) }
+        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", 0, BAND_PAD)
+        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -BAND_PAD)
+        band.left:SetWidth(BAND_LEFT)
+        band.right:SetPoint("TOP", line, "TOP", 0, BAND_PAD)
+        band.right:SetPoint("BOTTOM", line, "BOTTOM", 0, -BAND_PAD)
+        band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
+        band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
+        line.muiBand = band
+        frame.muiBands = frame.muiBands or {}
+        frame.muiBands[#frame.muiBands + 1] = band
+        ColorBand(band)
+    end
+    local width = container:GetWidth()
+    if band.width ~= width then -- chat size changed
+        band.width = width
+        local right = math.floor(width * BAND_RIGHT + 0.5)
+        band.right:ClearAllPoints()
+        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right, BAND_PAD)
+        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right, -BAND_PAD)
+        band.right:SetWidth(right)
+    end
+    return band
+end
+
+local function SetBandAlpha(band, alpha)
+    band.left:SetAlpha(alpha)
+    band.middle:SetAlpha(alpha)
+    band.right:SetAlpha(alpha)
+end
+
+-- every frame: each strip as strong as the setting times its message's own fade
+local function UpdateBands(frame)
+    local percent = ns.db.chatBackground or 0
+    local container = frame.FontStringContainer
+    if not container then return end
+    for _, band in ipairs(frame.muiBands or {}) do band.used = false end
+    if percent > 0 then
+        for _, line in ipairs(frame.visibleLines or {}) do
+            if line:IsShown() then
+                local band = LineBand(frame, line, container)
+                band.used = true
+                SetBandAlpha(band, percent / 100 * line:GetAlpha())
+            end
+        end
+    end
+    for _, band in ipairs(frame.muiBands or {}) do
+        if not band.used then SetBandAlpha(band, 0) end
+    end
+end
+
+local function ApplyChatBackground(frame)
+    if not frame.muiBandHook then
+        frame.muiBandHook = true
+        frame:HookScript("OnUpdate", UpdateBands)
+    end
+    for _, band in ipairs(frame.muiBands or {}) do ColorBand(band) end -- theme colour
+    UpdateBands(frame)
 end
 
 function ns.ApplyChatBackground()
