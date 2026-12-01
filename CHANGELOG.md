@@ -1,5 +1,18 @@
 # MeredanUI Changelog
 
+## v0.7.3
+- New: optional chat background in four steps (None, Light, Medium, Dark) under Chat > Background. A soft strip sits behind every message, fading in on the left and out to the right, and it fades out together with its message
+- New messages fade in while they slide into the chat, and faded messages fade back in smoothly when you hover the chat
+- Info bar: the guild and friends fields list who's online on hover, with level, class colour and zone. Battle.net friends playing WoW are counted and listed in the friends field
+- Info bar: the spec field shows the talent tree with the most points instead of the class name, the tooltip lists the points per tree
+- Info bar: even spacing between all fields, and the tooltips got a cleaner heading
+- XP bar in the colour of your unit frames. Class colour, Blizzard's purple, the sage green or a dark grey, depending on the theme
+- Bags sit right above the micro menu while the second chat window is on
+- Checkboxes in setting grids look like all other checkboxes
+- Fixed: stack counts and item levels in the bags were cut off at the bottom
+- Fixed: the +20 and +100 buttons in the auction house now step to full amounts (1, 20, 40 …)
+- Credits: thanks to The Chain Warden
+
 ## v0.7.2
 - Weapon masters: weapons you can still learn name the nearest weapon master of your faction in the tooltip, and the city maps mark weapon masters with their own icon. Hover it to see what each one can still teach you. Masters in the same shop share one marker. If Questie already shows its weapon masters, mUI leaves the map to Questie
 - Loss of control alert (stunned, feared, silenced …) in the mUI look, with the icon in an item frame. Position and timing stay Blizzard's. Can be turned off under Skins
