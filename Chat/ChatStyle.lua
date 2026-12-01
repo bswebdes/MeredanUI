@@ -408,17 +408,16 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
--- Background, soft edges, fade-ins (#57) - values taken from Glass ------------------------
+-- Background and fade-ins (#57) - values taken from Glass ----------------------------------
 -- Optional background (Settings > Chat > Background, 0 = off: pure glass look). Behind every
 -- message a strip: 12 px fade-in on the left, solid, 96 px fade-out on the right, cod grey. The
 -- strips of neighbouring messages touch (each covers half of the gap), the text gets 12 px room
--- on the left. Strips live in Blizzard's clipped line container, so they clip, edge-fade and
+-- on the left. Strips live in Blizzard's clipped line container, so they clip and
 -- hover-fade together with the text.
 local BG_LEFT, BG_RIGHT = 28, 96          -- gradient widths in px (Glass: 12/96; 12 looked hard here)
 local BG_COLOR = { 17 / 255, 17 / 255, 17 / 255 }
 local TEXT_LEFT, TEXT_RIGHT = 22, 36      -- text room inside the background
-local BG_ROOM = 10                        -- shade below the newest / above the oldest message (fades out)
-local EDGE_FADE = 16                      -- soft top edge, bottom edge while scrolled up
+local BG_ROOM = 6                         -- shade below the newest / above the oldest message
 local NEW_FADE = 0.3                      -- new message fades in while it slides in
 local REVEAL_FADE = 0.4                   -- hover: faded messages fade back in
 
@@ -488,20 +487,9 @@ local function SetBandAlpha(band, alpha)
     band.middle:SetAlpha(alpha)
 end
 
--- Soft top edge (and bottom edge while scrolled up): the container fades its content out
-local function UpdateEdges(frame, container)
-    -- at the bottom only the room below the newest message fades, never its text
-    local bottom = frame:AtBottom() and BG_ROOM or EDGE_FADE
-    if frame.muiEdgeBottom == bottom then return end
-    frame.muiEdgeBottom = bottom
-    container:SetAlphaGradient(0, CreateVector2D(0, EDGE_FADE))
-    container:SetAlphaGradient(1, CreateVector2D(0, bottom))
-end
-
 local function UpdateChatFrame(frame, strength, now)
     local container = frame.FontStringContainer
     if not container or not frame:IsVisible() then return end
-    UpdateEdges(frame, container)
     -- hover reveal: container from the old brightness up to full
     local start = frame.muiReveal
     if start then
@@ -588,8 +576,6 @@ local function StyleChatFrame(frame)
     frame:SetFading(true)
     frame:SetTimeVisible(ChatFadeSeconds()) -- how long a new message stays fully visible
     frame:SetFadeDuration(FADE_SECONDS)
-    -- soft edges need flattened layers on the line container (see UpdateEdges)
-    if frame.FontStringContainer then frame.FontStringContainer:SetFlattensRenderLayers(true) end
     -- Restack lines after every redraw (spacing, channel gap)
     hooksecurefunc(frame, "RefreshDisplay", function(self) LayoutLines(self) end)
     if frame ~= ChatFrame2 then -- leave the combat log alone
