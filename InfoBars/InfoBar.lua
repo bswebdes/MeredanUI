@@ -474,7 +474,7 @@ local LIVE = { fps = true, time = true }
 -- Fields sit side by side with the same gap between their contents (fixed slots left wild gaps
 -- next to short values). Fields that tick every second reserve the width of a sample text, so
 -- their neighbours do not jump.
-local GAP = 28
+local GAP = 40
 local function Layout()
     local shown = bar.muiShown or {}
     local x = 0
