@@ -1241,8 +1241,8 @@ function ns.SetIcon(tex, name)
     tex:SetTexture(ns.IconPath(name), nil, nil, "TRILINEAR")
 end
 
--- Status icon (Media/Icons/<name>.tga, white) tinted in color, with an even dark rim
--- (slightly heavier below) for readability on light bars. The shadow follows the icon's Show/Hide.
+-- Status icon (Media/Icons/<name>.tga, white) tinted in color, with a same-size dark copy
+-- offset down-right as drop shadow (a rim looked muddy). The shadow follows the icon's Show/Hide.
 -- Icons: Material Design Icons / Material Symbols, Apache 2.0 (Media/Icons/CREDITS.txt).
 function ns.CreateStatusIcon(parent, name, size, color)
     local px = ns.PixelSize()
@@ -1253,9 +1253,9 @@ function ns.CreateStatusIcon(parent, name, size, color)
 
     local shadow = parent:CreateTexture(nil, "OVERLAY", nil, 6)
     ns.SetIcon(shadow, name)
-    shadow:SetVertexColor(0, 0, 0, 0.9)
-    shadow:SetPoint("TOPLEFT", icon, "TOPLEFT", -px, px)
-    shadow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", px, -2 * px)
+    shadow:SetVertexColor(0, 0, 0, 0.85)
+    shadow:SetSize(size, size)
+    shadow:SetPoint("CENTER", icon, "CENTER", 2 * px, -2 * px)
     hooksecurefunc(icon, "Show", function() shadow:Show() end)
     hooksecurefunc(icon, "Hide", function() shadow:Hide() end)
     hooksecurefunc(icon, "SetShown", function(_, shown) shadow:SetShown(shown) end)
