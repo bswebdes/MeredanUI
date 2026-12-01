@@ -423,9 +423,8 @@ end
 -- line gaps), so the messages read as one soft column. 0 = off (pure glass look).
 -- Strips live in Blizzard's clipped line container: they clip and hover-fade with the text.
 -- Driven by an own updater: the chat frame's OnUpdate is switched off by Blizzard when idle.
-local BAND_RIGHT = 0.45 -- fade-out: share of the width on the right (Glass)
-local TEXT_INSET_X, TEXT_INSET_Y = 26, 6 -- room around the text while the background is on
-local BAND_FADE_IN = 10 -- short soft lead at the left edge, then full shade well before the text
+local BAND_LEFT, BAND_RIGHT = 0.15, 0.45 -- fade-in / fade-out: share of the width (Glass)
+local BAND_ROOM = 6 -- shade above the top and below the bottom message while the background is on
 local FADE_TEXTURE = ns.MEDIA .. "ChatFade" -- alpha ramp 0 -> 1, left to right
 
 local function BandTexture(container, file)
@@ -455,16 +454,16 @@ local function LineBand(frame, line, container)
         frame.muiBands[#frame.muiBands + 1] = band
     end
     local width = container:GetWidth()
-    local top, bottom, inset = line.muiPadTop or 0, line.muiPadBottom or 0, line.muiInset or 0
-    if band.width ~= width or band.top ~= top or band.bottom ~= bottom or band.inset ~= inset then
-        band.width, band.top, band.bottom, band.inset = width, top, bottom, inset
-        local left, right = math.min(BAND_FADE_IN, math.max(inset, 1)), math.floor(width * BAND_RIGHT + 0.5)
+    local top, bottom = line.muiPadTop or 0, line.muiPadBottom or 0
+    if band.width ~= width or band.top ~= top or band.bottom ~= bottom then
+        band.width, band.top, band.bottom = width, top, bottom
+        local left, right = math.floor(width * BAND_LEFT + 0.5), math.floor(width * BAND_RIGHT + 0.5)
         for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
-        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", -inset, top)
-        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", -inset, -bottom)
+        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", 0, top)
+        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -bottom)
         band.left:SetWidth(left)
-        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right - inset, top)
-        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right - inset, -bottom)
+        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right, top)
+        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right, -bottom)
         band.right:SetWidth(right)
         band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
         band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
@@ -472,22 +471,55 @@ local function LineBand(frame, line, container)
     return band
 end
 
+-- A full chat clips the top message at the window edge, and its shade with it: a small cap
+-- above the edge (outside the clipped container) continues the shade by BAND_ROOM
+local function TopCap(frame)
+    local cap = frame.muiBandCap
+    if not cap then
+        cap = { left = BandTexture(frame, FADE_TEXTURE), middle = BandTexture(frame, "Interface\\Buttons\\WHITE8X8"),
+            right = BandTexture(frame, FADE_TEXTURE) }
+        cap.right:SetTexCoord(1, 0, 0, 1)
+        frame.muiBandCap = cap
+    end
+    local width = frame:GetWidth()
+    if cap.width ~= width then
+        cap.width = width
+        local left, right, room = math.floor(width * BAND_LEFT + 0.5), math.floor(width * BAND_RIGHT + 0.5), ns.Snap(BAND_ROOM)
+        for _, t in ipairs({ cap.left, cap.middle, cap.right }) do t:ClearAllPoints() end
+        cap.left:SetPoint("BOTTOMLEFT", frame, "TOPLEFT")
+        cap.left:SetSize(left, room)
+        cap.right:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", width - right, 0)
+        cap.right:SetSize(right, room)
+        cap.middle:SetPoint("TOPLEFT", cap.left, "TOPRIGHT")
+        cap.middle:SetPoint("BOTTOMRIGHT", cap.right, "BOTTOMLEFT")
+    end
+    return cap
+end
+
 local function UpdateBands(frame, strength)
     local container = frame.FontStringContainer
     if not container then return end
     for _, band in ipairs(frame.muiBands or {}) do band.used = false end
+    local topLine
     if strength > 0 and frame:IsVisible() then
         for _, line in ipairs(frame.visibleLines or {}) do
             if line:IsShown() then
                 local band = LineBand(frame, line, container)
                 band.used = true
                 SetBandAlpha(band, strength * line:GetAlpha())
+                topLine = line
             end
         end
     end
     for _, band in ipairs(frame.muiBands or {}) do
         if not band.used then SetBandAlpha(band, 0) end
     end
+    local capAlpha = 0
+    local frameTop, lineTop = frame:GetTop(), topLine and topLine:GetTop()
+    if lineTop and frameTop and lineTop >= frameTop - 1 then
+        capAlpha = strength * topLine:GetAlpha() * container:GetAlpha()
+    end
+    if capAlpha > 0 or frame.muiBandCap then SetBandAlpha(TopCap(frame), capAlpha) end
 end
 
 local bandDriver = CreateFrame("Frame")
@@ -648,15 +680,11 @@ LayoutLines = function(frame)
     if not lines or frame:GetInsertMode() == SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP then return end
     local spacing = CHAT_LINE_SPACING
     local channelGap = ns.Snap(CHANNEL_GAP)
-    -- with the background on, the text gets room inside it (Glass: 8 px); off = glass look as is
-    local inset = (ns.db.chatBackground or 0) > 0
-    local insetX, insetY = inset and ns.Snap(TEXT_INSET_X) or 0, inset and ns.Snap(TEXT_INSET_Y) or 0
-    local width = frame:GetWidth() - insetX * 2
+    -- with the background on, the bottom message sits a little higher: room for the shade below it
+    local room = (ns.db.chatBackground or 0) > 0 and ns.Snap(BAND_ROOM) or 0
     local previous, previousKind
     for _, line in ipairs(lines) do
         local info = line.messageInfo
-        line.muiInset = insetX
-        line:SetWidth(width)
         local kind = info and LineKind(info)
         local gap
         line.muiPadTop = 0 -- background strips cover half of each gap (see LineBand)
@@ -668,22 +696,13 @@ LayoutLines = function(frame)
             line.muiPadBottom, previous.muiPadTop = gap / 2, gap / 2
         else
             line:ClearAllPoints()
-            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", insetX, insetY)
-            line.muiPadBottom = insetY
+            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, room)
+            line.muiPadBottom = room
         end
         line:SetSpacing(spacing) -- also between wrapped lines of one message
         previous, previousKind = line, kind
     end
-    if previous then previous.muiPadTop = insetY end -- room above the top message too
-    -- a message only half inside the window at the top: hide it (with its strip) instead of
-    -- showing it cut through; Blizzard shows it again on the next redraw
-    local top = frame:GetTop()
-    if top and previous and inset then
-        for _, line in ipairs(lines) do
-            local lineTop = line:GetTop()
-            if lineTop and lineTop > top + 1 then line:Hide() end
-        end
-    end
+    if previous then previous.muiPadTop = room end -- room above the top message too
 end
 
 OnNewMessage = function(frame)
