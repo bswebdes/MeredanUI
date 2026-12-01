@@ -443,10 +443,7 @@ local function LineBand(frame, line, container)
     local band = line.muiBand
     if not band then
         band = { left = NewTexture(container), middle = NewTexture(container), right = NewTexture(container) }
-        local c = BG_COLOR
-        band.left:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 0), CreateColor(c[1], c[2], c[3], 1))
-        band.middle:SetColorTexture(c[1], c[2], c[3], 1)
-        band.right:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0))
+        band.middle:SetColorTexture(BG_COLOR[1], BG_COLOR[2], BG_COLOR[3], 1)
         line.muiBand = band
         frame.muiBands = frame.muiBands or {}
         frame.muiBands[#frame.muiBands + 1] = band
@@ -469,16 +466,23 @@ local function LineBand(frame, line, container)
     return band
 end
 
+-- The gradient ends ignore SetAlpha (the gradient owns their vertex colours): bake the alpha
+-- into the gradient, like Glass does. Only when it changed.
 local function SetBandAlpha(band, alpha)
-    band.left:SetAlpha(alpha)
+    alpha = math.floor(alpha * 100 + 0.5) / 100
+    if band.alpha == alpha then return end
+    band.alpha = alpha
+    local r, g, b = BG_COLOR[1], BG_COLOR[2], BG_COLOR[3]
+    local clear, solid = CreateColor(r, g, b, 0), CreateColor(r, g, b, alpha)
+    band.left:SetGradient("HORIZONTAL", clear, solid)
+    band.right:SetGradient("HORIZONTAL", solid, clear)
     band.middle:SetAlpha(alpha)
-    band.right:SetAlpha(alpha)
 end
 
 -- Soft top edge (and bottom edge while scrolled up): the container fades its content out
 local function UpdateEdges(frame, container)
     -- at the bottom only the room below the newest message fades, never its text
-    local bottom = frame:AtBottom() and (BackgroundStrength() > 0 and BG_ROOM or 0) or EDGE_FADE
+    local bottom = frame:AtBottom() and BG_ROOM or EDGE_FADE
     if frame.muiEdgeBottom == bottom then return end
     frame.muiEdgeBottom = bottom
     container:SetAlphaGradient(0, CreateVector2D(0, EDGE_FADE))
@@ -682,11 +686,10 @@ LayoutLines = function(frame)
     if not lines or frame:GetInsertMode() == SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP then return end
     local spacing = CHAT_LINE_SPACING
     local channelGap = ns.Snap(CHANNEL_GAP)
-    -- with the background on, the text gets room inside it
-    local bg = BackgroundStrength() > 0
-    local x = bg and ns.Snap(TEXT_LEFT) or 0
-    local room = bg and ns.Snap(BG_ROOM) or 0
-    local width = frame:GetWidth() - (bg and ns.Snap(TEXT_LEFT + TEXT_RIGHT) or 0)
+    -- room for the background around the text - always the same, so the chat never jumps when
+    -- the background is switched on or off
+    local x, room = ns.Snap(TEXT_LEFT), ns.Snap(BG_ROOM)
+    local width = frame:GetWidth() - ns.Snap(TEXT_LEFT + TEXT_RIGHT)
     local previous, previousKind
     for _, line in ipairs(lines) do
         local info = line.messageInfo
