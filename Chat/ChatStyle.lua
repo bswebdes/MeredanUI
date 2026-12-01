@@ -417,57 +417,22 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
--- Optional background behind the messages (#57, Settings > Chat), the way Glass does it: not a
--- box but one soft strip behind every message - short fade-in on the left, dark middle, long
--- fade-out to the right - that fades together with its message. 0 = off (pure glass look).
--- The strips live in Blizzard's clipped line container, so they clip and hover-fade with the text.
-local BAND_PAD = 2         -- strip reaches this far above/below the text
-local BAND_LEFT = 16       -- fade-in width on the left
-local BAND_RIGHT = 0.45    -- fade-out: share of the chat width on the right
+-- Optional background behind the messages (#57, Settings > Chat), exactly like Glass: behind every
+-- message a black strip - fade-in over the left 15 %, solid, fade-out over the right 45 % - that
+-- fades together with its message. Strips of neighbouring messages meet (they also cover the
+-- line gaps), so the messages read as one soft column. 0 = off (pure glass look).
+-- Strips live in Blizzard's clipped line container: they clip and hover-fade with the text.
+-- Driven by an own updater: the chat frame's OnUpdate is switched off by Blizzard when idle.
+local BAND_LEFT, BAND_RIGHT = 0.15, 0.45
+local FADE_TEXTURE = ns.MEDIA .. "ChatFade" -- alpha ramp 0 -> 1, left to right
 
-local function BandTexture(container)
+local function BandTexture(container, file)
     local t = container:CreateTexture(nil, "BACKGROUND", nil, -8)
-    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t:SetTexture(file)
+    t:SetVertexColor(0, 0, 0, 1)
     t:SetSnapToPixelGrid(false)
     t:SetTexelSnappingBias(0)
     return t
-end
-
-local function ColorBand(band)
-    local c = ns.STYLE.panelColor
-    local solid, clear = CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0)
-    band.left:SetGradient("HORIZONTAL", clear, solid)
-    band.middle:SetVertexColor(c[1], c[2], c[3], 1)
-    band.right:SetGradient("HORIZONTAL", solid, clear)
-end
-
--- One strip per line object; Blizzard reuses the line font strings, so the strip moves with them
-local function LineBand(frame, line, container)
-    local band = line.muiBand
-    if not band then
-        band = { left = BandTexture(container), middle = BandTexture(container), right = BandTexture(container) }
-        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", 0, BAND_PAD)
-        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -BAND_PAD)
-        band.left:SetWidth(BAND_LEFT)
-        band.right:SetPoint("TOP", line, "TOP", 0, BAND_PAD)
-        band.right:SetPoint("BOTTOM", line, "BOTTOM", 0, -BAND_PAD)
-        band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
-        band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
-        line.muiBand = band
-        frame.muiBands = frame.muiBands or {}
-        frame.muiBands[#frame.muiBands + 1] = band
-        ColorBand(band)
-    end
-    local width = container:GetWidth()
-    if band.width ~= width then -- chat size changed
-        band.width = width
-        local right = math.floor(width * BAND_RIGHT + 0.5)
-        band.right:ClearAllPoints()
-        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right, BAND_PAD)
-        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right, -BAND_PAD)
-        band.right:SetWidth(right)
-    end
-    return band
 end
 
 local function SetBandAlpha(band, alpha)
@@ -476,18 +441,45 @@ local function SetBandAlpha(band, alpha)
     band.right:SetAlpha(alpha)
 end
 
--- every frame: each strip as strong as the setting times its message's own fade
-local function UpdateBands(frame)
-    local percent = ns.db.chatBackground or 0
+-- One strip per line object; Blizzard reuses the line font strings, so the strip moves with them
+local function LineBand(frame, line, container)
+    local band = line.muiBand
+    if not band then
+        band = { left = BandTexture(container, FADE_TEXTURE), middle = BandTexture(container, "Interface\\Buttons\\WHITE8X8"),
+            right = BandTexture(container, FADE_TEXTURE) }
+        band.right:SetTexCoord(1, 0, 0, 1) -- ramp mirrored: solid -> clear
+        line.muiBand = band
+        frame.muiBands = frame.muiBands or {}
+        frame.muiBands[#frame.muiBands + 1] = band
+    end
+    local width = container:GetWidth()
+    local top, bottom = line.muiPadTop or 0, line.muiPadBottom or 0
+    if band.width ~= width or band.top ~= top or band.bottom ~= bottom then
+        band.width, band.top, band.bottom = width, top, bottom
+        local left, right = math.floor(width * BAND_LEFT + 0.5), math.floor(width * BAND_RIGHT + 0.5)
+        for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
+        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", 0, top)
+        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -bottom)
+        band.left:SetWidth(left)
+        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right, top)
+        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right, -bottom)
+        band.right:SetWidth(right)
+        band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
+        band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
+    end
+    return band
+end
+
+local function UpdateBands(frame, strength)
     local container = frame.FontStringContainer
     if not container then return end
     for _, band in ipairs(frame.muiBands or {}) do band.used = false end
-    if percent > 0 then
+    if strength > 0 and frame:IsVisible() then
         for _, line in ipairs(frame.visibleLines or {}) do
             if line:IsShown() then
                 local band = LineBand(frame, line, container)
                 band.used = true
-                SetBandAlpha(band, percent / 100 * line:GetAlpha())
+                SetBandAlpha(band, strength * line:GetAlpha())
             end
         end
     end
@@ -496,20 +488,22 @@ local function UpdateBands(frame)
     end
 end
 
-local function ApplyChatBackground(frame)
-    if not frame.muiBandHook then
-        frame.muiBandHook = true
-        frame:HookScript("OnUpdate", UpdateBands)
+local bandDriver = CreateFrame("Frame")
+bandDriver:Hide()
+bandDriver:SetScript("OnUpdate", function()
+    local strength = (ns.db.chatBackground or 0) / 100
+    for _, frame in ipairs(ChatFrames()) do UpdateBands(frame, strength) end
+end)
+
+local function ApplyChatBackground()
+    local on = (ns.db.chatBackground or 0) > 0
+    if not on then -- clear once, then stop updating
+        for _, frame in ipairs(ChatFrames()) do UpdateBands(frame, 0) end
     end
-    for _, band in ipairs(frame.muiBands or {}) do ColorBand(band) end -- theme colour
-    UpdateBands(frame)
+    bandDriver:SetShown(on)
 end
 
-function ns.ApplyChatBackground()
-    for _, frame in ipairs(ChatFrames()) do ApplyChatBackground(frame) end
-end
--- theme switch: the panel takes the new theme colour
-hooksecurefunc(ns, "RefreshStyle", function() ns.ApplyChatBackground() end)
+ns.ApplyChatBackground = ApplyChatBackground
 
 local function StyleChatFrame(frame)
     if not frame or frame.muiStyled then return end
@@ -562,7 +556,7 @@ local function StyleChatFrame(frame)
         RestoreHistory(frame)
     end
     ColorTab(frame)
-    ApplyChatBackground(frame)
+    ApplyChatBackground()
 end
 
 -- Fade time changed (Settings > Chat)
@@ -656,14 +650,17 @@ LayoutLines = function(frame)
         local info = line.messageInfo
         local kind = info and LineKind(info)
         local gap
+        line.muiPadTop = 0 -- background strips cover half of each gap (see LineBand)
         if previous then
             gap = spacing
             if channelGap > 0 and kind and previousKind and kind ~= previousKind then gap = gap + channelGap end
             line:ClearAllPoints()
             line:SetPoint("BOTTOMLEFT", previous, "TOPLEFT", 0, gap)
+            line.muiPadBottom, previous.muiPadTop = gap / 2, gap / 2
         else
             line:ClearAllPoints()
             line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
+            line.muiPadBottom = 0
         end
         line:SetSpacing(spacing) -- also between wrapped lines of one message
         previous, previousKind = line, kind
