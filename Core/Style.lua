@@ -17,7 +17,7 @@ ns.STYLE = {
     castLockedColor = { 0.5, 0.5, 0.5 },          -- target: not interruptible (gray)
     castLatencyColor = { 0.9, 0.2, 0.2, 0.6 },    -- player: latency at the end of the castbar
     -- Status icons (white textures, tinted here)
-    combatColor = { 0.95, 0.3, 0.25 },     -- combat
+    combatColor = { 0.88, 0.44, 0.18 },    -- combat (ember)
     restingColor = { 0.55, 0.78, 1 },      -- resting
     deadColor = { 0.9, 0.9, 0.9 },         -- dead
     ghostColor = { 0.7, 0.85, 1 },         -- ghost
@@ -1236,12 +1236,13 @@ end
 
 -- Set an icon texture by name (flat white icons from Media/Icons, tinted by the caller).
 -- The third argument (flat) is left over from painted icons and ignored.
+-- TRILINEAR uses mipmaps, so the 64/128 px sources stay smooth at 12-18 px.
 function ns.SetIcon(tex, name)
-    tex:SetTexture(ns.IconPath(name))
+    tex:SetTexture(ns.IconPath(name), nil, nil, "TRILINEAR")
 end
 
--- Status icon (Media/Icons/<name>.tga, white) tinted in color, with a dark drop shadow
--- for readability on light bars. The shadow follows the icon's Show/Hide.
+-- Status icon (Media/Icons/<name>.tga, white) tinted in color, with an even dark rim
+-- (slightly heavier below) for readability on light bars. The shadow follows the icon's Show/Hide.
 -- Icons: Material Design Icons / Material Symbols, Apache 2.0 (Media/Icons/CREDITS.txt).
 function ns.CreateStatusIcon(parent, name, size, color)
     local px = ns.PixelSize()
@@ -1251,10 +1252,10 @@ function ns.CreateStatusIcon(parent, name, size, color)
     icon:SetVertexColor(unpack(color))
 
     local shadow = parent:CreateTexture(nil, "OVERLAY", nil, 6)
-    shadow:SetTexture(ns.IconPath(name))
+    ns.SetIcon(shadow, name)
     shadow:SetVertexColor(0, 0, 0, 0.9)
     shadow:SetPoint("TOPLEFT", icon, "TOPLEFT", -px, px)
-    shadow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2 * px, -2 * px)
+    shadow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", px, -2 * px)
     hooksecurefunc(icon, "Show", function() shadow:Show() end)
     hooksecurefunc(icon, "Hide", function() shadow:Hide() end)
     hooksecurefunc(icon, "SetShown", function(_, shown) shadow:SetShown(shown) end)
@@ -1266,7 +1267,7 @@ end
 -- Change a status icon's texture (shadow follows), e.g. ready check.
 function ns.SetStatusIcon(icon, name)
     ns.SetIcon(icon, name)
-    if icon.shadow then icon.shadow:SetTexture(ns.IconPath(name)) end
+    if icon.shadow then ns.SetIcon(icon.shadow, name) end
 end
 
 -- Row of status icons centered on anchor: visible icons close ranks,

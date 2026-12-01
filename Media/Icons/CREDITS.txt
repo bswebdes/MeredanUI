@@ -2,7 +2,6 @@ Status, role and interface icons, rasterized to 64x64 white TGA (tinted in game)
 
 Material Design Icons (Pictogrammers) – Apache License 2.0
 https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/MaterialDesign
-  Combat.tga      mdi:sword-cross
   Resting.tga     mdi:sleep
   Dead.tga        mdi:skull
   Settings.tga    mdi:cog
@@ -145,3 +144,6 @@ Own shapes (MeredanUI)
 
 Own icons (drawn for MeredanUI)
   Plus.tga, Minus.tga, Square.tga
+
+Own drawings (MeredanUI), 128x128 white TGA:
+  Combat.tga      crossed broadswords
