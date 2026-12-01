@@ -522,20 +522,20 @@ local function UpdateBands(frame, strength)
     if capAlpha > 0 or frame.muiBandCap then SetBandAlpha(TopCap(frame), capAlpha) end
 end
 
+-- Always running and reading the setting itself: the chat is styled before the character's
+-- profile is resolved at login, so a one-off check there saw the wrong value (no background
+-- after /reload or on another character until the slider was moved)
 local bandDriver = CreateFrame("Frame")
-bandDriver:Hide()
+local bandsCleared = true
 bandDriver:SetScript("OnUpdate", function()
-    local strength = (ns.db.chatBackground or 0) / 100
+    local strength = ns.db and (ns.db.chatBackground or 0) / 100 or 0
+    if strength <= 0 and bandsCleared then return end
+    bandsCleared = strength <= 0
     for _, frame in ipairs(ChatFrames()) do UpdateBands(frame, strength) end
 end)
 
 local function ApplyChatBackground()
-    local on = (ns.db.chatBackground or 0) > 0
-    for _, frame in ipairs(ChatFrames()) do LayoutLines(frame) end -- text inset follows the setting
-    if not on then -- clear once, then stop updating
-        for _, frame in ipairs(ChatFrames()) do UpdateBands(frame, 0) end
-    end
-    bandDriver:SetShown(on)
+    for _, frame in ipairs(ChatFrames()) do LayoutLines(frame) end -- room below/above follows the setting
 end
 
 ns.ApplyChatBackground = ApplyChatBackground
