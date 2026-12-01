@@ -293,6 +293,10 @@ local PAGES = {
                 return { { value = "simple", label = L["Simple"] }, { value = "full", label = L["Full"] } }
             end, Getter("castbar"), Setter("castbar"),
                 Help(L["Simple: just the bar. Full: with a global cooldown line and tick marks on channelled spells."]))
+            page:AddDropdown(L["Cast bar position"], function()
+                return { { value = "frame", label = L["In the player frame"] }, { value = "bars", label = L["Above the action bars"] } }
+            end, function() return ns.CastbarAboveBars() and "bars" or "frame" end,
+                Setter("castbarSpot", function() ns.AfterCombat(ns.PlacePlayerCastbar) end))
             page:AddCheckbox(L["3D portrait in the health bar"], Getter("barPortrait"), Setter("barPortrait", ns.ApplyBarPortraits),
                 Help(L["Player and target: the character model, zoomed to the head, faint inside the bar."]))
             page:AddCheckbox(L["Execute line"], On("executeLine"), Setter("executeLine", ns.UpdateExecuteLines),

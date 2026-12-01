@@ -1153,11 +1153,29 @@ function ns.OnStyleRefreshed()
     end
 end
 
--- Player cast bar in the ranged layout: detached from the player frame, large above the bottom
--- action bars - icon and bar in deep shells whose outer edges line up with the buttons, above the
--- stance bar.
--- Otherwise an overlay in the player frame.
-local BIG_CASTBAR_HEIGHT, BIG_CASTBAR_GAP = 32, 6 -- same height as the player's health bar
+-- Player cast bar above the bottom action bars (setting, default by layout: ns.CastbarAboveBars):
+-- detached from the player frame, a slim bar with icon in deep shells whose outer edges line up
+-- with the buttons, above the stance bar; texts vertically centered (name left, time right).
+-- Otherwise an overlay in the player frame, texts on the health bar's baseline.
+local BIG_CASTBAR_HEIGHT, BIG_CASTBAR_GAP = 18, 6 -- same as ns.HEALER.castHeight/castGap (Core/Layouts.lua loads later)
+
+-- Texts: vertically centered on the slim bar, back on the bottom baseline in the frame
+local function PlaceCastbarTexts(castbar, centered)
+    local time, text = castbar.Time, castbar.Text
+    if not (time and text) or castbar.muiTextsCentered == centered then return end
+    castbar.muiTextsCentered = centered
+    time:ClearAllPoints()
+    text:ClearAllPoints()
+    if centered then
+        time:SetPoint("RIGHT", castbar, "RIGHT", -6, 0)
+        text:SetPoint("LEFT", castbar, "LEFT", 6, 0)
+        text:SetPoint("RIGHT", time, "LEFT", -4, 0)
+    else
+        time:SetPoint("BOTTOMRIGHT", castbar, "BOTTOMRIGHT", -5, 4)
+        text:SetPoint("BOTTOMLEFT", castbar, "BOTTOMLEFT", 5, 4)
+        text:SetPoint("BOTTOMRIGHT", time, "BOTTOMLEFT", -4, 0)
+    end
+end
 function ns.PlacePlayerCastbar()
     local castbar = ns.playerCastbar
     if not (castbar and castbar.muiHome) then return end
@@ -1168,7 +1186,7 @@ function ns.PlacePlayerCastbar()
     local healer = ns.StackedBars()
     local alt = ns.layoutFrames and (healer and ns.layoutFrames.bar1 or ns.layoutFrames.bar3)
     castbar:ClearAllPoints()
-    if ns.LayoutFlag("castbarAboveBars") and alt and alt:GetLeft() then
+    if ns.CastbarAboveBars() and alt and alt:GetLeft() then
         local height = ns.Snap(BIG_CASTBAR_HEIGHT)
         local gap = ns.Snap(BIG_CASTBAR_GAP)
         local stance = ns.layoutFrames.stancebar
@@ -1191,6 +1209,7 @@ function ns.PlacePlayerCastbar()
         end
         castbar.muiShell:Show()
         for _, edge in ipairs(castbar.muiBorder or {}) do edge:Hide() end
+        PlaceCastbarTexts(castbar, true)
         castbar.muiDetached = true
     else
         for _, edge in ipairs(castbar.muiBorder or {}) do edge:Hide() end
@@ -1202,6 +1221,7 @@ function ns.PlacePlayerCastbar()
             iconFrame:ClearAllPoints()
             iconFrame:SetPoint(castbar.muiIconPoint[1], castbar, castbar.muiIconPoint[2], castbar.muiIconPoint[3], 0)
         end
+        PlaceCastbarTexts(castbar, false)
         castbar.muiDetached = nil
     end
 end

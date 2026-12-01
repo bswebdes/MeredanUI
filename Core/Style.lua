@@ -1534,52 +1534,84 @@ ns:On("SPELL_UPDATE_COOLDOWN", function()
 end)
 
 -- Tick marks on channeled spells (player): shows when the next damage/heal tick lands,
--- so you don't cancel early. Count per spell (haste shortens intervals evenly).
-local CHANNEL_TICKS = {
-    [15407] = 6,   -- Mind Flay
-    [391403] = 4,  -- Mind Flay: Insanity
-    [47540] = 3,   -- Penance
-    [64843] = 4,   -- Divine Hymn
-    [234153] = 5,  -- Drain Life
-    [198590] = 5,  -- Drain Soul
-    [755] = 5,     -- Health Funnel
-    [5143] = 5,    -- Arcane Missiles
-    [205021] = 5,  -- Ray of Frost
-    [12051] = 4,   -- Evocation
-    [257044] = 7,  -- Rapid Fire
-    [113656] = 5,  -- Fists of Fury
-    [117952] = 4,  -- Crackling Jade Lightning
-    [101546] = 4,  -- Spinning Crane Kick
-    [115175] = 8,  -- Soothing Mist
-    [740] = 4,     -- Tranquility
-    [356995] = 4,  -- Disintegrate
-    [198013] = 10, -- Eye Beam
-}
-function ns.UpdateChannelTicks(castbar, unit, spellID)
+-- so you don't cancel early. Count per spell ID (haste shortens intervals evenly).
+-- Forever: every rank has its own ID; counts = duration / aura period from the game's spell data
+-- (SpellMisc + SpellDuration + SpellEffect, build 1.60.1). Arcane Missiles differs per rank.
+local CHANNEL_TICKS = {}
+local function AddTicks(count, ...)
+    for i = 1, select("#", ...) do CHANNEL_TICKS[select(i, ...)] = count end
+end
+if ns.IS_FOREVER then
+    AddTicks(3, 5143)                                                   -- Arcane Missiles (rank 1)
+    AddTicks(4, 5144)                                                   -- Arcane Missiles (rank 2)
+    AddTicks(5, 5145, 8416, 8417, 10211, 10212, 25345)                  -- Arcane Missiles (rank 3+)
+    AddTicks(8, 10, 6141, 8427, 10185, 10186, 10187)                    -- Blizzard
+    AddTicks(5, 689, 699, 709, 7651, 11699, 11700)                      -- Drain Life
+    AddTicks(5, 5138, 6226, 11703, 11704)                               -- Drain Mana
+    AddTicks(5, 1120, 8288, 8289, 11675)                                -- Drain Soul
+    AddTicks(10, 755, 3698, 3699, 3700, 11693, 11694, 11695)            -- Health Funnel
+    AddTicks(15, 1949, 11683, 11684)                                    -- Hellfire
+    AddTicks(10, 16914, 17401, 17402)                                   -- Hurricane
+    AddTicks(5, 136, 3111, 3661, 3662, 13542, 13543, 13544)             -- Mend Pet
+    AddTicks(3, 15407, 17311, 17312, 17313, 17314, 18807)               -- Mind Flay
+    AddTicks(6, 413259)                                                 -- Mind Sear
+    AddTicks(4, 5740, 6219, 11677, 11678)                               -- Rain of Fire
+    AddTicks(3, 401417, 412510)                                         -- Regeneration, Mass Regeneration
+    AddTicks(6, 10797, 19296, 19299, 19302, 19303, 19304, 19305)        -- Starshards
+    AddTicks(5, 740, 8918, 9862, 9863)                                  -- Tranquility
+    AddTicks(6, 1510, 14294, 14295)                                     -- Volley
+    AddTicks(6, 1316697)                                                -- Wrack
+else
+    AddTicks(6, 15407) AddTicks(4, 391403) AddTicks(3, 47540) AddTicks(4, 64843) AddTicks(5, 234153)
+    AddTicks(5, 198590) AddTicks(5, 755) AddTicks(5, 5143) AddTicks(5, 205021) AddTicks(4, 12051)
+    AddTicks(7, 257044) AddTicks(5, 113656) AddTicks(4, 117952) AddTicks(4, 101546) AddTicks(8, 115175)
+    AddTicks(4, 740) AddTicks(4, 356995) AddTicks(10, 198013)
+end
+
+-- Draws count - 1 evenly spaced marks (count < 2 hides them). Each mark is a dark and a light
+-- pixel side by side, so it reads on the filled part and on the empty background alike.
+function ns.SetChannelTicks(castbar, count)
     local ticks = castbar.channelTicks
     if not ticks then return end
     for _, tick in ipairs(ticks) do tick:Hide() end
-    if ns.db.castbar == "simple" or issecretvalue(spellID) or not spellID then return end
-    local channel = UnitChannelInfo(unit)
-    if issecretvalue(channel) or not channel then return end
-    local count = CHANNEL_TICKS[spellID]
-    if not count then return end
+    if not count or count < 2 then return end
+    local px = ns.PixelSize()
     local width = castbar:GetWidth()
     local side = castbar:GetReverseFill() and "RIGHT" or "LEFT"
     local dir = side == "LEFT" and 1 or -1
     for i = 1, count - 1 do
         local tick = ticks[i]
         if not tick then
-            tick = castbar:CreateTexture(nil, "OVERLAY", nil, 1)
-            tick:SetColorTexture(0, 0, 0, 0.75)
-            tick:SetWidth(2 * ns.PixelSize())
+            tick = CreateFrame("Frame", nil, castbar)
+            tick:SetWidth(2 * px)
+            tick:SetFrameLevel(castbar:GetFrameLevel() + 1)
+            local dark = tick:CreateTexture(nil, "OVERLAY", nil, 1)
+            dark:SetColorTexture(0, 0, 0, 0.8)
+            dark:SetPoint("TOPLEFT")
+            dark:SetPoint("BOTTOMLEFT")
+            dark:SetWidth(px)
+            local light = tick:CreateTexture(nil, "OVERLAY", nil, 1)
+            light:SetColorTexture(1, 1, 1, 0.45)
+            light:SetPoint("TOPRIGHT")
+            light:SetPoint("BOTTOMRIGHT")
+            light:SetWidth(px)
             ticks[i] = tick
         end
+        local x = dir * ns.Snap(width * i / count)
         tick:ClearAllPoints()
-        tick:SetPoint("TOP", castbar, "TOP" .. side, dir * width * i / count, 0)
-        tick:SetPoint("BOTTOM", castbar, "BOTTOM" .. side, dir * width * i / count, 0)
+        tick:SetPoint("TOP", castbar, "TOP" .. side, x, 0)
+        tick:SetPoint("BOTTOM", castbar, "BOTTOM" .. side, x, 0)
         tick:Show()
     end
+end
+
+function ns.UpdateChannelTicks(castbar, unit, spellID)
+    if not castbar.channelTicks then return end
+    ns.SetChannelTicks(castbar, nil)
+    if ns.db.castbar == "simple" or issecretvalue(spellID) or not spellID then return end
+    local channel = UnitChannelInfo(unit)
+    if issecretvalue(channel) or not channel then return end
+    ns.SetChannelTicks(castbar, CHANNEL_TICKS[spellID])
 end
 
 -- Execute line: white mark in the health bar at the threshold where your class may use its

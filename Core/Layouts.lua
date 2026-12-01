@@ -61,6 +61,15 @@ function ns.LayoutFlag(flag)
     return ns.CurrentLayout().flags[flag] == true
 end
 
+-- Player cast bar: in the player frame or large above the bottom bars. Own choice (setting
+-- "castbarSpot") wins, otherwise the layout decides (ranged/healer above the bars).
+function ns.CastbarAboveBars()
+    local spot = ns.db and ns.db.castbarSpot
+    if spot == "bars" then return true end
+    if spot == "frame" then return false end
+    return ns.LayoutFlag("castbarAboveBars")
+end
+
 -- "Stacked" bar arrangement: main bar as a 12-button row at the bottom above Alt/Shift.
 -- Always for healers; otherwise ns.db.barVariant ("center" = centered 2x6, "stacked"). Applied at build time.
 function ns.StackedBars()
@@ -101,11 +110,13 @@ end
 -- Healer layout metrics in one place; bars, unit frames, group, class bar, threat and swing timer
 -- all use them. Bottom to top: 3 bars of 12 (Shift, Alt, main) > large castbar > group (4 rows) >
 -- threat/swing timer/class bar. Player and target sit left/right of the group, top-aligned.
+-- The slim cast bar (18 instead of 32) left the group's top edge where it was: the 14 px went
+-- into the group frames (61 -> 64 per row) and the gap above the cast bar (10 -> 12).
 ns.HEALER = {
     barSize = 36,      -- same as the extra bars
-    castHeight = 32, castGap = 6,
-    groupGap = 10,     -- castbar > group
-    frameH = 61, rows = 4, gap = 4,
+    castHeight = 18, castGap = 6,
+    groupGap = 12,     -- castbar > group
+    frameH = 64, rows = 4, gap = 4,
     groupWidth = 551,  -- 5 x 107 or 10 x 51 incl. gaps
     sideGap = 32,      -- group > player/target (room for reagents next to the player)
 }

@@ -250,6 +250,17 @@ local function Animate()
             castbar.SafeZone:SetPoint("BOTTOMRIGHT")
             castbar.SafeZone:SetWidth(castbar:GetWidth() * 0.1)
         end
+        -- Forever (no empowered casts): every second test cast is a channel with tick marks
+        if unit == "player" and ns.IS_FOREVER then
+            local channel = math.floor((t + phase) / (2 * CAST_TIME)) % 2 == 1
+            if channel then castbar:SetValue(1 - progress) end
+            local ticks = channel and ns.db.castbar ~= "simple" and 5 or nil
+            if castbar.testTicks ~= ticks or castbar.testTickWidth ~= castbar:GetWidth() then
+                castbar.testTicks, castbar.testTickWidth = ticks, castbar:GetWidth()
+                ns.SetChannelTicks(castbar, ticks)
+                castbar.Text:SetText(channel and L["Channelled Spell"] or L["Test Spell"])
+            end
+        end
         if castbar.testPips then
             local empowered = math.floor((t + phase) / (2 * CAST_TIME)) % 2 == 1
             for _, pip in ipairs(castbar.testPips) do pip:SetShown(empowered) end
@@ -308,7 +319,7 @@ local function Start(quiet)
         end
         frame.Castbar.Text:SetText(L["Test Spell"])
         -- Player: every second test cast is an empowered cast with stage pips
-        if unit == "player" then
+        if unit == "player" and not ns.IS_FOREVER then
             local castbar = frame.Castbar
             if not castbar.testPips then
                 castbar.testPips = {}
@@ -420,6 +431,10 @@ local function Stop(quiet)
         end
 
         for _, pip in ipairs(frame.Castbar.testPips or {}) do pip:Hide() end
+        if frame.Castbar.channelTicks then
+            ns.SetChannelTicks(frame.Castbar, nil)
+            frame.Castbar.testTicks, frame.Castbar.testTickWidth = nil, nil
+        end
         for _, element in ipairs(ELEMENTS) do
             if frame[element] then frame:EnableElement(element) end
         end

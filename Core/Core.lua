@@ -290,6 +290,7 @@ local DEFAULTS = {
     sparkleOther = true,         -- sparkle also on other objects (benches, chests, mailboxes) in white
     classQuestReminder = false,  -- Comfort, Forever: toast when a class quest unlocks (Quests/ClassQuestReminder.lua)
     castbar = "full",            -- castbar: "simple" (bar only) or "full" (GCD line + tick marks)
+    -- castbarSpot: nil = by layout, "frame" or "bars" (ns.CastbarAboveBars, Core/Layouts.lua)
     executeLine = true,          -- execute line in target health bar and on nameplates
     npMuiNames = true,           -- mUI names instead of Blizzard's world names (NamePlates.lua, ns.SetMuiNames)
     npNameSize = "medium",       -- name size on friendly name plates: small 12, medium 14, large 16
