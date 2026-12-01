@@ -424,6 +424,7 @@ end
 -- Strips live in Blizzard's clipped line container: they clip and hover-fade with the text.
 -- Driven by an own updater: the chat frame's OnUpdate is switched off by Blizzard when idle.
 local BAND_LEFT, BAND_RIGHT = 0.15, 0.45
+local TEXT_INSET_X, TEXT_INSET_Y = 10, 5 -- room around the text while the background is on
 local FADE_TEXTURE = ns.MEDIA .. "ChatFade" -- alpha ramp 0 -> 1, left to right
 
 local function BandTexture(container, file)
@@ -453,16 +454,16 @@ local function LineBand(frame, line, container)
         frame.muiBands[#frame.muiBands + 1] = band
     end
     local width = container:GetWidth()
-    local top, bottom = line.muiPadTop or 0, line.muiPadBottom or 0
-    if band.width ~= width or band.top ~= top or band.bottom ~= bottom then
-        band.width, band.top, band.bottom = width, top, bottom
+    local top, bottom, inset = line.muiPadTop or 0, line.muiPadBottom or 0, line.muiInset or 0
+    if band.width ~= width or band.top ~= top or band.bottom ~= bottom or band.inset ~= inset then
+        band.width, band.top, band.bottom, band.inset = width, top, bottom, inset
         local left, right = math.floor(width * BAND_LEFT + 0.5), math.floor(width * BAND_RIGHT + 0.5)
         for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
-        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", 0, top)
-        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -bottom)
+        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", -inset, top)
+        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", -inset, -bottom)
         band.left:SetWidth(left)
-        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right, top)
-        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right, -bottom)
+        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - right - inset, top)
+        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - right - inset, -bottom)
         band.right:SetWidth(right)
         band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
         band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
@@ -497,6 +498,7 @@ end)
 
 local function ApplyChatBackground()
     local on = (ns.db.chatBackground or 0) > 0
+    for _, frame in ipairs(ChatFrames()) do LayoutLines(frame) end -- text inset follows the setting
     if not on then -- clear once, then stop updating
         for _, frame in ipairs(ChatFrames()) do UpdateBands(frame, 0) end
     end
@@ -645,9 +647,15 @@ LayoutLines = function(frame)
     if not lines or frame:GetInsertMode() == SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP then return end
     local spacing = CHAT_LINE_SPACING
     local channelGap = ns.Snap(CHANNEL_GAP)
+    -- with the background on, the text gets room inside it (Glass: 8 px); off = glass look as is
+    local inset = (ns.db.chatBackground or 0) > 0
+    local insetX, insetY = inset and ns.Snap(TEXT_INSET_X) or 0, inset and ns.Snap(TEXT_INSET_Y) or 0
+    local width = frame:GetWidth() - insetX * 2
     local previous, previousKind
     for _, line in ipairs(lines) do
         local info = line.messageInfo
+        line.muiInset = insetX
+        line:SetWidth(width)
         local kind = info and LineKind(info)
         local gap
         line.muiPadTop = 0 -- background strips cover half of each gap (see LineBand)
@@ -659,8 +667,8 @@ LayoutLines = function(frame)
             line.muiPadBottom, previous.muiPadTop = gap / 2, gap / 2
         else
             line:ClearAllPoints()
-            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
-            line.muiPadBottom = 0
+            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", insetX, insetY)
+            line.muiPadBottom = insetY
         end
         line:SetSpacing(spacing) -- also between wrapped lines of one message
         previous, previousKind = line, kind
