@@ -423,8 +423,9 @@ end
 -- line gaps), so the messages read as one soft column. 0 = off (pure glass look).
 -- Strips live in Blizzard's clipped line container: they clip and hover-fade with the text.
 -- Driven by an own updater: the chat frame's OnUpdate is switched off by Blizzard when idle.
-local BAND_LEFT, BAND_RIGHT = 0.15, 0.45
-local TEXT_INSET_X, TEXT_INSET_Y = 10, 5 -- room around the text while the background is on
+local BAND_RIGHT = 0.45 -- fade-out: share of the width on the right (Glass)
+local TEXT_INSET_X, TEXT_INSET_Y = 26, 6 -- room around the text while the background is on
+local BAND_FADE_IN = 10 -- short soft lead at the left edge, then full shade well before the text
 local FADE_TEXTURE = ns.MEDIA .. "ChatFade" -- alpha ramp 0 -> 1, left to right
 
 local function BandTexture(container, file)
@@ -457,7 +458,7 @@ local function LineBand(frame, line, container)
     local top, bottom, inset = line.muiPadTop or 0, line.muiPadBottom or 0, line.muiInset or 0
     if band.width ~= width or band.top ~= top or band.bottom ~= bottom or band.inset ~= inset then
         band.width, band.top, band.bottom, band.inset = width, top, bottom, inset
-        local left, right = math.floor(width * BAND_LEFT + 0.5), math.floor(width * BAND_RIGHT + 0.5)
+        local left, right = math.min(BAND_FADE_IN, math.max(inset, 1)), math.floor(width * BAND_RIGHT + 0.5)
         for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
         band.left:SetPoint("TOPLEFT", line, "TOPLEFT", -inset, top)
         band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", -inset, -bottom)
@@ -672,6 +673,16 @@ LayoutLines = function(frame)
         end
         line:SetSpacing(spacing) -- also between wrapped lines of one message
         previous, previousKind = line, kind
+    end
+    if previous then previous.muiPadTop = insetY end -- room above the top message too
+    -- a message only half inside the window at the top: hide it (with its strip) instead of
+    -- showing it cut through; Blizzard shows it again on the next redraw
+    local top = frame:GetTop()
+    if top and previous and inset then
+        for _, line in ipairs(lines) do
+            local lineTop = line:GetTop()
+            if lineTop and lineTop > top + 1 then line:Hide() end
+        end
     end
 end
 
