@@ -69,6 +69,14 @@ for table in re.findall(r"CREATE TABLE `(dbscripts_on_\w+)`", sql):
     for r in tuples(sql, table):
         if r[3] == '10' and int(r[4]) in templates:
             summons.setdefault(int(r[4]), (float(r[15]), float(r[16]), float(r[17])))
+# event bosses spawned by a trigger NPC's AI (action 32 = summon creature at a stored spot);
+# last resort, only for bosses that neither a spawn, an alias nor a script summon places
+aispots = {int(r[0]): (float(r[1]), float(r[2]), float(r[3])) for r in tuples(sql, 'creature_ai_summons')}
+aisummons = {}
+for r in tuples(sql, 'creature_ai_scripts'):
+    for a in (12, 16, 20):
+        if r[a] == '32' and int(r[a + 1]) in templates and int(r[a + 3]) in aispots:
+            aisummons.setdefault(int(r[a + 1]), aispots[int(r[a + 3])])
 # summon positions hard-coded in the server scripts (tools/sd2_positions.py output, optional 2nd arg)
 if len(sys.argv) > 2:
     for line in open(sys.argv[2]):
@@ -125,6 +133,7 @@ ALIAS = {
     "Geilhast": ["Gelihast", "Shrine of Gelihast"], "Avatar of Hakkar": ["Shade of Hakkar", "Altar of Hakkar"],
     "Tuten'kash": ["Gong"], "Gizrul the Slavener": ["Halycon"], "Lord Valthalak": ["Brazier of Beckoning"],
     "Kirtonos": ["Brazier of the Herald"], "Kormok": ["Brazier of Invocation"], "Ouro": ["Ouro Spawner"],
+    "Ezra Grimm": ["Fras Siabi"], "Lord Hel'nurath": ["Warlock Mount Ritual Circle"],
 }
 byDisplay = {}
 for entry, (n, disp, rank) in templates.items():
@@ -148,6 +157,10 @@ for inst, floors in sorted(maps.items()):
                     if templates[entry][0].lower() == want.lower() and place(floors, *pos, inst=inst):
                         hit = [(entry,) + pos]; break
             if hit: break
+        if not hit:
+            for entry, pos in aisummons.items():
+                if templates[entry][0].lower() == name.lower() and place(floors, *pos, inst=inst):
+                    hit = [(entry,) + pos]; break
         if not hit:
             # name drift between DungeonEncounter and the DB (e.g. "Frostwhisperer"/"Frostwhisper")
             first = name.lower().split()[0]

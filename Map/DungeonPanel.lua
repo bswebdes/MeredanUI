@@ -9,7 +9,7 @@
 --   |   [For me] [All]                          |
 --   |   [icon] Belt of the Fang     Leather  *  |
 --   | <2> Lord Cobrahn                3 items   |
---   | Drop chances from classic data ...        |
+--   | Drop chances from Forever player data ... |
 local _, ns = ...
 local L = ns.L
 
@@ -594,7 +594,7 @@ function P.Attach(parent, topLeft, bottomRight, hide)
 
     note = UI.Text(list.child, 11, "LEFT", UI.MUTED)
     note:SetWordWrap(true)
-    LOOT_NOTE = L["Drop chances from classic data, Forever can differ. Check mark: seen dropping in Forever."]
+    LOOT_NOTE = L["Drop chances mostly from Forever player data, they can still shift. Check mark: seen dropping in Forever."]
     QUEST_NOTE = L["Quest data from classic, Forever can differ."]
     -- quest log changes and late quest titles refresh the quest tab
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_DATA_LOAD_RESULT", "QUEST_TURNED_IN" }) do frame:RegisterEvent(event) end

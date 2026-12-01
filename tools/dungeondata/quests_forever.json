@@ -1,0 +1,66 @@
+{
+  "_about": "Extra dungeon quests for build_dungeon_quests.py, checked against the client quest table (QuestV2, build 1.60.1.70862) and Wowhead Forever (title, level, objective text, rewards). 'instances' = every dungeon the quest belongs to. Unknown values stay 0/null: races 0 = both factions, no giver = giver unknown. 'note' says where faction/class come from.",
+  "quests": [
+    {"quest_id": 1654, "instances": [36, 48], "note": "classic: Whitestone Oak Lumber (Deadmines) and Kor Gem (Blackfathom Deeps)"},
+    {"quest_id": 1740, "instances": [48], "note": "classic: Soran'ruk fragments from Blackfathom Deeps"},
+    {"quest_id": 6522, "instances": [47], "note": "classic: starting item drops from Charlga Razorflank"},
+    {"quest_id": 7848, "instances": [230], "note": "classic: Core Fragment near Blackrock Depths"},
+
+    {"quest_id": 92819, "instances": [36], "title": "Destruction in Deadmines", "level": 18, "races": 77, "note": "follow-up of 92753; Stormwind reputation"},
+    {"quest_id": 95041, "instances": [90], "title": "Data Hoarders", "races": 77, "note": "Gnomeregan Exiles reputation"},
+
+    {"quest_id": 78676, "instances": [189], "title": "The Eye of Bhossca", "classes": 8, "note": "rogue job (C's dead drop)"},
+
+    {"quest_id": 93604, "instances": [129], "title": "Agamaggan's Blood", "level": 45},
+    {"quest_id": 96773, "instances": [129], "title": "The Coldbringer's Eye", "level": 41, "races": 77, "note": "Kirin Tor + Stormwind reputation"},
+    {"quest_id": 97196, "instances": [129], "title": "The Coldbringer's Eye", "level": 41, "races": 178, "note": "Earthen Ring + Thunder Bluff reputation"},
+
+    {"quest_id": 96770, "instances": [209], "title": "The Witch Doctor's Head", "level": 46, "races": 77, "note": "Archmage Lan'dalock, Alliance side of 96775"},
+    {"quest_id": 96775, "instances": [209], "title": "Zum'rah's Head", "level": 46, "races": 178, "note": "Mazu'kon in Mulgore"},
+
+    {"quest_id": 93404, "instances": [349], "title": "Rot and Regret", "level": 49},
+    {"quest_id": 96776, "instances": [349], "title": "An'she's Radiance", "level": 51, "races": 178, "note": "Thunder Bluff reputation"},
+
+    {"quest_id": 96075, "instances": [229, 230], "title": "In Demand - Blackrock Legal Records", "note": "Drakkisath, Wyrmthalak, Emperor Thaurissan"},
+    {"quest_id": 97197, "instances": [230], "title": "Fragment of the Firelands", "level": 55, "races": 178, "note": "for Alaana Stormwalker in Mulgore"},
+
+    {"quest_id": 96076, "instances": [429], "title": "In Demand - Ancient Elven Curiosities"},
+    {"quest_id": 97182, "instances": [429], "title": "An Offering of Vengeance", "level": 60, "classes": 2, "note": "paladin charger barding"},
+    {"quest_id": 97270, "instances": [429], "title": "Brawl at the Maul", "level": 60, "giver": "Griniblix the Spectator"},
+    {"quest_id": 99233, "instances": [429], "title": "Brawl at the Maul", "level": 60, "giver": "Griniblix the Spectator"},
+    {"quest_id": 99234, "instances": [429], "title": "Brawl at the Maul", "level": 60, "giver": "Griniblix the Spectator"},
+    {"quest_id": 98830, "instances": [429], "title": "The Broken Glaive", "level": 60, "races": 77, "giver_item_id": 284660, "note": "Ironforge + Gnomeregan Exiles reputation"},
+
+    {"quest_id": 97169, "instances": [289], "title": "The Darkreaver Menace", "level": 60, "note": "Horde reputation but turn-in in Ironforge: faction unclear"},
+    {"quest_id": 97185, "instances": [289], "title": "Justice and Retribution", "level": 60, "races": 178, "classes": 2, "note": "Undercity reputation; charger barding"},
+    {"quest_id": 96087, "instances": [289, 329], "title": "In Demand - Plague Records", "note": "Gandling, Rivendare, Dathrohan"},
+
+    {"quest_id": 97179, "instances": [329], "title": "Collection of Goods", "level": 60, "races": 178, "classes": 2, "note": "Orgrimmar reputation; text addresses paladins"},
+
+    {"quest_id": 96088, "instances": [109, 2974, 3001], "title": "In Demand - Titan Relics", "note": "Shade of Eranikus, Varrox Bleakhoof, Nanaya"},
+
+    {"quest_id": 92434, "instances": [2959], "title": "Blood in the Streets", "races": 178, "note": "guide: Horde, after Dalaran Patrols"},
+
+    {"quest_id": 95791, "instances": [2970], "title": "The Saltseer Captain", "level": 40, "min_level": 34},
+
+    {"quest_id": 99187, "instances": [2974], "title": "The Reliquary of Tyr", "level": 58},
+    {"quest_id": 97173, "instances": [2974], "title": "Blackmaw Magic", "level": 59, "min_level": 52, "races": 77},
+    {"quest_id": 97198, "instances": [2974], "title": "Blackmaw Magic", "level": 59, "min_level": 52, "races": 178},
+
+    {"quest_id": 95262, "instances": [2994], "title": "The Secret Prison", "level": 53, "races": 77, "note": "Stormwind reputation"},
+    {"quest_id": 95285, "instances": [2994], "title": "Right Place, Wrong Time", "races": 178, "note": "Orgrimmar reputation; chain 95283-95309"},
+    {"quest_id": 95309, "instances": [2994], "title": "No Orc Left Behind", "level": 53, "races": 178, "giver": "Sergeant Ulka", "giver_zone": "Dustwallow Marsh"},
+    {"quest_id": 95454, "instances": [2994], "title": "The Honor of the Kor'kron", "level": 53, "races": 178, "giver": "Commander Folkar", "note": "giver inside the prison"},
+    {"quest_id": 96332, "instances": [2994], "title": "A Little Payback", "level": 53, "races": 178, "note": "Orgrimmar reputation"},
+    {"quest_id": 96334, "instances": [2994], "title": "Blood Red Bandanas", "level": 53, "races": 178, "note": "Orgrimmar reputation, turn-in Eitrigg"},
+    {"quest_id": 96335, "instances": [2994], "title": "The Man in the Iron Chains", "level": 53},
+    {"quest_id": 96381, "instances": [2994], "title": "A Bit of Wet Work", "level": 53, "races": 77, "note": "Stormwind + Ironforge reputation"},
+
+    {"quest_id": 97289, "instances": [2999], "title": "Unending Torment", "races": 178, "note": "turn-in Undercity"},
+
+    {"quest_id": 95790, "instances": [3001], "title": "Digestible Research", "level": 60, "races": 77, "note": "guide: Alliance, turn-in Curator Thorius"},
+
+    {"quest_id": 94969, "instances": [3039], "title": "Krol'dok No More!", "level": 42, "note": "escort; faction not known"},
+    {"quest_id": 94972, "instances": [3039], "title": "Tome of Twilight", "level": 44, "min_level": 39, "races": 178, "note": "Horde side of 94984"}
+  ]
+}
