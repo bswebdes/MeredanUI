@@ -95,7 +95,7 @@ local function Side(team, mirror)
 
     -- carried flag on the emblem's inner top corner, pulsing
     local flag = board.front:CreateTexture(nil, "OVERLAY", nil, 3)
-    flag:SetTexture(ns.MEDIA .. "Icons\\Flag")
+    ns.SetIcon(flag, "Flag")
     flag:SetSize(ns.Snap(16), ns.Snap(16))
     flag:SetPoint("CENTER", side.emblem, "TOP" .. inward, -sign * ns.Snap(8), -ns.Snap(8))
     local pulse = flag:CreateAnimationGroup()

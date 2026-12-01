@@ -1,6 +1,6 @@
 -- Emoji and glyphs in chat:
 --   Text smileys (:D, xD, <3, ^^ ...) and real emoji become small images (Twemoji,
---   Media/Emoji/<code>.tga, 64x64) - only visible to MUI users.
+--   Media/Emoji/<code>.tga, 128x128) - only visible to MUI users.
 --   Glyphs missing from the mUI chat font would render as boxes: known ones get a text
 --   replacement, the rest are dropped. Coverage taken from the cmap of Media/Fonts/mUI.ttf.
 local _, ns = ...
