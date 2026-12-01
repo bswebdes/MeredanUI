@@ -408,6 +408,31 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
+-- Optional background behind the messages (#57, Settings > Chat): the glass look stays the
+-- default (0 = off); on bright ground a panel in the theme colour keeps the text readable.
+local BG_PAD = 6
+local function ApplyChatBackground(frame)
+    local percent = ns.db.chatBackground or 0
+    if percent <= 0 then
+        if frame.muiBg then frame.muiBg:Hide() end
+        return
+    end
+    if not frame.muiBg then
+        frame.muiBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        frame.muiBg:SetPoint("TOPLEFT", -BG_PAD, BG_PAD)
+        frame.muiBg:SetPoint("BOTTOMRIGHT", BG_PAD, -BG_PAD)
+    end
+    local c = ns.STYLE.panelColor
+    frame.muiBg:SetColorTexture(c[1], c[2], c[3], percent / 100)
+    frame.muiBg:Show()
+end
+
+function ns.ApplyChatBackground()
+    for _, frame in ipairs(ChatFrames()) do ApplyChatBackground(frame) end
+end
+-- theme switch: the panel takes the new theme colour
+hooksecurefunc(ns, "RefreshStyle", function() ns.ApplyChatBackground() end)
+
 local function StyleChatFrame(frame)
     if not frame or frame.muiStyled then return end
     frame.muiStyled = true
@@ -444,6 +469,7 @@ local function StyleChatFrame(frame)
         RestoreHistory(frame)
     end
     ColorTab(frame)
+    ApplyChatBackground(frame)
 end
 
 -- Fade time changed (Settings > Chat)

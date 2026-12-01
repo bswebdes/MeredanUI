@@ -634,6 +634,8 @@ local PAGES = {
             page:AddHeader(L["Chat window"])
             page:AddDropdown(L["Size"], StageItems, Getter("chatSize"), Setter("chatSize", ns.PlaceMainChat))
             page:AddDropdown(L["Font size"], StageItems, Getter("chatFontSize"), Setter("chatFontSize", ns.ApplyChatFont))
+            page:AddSlider(L["Background"], 0, 100, 10, function() return ns.db.chatBackground or 0 end, Setter("chatBackground", ns.ApplyChatBackground),
+                function(value) return value == 0 and L["Off"] or value .. " %" end, 0)
             page:AddDropdown(L["Fade out after"], function()
                 local items = {}
                 for _, seconds in ipairs({ 20, 40, 60 }) do
