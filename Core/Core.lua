@@ -242,6 +242,7 @@ local DEFAULTS = {
     healthText = "value",      -- player/target health text: value, percent, both, max, off (UnitFrames.lua)
     powerText = "off",         -- player/target power text: off, value, percent
     powerTextColor = "white",  -- power text: white or power (colour of the bar)       -- second chat window bottom right with Trade + LFG (Chat/SecondChat.lua)
+    chatBackground = 0,       -- chat background strength in % (0 = off, glass look; Chat/ChatStyle.lua, #57)
     chatSize = "medium",      -- main chat window size: "small", "medium", "large" (Chat/ChatStyle.lua)
     chatEmoji = true,         -- smileys and emojis as images in chat
     chatReputation = true,    -- reputation in chat with a bar instead of Blizzard's line

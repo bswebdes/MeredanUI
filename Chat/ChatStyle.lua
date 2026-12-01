@@ -408,6 +408,153 @@ local function StyleEditBox(editBox)
     ApplyEditBoxFont(editBox)
 end
 
+-- Background, soft edges, fade-ins (#57) - values taken from Glass ------------------------
+-- Optional background (Settings > Chat > Background, 0 = off: pure glass look). Behind every
+-- message a strip: 12 px fade-in on the left, solid, 96 px fade-out on the right, cod grey. The
+-- strips of neighbouring messages touch (each covers half of the gap), the text gets 12 px room
+-- on the left. Strips live in Blizzard's clipped line container, so they clip, edge-fade and
+-- hover-fade together with the text.
+local BG_LEFT, BG_RIGHT = 12, 96          -- gradient widths in px (Glass)
+local BG_COLOR = { 17 / 255, 17 / 255, 17 / 255 }
+local TEXT_LEFT, TEXT_RIGHT = 12, 36      -- text room inside the background
+local BG_ROOM = 4                         -- shade below the newest / above the oldest message
+local EDGE_FADE = 16                      -- soft top edge (bottom edge too while scrolled up)
+local NEW_FADE = 0.3                      -- new message fades in while it slides in
+local REVEAL_FADE = 0.4                   -- hover: faded messages fade back in
+
+local function BackgroundStrength() return ns.db and (ns.db.chatBackground or 0) / 100 or 0 end
+
+-- Brightest line still shown (Blizzard fades every line on its own)
+local function MaxLineAlpha(frame)
+    local alpha = 0
+    for _, line in ipairs(frame.visibleLines or {}) do
+        if line:IsShown() then alpha = math.max(alpha, line:GetAlpha()) end
+    end
+    return alpha
+end
+
+local function NewTexture(container)
+    local t = container:CreateTexture(nil, "BACKGROUND", nil, -8)
+    t:SetColorTexture(1, 1, 1, 1) -- SetGradient needs a colour texture (a file texture ignored it)
+    return t
+end
+
+local function LineBand(frame, line, container)
+    local band = line.muiBand
+    if not band then
+        band = { left = NewTexture(container), middle = NewTexture(container), right = NewTexture(container) }
+        local c = BG_COLOR
+        band.left:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 0), CreateColor(c[1], c[2], c[3], 1))
+        band.middle:SetColorTexture(c[1], c[2], c[3], 1)
+        band.right:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0))
+        line.muiBand = band
+        frame.muiBands = frame.muiBands or {}
+        frame.muiBands[#frame.muiBands + 1] = band
+    end
+    local width = container:GetWidth()
+    local top, bottom, x = line.muiPadTop or 0, line.muiPadBottom or 0, line.muiInset or 0
+    if band.width ~= width or band.top ~= top or band.bottom ~= bottom or band.x ~= x then
+        band.width, band.top, band.bottom, band.x = width, top, bottom, x
+        for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
+        -- from the container's left edge to its right edge, vertically around the line
+        band.left:SetPoint("TOPLEFT", line, "TOPLEFT", -x, top)
+        band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", -x, -bottom)
+        band.left:SetWidth(BG_LEFT)
+        band.right:SetPoint("TOPLEFT", line, "TOPLEFT", width - x - BG_RIGHT, top)
+        band.right:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width - x - BG_RIGHT, -bottom)
+        band.right:SetWidth(BG_RIGHT)
+        band.middle:SetPoint("TOPLEFT", band.left, "TOPRIGHT")
+        band.middle:SetPoint("BOTTOMRIGHT", band.right, "BOTTOMLEFT")
+    end
+    return band
+end
+
+local function SetBandAlpha(band, alpha)
+    band.left:SetAlpha(alpha)
+    band.middle:SetAlpha(alpha)
+    band.right:SetAlpha(alpha)
+end
+
+-- Soft top edge (and bottom edge while scrolled up): the container fades its content out
+local function UpdateEdges(frame, container)
+    local bottom = frame:AtBottom() and 0 or EDGE_FADE
+    if frame.muiEdgeBottom == bottom then return end
+    frame.muiEdgeBottom = bottom
+    container:SetAlphaGradient(0, CreateVector2D(0, EDGE_FADE))
+    container:SetAlphaGradient(1, CreateVector2D(0, bottom))
+end
+
+local function UpdateChatFrame(frame, strength, now)
+    local container = frame.FontStringContainer
+    if not container or not frame:IsVisible() then return end
+    UpdateEdges(frame, container)
+    -- hover reveal: container from the old brightness up to full
+    local start = frame.muiReveal
+    if start then
+        local t = (now - start) / REVEAL_FADE
+        if t >= 1 then
+            frame.muiReveal = nil
+            container:SetAlpha(1)
+        else
+            local from = frame.muiRevealFrom or 0
+            container:SetAlpha(from + (1 - from) * t)
+        end
+    end
+    -- background strips: setting x the line's own fade x its fade-in
+    for _, band in ipairs(frame.muiBands or {}) do band.used = false end
+    if strength > 0 then
+        for _, line in ipairs(frame.visibleLines or {}) do
+            if line:IsShown() then
+                local band = LineBand(frame, line, container)
+                band.used = true
+                local alpha = strength * line:GetAlpha()
+                local born = line.muiFadeStart
+                if born then
+                    local t = (now - born) / NEW_FADE
+                    if t >= 1 then line.muiFadeStart = nil else alpha = alpha * t end
+                end
+                SetBandAlpha(band, alpha)
+            end
+        end
+    end
+    for _, band in ipairs(frame.muiBands or {}) do
+        if not band.used then SetBandAlpha(band, 0) end
+    end
+end
+
+-- Own updater: Blizzard switches a chat frame's OnUpdate off while nothing fades, hooks on it
+-- freeze. Reads the setting itself (the chat is styled before the profile is resolved).
+local chatDriver = CreateFrame("Frame")
+chatDriver:SetScript("OnUpdate", function()
+    local strength, now = BackgroundStrength(), GetTime()
+    for _, frame in ipairs(ChatFrames()) do
+        if frame.muiStyled then UpdateChatFrame(frame, strength, now) end
+    end
+end)
+
+-- New message: fade the newest line in while it slides up (picked up in LayoutLines)
+local function FadeInLine(line)
+    if not line.muiFadeIn then
+        local group = line:CreateAnimationGroup()
+        local fade = group:CreateAnimation("Alpha")
+        fade:SetFromAlpha(0)
+        fade:SetToAlpha(1)
+        fade:SetDuration(NEW_FADE)
+        fade:SetSmoothing("OUT")
+        line.muiFadeIn = group
+    end
+    line.muiFadeIn:Stop()
+    line.muiFadeIn:Play()
+    line.muiFadeStart = GetTime()
+end
+
+-- Setting changed: relayout (text room) right away
+function ns.ApplyChatBackground()
+    for _, frame in ipairs(ChatFrames()) do
+        if frame.muiStyled then LayoutLines(frame) end
+    end
+end
+
 local function StyleChatFrame(frame)
     if not frame or frame.muiStyled then return end
     frame.muiStyled = true
@@ -427,6 +574,8 @@ local function StyleChatFrame(frame)
     frame:SetFading(true)
     frame:SetTimeVisible(ChatFadeSeconds()) -- how long a new message stays fully visible
     frame:SetFadeDuration(FADE_SECONDS)
+    -- soft edges need flattened layers on the line container (see UpdateEdges)
+    if frame.FontStringContainer then frame.FontStringContainer:SetFlattensRenderLayers(true) end
     -- Restack lines after every redraw (spacing, channel gap)
     hooksecurefunc(frame, "RefreshDisplay", function(self) LayoutLines(self) end)
     if frame ~= ChatFrame2 then -- leave the combat log alone
@@ -532,26 +681,44 @@ LayoutLines = function(frame)
     if not lines or frame:GetInsertMode() == SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP then return end
     local spacing = CHAT_LINE_SPACING
     local channelGap = ns.Snap(CHANNEL_GAP)
+    -- with the background on, the text gets room inside it
+    local bg = BackgroundStrength() > 0
+    local x = bg and ns.Snap(TEXT_LEFT) or 0
+    local room = bg and ns.Snap(BG_ROOM) or 0
+    local width = frame:GetWidth() - (bg and ns.Snap(TEXT_LEFT + TEXT_RIGHT) or 0)
     local previous, previousKind
     for _, line in ipairs(lines) do
         local info = line.messageInfo
         local kind = info and LineKind(info)
         local gap
+        line.muiInset, line.muiPadTop = x, 0
+        line:SetWidth(width)
         if previous then
             gap = spacing
             if channelGap > 0 and kind and previousKind and kind ~= previousKind then gap = gap + channelGap end
             line:ClearAllPoints()
             line:SetPoint("BOTTOMLEFT", previous, "TOPLEFT", 0, gap)
+            -- background strips meet in the middle of the gap
+            line.muiPadBottom, previous.muiPadTop = gap / 2, gap / 2
         else
             line:ClearAllPoints()
-            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
+            line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", x, room)
+            line.muiPadBottom = room
         end
         line:SetSpacing(spacing) -- also between wrapped lines of one message
         previous, previousKind = line, kind
     end
+    if previous then previous.muiPadTop = room end
+    -- a message that just came in fades in (only right after it was added)
+    local added = frame.muiNewAt
+    if added then
+        frame.muiNewAt = nil
+        if lines[1] and GetTime() - added < 0.2 then FadeInLine(lines[1]) end
+    end
 end
 
 OnNewMessage = function(frame)
+    if frame:IsVisible() and frame:AtBottom() then frame.muiNewAt = GetTime() end
     local slide = frame.muiSlide
     if not (slide and frame == SELECTED_CHAT_FRAME and frame:IsVisible() and frame:AtBottom()) then return end
     local _, size = frame:GetFont()
@@ -634,7 +801,12 @@ local function UpdateGlass(state, active, flashing, now, isSecond, second)
         state.showingAll = active
         for _, frame in ipairs(ChatFrames()) do
             if (frame == second) == isSecond then
+                local before = active and MaxLineAlpha(frame) or 1
                 frame:SetFading(not active)
+                if before < 1 and frame.FontStringContainer then -- fade in instead of popping up
+                    frame.muiRevealFrom, frame.muiReveal = before, now
+                    frame.FontStringContainer:SetAlpha(before)
+                end
                 if not active then frame:ResetAllFadeTimes() end -- normal visible time from now on
             end
         end
