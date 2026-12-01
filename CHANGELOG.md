@@ -1,5 +1,18 @@
 # MeredanUI Changelog
 
+## v0.7.4
+- Cast bar: new setting Unit frames > Cast bar position, in the player frame or above the action bars. The default still follows your layout
+- The cast bar above the action bars is slimmer, with the spell name on the left and the time on the right. It sits right on the bars below and only leaves room for the stance bar when that bar is always shown. A stance bar on mouseover shows on top of the cast bar
+- Healer layout: the group frames use the space the slimmer cast bar frees up
+- Tick marks on channelled spells now work with Forever's spell ranks (Drain Life, Mind Flay, Arcane Missiles, Blizzard, Tranquility, Volley and more). Cast bar setting "Full"
+- All icons and emoji redrawn in high resolution, so they no longer look pixelated
+- New combat icon, crossed broadswords in a warm ember colour
+- Status icons on the unit and group frames (combat, resting, dead, leader, ready check …) are drawn pixel-exact for your screen and get a clean drop shadow instead of the dark rim
+- Dungeon maps: drop chances from Forever, loot for Kirtonos, more Forever quests and markers for summoned bosses (Valthalak, Kormok, Hel'nurath, Ezra Grimm)
+- Bags: own sections for poisons, sharpening stones, oils, conjured items, reagents, engineering items and keys
+- Upgrades: updated stat weights for hunters, tanks and feral druids, mages and warlocks are now rated per talent tree
+- Credits: thanks to TheKolonel84 and hamilton-junior for the ideas and feedback
+
 ## v0.7.3
 - New: optional chat background in four steps (None, Light, Medium, Dark) under Chat > Background. A soft strip sits behind every message, fading in on the left and out to the right, and it fades out together with its message
 - New messages fade in while they slide into the chat, and faded messages fade back in smoothly when you hover the chat
