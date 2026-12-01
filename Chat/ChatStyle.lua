@@ -414,11 +414,11 @@ end
 -- strips of neighbouring messages touch (each covers half of the gap), the text gets 12 px room
 -- on the left. Strips live in Blizzard's clipped line container, so they clip, edge-fade and
 -- hover-fade together with the text.
-local BG_LEFT, BG_RIGHT = 12, 96          -- gradient widths in px (Glass)
+local BG_LEFT, BG_RIGHT = 28, 96          -- gradient widths in px (Glass: 12/96; 12 looked hard here)
 local BG_COLOR = { 17 / 255, 17 / 255, 17 / 255 }
-local TEXT_LEFT, TEXT_RIGHT = 12, 36      -- text room inside the background
-local BG_ROOM = 4                         -- shade below the newest / above the oldest message
-local EDGE_FADE = 16                      -- soft top edge (bottom edge too while scrolled up)
+local TEXT_LEFT, TEXT_RIGHT = 22, 36      -- text room inside the background
+local BG_ROOM = 10                        -- shade below the newest / above the oldest message (fades out)
+local EDGE_FADE = 16                      -- soft top edge, bottom edge while scrolled up
 local NEW_FADE = 0.3                      -- new message fades in while it slides in
 local REVEAL_FADE = 0.4                   -- hover: faded messages fade back in
 
@@ -477,7 +477,8 @@ end
 
 -- Soft top edge (and bottom edge while scrolled up): the container fades its content out
 local function UpdateEdges(frame, container)
-    local bottom = frame:AtBottom() and 0 or EDGE_FADE
+    -- at the bottom only the room below the newest message fades, never its text
+    local bottom = frame:AtBottom() and (BackgroundStrength() > 0 and BG_ROOM or 0) or EDGE_FADE
     if frame.muiEdgeBottom == bottom then return end
     frame.muiEdgeBottom = bottom
     container:SetAlphaGradient(0, CreateVector2D(0, EDGE_FADE))
