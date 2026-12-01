@@ -49,6 +49,15 @@ local function ChatFrames()
     return frames
 end
 
+-- Brightest chat line still shown (Blizzard fades each line on its own)
+local function MaxLineAlpha(frame)
+    local alpha = 0
+    for _, line in ipairs(frame.visibleLines or {}) do
+        if line:IsShown() then alpha = math.max(alpha, line:GetAlpha()) end
+    end
+    return alpha
+end
+
 -- Strip color/link/texture codes (for copying)
 local function PlainText(text)
     text = text:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn.-:", ""):gsub("|r", "")
@@ -429,11 +438,8 @@ local function ApplyChatBackground(frame)
         frame:HookScript("OnUpdate", function(self)
             local bg = self.muiBg
             if not bg:IsShown() then return end
-            local alpha = 0
-            for _, line in ipairs(self.visibleLines or {}) do
-                if line:IsShown() then alpha = math.max(alpha, line:GetAlpha()) end
-            end
-            bg:SetAlpha(alpha)
+            local container = self.FontStringContainer
+            bg:SetAlpha(MaxLineAlpha(self) * (container and container:GetAlpha() or 1))
         end)
     end
     local c = ns.STYLE.panelColor
@@ -466,6 +472,21 @@ local function StyleChatFrame(frame)
     frame:SetFading(true)
     frame:SetTimeVisible(ChatFadeSeconds()) -- how long a new message stays fully visible
     frame:SetFadeDuration(FADE_SECONDS)
+    -- Hover reveal: Blizzard shows every faded line at once (SetFading(false)); fade the line
+    -- container in instead, from the brightness the lines had (see UpdateGlass)
+    frame:HookScript("OnUpdate", function(self)
+        local start = self.muiReveal
+        if not start then return end
+        local container = self.FontStringContainer
+        local t = (GetTime() - start) / GLASS_FADE
+        if t >= 1 or not container then
+            self.muiReveal = nil
+            if container then container:SetAlpha(1) end
+            return
+        end
+        local from = self.muiRevealFrom or 0
+        container:SetAlpha(from + (1 - from) * t)
+    end)
     -- Restack lines after every redraw (spacing, channel gap)
     hooksecurefunc(frame, "RefreshDisplay", function(self) LayoutLines(self) end)
     if frame ~= ChatFrame2 then -- leave the combat log alone
@@ -674,7 +695,12 @@ local function UpdateGlass(state, active, flashing, now, isSecond, second)
         state.showingAll = active
         for _, frame in ipairs(ChatFrames()) do
             if (frame == second) == isSecond then
+                local before = active and MaxLineAlpha(frame) or 1
                 frame:SetFading(not active)
+                if before < 1 and frame.FontStringContainer then -- fade in instead of popping up
+                    frame.muiRevealFrom, frame.muiReveal = before, now
+                    frame.FontStringContainer:SetAlpha(before)
+                end
                 if not active then frame:ResetAllFadeTimes() end -- normal visible time from now on
             end
         end
