@@ -113,9 +113,9 @@ end
 -- visible item tooltips only: other tooltips are often hidden scanners that read their own lines
 local SHOWN = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true }
 
-ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+local function Process(tooltip)
     if not (ns.db and ns.db.tooltipStatGains ~= false) then return end
-    if tooltip:IsForbidden() then return end
+    if not tooltip or tooltip:IsForbidden() then return end
     local name = tooltip:GetName()
     if not (name and SHOWN[name]) then return end
     for i = 2, tooltip:NumLines() do
@@ -123,11 +123,10 @@ ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
         local text = line and line:GetText()
         -- a base stat line ("+10 Agility"); "[" = already done on this refresh
         if Plain(text) and text and not text:find("[", 1, true) then
+            -- colour codes out first: the compare list colours only the number ("|cff00ff00+4|r Stamina")
+            local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
             -- also "-2 Agility" in Blizzard's "If you replace this item" list of the compare tooltip
-            local signChar, num, statName = text:match("^([%+%-])(%d+) (.+)$")
-            if not signChar then -- coloured by code ("|cff00ff00+4 Stamina|r")
-                signChar, num, statName = text:match("^|c%x%x%x%x%x%x%x%x([%+%-])(%d+) (.-)|r$")
-            end
+            local signChar, num, statName = plain:match("^([%+%-])(%d+) (.+)$")
             local stat = statName and StatIndex(statName)
             local base = stat and Effective(stat)
             if stat and base then
@@ -140,4 +139,18 @@ ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
             end
         end
     end
-end)
+end
+
+ns.AddTooltipPostCall(Enum.TooltipDataType.Item, Process)
+-- the compare tooltip's "If you replace this item" lines come after the item (and after the post
+-- call above): go over the compare tooltip again once Blizzard has added them
+if TooltipComparisonManager and TooltipComparisonManager.SetItemTooltip then
+    hooksecurefunc(TooltipComparisonManager, "SetItemTooltip", function(self, isPrimary)
+        local tips = self.tooltip and self.tooltip.shoppingTooltips
+        local tooltip = tips and tips[isPrimary and 1 or 2]
+        if tooltip then
+            Process(tooltip)
+            tooltip:Show() -- longer lines: let the tooltip size itself again
+        end
+    end)
+end
