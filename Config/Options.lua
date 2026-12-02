@@ -1019,6 +1019,12 @@ local PAGES = {
                     end, RELOAD)
                 end
             end
+            -- Single features another addon does too (Core/SharedFeatures.lua): one window, a pick per feature
+            if ns.SharedFeaturesFound and #ns.SharedFeaturesFound() > 0 then
+                page:AddHeader(L["Shared features"])
+                page:AddNote(L["Some of your addons do single jobs mUI does too. Pick who does each one: only that feature switches off, the addon itself stays on."])
+                page:AddButton(L["Review shared features"], function() ns.ShowSharedFeatures() end)
+            end
         end,
     },
     {
