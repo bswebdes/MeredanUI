@@ -110,7 +110,7 @@ ns:On("PLAYER_LOGIN", function()
     local listener = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(listener.RegisterEvent, listener, event) end
     listener:SetScript("OnEvent", function(_, event, ...)
-        Trace("BNet-Ereignis %s %s %s", event, tostring((...)), tostring(select(2, ...)))
+        Trace("BNet-Ereignis %s %s %s", event, tostring((...)), tostring((select(2, ...))))
         EVENTS[event](...)
     end)
 end)
