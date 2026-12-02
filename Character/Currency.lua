@@ -7,6 +7,17 @@ local Char = ns.Char
 
 local selectedID
 
+-- Blizzard's backpack limit, computed read-only: GetMaxTokensWatched() would write tokenWidth into
+-- BackpackTokenFrame from our code, and its later Update() would then run tainted.
+local function MaxWatchedTokens()
+    local frame = BackpackTokenFrame
+    if not frame then return nil end
+    local tokenWidth = frame.tokenWidth or 50
+    local width = frame:GetWidth() or 0
+    if width <= 1 then width = 178 end -- Blizzard's CONTAINER_WIDTH (local there)
+    return math.max(math.floor(width / tokenWidth), 1)
+end
+
 local function Refresh(view)
     local entries = {}
     local selected, selectedIndex
@@ -66,7 +77,7 @@ local function Refresh(view)
         checks = {
             { label = Char.G("SHOW_ON_BACKPACK", "Show on backpack"), checked = info.isShowInBackpack,
               onClick = function()
-                  local max = BackpackTokenFrame and BackpackTokenFrame.GetMaxTokensWatched and BackpackTokenFrame:GetMaxTokensWatched()
+                  local max = MaxWatchedTokens()
                   if not info.isShowInBackpack and max then
                       local watched = 0
                       for i = 1, C_CurrencyInfo.GetCurrencyListSize() do
@@ -78,8 +89,9 @@ local function Refresh(view)
                           return
                       end
                   end
+                  -- no BackpackTokenFrame:Update(): run from here it taints Blizzard's container code
+                  -- (TokenTrackerOwner ...); it refreshes itself on CURRENCY_DISPLAY_UPDATE
                   C_CurrencyInfo.SetCurrencyBackpack(index, not info.isShowInBackpack)
-                  if BackpackTokenFrame and BackpackTokenFrame.Update then BackpackTokenFrame:Update() end
                   Char.Refresh()
               end },
             { label = Char.G("UNUSED", "Unused"), checked = info.isTypeUnused,
