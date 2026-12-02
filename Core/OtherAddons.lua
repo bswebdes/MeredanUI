@@ -1,4 +1,4 @@
--- Other addons for the same job as an mUI module. Four areas where the player picks mUI or the
+-- Other addons for the same job as an mUI module. Areas where the player picks mUI or the
 -- other addon; the other addon always wins while it is enabled, so nothing ever shows twice:
 --   nameplates  -> mUI nameplates      (ns.db.nameplates)
 --   bags        -> mUI bags/bank/guild bank (ns.db.bags)
@@ -6,6 +6,7 @@
 --   meter       -> mUI damage meter    (ns.db.damageMeter)
 --   actionbars  -> mUI action bars + micro menu (ns.db.actionBarModule)
 --   map         -> mUI world map      (ns.db.mapWindow)
+--   professions -> mUI profession window (ns.db.professionWindow)
 -- Picking mUI disables the other addon for this character and reloads; picking the addon just
 -- remembers the answer (the mUI module is already off). Asked in the setup (step "Other addons") or
 -- once in a dialog when a new one shows up.
@@ -27,6 +28,9 @@ ns.OTHER_ADDON_AREAS = {
     -- only addons that take over or rework the world map; terrain overlays etc. live alongside ours
     { id = "map", key = "mapWindow", label = L["Map"],
         addons = { "OpenMap", "Mapster", "Leatrix_Maps" } },
+    -- both take over Blizzard's ProfessionsFrame: running together breaks its recipe form
+    { id = "professions", key = "professionWindow", label = L["Professions"],
+        addons = { "Skillet" } },
 }
 
 local AREA_BY_KEY = {}

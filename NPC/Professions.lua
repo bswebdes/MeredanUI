@@ -146,7 +146,7 @@ local pendingRefresh
 local queueView            -- right panel shows the crafting queue (#53) instead of the recipe
 
 local function Enabled()
-    return ns.IS_FOREVER and ns.db and ns.db.professionWindow ~= false and C_TradeSkillUI
+    return ns.IS_FOREVER and ns.ModuleOn("professionWindow") and C_TradeSkillUI
 end
 
 local function Has(name) return C_TradeSkillUI[name] ~= nil end

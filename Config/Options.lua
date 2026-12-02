@@ -894,7 +894,7 @@ local PAGES = {
         key = "professions", label = L["Professions"], group = L["Windows"],
         build = function(page)
             page:AddTitle(L["Professions"], L["The mUI profession window."])
-            page:AddCheckbox(L["mUI profession window"], On("professionWindow"), Setter("professionWindow"), RELOAD)
+            page:AddCheckbox(ModuleLabel(L["mUI profession window"], "professionWindow"), On("professionWindow"), Setter("professionWindow"), RELOAD)
             page:Break()
             page:AddCheckbox(L["Status, sources and profit"], On("professionCraftInfo"),
                 Setter("professionCraftInfo", function() if ns.RefreshProfessions then ns.RefreshProfessions() end end),
