@@ -142,15 +142,24 @@ local function Process(tooltip)
 end
 
 ns.AddTooltipPostCall(Enum.TooltipDataType.Item, Process)
--- the compare tooltip's "If you replace this item" lines come after the item (and after the post
--- call above): go over the compare tooltip again once Blizzard has added them
-if TooltipComparisonManager and TooltipComparisonManager.SetItemTooltip then
-    hooksecurefunc(TooltipComparisonManager, "SetItemTooltip", function(self, isPrimary)
-        local tips = self.tooltip and self.tooltip.shoppingTooltips
-        local tooltip = tips and tips[isPrimary and 1 or 2]
-        if tooltip then
+-- The compare tooltip's "If you replace this item" lines come after the item (and after the post
+-- call above). In Forever the client builds the compare tooltips itself (C_TooltipComparison.
+-- CompareItem from GameTooltip_ShowCompareItem), so go over them again right after that call and
+-- once more on the next frame in case the client fills them late. "[" keeps a line from being done
+-- twice.
+local function Shopping(owner)
+    local tips = owner and owner.shoppingTooltips or { ShoppingTooltip1, ShoppingTooltip2 }
+    for _, tooltip in ipairs(tips) do
+        if tooltip and tooltip:IsShown() then
             Process(tooltip)
             tooltip:Show() -- longer lines: let the tooltip size itself again
         end
+    end
+end
+if GameTooltip_ShowCompareItem then
+    hooksecurefunc("GameTooltip_ShowCompareItem", function(self)
+        local owner = self or GameTooltip
+        Shopping(owner)
+        C_Timer.After(0, function() Shopping(owner) end)
     end)
 end
