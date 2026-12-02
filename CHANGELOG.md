@@ -1,5 +1,18 @@
 # MeredanUI Changelog
 
+## v0.7.7
+- Professions: the crafting queue has its own tab on the right, with the steps on one side and the shopping list on the other
+- One queue for all your professions with one shopping list. If the next step belongs to another profession, the button opens it for you. Intermediates from another profession are planned too once you have opened that profession
+- Queue any amount, for example 5 grinding stones even if your reagents only cover one
+- Intermediates lying in your bank go on the shopping list instead of being crafted again
+- Create works off the queue when the recipe is part of it
+- Recipe list shows how often you can craft something: from your bags, with bank and alts, and with vendor reagents. Hover the numbers for details
+- Skillet counts as another addon for professions. While it is on, the mUI profession window steps aside
+- New: shared features. If another addon does a job mUI does too (Leatrix Plus, Pawn, CheapUpgrades, Auctionator), you pick mUI, the addon or both for each one. Only that feature switches off, the addon stays on. Settings > Modules or /mui shared
+- Upgrade lines only show on the normal item tooltips, no longer on other addons' hidden tooltips
+- Fixed: switching back to another addon on the Modules page didn't enable it for your character
+- Fixed: the picked option in the setup sometimes lost its accent edge
+
 ## v0.7.6
 - Fishing: double right-clicking into the water recasts while your line is out. Clicking the bobber still just catches the fish
 - Beast Training opens with "Learnable only", so you only see what your pet can actually learn. The filter button always shows the filter that is really set, and the count at the bottom no longer calls every pet ability learnable
