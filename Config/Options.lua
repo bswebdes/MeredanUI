@@ -481,6 +481,8 @@ local PAGES = {
             page:AddCheckbox(L["Item count on your characters"], On("altItemCount"), Setter("altItemCount"),
                 Help(L["Bags, bank and mail of all your characters. Bank and mail as of your last visit."]))
             if ns.IS_FOREVER then
+                page:AddCheckbox(L["Stat gains"], On("tooltipStatGains"), Setter("tooltipStatGains"),
+                    Help(L["Behind Strength, Agility, Stamina and Intellect on items: what they bring you, e.g. crit, attack power or health."]))
                 page:AddCheckbox(L["Auction house price"], On("ahTooltipPrice"), Setter("ahTooltipPrice"),
                     Help(L["Cheapest price from your last scan or search, for your server and faction."]))
             end

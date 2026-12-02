@@ -1,0 +1,133 @@
+-- Stat gains (#63, like RatingBuster): what a primary stat on an item brings you, right behind its
+-- line ("+10 Agility (+0.5% Crit, +20 AP)"), and in the character window what each stat gives now.
+-- All numbers come from Forever's own formulas (GetCritChanceFromStat, GetAttackPowerForStat ...),
+-- the ones Blizzard's character pane uses (Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua).
+-- Item lines show the gain on top of what you have now: the formulas are not linear everywhere.
+-- Spirit is left out: its regeneration has a fixed part, a per-point number would be wrong.
+local _, ns = ...
+if not ns.IS_FOREVER then return end
+local L = ns.L
+
+-- constants of Blizzard's Camelot paper doll (locals there)
+local ARMOR_PER_AGILITY, BLOCK_VALUE_PER_STRENGTH, MANA_PER_INTELLECT = 2, 20, 15
+local STAMINA_BREAK, INTELLECT_BREAK = 20, 20
+local BLOCKERS = { WARRIOR = true, PALADIN = true, SHAMAN = true }
+local NO_MANA = { WARRIOR = true, ROGUE = true }
+local RANGED = { WARRIOR = true, HUNTER = true, ROGUE = true }
+
+local function Plain(v) return v ~= nil and not issecretvalue(v) end
+
+local function Call(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, ...)
+    if ok and Plain(v) and type(v) == "number" then return v end
+end
+
+local function Effective(stat)
+    local _, effective = UnitStat("player", stat)
+    if Plain(effective) then return effective end
+end
+
+-- what the formula gives for base + amount minus what it gives for base
+local function Delta(fn, stat, base, amount)
+    local a, b = Call(fn, stat, base + amount), Call(fn, stat, base)
+    if a and b then return a - b end
+    return 0
+end
+
+local function Pct(v)
+    local text = v >= 1 and ("%.1f"):format(v) or ("%.2f"):format(v)
+    return (text:gsub("0+$", ""):gsub("%.$", ""))
+end
+
+local function HealthPerStamina()
+    return (Call(UnitHPPerStamina, "player") or 10) * (Call(GetUnitMaxHealthModifier, "player") or 1)
+end
+
+-- parts like "+0.5% Crit" for `amount` points of a stat on top of `base`; total = the whole stat
+-- (character window: the breaks below 20 points count like in Blizzard's tooltip)
+local function Parts(stat, amount, base, total)
+    local _, class = UnitClass("player")
+    local parts = {}
+    local function Add(value, fmt, label)
+        if value and value > 0.0001 then parts[#parts + 1] = fmt:format(value) .. " " .. label end
+    end
+    local function AddPct(value, label)
+        if value and value >= 0.005 then parts[#parts + 1] = "+" .. Pct(value) .. "% " .. label end
+    end
+    if stat == 1 then -- Strength
+        Add(Delta(GetAttackPowerForStat, 1, base, amount), "+%d", L["AP"])
+        if BLOCKERS[class] then
+            Add(math.floor((base + amount) / BLOCK_VALUE_PER_STRENGTH) - math.floor(base / BLOCK_VALUE_PER_STRENGTH), "+%d", L["Block"])
+        end
+    elseif stat == 2 then -- Agility
+        AddPct(Delta(GetCritChanceFromStat, 2, base, amount) * 100, L["Crit"])
+        local ap = Delta(GetAttackPowerForStat, 2, base, amount)
+        Add(ap, "+%d", L["AP"])
+        local rap = Delta(GetRangedAttackPowerForStat, 2, base, amount)
+        if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["Ranged AP"]) end
+        Add(amount * ARMOR_PER_AGILITY, "+%d", L["Armor"])
+        local dodge, current = Call(GetDodgeChanceFromAttribute), Effective(2)
+        if dodge and current and current > 0 then
+            AddPct(total and dodge * 100 or dodge * 100 / current * amount, L["Dodge"])
+        end
+    elseif stat == 3 then -- Stamina
+        local points = total and (math.min(STAMINA_BREAK, amount) / HealthPerStamina() + math.max(0, amount - STAMINA_BREAK)) or amount
+        Add(points * HealthPerStamina(), "+%d", L["Health"])
+    elseif stat == 4 then -- Intellect
+        if not NO_MANA[class] then
+            local mana = total and (math.min(INTELLECT_BREAK, amount) + math.max(0, amount - INTELLECT_BREAK) * MANA_PER_INTELLECT)
+                or amount * MANA_PER_INTELLECT
+            Add(mana, "+%d", L["Mana"])
+        end
+        AddPct(Delta(GetSpellCritChanceFromStat, 4, base, amount) * 100, L["Spell crit"])
+    end
+    return parts
+end
+
+-- Character window: what the whole stat gives right now ("+12.3% Crit, +240 AP ..."), or nil
+function ns.StatGainsNow(stat)
+    local effective = Effective(stat)
+    if not effective or effective <= 0 then return nil end
+    local parts = Parts(stat, effective, 0, true)
+    if #parts == 0 then return nil end
+    return table.concat(parts, ", ")
+end
+
+-- Item tooltips -------------------------------------------------------------------------------------
+
+local names -- lowercase stat name -> index (SPELL_STAT1_NAME ... "Strength", "Stärke" ...)
+local function StatIndex(name)
+    if not names then
+        names = {}
+        for i = 1, 5 do
+            local n = _G["SPELL_STAT" .. i .. "_NAME"]
+            if n then names[n:lower()] = i end
+        end
+    end
+    return names[name:lower()]
+end
+
+-- visible item tooltips only: other tooltips are often hidden scanners that read their own lines
+local SHOWN = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true }
+
+ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+    if not (ns.db and ns.db.tooltipStatGains ~= false) then return end
+    if tooltip:IsForbidden() then return end
+    local name = tooltip:GetName()
+    if not (name and SHOWN[name]) then return end
+    for i = 2, tooltip:NumLines() do
+        local line = _G[name .. "TextLeft" .. i]
+        local text = line and line:GetText()
+        -- a base stat line ("+10 Agility"); "(" = already done on this refresh
+        if Plain(text) and text and not text:find("(", 1, true) then
+            local num, statName = text:match("^%+(%d+) (.+)$")
+            local stat = statName and StatIndex(statName)
+            local base = stat and Effective(stat)
+            if stat and base then
+                local parts = Parts(stat, tonumber(num), base, false)
+                if #parts > 0 then line:SetText(text .. " |cffb4b4b4(" .. table.concat(parts, ", ") .. ")|r") end
+            end
+        end
+    end
+end)

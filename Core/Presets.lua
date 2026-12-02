@@ -45,7 +45,7 @@ local STYLE_VALUES = {
         bagsAutoJunk = false, fastLoot = false,
         damageMeter = false,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = false,
-        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
+        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
     },
     comfort = {
         theme = "class", afkScreen = true, auraTime = "bar",
@@ -61,7 +61,7 @@ local STYLE_VALUES = {
         bagsAutoJunk = true, fastLoot = true,
         damageMeter = true,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = true, -- auto quests: opt-in only
-        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
+        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
     },
 }
 

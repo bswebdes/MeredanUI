@@ -70,11 +70,17 @@ local function Primary(rows, unit)
             rows[#rows + 1] = { label = name, value = "–" }
         else
             local base = effective - pos - neg
+            local lines = {}
+            if pos ~= 0 or neg ~= 0 then
+                lines[#lines + 1] = ("%s %d  %s  %s"):format(L["Base"], base, pos > 0 and ("|cff6ed278+" .. pos .. "|r") or "",
+                    neg < 0 and ("|cffe65959" .. neg .. "|r") or "")
+            end
+            -- what the stat gives right now (#63, Tooltip/StatGains.lua)
+            local gains = unit == "player" and ns.StatGainsNow and ns.StatGainsNow(i)
+            if gains then lines[#lines + 1] = gains end
             rows[#rows + 1] = {
                 label = name, value = Num(effective), color = BuffColor(pos, neg),
-                tip = (pos ~= 0 or neg ~= 0) and Tip(name .. " " .. effective,
-                    ("%s %d  %s  %s"):format(L["Base"], base, pos > 0 and ("|cff6ed278+" .. pos .. "|r") or "",
-                        neg < 0 and ("|cffe65959" .. neg .. "|r") or "")) or nil,
+                tip = #lines > 0 and Tip(name .. " " .. effective, unpack(lines)) or nil,
             }
         end
     end
