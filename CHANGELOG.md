@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.7.5
+- New icon set: all status icons on the unit and group frames (combat, resting, dead, ghost, leader, ready check, summon, offline, phase …) as rendered 3D icons with their colour built in
+- New setting Look > Icons: choose between the new 3D icons and the flat icons
+- Role icons: DPS now has its own icon (a dagger). Tank, healer and DPS icons can be turned on and off one by one under Group frames > Role icons. DPS is off by default
+- Pets wear their owner's class colour on every frame, including target of target
+
 ## v0.7.4
 - Cast bar: new setting Unit frames > Cast bar position, in the player frame or above the action bars. The default still follows your layout
 - The cast bar above the action bars is slimmer, with the spell name on the left and the time on the right. It sits right on the bars below and only leaves room for the stance bar when that bar is always shown. A stance bar on mouseover shows on top of the cast bar
