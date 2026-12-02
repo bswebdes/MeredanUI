@@ -76,6 +76,7 @@ Bags/Bank.lua
 Bags/GuildBank.lua
 Bags/AutoBuy.lua
 Bags/ToolGuard.lua
+Bags/TaintCheck.lua
 Loot/FastLoot.lua
 Loot/LootWindow.lua
 Loot/LootRoll.lua

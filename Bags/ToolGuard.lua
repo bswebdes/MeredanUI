@@ -125,13 +125,18 @@ end)
 
 -- Vendor sales have no dialog to intercept. If a tool lands in the buyback list, buy it back
 -- immediately (costs exactly the sale price, i.e. nothing) and warn.
--- Intentional sale (e.g. a spare fishing pole): Shift+right-click in the bag.
-local buyingBack, allowSale = false, false
+-- Intentional sale (e.g. a spare fishing pole): Shift+right-click arms it, the next plain
+-- right-click sells. UseContainerItem from addon code is forbidden, so Blizzard's click must sell.
+local ARM_SECONDS = 15
+local buyingBack, allowSale, armTimer = false, nil, nil
 
-function ns.SellToolAnyway(bag, slot)
-    allowSale = true
-    C_Container.UseContainerItem(bag, slot)
-    C_Timer.After(1, function() allowSale = false end)
+function ns.AllowToolSale(itemID)
+    if not itemID then return end
+    allowSale = itemID
+    if armTimer then armTimer:Cancel() end
+    armTimer = C_Timer.NewTimer(ARM_SECONDS, function() allowSale = nil end)
+    local name = C_Item.GetItemNameByID(itemID) or ""
+    ns.Print(L["Right-click %s again within %d seconds to sell it."]:format(name, ARM_SECONDS))
 end
 
 -- Only react to a fresh sale (buyback list grew, or is full and its newest entry changed).
@@ -152,10 +157,14 @@ ns:On("MERCHANT_UPDATE", function()
     if not sold or not link then return end
     local itemID = C_Item.GetItemInfoInstant(link)
     if not IsTool(itemID) then return end
-    if allowSale then allowSale = false return end
+    if allowSale == itemID then
+        allowSale = nil
+        if armTimer then armTimer:Cancel() end
+        return
+    end
     buyingBack = true
     BuybackItem(count)
     C_Timer.After(0.5, function() buyingBack = false Snapshot() end)
     Alert(L["%s is a profession tool and protected."]:format(C_Item.GetItemNameByID(itemID) or link)
-        .. "\n" .. L["Shift+right-click sells it anyway."])
+        .. "\n" .. L["Shift+right-click, then right-click sells it anyway."])
 end)
