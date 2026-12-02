@@ -1986,7 +1986,7 @@ L["mUI's part can't be switched off, so %s can only run alongside it. Pick Both.
 L["Stat gains"] = "Was Werte bringen"
 L["Behind Strength, Agility, Stamina and Intellect on items: what they bring you, e.g. crit, attack power or health."] = "Hinter Stärke, Beweglichkeit, Ausdauer und Intelligenz auf Gegenständen: was sie dir bringen, z. B. Krit, Angriffskraft oder Leben."
 L["AP"] = "AK"
-L["Ranged AP"] = "Fernkampf-AK"
+L["RAP"] = "FAK"
 L["Block"] = "Blocken"
 L["Crit"] = "Krit"
 L["Dodge"] = "Ausweichen"

@@ -67,7 +67,7 @@ local function Parts(stat, amount, base, total)
         local ap = Delta(GetAttackPowerForStat, 2, base, amount)
         Add(ap, "+%d", L["AP"])
         local rap = Delta(GetRangedAttackPowerForStat, 2, base, amount)
-        if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["Ranged AP"]) end
+        if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["RAP"]) end
         Add(amount * ARMOR_PER_AGILITY, "+%d", L["Armor"])
         local dodge, current = Call(GetDodgeChanceFromAttribute), Effective(2)
         if dodge and current and current > 0 then

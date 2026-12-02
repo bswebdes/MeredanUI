@@ -1843,7 +1843,7 @@ L["mUI's part can't be switched off, so %s can only run alongside it. Pick Both.
 L["Stat gains"] = "Gains des caractéristiques"
 L["Behind Strength, Agility, Stamina and Intellect on items: what they bring you, e.g. crit, attack power or health."] = "Derrière Force, Agilité, Endurance et Intelligence sur les objets : ce qu'elles vous apportent, par ex. critique, puissance d'attaque ou vie."
 L["AP"] = "PA"
-L["Ranged AP"] = "PA distance"
+L["RAP"] = "PAD"
 L["Block"] = "Blocage"
 L["Crit"] = "Crit."
 L["Dodge"] = "Esquive"
