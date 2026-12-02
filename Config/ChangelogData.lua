@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.6", items = {
+        "Fishing: double right-clicking into the water recasts while your line is out. Clicking the bobber still just catches the fish",
+        "Beast Training opens with \"Learnable only\", so you only see what your pet can actually learn. The filter button always shows the filter that is really set, and the count at the bottom no longer calls every pet ability learnable",
+        "World map: shift-clicking the waypoint pin links it in chat without an error",
+        "Battle.net friend requests no longer cause a Lua error",
+    } },
     { version = "v0.7.5", items = {
         "New icon set: all status icons on the unit and group frames (combat, resting, dead, ghost, leader, ready check, summon, offline, phase …) as rendered 3D icons with their colour built in",
         "New setting Look > Icons: choose between the new 3D icons and the flat icons",
@@ -45,14 +51,5 @@ ns.CHANGELOG = {
         "Professions window: reagent sources as icons with numbers instead of names, missing reagents in red without the extra word",
         "Key labels on the action bars sit inside the icon, smaller on the stance and pet bar",
         "Settings: the gem in front of headings sits centred on the text",
-    } },
-    { version = "v0.7.0", items = {
-        "New: crafting queue in the professions window. Click the hourglass next to the amount to queue a recipe. Missing intermediates you can craft yourself are queued as their own steps, and one click (or a key binding) crafts the next step. The queue stays after logout",
-        "New: shopping list for the queue with what you still lack and where to get it (bank, alts, vendor and auction prices). With the auction house open, the magnifier searches it there",
-        "New: merchants that sell reagents your queue still needs show them at the top with a \"Buy all\" button. It buys exactly the missing amount, only on click",
-        "The profit box in the professions window uses icons instead of labels, hover them for details",
-        "Reagent cards and recipe details have more room, and the details scroll when a recipe has many reagents",
-        "The filter buttons in the professions window and auction house use the same filter icon as the map",
-        "Fixed: the banner art in the professions and trainer windows showed a double edge",
     } },
 }
