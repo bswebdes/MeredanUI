@@ -1014,7 +1014,8 @@ local PAGES = {
                     end, function() return picked end, function(value)
                         picked = value
                         if value == "mui" then ns.ChooseOtherAddon(areaID, "mui") else
-                            C_AddOns.EnableAddOn(entry.addon, UnitName("player"))
+                            -- the player GUID, like Core/OtherAddons.lua: a name doesn't match a Forever character
+                            C_AddOns.EnableAddOn(entry.addon, UnitGUID("player"))
                         end
                     end, RELOAD)
                 end
