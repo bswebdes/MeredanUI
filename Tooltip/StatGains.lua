@@ -40,20 +40,22 @@ local function Pct(v)
     return (text:gsub("0+$", ""):gsub("%.$", ""))
 end
 
-local function HealthPerStamina()
-    return (Call(UnitHPPerStamina, "player") or 10) * (Call(GetUnitMaxHealthModifier, "player") or 1)
-end
+-- like the Camelot character pane: no max health modifier on top
+local function HealthPerStamina() return Call(UnitHPPerStamina, "player") or 10 end
 
 -- parts like "+0.5% Crit" for `amount` points of a stat on top of `base`; total = the whole stat
 -- (character window: the breaks below 20 points count like in Blizzard's tooltip)
+-- (negative amount: what losing those points costs, shown with "−")
 local function Parts(stat, amount, base, total)
     local _, class = UnitClass("player")
     local parts = {}
+    local sign = "+"
+    if amount < 0 then sign, base, amount = "−", base + amount, -amount end
     local function Add(value, fmt, label)
-        if value and value > 0.0001 then parts[#parts + 1] = fmt:format(value) .. " " .. label end
+        if value and value > 0.0001 then parts[#parts + 1] = sign .. fmt:gsub("^%+", ""):format(value) .. " " .. label end
     end
     local function AddPct(value, label)
-        if value and value >= 0.005 then parts[#parts + 1] = "+" .. Pct(value) .. "% " .. label end
+        if value and value >= 0.005 then parts[#parts + 1] = sign .. Pct(value) .. "% " .. label end
     end
     if stat == 1 then -- Strength
         Add(Delta(GetAttackPowerForStat, 1, base, amount), "+%d", L["AP"])
@@ -121,11 +123,16 @@ ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
         local text = line and line:GetText()
         -- a base stat line ("+10 Agility"); "[" = already done on this refresh
         if Plain(text) and text and not text:find("[", 1, true) then
-            local num, statName = text:match("^%+(%d+) (.+)$")
+            -- also "-2 Agility" in Blizzard's "If you replace this item" list of the compare tooltip
+            local signChar, num, statName = text:match("^([%+%-])(%d+) (.+)$")
+            if not signChar then -- coloured by code ("|cff00ff00+4 Stamina|r")
+                signChar, num, statName = text:match("^|c%x%x%x%x%x%x%x%x([%+%-])(%d+) (.-)|r$")
+            end
             local stat = statName and StatIndex(statName)
             local base = stat and Effective(stat)
             if stat and base then
-                local parts = Parts(stat, tonumber(num), base, false)
+                local amount = tonumber(num) * (signChar == "-" and -1 or 1)
+                local parts = Parts(stat, amount, math.max(base, -amount), false)
                 if #parts > 0 then
                     local color = ns.UI and ns.UI.ACCENT_HEX or "|cff8ecbb4"
                     line:SetText(text .. " " .. color .. "[" .. table.concat(parts, ", ") .. "]|r")
