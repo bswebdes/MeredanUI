@@ -34,6 +34,7 @@ Locales/ptBR.lua
 Core/Core.lua
 Core/Perf.lua
 Core/OtherAddons.lua
+Core/SharedFeatures.lua
 Core/Style.lua
 Core/Menus.lua
 Core/Quiet.lua
