@@ -26,12 +26,13 @@ local VENDOR_ITEMS = {
     [4289] = true, [2324] = true, [2604] = true, [6260] = true, [2325] = true, [6217] = true,
 }
 
-local schematics, costs, index = {}, {}, {} -- per pass
+local schematics, costs, index, alts = {}, {}, {}, {} -- per pass
 
 function C.BeginPass(recipeIDs)
     wipe(schematics)
     wipe(costs)
     wipe(index)
+    wipe(alts)
     for _, id in ipairs(recipeIDs or {}) do
         local s = C.Schematic(id)
         if s and s.outputItemID then index[s.outputItemID] = id end
@@ -81,6 +82,27 @@ function C.AltCount(itemID)
         end
     end
     return total, bestName, bestCount
+end
+
+local function AltTotal(itemID)
+    if alts[itemID] == nil then alts[itemID] = (C.AltCount(itemID)) end
+    return alts[itemID]
+end
+
+-- How often the recipe can be made (#60, like Skillet): bags = from the bags (the client's count),
+-- stock = with bank and alts too, vendor = also buying what vendors sell (math.huge when every
+-- reagent is sold by vendors)
+function C.Counts(id, bags)
+    local stock, vendor = math.huge, math.huge
+    local any = false
+    for _, r in ipairs(C.Reagents(id)) do
+        any = true
+        local n = math.floor((r.have + r.bank + AltTotal(r.itemID)) / math.max(r.need, 1))
+        stock = math.min(stock, n)
+        if not C.IsVendorItem(r.itemID) then vendor = math.min(vendor, n) end
+    end
+    if not any then return bags, bags, bags end
+    return bags, math.max(stock, bags), math.max(vendor, stock, bags)
 end
 
 -- every other character holding the item: { { name, count }, ... }, most first

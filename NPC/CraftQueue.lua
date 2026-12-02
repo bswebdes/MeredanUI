@@ -92,10 +92,17 @@ function Q.Plan(skillLine)
     local line = Line(skillLine)
     local steps, shopping, uses = {}, {}, {}
     if not (C and line) then return steps, shopping end
-    local avail = {}
+    local avail, banked = {}, {}
     local function Avail(itemID)
         if avail[itemID] == nil then avail[itemID] = C_Item.GetItemCount(itemID, false) or 0 end
         return avail[itemID]
+    end
+    -- in the bank (not the bags): an intermediate lying there is fetched, not crafted again (#60)
+    local function Banked(itemID)
+        if banked[itemID] == nil then
+            banked[itemID] = math.max(0, (C_Item.GetItemCount(itemID, true) or 0) - (C_Item.GetItemCount(itemID, false) or 0))
+        end
+        return banked[itemID]
     end
     local short, shortOrder = {}, {}
     local intermediate = {} -- recipeID -> step (merged; the first place is early enough for all users)
@@ -108,7 +115,20 @@ function Q.Plan(skillLine)
             local take = math.min(Avail(r.itemID), total)
             avail[r.itemID] = Avail(r.itemID) - take
             local rest = total - take
-            local sub = rest > 0 and depth < MAX_DEPTH and C.RecipeFor(r.itemID)
+            local recipeFor = C.RecipeFor(r.itemID)
+            local fetch = 0 -- taken from the bank instead of crafting
+            if rest > 0 and recipeFor then
+                fetch = math.min(Banked(r.itemID), rest)
+                banked[r.itemID] = Banked(r.itemID) - fetch
+                rest = rest - fetch
+            end
+            if fetch > 0 then
+                if not short[r.itemID] then shortOrder[#shortOrder + 1] = r.itemID end
+                short[r.itemID] = (short[r.itemID] or 0) + fetch
+                missing[#missing + 1] = { itemID = r.itemID, count = fetch }
+                ok = false
+            end
+            local sub = rest > 0 and depth < MAX_DEPTH and recipeFor
             if sub then
                 local s = C.Schematic(sub)
                 local made = math.max(1, s and s.quantityMin or 1)
