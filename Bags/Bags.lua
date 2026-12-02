@@ -398,11 +398,11 @@ local function GetButton(bag, slot)
     -- handler, so using items in combat gets blocked (UseContainerItem forbidden). Bagnon does the same.
     button:SetScript("PostClick", function(self, mouse)
         if mouse == "RightButton" and IsAltKeyDown() and self.muiItemID then CategoryMenu(self) end
-        -- Shift+right-click at a vendor: sell a protected profession tool anyway
+        -- Shift+right-click at a vendor: allow selling a protected profession tool with the next right-click
         if mouse == "RightButton" and IsShiftKeyDown()
             and C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant)
-            and ns.IsProfessionTool and ns.IsProfessionTool(self.muiItemID) then
-            ns.SellToolAnyway(self:GetBagID(), self:GetID())
+            and ns.IsProfessionTool and ns.IsProfessionTool(self.muiItemID) and ns.AllowToolSale then
+            ns.AllowToolSale(self.muiItemID)
         end
     end)
     buttons[bag][slot] = button
