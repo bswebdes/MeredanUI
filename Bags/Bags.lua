@@ -497,9 +497,9 @@ local function UpdateButton(button, info, showLevel)
     button.JunkIcon:SetShown(texture and quality == Enum.ItemQuality.Poor and not info.hasNoValue
         and MerchantFrame:IsShown() or false)
     UpdateCooldown(button)
-    if GameTooltip:IsOwned(button) then
-        if texture and button:GetRight() then ContainerFrameItemButtonMixin.OnUpdate(button) else GameTooltip:Hide() end
-    end
+    -- No Blizzard tooltip code from here: GameTooltip refreshes its owner itself every 0.2 s
+    -- (owner:UpdateTooltip), outside our execution
+    if not texture and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
 
     if showLevel == nil then showLevel = isEquipKey[button.muiCategory] end
     ns.DecorateItemButton(button, info, showLevel, bag, slot)
@@ -509,6 +509,24 @@ local function UpdateButton(button, info, showLevel)
 end
 
 ns.UpdateBagButton = UpdateButton
+
+-- Show/hide only on a real change (like Bagnon's and Baganator's pools): every Show/Hide from here
+-- runs Blizzard's OnHide and the ItemButton's PostOnShow/PostOnHide in our tainted execution
+-- (StackSplitFrame, item-context callback registry). Mark placed buttons, then hide the rest once.
+local function PlaceButton(button)
+    button.muiPlaced = true
+    if not button:IsShown() then button:Show() end
+end
+ns.PlaceBagButton = PlaceButton
+
+function ns.HideUnplacedBagButtons(list)
+    for _, perBag in pairs(list) do
+        for _, button in pairs(perBag) do
+            if not button.muiPlaced and button:IsShown() then button:Hide() end
+            button.muiPlaced = nil
+        end
+    end
+end
 
 -- search: dim non-matching items
 local function ApplySearch()
@@ -604,7 +622,6 @@ local function Collect()
         for slot = 1, numSlots do
             local button = GetButton(bag, slot)
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            button:Hide()
             local entry = { button = button, info = info, bag = bag, slot = slot }
             if info and info.itemID then
                 entry.key = CategoryFor(bag, slot, info)
@@ -631,10 +648,7 @@ local function Collect()
                 empties[bag][#empties[bag] + 1] = entry
             end
         end
-        -- hide buttons for slots that no longer exist (smaller bag)
-        for slot, button in pairs(buttons[bag] or {}) do
-            if slot > numSlots then button:Hide() end
-        end
+        -- slots that no longer exist (smaller bag) stay unplaced and are hidden after the layout
     end
     specialLabel = #names > 0 and table.concat(names, " / ") or nil
     return items, empties, free, special
@@ -727,7 +741,7 @@ local function LayoutCategories(items, empties, special)
             button:SetPoint("TOPLEFT", content, "TOPLEFT",
                 section.x + col * (SIZE + GAP), -(section.y + HEADER + row * (SIZE + GAP)))
             UpdateButton(button, entry.info)
-            button:Show()
+            PlaceButton(button)
         end
         local tile = tiles[section.key]
         if tile then
@@ -745,7 +759,7 @@ local function LayoutCategories(items, empties, special)
             end
             button.muiFreeText:SetText(tile.count)
             button.muiFreeText:Show()
-            button:Show()
+            PlaceButton(button)
         end
     end
 
@@ -763,6 +777,7 @@ function Layout()
     for _, header in ipairs(headers) do header:Hide() end
     local items, empties, free, special = Collect()
     local width, height = LayoutCategories(items, empties, special)
+    ns.HideUnplacedBagButtons(buttons)
 
     content:SetSize(width, height)
     window:SetSize(width + 2 * PAD, height + 2 * PAD + 58 + 30)
@@ -1193,6 +1208,12 @@ ns:On("PLAYER_LOGIN", function()
     end
     CreateWindow()
     HideBlizzardBags()
+    -- Like Bagnon and BetterBags: while this tutorial is open, Blizzard's bag tooltip refresh pulses
+    -- the collections micro button (CollectionsMicroButton_SetAlertShown) - in our button's execution
+    if LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME
+        and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME) then
+        SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME, true)
+    end
     C_Timer.After(2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
