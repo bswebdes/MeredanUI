@@ -1,5 +1,5 @@
 -- Stat gains (#63, like RatingBuster): what a primary stat on an item brings you, right behind its
--- line ("+10 Agility (+0.5% Crit, +20 AP)"), and in the character window what each stat gives now.
+-- line ("+10 Agility [+0.5% Crit, +20 AP]" in the accent colour), and in the character window what each stat gives now.
 -- All numbers come from Forever's own formulas (GetCritChanceFromStat, GetAttackPowerForStat ...),
 -- the ones Blizzard's character pane uses (Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua).
 -- Item lines show the gain on top of what you have now: the formulas are not linear everywhere.
@@ -119,14 +119,17 @@ ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
     for i = 2, tooltip:NumLines() do
         local line = _G[name .. "TextLeft" .. i]
         local text = line and line:GetText()
-        -- a base stat line ("+10 Agility"); "(" = already done on this refresh
-        if Plain(text) and text and not text:find("(", 1, true) then
+        -- a base stat line ("+10 Agility"); "[" = already done on this refresh
+        if Plain(text) and text and not text:find("[", 1, true) then
             local num, statName = text:match("^%+(%d+) (.+)$")
             local stat = statName and StatIndex(statName)
             local base = stat and Effective(stat)
             if stat and base then
                 local parts = Parts(stat, tonumber(num), base, false)
-                if #parts > 0 then line:SetText(text .. " |cffb4b4b4(" .. table.concat(parts, ", ") .. ")|r") end
+                if #parts > 0 then
+                    local color = ns.UI and ns.UI.ACCENT_HEX or "|cff8ecbb4"
+                    line:SetText(text .. " " .. color .. "[" .. table.concat(parts, ", ") .. "]|r")
+                end
             end
         end
     end
