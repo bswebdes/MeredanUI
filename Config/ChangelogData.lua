@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.5", items = {
+        "New icon set: all status icons on the unit and group frames (combat, resting, dead, ghost, leader, ready check, summon, offline, phase …) as rendered 3D icons with their colour built in",
+        "New setting Look > Icons: choose between the new 3D icons and the flat icons",
+        "Role icons: DPS now has its own icon (a dagger). Tank, healer and DPS icons can be turned on and off one by one under Group frames > Role icons. DPS is off by default",
+        "Pets wear their owner's class colour on every frame, including target of target",
+    } },
     { version = "v0.7.4", items = {
         "Cast bar: new setting Unit frames > Cast bar position, in the player frame or above the action bars. The default still follows your layout",
         "The cast bar above the action bars is slimmer, with the spell name on the left and the time on the right. It sits right on the bars below and only leaves room for the stance bar when that bar is always shown. A stance bar on mouseover shows on top of the cast bar",
@@ -48,12 +54,5 @@ ns.CHANGELOG = {
         "Reagent cards and recipe details have more room, and the details scroll when a recipe has many reagents",
         "The filter buttons in the professions window and auction house use the same filter icon as the map",
         "Fixed: the banner art in the professions and trainer windows showed a double edge",
-    } },
-    { version = "v0.6.18", items = {
-        "New: the professions window shows where missing reagents can come from (bank, an alt, craftable here, vendor). Hover the small icons for details",
-        "New: sort recipes by skill-up chance or by profit",
-        "New: every recipe shows its profit from mUI's auction house scan, once with the full material value and once counting the materials you already have. Turn it on or off under Windows > Professions",
-        "Fixed: with Immersion's \"Hide interface\", the 3D portraits in the player and target frames stayed on screen during NPC talks",
-        "Fixed: the spell card text in the professions window sits centred on the icon again",
     } },
 }
