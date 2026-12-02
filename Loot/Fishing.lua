@@ -682,20 +682,34 @@ local function Caster()
     return caster
 end
 
+local function IsFishingChannel()
+    local spellID = select(8, UnitChannelInfo("player"))
+    if not spellID or issecretvalue(spellID) then return false end
+    for _, id in ipairs(FISHING_RANKS) do if id == spellID then return true end end
+    return false
+end
+
+local lastWhileFishing = false
 local function OnRightDown()
     if not (ns.IS_FOREVER and ns.db and ns.db.fishingDoubleClick) then return end
     local focus = GetMouseFoci()[1]
+    -- Recasting while the line is out is allowed (casting Fishing again replaces the bobber);
+    -- any other channel blocks.
+    local fishing = IsFishingChannel()
     if InCombatLockdown() or (focus and focus ~= WorldFrame) or UnitExists("mouseover")
-        or UnitChannelInfo("player") or IsMounted() or not PoleEquipped() then
+        or (UnitChannelInfo("player") and not fishing) or IsMounted() or not PoleEquipped() then
         lastRight = 0
         return
     end
     local now = GetTime()
     if now - lastRight >= DOUBLE_CLICK then
-        lastRight = now
+        lastRight, lastWhileFishing = now, fishing
         return
     end
     lastRight = 0
+    -- First click hit the bobber (the channel ended between the two clicks): that was the catch,
+    -- not a recast; casting now would cut into the loot.
+    if lastWhileFishing and not fishing then return end
     local spellID = FishingSpellID()
     if not spellID then return end
     local b = Caster()
