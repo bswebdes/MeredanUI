@@ -249,8 +249,10 @@ local function Recipes()
     if craft or (ns.CraftQueue and ns.CraftQueue.Enabled()) then
         -- index over all learned recipes (not only the filtered ones): intermediates count even
         -- when a search hides them
+        -- (and they go into the recipe book for the shared queue, #60)
         local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
-        ns.Craft.BeginPass(all)
+        local profession = CurrentProfession()
+        ns.Craft.BeginPass(all, profession and profession.skillLine)
     end
     for _, id in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs() or {}) do
         local info = C_TradeSkillUI.GetRecipeInfo(id)
@@ -729,7 +731,7 @@ local function UpdateDetail(entry)
     d.createAll.Text:SetTextColor(unpack(canCraft and UI.TEXT or UI.MUTED))
     d.create.Text:SetText(info.abilityVerb ~= "" and info.abilityVerb or (CREATE_PROFESSION or L["Create"]))
     -- part of the queue: Create works the queue off, intermediates first (#60)
-    d.runsQueue = (recipe.inQueue and recipe.inQueue[id] and recipe.nextStep) and true or false
+    d.runsQueue = (recipe.inQueue and recipe.inQueue[id] and recipe.nextStep and not recipe.nextStep.open) and true or false
     d.create.Text:SetTextColor(unpack((canCraft or d.runsQueue) and UI.ACCENT or UI.MUTED))
     d.canCraft = canCraft
     d.entry = entry
@@ -795,8 +797,7 @@ local function OnCraftCast(event, unit, guid)
         if countedGUID == guid then return end
         countedGUID = guid
         craftDone = craftDone + 1
-        local profession = ns.CraftQueue and CurrentProfession()
-        if profession and ns.CraftQueue.OnCrafted(profession.skillLine, crafting) and window then window.Refresh() end
+        if ns.CraftQueue and ns.CraftQueue.OnCrafted(crafting) and window then window.Refresh() end
         casting, idleSince = false, GetTime()
         if craftDone >= craftTotal then return StopCountdown() end
     else -- STOP (comes with SUCCEEDED or INTERRUPTED, order not fixed)
@@ -862,16 +863,36 @@ end
 
 local function ItemName(itemID) return C_Item.GetItemNameByID(itemID) or ("#" .. itemID) end
 
--- recipes that are part of the queue (queued themselves or an intermediate step)
+-- recipes of the open profession that are part of the queue (queued or an intermediate step)
 local inQueue = {}
+local stayOnQueue    -- the queue page opened a profession: stay on the page when it shows
+local pendingSelect  -- recipe to select once its profession has opened (row click on the queue page)
 
--- returns true when the strip has something to show
+local function ProfessionOf(skillLine)
+    for _, entry in ipairs(Professions()) do
+        if entry.skillLine == skillLine then return entry end
+    end
+end
+
+-- profession header between the steps (one queue for all professions, #60)
+local function QueueHeader(i)
+    local q = recipe.queue
+    q.heads = q.heads or {}
+    if q.heads[i] then return q.heads[i] end
+    local head = ns.UI.Heading(q.stepList.child, 11, "LEFT")
+    head:SetTextColor(unpack(ns.UI.MUTED))
+    q.heads[i] = head
+    return head
+end
+
 local function UpdateQueue(profession)
     local UI, Q, q = ns.UI, ns.CraftQueue, recipe.queue
-    local skillLine = profession and profession.skillLine
-    local steps, shopping = Q.Plan(skillLine)
+    local openSkill = tradeOpen and profession and profession.skillLine
+    local steps, shopping = Q.Plan()
     wipe(inQueue)
-    for _, step in ipairs(steps) do inQueue[step.id] = true end
+    for _, step in ipairs(steps) do
+        if step.skill == openSkill then inQueue[step.id] = true end
+    end
     recipe.inQueue = inQueue
     q.stepsLabel:SetText(L["Steps"] .. "  |cff8a918e" .. (#steps == 1 and L["1 step"] or L["%d steps"]:format(#steps)) .. "|r")
     q.stepsLabel:SetShown(#steps > 0)
@@ -888,18 +909,32 @@ local function UpdateQueue(profession)
         if #list == 1 then return L["Intermediate for step %d"]:format(list[1]) end
         return L["Intermediate for steps %s"]:format(table.concat(list, ", "))
     end
-    local y = 0
+    local y, h, lastSkill = 0, 0, false
     for i, step in ipairs(steps) do
+        if step.skill ~= lastSkill then -- the profession changes: header
+            lastSkill = step.skill
+            h = h + 1
+            local head = QueueHeader(h)
+            local prof = ProfessionOf(step.skill)
+            head:SetText(prof and prof.name or L["Professions"])
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", 4, -(y + (y > 0 and 6 or 0)))
+            head:Show()
+            y = y + (y > 0 and 6 or 0) + 18
+        end
         local row = QueueRow("step", i)
-        local info = C_TradeSkillUI.GetRecipeInfo(step.id)
-        local schematic = ns.Craft.Schematic(step.id)
-        row.itemID = schematic and schematic.outputItemID
+        local isOpen = step.skill == openSkill
+        local info = isOpen and C_TradeSkillUI.GetRecipeInfo(step.id) or nil
+        local outputID = ns.Craft.Output(step.id)
+        row.itemID = outputID
         row.recipeID = step.id
+        row.skill = step.skill
         row.num:SetText(i)
-        row.icon:SetTexture(info and info.icon)
-        row.name:SetText(step.casts .. "× " .. (info and info.name or ""))
+        row.icon:SetTexture(info and info.icon or (outputID and C_Item.GetItemIconByID(outputID)))
+        local name = info and info.name or (outputID and C_Item.GetItemNameByID(outputID)) or ""
+        row.name:SetText(step.casts .. "× " .. name)
         row.name:SetTextColor(unpack(info and DIFFICULTY[info.relativeDifficulty or 3] or UI.TEXT))
-        local craftable = Has("GetCraftableCount") and C_TradeSkillUI.GetCraftableCount(step.id) or 0
+        local craftable = isOpen and Has("GetCraftableCount") and C_TradeSkillUI.GetCraftableCount(step.id) or 0
         local canNow = step.ready and craftable > 0 and info and not info.disabled
         local status
         if #step.missing > 0 then
@@ -911,15 +946,24 @@ local function UpdateQueue(profession)
         else
             status = step.goal and L["Waiting for the steps before"] or ForSteps(step)
         end
+        if step.ready and not isOpen and #step.missing == 0 then
+            local prof = ProfessionOf(step.skill)
+            status = "|cff8ecbb4" .. L["Ready"] .. "|r · " .. L["in %s"]:format(prof and prof.name or "")
+        end
         if canNow and not step.goal then status = status .. " · " .. ForSteps(step) end
         row.sub:SetText(status)
-        if canNow and not nextStep then
-            nextStep = { id = step.id, casts = math.min(step.casts, craftable), name = info.name, index = i }
+        if not nextStep then
+            if canNow then
+                nextStep = { id = step.id, casts = math.min(step.casts, craftable), name = name, index = i }
+            elseif step.ready and not isOpen and #step.missing == 0 and ProfessionOf(step.skill) then
+                -- the next step belongs to another profession: the button opens it
+                nextStep = { open = step.skill, name = ProfessionOf(step.skill).name, index = i }
+            end
         end
         -- only recipes you queued can be removed; intermediates follow them
         row.action:SetShown(step.goal and true or false)
         row.action:SetScript("OnClick", function()
-            Q.Remove(skillLine, step.id)
+            Q.Remove(step.id)
             window.Refresh()
         end)
         row.action:SetScript("OnEnter", function(self)
@@ -929,9 +973,14 @@ local function UpdateQueue(profession)
             GameTooltip:Show()
         end)
         row.action:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(UI.TEXT)) GameTooltip:Hide() end)
-        row:SetScript("OnClick", function(self) -- open the recipe
-            selectedID, amount, mode = self.recipeID, 1, "recipes"
-            window.Refresh()
+        row:SetScript("OnClick", function(self) -- open the recipe (and its profession)
+            if tradeOpen and self.skill == (CurrentProfession() or {}).skillLine then
+                selectedID, amount, mode = self.recipeID, 1, "recipes"
+                window.Refresh()
+            elseif self.skill then
+                pendingSelect = self.recipeID
+                C_TradeSkillUI.OpenTradeSkill(self.skill)
+            end
         end)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
@@ -940,6 +989,7 @@ local function UpdateQueue(profession)
         y = y + QROW_H + QUEUE_GAP
     end
     for i = #steps + 1, #q.steps do q.steps[i]:Hide() end
+    for i = h + 1, #(q.heads or {}) do q.heads[i]:Hide() end
     q.stepList:SetContentHeight(y)
     -- shopping list
     local showBuy = #steps > 0
@@ -977,7 +1027,7 @@ local function UpdateQueue(profession)
     for i = #shopping + 1, #q.buys do q.buys[i]:Hide() end
     q.buyList:SetContentHeight(y)
     -- totals and the craft button
-    local cost, profit = Q.Totals(skillLine, shopping)
+    local cost, profit = Q.Totals(shopping)
     local money = ns.AH and ns.AH.Money or GetMoneyString
     q.cost:SetShown(#steps > 0)
     q.profit:SetShown(#steps > 0 and profit ~= nil)
@@ -987,7 +1037,10 @@ local function UpdateQueue(profession)
         q.profit:SetText(L["Profit: %s"]:format(color .. (profit < 0 and "−" or "+") .. money(math.abs(math.floor(profit))) .. "|r"))
     end
     q.craft:SetShown(#steps > 0)
-    if nextStep then
+    if nextStep and nextStep.open then
+        q.craft.Text:SetText(L["Step %d: open %s"]:format(nextStep.index, nextStep.name or ""))
+        q.craft.Text:SetTextColor(unpack(UI.ACCENT))
+    elseif nextStep then
         q.craft.Text:SetText(L["Step %d: create %d× %s"]:format(nextStep.index, nextStep.casts, nextStep.name or ""))
         q.craft.Text:SetTextColor(unpack(UI.ACCENT))
     else
@@ -1000,6 +1053,11 @@ end
 
 local function CraftNextStep()
     if not (window and window:IsShown() and (mode == "recipes" or mode == "queue") and nextStep) then return end
+    if nextStep.open then -- another profession's turn: open it and stay on the queue page
+        stayOnQueue = mode == "queue"
+        C_TradeSkillUI.OpenTradeSkill(nextStep.open)
+        return
+    end
     if crafting and casting then return end -- a run is going on
     CraftRecipeID(nextStep.id, nextStep.casts)
 end
@@ -1010,7 +1068,7 @@ local function UpdateQueueButton(profession)
     local on = Q and Q.Enabled()
     recipe.queueToggle:SetShown(on and true or false)
     if not on then return end
-    local n = Q.Count(profession and profession.skillLine)
+    local n = Q.Count()
     recipe.queueToggle.Text:SetText(n)
     recipe.queueToggle.countColor = n > 0 and ns.UI.ACCENT or ns.UI.MUTED
     recipe.queueToggle.Text:SetTextColor(unpack(recipe.queueToggle.countColor))
@@ -1032,8 +1090,7 @@ local function CreateQueuePage(top)
     q.buyLabel:SetPoint("TOPLEFT", PAD + colW + 14, -4)
     q.buyLabel:SetText(L["Shopping list"])
     q.clear = UI.IconButton(q, "Broom", function()
-        local profession = CurrentProfession()
-        if profession then Q.Clear(profession.skillLine) end
+        Q.Clear()
         window.Refresh()
     end, 22)
     q.clear:SetPoint("TOPRIGHT", -PAD, 0)
@@ -1439,7 +1496,7 @@ local function LayoutTabs(currentName)
     for i = n + 1, #tabs do tabs[i]:Hide() end
     -- queue of the open profession (#60): its own tab, a little apart from the professions
     local Q = ns.CraftQueue
-    local showQueue = tradeOpen and currentName and Q and Q.Enabled() and true or false
+    local showQueue = Q and Q.Enabled() and true or false
     if not queueTab and showQueue then
         queueTab = Tab(#tabs + 1)
         tabs[#tabs] = nil -- not one of the profession tabs
@@ -1461,8 +1518,7 @@ local function LayoutTabs(currentName)
             local active = mode == "queue"
             queueTab.icon:SetDesaturated(not active)
             for _, e in ipairs(queueTab.active) do e:SetShown(active) end
-            local profession = CurrentProfession()
-            local count = Q.Count(profession and profession.skillLine)
+            local count = Q.Count()
             queueTab.count:SetText(count > 0 and count or "")
         end
     end
@@ -1582,22 +1638,24 @@ end
 
 -- Queue page of the open profession (#60)
 local function LayoutQueue()
-    local profession = CurrentProfession()
-    if not (profession and ns.CraftQueue and ns.CraftQueue.Enabled()) then
+    if not (ns.CraftQueue and ns.CraftQueue.Enabled()) then
         mode = tradeOpen and "recipes" or "overview"
         return false
     end
-    window:SetNpc(nil, L["Queue"], profession.name, profession.icon)
-    local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
-    ns.Craft.BeginPass(all)
+    local profession = tradeOpen and CurrentProfession() or nil
+    if profession then -- live data of the open profession (the others come from the recipe book)
+        local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
+        ns.Craft.BeginPass(all, profession.skillLine)
+    end
+    local n = ns.CraftQueue.Count()
+    window:SetNpc(nil, L["Queue"], n == 1 and L["1 craft queued"] or L["%d crafts queued"]:format(n),
+        "Interface\\Icons\\inv_relics_hourglass")
     UpdateQueue(profession)
-    UpdateQueueButton(profession)
     return true
 end
 
 local function Layout()
     if not (window and window:IsShown()) then return end
-    if mode == "queue" and not tradeOpen then mode = "overview" end
     recipe.frame:SetShown(mode == "recipes")
     overview.frame:SetShown(mode == "overview")
     recipe.queue:SetShown(mode == "queue")
@@ -1706,7 +1764,7 @@ local function CreateWindow()
     window.extraRight = 46 -- side tabs (40 + 6): neighbor windows keep clear
     ns.WatchBlizzardFrame(window, function()
         -- Only while a profession is open does Blizzard's parked frame drive our lifetime
-        return (mode == "recipes" or mode == "queue") and tradeOpen and ProfessionsFrame or nil
+        return mode == "recipes" and tradeOpen and ProfessionsFrame or nil
     end)
     local top = ns.NPC_HEADER_BOTTOM + 16
 
@@ -2195,8 +2253,10 @@ ns:On("PLAYER_LOGIN", function()
 
     ns:On("TRADE_SKILL_SHOW", function()
         tradeOpen = true
-        mode = "recipes"
-        selectedID, amount = nil, 1
+        mode = (stayOnQueue or (mode == "queue" and not pendingSelect)) and "queue" or "recipes"
+        stayOnQueue = nil
+        selectedID, amount = pendingSelect, 1
+        pendingSelect = nil
         local function Open()
             if Blocked(Open) then return end
             if window:IsShown() then Refresh() else window:Show() end
@@ -2211,7 +2271,7 @@ ns:On("PLAYER_LOGIN", function()
                 keepWindow = nil
                 return
             end
-            if (mode == "recipes" or mode == "queue") and window:IsShown() and not (InCombatLockdown() and window:IsProtected()) then window:Hide() end
+            if mode == "recipes" and window:IsShown() and not (InCombatLockdown() and window:IsProtected()) then window:Hide() end
         end)
     end)
     ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", function() selectedID = nil; Refresh() end)

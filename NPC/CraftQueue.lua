@@ -1,14 +1,17 @@
--- Crafting queue (#53, part 2): recipes you want to make, per character and profession, kept
--- after logout. Only the recipes you queue are stored ("goals", counted in casts); the steps are
--- planned fresh from the bags on every refresh, so whatever you craft, buy or fetch meanwhile is
--- taken into account:
---   - a missing reagent that the open profession can make becomes an intermediate step in front
+-- Crafting queue (#53, part 2; shared across professions since #60): recipes you want to make,
+-- per character, kept after logout. Only the recipes you queue are stored ("goals", counted in
+-- casts, each with its profession); the steps are planned fresh from the bags on every refresh, so
+-- whatever you craft, buy or fetch meanwhile is taken into account:
+--   - a missing reagent that one of your professions can make becomes an intermediate step in front
+--     (also from another profession, known from the recipe book in NPC/CraftData.lua)
+--   - an intermediate lying in the bank is fetched instead of crafted again
 --   - everything else goes onto the shopping list (bank and alts are shown as sources)
--- Each step is one CraftRecipe call, i.e. one click (Blizzard needs a hardware event per craft).
+-- Each step is one CraftRecipe call, i.e. one click (Blizzard needs a hardware event per craft), and
+-- only in the step's own profession (the queue page opens it).
 --
 -- For merchants the plan also stores how many of each bought reagent the queue uses from the bags
--- (char.craftQueue[skillLine].uses). The merchant box compares that with the bags at the vendor,
--- so it works without the profession window open.
+-- (char.craftQueue.uses). The merchant box compares that with the bags at the vendor, so it works
+-- without the profession window open.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
@@ -19,79 +22,86 @@ local MAX_DEPTH = 3
 
 function Q.Enabled() return ns.db and ns.db.professionQueue ~= false and ns.Craft ~= nil end
 
+-- { goals = { { id, casts, skill }, ... }, uses = { [itemID] = n } }
 local function Store()
-    if not ns.char then return {} end
-    ns.char.craftQueue = ns.char.craftQueue or {}
-    return ns.char.craftQueue
+    if not ns.char then return { goals = {}, uses = {} } end
+    local store = ns.char.craftQueue
+    if type(store) ~= "table" then store = {} end
+    if not store.goals then -- before #60: one queue per profession, { [skillLine] = { goals, uses } }
+        local merged = { goals = {}, uses = {} }
+        for skillLine, line in pairs(store) do
+            if type(line) == "table" and type(line.goals) == "table" then
+                for _, goal in ipairs(line.goals) do
+                    merged.goals[#merged.goals + 1] = { id = goal.id, casts = goal.casts, skill = skillLine }
+                end
+            end
+        end
+        store = merged
+    end
+    ns.char.craftQueue = store
+    return store
 end
 
-local function Line(skillLine, create)
-    if not skillLine then return nil end
-    local store = Store()
-    if not store[skillLine] and create then store[skillLine] = { goals = {}, uses = {} } end
-    return store[skillLine]
-end
+function Q.Goals() return Store().goals end
 
-function Q.Goals(skillLine)
-    local line = Line(skillLine)
-    return line and line.goals or {}
-end
-
+-- casts queued (all professions, or one)
 function Q.Count(skillLine)
     local n = 0
-    for _, goal in ipairs(Q.Goals(skillLine)) do n = n + goal.casts end
+    for _, goal in ipairs(Q.Goals()) do
+        if not skillLine or goal.skill == skillLine then n = n + goal.casts end
+    end
     return n
 end
 
 function Q.Add(skillLine, recipeID, casts)
-    local line = Line(skillLine, true)
-    if not line then return end
-    for _, goal in ipairs(line.goals) do
+    local goals = Store().goals
+    for _, goal in ipairs(goals) do
         if goal.id == recipeID then
             goal.casts = goal.casts + casts
             return
         end
     end
-    line.goals[#line.goals + 1] = { id = recipeID, casts = casts }
+    goals[#goals + 1] = { id = recipeID, casts = casts, skill = skillLine }
 end
 
-function Q.Remove(skillLine, recipeID)
-    local line = Line(skillLine)
-    if not line then return end
-    for i = #line.goals, 1, -1 do
-        if line.goals[i].id == recipeID then table.remove(line.goals, i) end
+function Q.Remove(recipeID)
+    local goals = Store().goals
+    for i = #goals, 1, -1 do
+        if goals[i].id == recipeID then table.remove(goals, i) end
     end
-    if #line.goals == 0 then Store()[skillLine] = nil end
 end
 
-function Q.Clear(skillLine)
-    Store()[skillLine] = nil
+function Q.Clear()
+    local store = Store()
+    wipe(store.goals)
+    wipe(store.uses)
 end
 
 -- a craft of this recipe finished: counts against its goal (crafted from the queue or by hand)
-function Q.OnCrafted(skillLine, recipeID)
-    local line = Line(skillLine)
-    if not line then return false end
-    for _, goal in ipairs(line.goals) do
+function Q.OnCrafted(recipeID)
+    for _, goal in ipairs(Q.Goals()) do
         if goal.id == recipeID then
             goal.casts = goal.casts - 1
-            if goal.casts <= 0 then Q.Remove(skillLine, recipeID) end
+            if goal.casts <= 0 then Q.Remove(recipeID) end
             return true
         end
     end
     return false
 end
 
--- Plan for the open profession (ns.Craft.BeginPass has run):
---   steps    = { { id, casts, goal = true|nil, ready = bool, missing = { {itemID, count} },
+-- Plan of the whole queue:
+--   steps    = { { id, casts, skill, goal = true|nil, ready = bool, missing = { {itemID, count} },
 --                  users = { step, ... } (intermediates: the steps that use them) }, ... }
 --   shopping = { { itemID, count, bank, alts }, ... } (what the bags still lack)
 -- Also stores line.uses for the merchant box.
-function Q.Plan(skillLine)
+function Q.Plan()
     local C = ns.Craft
-    local line = Line(skillLine)
+    local line = Store()
     local steps, shopping, uses = {}, {}, {}
-    if not (C and line) then return steps, shopping end
+    if not C or #line.goals == 0 then
+        line.uses = uses
+        return steps, shopping
+    end
     local avail, banked = {}, {}
     local function Avail(itemID)
         if avail[itemID] == nil then avail[itemID] = C_Item.GetItemCount(itemID, false) or 0 end
@@ -108,14 +118,14 @@ function Q.Plan(skillLine)
     local intermediate = {} -- recipeID -> step (merged; the first place is early enough for all users)
 
     -- returns true when nothing is missing for this craft, its intermediates included
-    local function Need(recipeID, casts, depth, isGoal)
+    local function Need(recipeID, casts, depth, isGoal, skill)
         local missing, ok, subs = {}, true, {}
         for _, r in ipairs(C.Reagents(recipeID)) do
             local total = r.need * casts
             local take = math.min(Avail(r.itemID), total)
             avail[r.itemID] = Avail(r.itemID) - take
             local rest = total - take
-            local recipeFor = C.RecipeFor(r.itemID)
+            local recipeFor = C.AnyRecipeFor(r.itemID)
             local fetch = 0 -- taken from the bank instead of crafting
             if rest > 0 and recipeFor then
                 fetch = math.min(Banked(r.itemID), rest)
@@ -130,14 +140,14 @@ function Q.Plan(skillLine)
             end
             local sub = rest > 0 and depth < MAX_DEPTH and recipeFor
             if sub then
-                local s = C.Schematic(sub)
-                local made = math.max(1, s and s.quantityMin or 1)
+                local _, made = C.Output(sub)
+                made = made or 1
                 local subCasts = math.ceil(rest / made)
-                if not Need(sub, subCasts, depth + 1, false) then ok = false end
+                if not Need(sub, subCasts, depth + 1, false, C.SkillLineOf(sub) or skill) then ok = false end
                 subs[#subs + 1] = intermediate[sub]
                 avail[r.itemID] = Avail(r.itemID) + subCasts * made - rest -- leftover of the last cast
             else
-                if not C.RecipeFor(r.itemID) or depth >= MAX_DEPTH then
+                if not recipeFor or depth >= MAX_DEPTH then
                     uses[r.itemID] = (uses[r.itemID] or 0) + total
                 end
                 if rest > 0 then
@@ -155,7 +165,7 @@ function Q.Plan(skillLine)
             for _, m in ipairs(missing) do step.missing[#step.missing + 1] = m end
             step.ready = step.ready and ok
         else
-            step = { id = recipeID, casts = casts, goal = isGoal or nil, missing = missing, ready = ok }
+            step = { id = recipeID, casts = casts, skill = skill, goal = isGoal or nil, missing = missing, ready = ok }
             steps[#steps + 1] = step
             if not isGoal then intermediate[recipeID] = step end
         end
@@ -169,7 +179,7 @@ function Q.Plan(skillLine)
         return ok
     end
 
-    for _, goal in ipairs(line.goals) do Need(goal.id, goal.casts, 0, true) end
+    for _, goal in ipairs(line.goals) do Need(goal.id, goal.casts, 0, true, goal.skill or C.SkillLineOf(goal.id)) end
     for _, itemID in ipairs(shortOrder) do
         local bags = C_Item.GetItemCount(itemID, false) or 0
         local bank = math.max(0, (C_Item.GetItemCount(itemID, true) or bags) - bags)
@@ -180,7 +190,7 @@ function Q.Plan(skillLine)
 end
 
 -- what one step / the whole queue still costs and earns (nil parts = no price known)
-function Q.Totals(skillLine, shopping)
+function Q.Totals(shopping)
     local C = ns.Craft
     local cost, profit, known = 0, 0, true
     for _, item in ipairs(shopping or {}) do
@@ -189,7 +199,7 @@ function Q.Totals(skillLine, shopping)
         if unit then cost = cost + unit * buy elseif buy > 0 then known = false end
     end
     local anyProfit = false
-    for _, goal in ipairs(Q.Goals(skillLine)) do
+    for _, goal in ipairs(Q.Goals()) do
         local p = C.Profit(goal.id)
         if p then profit, anyProfit = profit + p * goal.casts, true end
     end
@@ -201,12 +211,9 @@ end
 function Q.ForMerchant()
     local list = {}
     if not Q.Enabled() then return list end
-    local uses = {}
-    for _, line in pairs(Store()) do
-        if #line.goals > 0 then
-            for itemID, n in pairs(line.uses or {}) do uses[itemID] = (uses[itemID] or 0) + n end
-        end
-    end
+    local store, uses = Store(), {}
+    if #store.goals == 0 then return list end
+    for itemID, n in pairs(store.uses or {}) do uses[itemID] = n end
     if not next(uses) then return list end
     for index = 1, GetMerchantNumItems() do
         local itemID = GetMerchantItemID(index)

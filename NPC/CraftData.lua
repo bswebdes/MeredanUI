@@ -28,15 +28,66 @@ local VENDOR_ITEMS = {
 
 local schematics, costs, index, alts = {}, {}, {}, {} -- per pass
 
-function C.BeginPass(recipeIDs)
+-- Recipe book per character (#60): what each profession makes and needs, noted whenever it is open,
+-- so the shared queue can plan intermediates of another profession and show its steps while that
+-- profession is closed. { [recipeID] = { s = skillLine, o = outputItemID, q = quantityMin,
+-- r = { { itemID, need }, ... } } }
+local function Book()
+    if not ns.char then return {} end
+    ns.char.recipeBook = ns.char.recipeBook or {}
+    return ns.char.recipeBook
+end
+local bookIndex -- outputItemID -> recipeID over all professions in the book (built on demand)
+
+local function BasicReagents(s)
+    local list = {}
+    for _, slot in ipairs(s and s.reagentSlotSchematics or {}) do
+        local reagent = slot.reagents and slot.reagents[1]
+        local basic = not Enum.CraftingReagentType or slot.reagentType == Enum.CraftingReagentType.Basic
+        if reagent and reagent.itemID and basic and slot.required ~= false then
+            list[#list + 1] = { reagent.itemID, slot.quantityRequired or 1 }
+        end
+    end
+    return list
+end
+
+-- skillLine: the open profession (its recipes go into the book)
+function C.BeginPass(recipeIDs, skillLine)
     wipe(schematics)
     wipe(costs)
     wipe(index)
     wipe(alts)
+    local book = skillLine and Book()
     for _, id in ipairs(recipeIDs or {}) do
         local s = C.Schematic(id)
         if s and s.outputItemID then index[s.outputItemID] = id end
+        if book and s then
+            book[id] = { s = skillLine, o = s.outputItemID, q = s.quantityMin or 1, r = BasicReagents(s) }
+        end
     end
+    if book then bookIndex = nil end
+end
+
+-- recipe in any profession of this character that makes the item (the open one first)
+function C.AnyRecipeFor(itemID)
+    if index[itemID] then return index[itemID] end
+    if not bookIndex then
+        bookIndex = {}
+        for id, e in pairs(Book()) do
+            if e.o and not bookIndex[e.o] then bookIndex[e.o] = id end
+        end
+    end
+    return bookIndex[itemID]
+end
+
+function C.SkillLineOf(id) local e = Book()[id] return e and e.s end
+
+-- output item and how many one craft makes (live schematic, else the book)
+function C.Output(id)
+    local s = C.Schematic(id)
+    if s and s.outputItemID then return s.outputItemID, math.max(1, s.quantityMin or 1) end
+    local e = Book()[id]
+    if e then return e.o, math.max(1, e.q or 1) end
 end
 
 function C.Schematic(id)
@@ -55,15 +106,13 @@ function C.RecipeFor(itemID) return index[itemID] end
 function C.Reagents(id)
     local list = {}
     local s = C.Schematic(id)
-    for _, slot in ipairs(s and s.reagentSlotSchematics or {}) do
-        local reagent = slot.reagents and slot.reagents[1]
-        local basic = not Enum.CraftingReagentType or slot.reagentType == Enum.CraftingReagentType.Basic
-        if reagent and reagent.itemID and basic and slot.required ~= false then
-            local itemID = reagent.itemID
-            local bags = C_Item.GetItemCount(itemID, false) or 0
-            local all = C_Item.GetItemCount(itemID, true) or bags
-            list[#list + 1] = { itemID = itemID, need = slot.quantityRequired or 1, have = bags, bank = math.max(0, all - bags) }
-        end
+    local pairsList = s and BasicReagents(s) or {}
+    if #pairsList == 0 and Book()[id] then pairsList = Book()[id].r or {} end -- profession not open
+    for _, pair in ipairs(pairsList) do
+        local itemID, need = pair[1], pair[2]
+        local bags = C_Item.GetItemCount(itemID, false) or 0
+        local all = C_Item.GetItemCount(itemID, true) or bags
+        list[#list + 1] = { itemID = itemID, need = need, have = bags, bank = math.max(0, all - bags) }
     end
     return list
 end
