@@ -212,6 +212,9 @@ local PAGES = {
                 ns.RefreshStyle()
             end, RELOAD)
             page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle))
+            page:AddDropdown(L["Icons"], function() return { { value = "3d", label = "3D" }, { value = "flat", label = L["Flat"] } } end,
+                function() return ns.db.iconStyle == "flat" and "flat" or "3d" end, Setter("iconStyle", ns.ApplyIconStyle),
+                Help(L["Status and role icons on the unit and group frames."]))
             page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] }, { value = "obsidian", label = L["Obsidian"] } } end,
                 Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
@@ -362,6 +365,12 @@ local PAGES = {
             page:AddCheckbox(L["Show group frames when solo"], Getter("groupSolo"), Setter("groupSolo"), RELOAD)
             page:AddCheckbox(L["mUI group tools"], On("groupManager"), Setter("groupManager"),
                 Help(L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."], true))
+            page:AddHeader(L["Role icons"])
+            page:AddCheckboxGrid({
+                { label = L["Tank"], get = On("roleIconTank"), set = Setter("roleIconTank", ns.RefreshRoleIcons) },
+                { label = L["Healer"], get = On("roleIconHealer"), set = Setter("roleIconHealer", ns.RefreshRoleIcons) },
+                { label = L["DPS"], get = Getter("roleIconDamager"), set = Setter("roleIconDamager", ns.RefreshRoleIcons) },
+            }, 3)
             page:AddHeader(L["Helpers"])
             page:AddCheckbox(L["Accept invites from friends and guild"], Getter("autoInvite"), Setter("autoInvite"),
                 Help(L["Battle.net friends, friends and guild members only. Invites from anyone else still ask."]))

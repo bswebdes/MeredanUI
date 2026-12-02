@@ -1244,21 +1244,44 @@ end
 -- Pixel-exact status icons: Media/Icons/Status/<n>.tga holds these icons drawn at n x n physical
 -- pixels (tools/build_status_icons.py, same order, 4x4 grid on a power-of-two canvas). Shown at
 -- exactly n pixels on whole-pixel positions they stay sharp; a scaled 128 px texture never does.
+-- Setting iconStyle "3d": Media/Icons/Status3D/<n>.tga, rendered 3D icons with their colour baked
+-- in (5 per row), so they are not tinted; summon states and AFK need their own slots there.
 local STATUS_SHEET = { Dead = 0, Ghost = 1, Resurrect = 2, Combat = 3, Summon = 4, Resting = 5, Quest = 6,
-    Phase = 7, Offline = 8, ReadyPending = 9, Check = 10, Close = 11, Leader = 12, Assistant = 13 }
-local SHEET_MIN, SHEET_MAX, SHEET_GRID = 10, 40, 4
+    Phase = 7, Offline = 8, ReadyPending = 9, Check = 10, Close = 11, Leader = 12, Assistant = 13,
+    SummonAccepted = 4, SummonDeclined = 4, Afk = 5 }
+local STATUS_SHEET_3D = { Dead = 0, Ghost = 1, Resurrect = 2, Combat = 3, Summon = 4, Resting = 5, Quest = 6,
+    Phase = 7, Offline = 8, ReadyPending = 9, Check = 10, Close = 11, Leader = 12, Assistant = 13,
+    SummonAccepted = 14, SummonDeclined = 15, Afk = 16 }
+local SHEET_MIN, SHEET_MAX = 10, 40
+
+function ns.Icons3D() return not ns.db or ns.db.iconStyle ~= "flat" end
 
 local function SetStatusTexture(tex, name, n)
-    local slot = STATUS_SHEET[name]
+    local is3D = ns.Icons3D()
+    local slot = (is3D and STATUS_SHEET_3D or STATUS_SHEET)[name]
+    tex.muiIs3D = nil
     if not slot or not n then
         tex:SetTexCoord(0, 1, 0, 1)
-        return ns.SetIcon(tex, name)
+        return ns.SetIcon(tex, STATUS_SHEET[name] and name:gsub("^Summon%a+", "Summon"):gsub("^Afk$", "Resting") or name)
     end
+    local grid = is3D and 5 or 4
     local canvas = 1
-    while canvas < SHEET_GRID * n do canvas = canvas * 2 end
-    local col, row = slot % SHEET_GRID, math.floor(slot / SHEET_GRID)
-    tex:SetTexture(ns.MEDIA .. "Icons\\Status\\" .. n, nil, nil, "NEAREST")
+    while canvas < grid * n do canvas = canvas * 2 end
+    local col, row = slot % grid, math.floor(slot / grid)
+    tex:SetTexture(ns.MEDIA .. "Icons\\" .. (is3D and "Status3D" or "Status") .. "\\" .. n, nil, nil, "NEAREST")
     tex:SetTexCoord(col * n / canvas, (col + 1) * n / canvas, row * n / canvas, (row + 1) * n / canvas)
+    tex.muiIs3D = is3D
+end
+
+-- Flat icons are white and take the status colour; 3D icons carry their own colour.
+local function TintStatusIcon(icon)
+    if icon.muiIs3D then
+        icon:SetVertexColor(1, 1, 1)
+    elseif icon.muiColor then
+        icon:SetVertexColor(unpack(icon.muiColor))
+    end
+    -- the 3D renders have their own dark outline; the flat drop shadow would double it
+    if icon.shadow then icon.shadow:SetVertexColor(0, 0, 0, icon.muiIs3D and 0 or 0.85) end
 end
 
 -- Move a status icon by less than a pixel so its edges sit on the screen's pixel grid. Keeps the
@@ -1315,12 +1338,11 @@ function ns.CreateStatusIcon(parent, name, size, color)
     icon:SetSize(n * px, n * px)
     icon.muiPx = px
     icon.muiPixels = (n >= SHEET_MIN and n <= SHEET_MAX) and n or nil
+    icon.muiName, icon.muiColor = name, color
     SetStatusTexture(icon, name, icon.muiPixels)
-    icon:SetVertexColor(unpack(color))
 
     local shadow = parent:CreateTexture(nil, "OVERLAY", nil, 6)
     SetStatusTexture(shadow, name, icon.muiPixels)
-    shadow:SetVertexColor(0, 0, 0, 0.85)
     shadow:SetSize(n * px, n * px)
     shadow:SetPoint("CENTER", icon, "CENTER", 2 * px, -2 * px)
     -- snap once when it appears (Show is called on every health update, so only on the change)
@@ -1334,14 +1356,26 @@ function ns.CreateStatusIcon(parent, name, size, color)
     hooksecurefunc(icon, "SetShown", function(_, shown) Shown(shown and true or false) end)
     shadow:Hide()
     icon.shadow = shadow
+    TintStatusIcon(icon)
     statusIcons[icon] = true
     return icon
 end
 
--- Change a status icon's texture (shadow follows), e.g. ready check.
-function ns.SetStatusIcon(icon, name)
+-- Change a status icon's texture (shadow follows), e.g. ready check; color = flat tint (optional).
+function ns.SetStatusIcon(icon, name, color)
+    icon.muiName = name
+    if color then icon.muiColor = color end
     SetStatusTexture(icon, name, icon.muiPixels)
     if icon.shadow then SetStatusTexture(icon.shadow, name, icon.muiPixels) end
+    TintStatusIcon(icon)
+end
+
+-- Setting iconStyle changed: swap every status icon to the other sheet, then role icons.
+function ns.ApplyIconStyle()
+    for icon in pairs(statusIcons) do
+        if icon.muiName then ns.SetStatusIcon(icon, icon.muiName) end
+    end
+    if ns.RefreshRoleIcons then ns.RefreshRoleIcons() end
 end
 
 -- Row of status icons centered on anchor: visible icons close ranks,
@@ -1396,13 +1430,13 @@ function ns.UpdateDeathIcons(health, unit)
     frame.GhostIcon:SetShown(ghost)
 end
 
+local SUMMON_ICONS = { "Summon", "SummonAccepted", "SummonDeclined" } -- Enum.SummonStatus 1-3
 -- SummonIndicator.PostUpdate: oUF sets Blizzard's texture on every update; switch back to
 -- our icon for the status (pending / accepted / declined).
 function ns.UpdateSummonIcon(icon, status)
     if not status or status == Enum.SummonStatus.None then return end
-    -- flat icon, the colour shows the status (pending / accepted / declined)
-    ns.SetStatusIcon(icon, "Summon")
-    icon:SetVertexColor(unpack(STYLE.summonColors[status] or STYLE.summonColors[1]))
+    -- flat: one icon, the colour shows the status; 3D: one rendered icon per status
+    ns.SetStatusIcon(icon, SUMMON_ICONS[status] or "Summon", STYLE.summonColors[status] or STYLE.summonColors[1])
 end
 
 -- Castbar, visible only while casting; overlays the health bar (which provides the border).

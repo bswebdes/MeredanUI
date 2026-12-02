@@ -43,8 +43,24 @@ local function UnitOf(frame)
     return frame and (frame.__unit or frame.unit or frame:GetAttribute("unit"))
 end
 
--- Role with MUI icons (tank/healer; none for DPS)
-local ROLE_ICONS = { TANK = "RoleTank", HEALER = "RoleHeal" }
+-- Role icons: each role can be switched on/off (default tank + healer); 3D or flat by iconStyle
+local ROLE_ICONS = { TANK = "RoleTank", HEALER = "RoleHeal", DAMAGER = "RoleDamage" }
+local ROLE_SETTING = { TANK = "roleIconTank", HEALER = "roleIconHealer", DAMAGER = "roleIconDamager" }
+
+-- Show the role icon on the texture (or hide it): false when the role has none or it is switched off.
+local function SetRoleIcon(element, role)
+    local key = ROLE_SETTING[role or ""]
+    local on = key and ns.db[key]
+    if role == "DAMAGER" then on = on == true else on = on ~= false end
+    if not (key and on) then
+        element:Hide()
+        return
+    end
+    local is3D = ns.Icons3D()
+    ns.SetIcon(element, ROLE_ICONS[role] .. (is3D and "3D" or ""))
+    if is3D then element:SetVertexColor(1, 1, 1) else element:SetVertexColor(unpack(ns.UI.TEXT)) end
+    element:Show()
+end
 -- Mana for every mana user (a tank wants to see whether healer and casters can still cast).
 -- Power type can be secret in instances: then the class decides.
 local MANA_CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true, MAGE = true,
@@ -63,16 +79,9 @@ local function PowerVisibility(power)
 end
 
 local function UpdateRole(self)
-    local element = self.GroupRoleIndicator
     local role = UnitGroupRolesAssigned(UnitOf(self))
-    local icon = ns.Readable(role) and ROLE_ICONS[role]
     if self.Power then PowerVisibility(self.Power) end
-    if icon then
-        ns.SetIcon(element, icon)
-        element:Show()
-    else
-        element:Hide()
-    end
+    SetRoleIcon(self.GroupRoleIndicator, ns.Readable(role) and role or nil)
 end
 
 -- Offline and AFK icons (secret values -> show nothing); from Health.PostUpdate and flag events
@@ -141,8 +150,8 @@ local function UpdateReadyIcon(icon, status)
     elseif icon:IsShown() and icon.muiLast then
         status = icon.muiLast == "waiting" and "notready" or icon.muiLast
     end
-    ns.SetStatusIcon(icon, READY_ICONS[status] or "ReadyPending")
-    icon:SetVertexColor(unpack(ns.STYLE.readyColors[status] or ns.STYLE.readyColors.waiting))
+    ns.SetStatusIcon(icon, READY_ICONS[status] or "ReadyPending",
+        ns.STYLE.readyColors[status] or ns.STYLE.readyColors.waiting)
 end
 
 -- Aggro on group frames (oUF ThreatIndicator, custom display) -----------------------------------
@@ -338,7 +347,7 @@ local function Style(self, unit)
     self.DeadIcon = Status("Dead", STYLE.deadColor)
     self.GhostIcon = Status("Ghost", STYLE.ghostColor)
     self.OfflineIcon = Status("Offline", STYLE.offlineColor)
-    self.AfkIcon = Status("Resting", STYLE.afkColor)
+    self.AfkIcon = Status("Afk", STYLE.afkColor)
     self.ResurrectIndicator = Status("Resurrect", STYLE.resurrectColor)
     local summon = Status("Summon", STYLE.summonColors[1])
     summon.PostUpdate = ns.UpdateSummonIcon
@@ -685,11 +694,11 @@ local DEMO_GROUP = {
         target = { false, false, true } },
     { name = "Lunara", class = "PRIEST", role = "HEALER", hp = { 100, 64, 100 }, mana = { 80, 55, 30 },
         aggro = { "red", "orange", nil } },
-    { name = "Felyra", class = "MAGE", hp = { 100, 90, 100 }, mana = { 70, 35, 12 }, missing = { false, true, false },
+    { name = "Felyra", class = "MAGE", role = "DAMAGER", hp = { 100, 90, 100 }, mana = { 70, 35, 12 }, missing = { false, true, false },
         debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } } },
-    { name = "Kesh", class = "ROGUE", hp = { 75, 28, 60 }, boss = { { BOSS_ICON, "Magic" }, nil, { BOSS_ICON, "Disease" } },
+    { name = "Kesh", class = "ROGUE", role = "DAMAGER", hp = { 75, 28, 60 }, boss = { { BOSS_ICON, "Magic" }, nil, { BOSS_ICON, "Disease" } },
         debuff = { nil, { POISON, "Poison" }, nil } },
-    { name = "Thalor", class = "HUNTER", hp = { 100, 0, 100 }, mana = { 90, 0, 60 }, leader = true, dead = { false, true, false },
+    { name = "Thalor", class = "HUNTER", role = "DAMAGER", hp = { 100, 0, 100 }, mana = { 90, 0, 60 }, leader = true, dead = { false, true, false },
         offline = { false, false, true }, ready = { "waiting", nil, "ready" } },
 }
 local demoPhase, demoTicker = 1, nil
@@ -790,13 +799,7 @@ local function ApplyDemo(button, data, phase)
         end
     end
     -- Role, leader, target, aggro
-    local role = button.GroupRoleIndicator
-    if ROLE_ICONS[data.role or ""] then
-        ns.SetIcon(role, ROLE_ICONS[data.role])
-        role:Show()
-    else
-        role:Hide()
-    end
+    SetRoleIcon(button.GroupRoleIndicator, data.role)
     if button.LeaderIndicator then
         UpdateLeaderIcon(button.LeaderIndicator, true)
         button.LeaderIndicator:SetShown(data.leader == true)
@@ -919,6 +922,18 @@ local function StopHeader(header)
     header:SetAttribute("showSolo", header.muiSolo or false)
     header:SetAttribute("showParty", header.muiKind == "group")
     header:SetVisibility(header.muiVisibility)
+end
+
+-- Role icon settings or icon style changed: redraw the role icons (and the preview group).
+function ns.RefreshRoleIcons()
+    local headers = ns.groupHeaders
+    if not headers then return end
+    for _, header in pairs(headers) do
+        for _, button in ipairs(Buttons(header)) do
+            if button.GroupRoleIndicator and button:IsVisible() then UpdateRole(button) end
+        end
+    end
+    if testing and TestHeader(testing) and headers[TestHeader(testing)] then UpdateDemo(headers[TestHeader(testing)]) end
 end
 
 function ns.GroupDemoStop()

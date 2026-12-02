@@ -222,6 +222,8 @@ local DEFAULTS = {
     layout = "melee", -- Core/Layouts.lua; melee DPS is the base
     theme = "class", -- "class", "dark" or "green"
     frameMaterial = "iron", -- setting "Rahmen": "iron", "bronze", "class" or "air" (Core/Style.lua ns.Material)
+    iconStyle = "3d", -- status and role icons: "3d" (rendered, colour baked in) or "flat" (white, tinted)
+    roleIconTank = true, roleIconHealer = true, roleIconDamager = false, -- role icons on group frames
     -- displayFont: "cinzel" or "mui" for titles/headings; nil = account default (ns.DisplayFontChoice)
     minimapExtras = "always", -- texts (zone, clock, coordinates) and icons: "always" or "mouseover"
     frameSize = "medium", -- player + target (pet, target of target, focus scale along): "small", "medium", "large"
