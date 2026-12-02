@@ -74,11 +74,9 @@ local function Parts(stat, amount, base, total)
         AddPct(Delta(GetCritChanceFromStat, 2, base, amount) * 100, L["Crit"])
         local ap = Delta(GetAttackPowerForStat, 2, base, amount)
         local rap = Delta(GetRangedAttackPowerForStat, 2, base, amount)
-        if class == "HUNTER" then -- hunters fight at range: their attack power is the ranged one
-            Add(rap > 0 and rap or ap, "+%d", L["AP"])
-        else -- ranged attack power only matters for hunters (warriors: just pulling)
-            Add(ap, "+%d", L["AP"])
-        end
+        -- one "AP" for everyone: whichever attack power the stat raises more (warriors and hunters
+        -- get ranged attack power from agility)
+        Add(math.max(ap, rap), "+%d", L["AP"])
         Add(amount * ARMOR_PER_AGILITY, "+%d", L["Armor"])
         local dodge, current = Call(GetDodgeChanceFromAttribute), Effective(2)
         if dodge and current and current > 0 then
