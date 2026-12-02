@@ -374,6 +374,9 @@ end
 -- Item tooltip line (called from Tooltip.lua before the IDs)
 function ns.AddUpgradeLine(tooltip, data)
     if data.type ~= Enum.TooltipDataType.Item then return end
+    -- main tooltips only, like mUI's other item lines: other addons' tooltips are often hidden
+    -- scanners that read every line of their own (StatLogic), and the divider failed on StatLogic's
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
     -- Like TooltipUtil.GetDisplayedItem: bag items only carry the GUID
     local link
     if Readable(data.guid) and data.guid then link = C_Item.GetItemLinkByGUID(data.guid) end
