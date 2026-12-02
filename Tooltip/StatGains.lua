@@ -1,5 +1,6 @@
 -- Stat gains (#63, like RatingBuster): what a primary stat on an item brings you, right behind its
--- line ("+10 Agility [+0.5% Crit, +20 AP]" in the accent colour), and in the character window what each stat gives now.
+-- line ("+10 Agility [+0.5% Crit, +20 AP]" in the accent colour; green/red in the compare list), and
+-- in the character window what each stat gives now. Equal values share one entry ("Crit, Dodge").
 -- All numbers come from Forever's own formulas (GetCritChanceFromStat, GetAttackPowerForStat ...),
 -- the ones Blizzard's character pane uses (Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua).
 -- Item lines show the gain on top of what you have now: the formulas are not linear everywhere.
