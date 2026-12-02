@@ -149,6 +149,18 @@ local function SetupUnitButton(self)
     self:SetScript("OnLeave", UnitFrame_OnLeave)
 end
 
+-- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
+-- have no unit token for their owner, they keep the reaction color.
+local function PetOwner(unit)
+    if unit == "pet" then return "player" end
+    if not ns.Plain(UnitPlayerControlled(unit)) or ns.Plain(UnitIsPlayer(unit)) ~= false then return end
+    if ns.Plain(UnitIsUnit(unit, "pet")) then return "player" end
+    local prefix = IsInRaid() and "raid" or "party"
+    for i = 1, GetNumGroupMembers() do
+        if ns.Plain(UnitIsUnit(unit, prefix .. "pet" .. i)) then return prefix .. i end
+    end
+end
+
 local function SetupHealthColors(health)
     health.isHealth = true -- dark theme: dark fill, missing health lighter
     health.colorDisconnected = true
@@ -156,6 +168,15 @@ local function SetupHealthColors(health)
     health.colorClass = ns.STYLE.classHealth -- "class color" theme
     health.colorReaction = true -- hostile red, neutral yellow, friendly green
     health.colorHealth = true
+    -- "class color" theme: pets wear their owner's class color (oUF colors them by reaction,
+    -- pets are no players). Set before ShadeBar, which shades the final color.
+    health.PostUpdateColor = function(element, unit)
+        if not ns.STYLE.classHealth or not unit then return end
+        local owner = PetOwner(unit)
+        local class = owner and ns.Plain(UnitClassBase(owner))
+        local color = class and element.__owner.colors.class[class]
+        if color then element:SetStatusBarColor(color:GetRGB()) end
+    end
 end
 
 -- Text with an oUF tag; the tag is kept on the FontString for test mode.
@@ -563,15 +584,6 @@ local function SmallStyle(self, unit)
     health:SetPoint("TOPRIGHT")
     health:SetReverseFill(mirrored)
     SetupHealthColors(health)
-    if unit == "pet" then
-        -- "class color" theme: the pet wears its owner's class color (oUF would color it by
-        -- reaction, pets are no players). Set before ShadeBar, which shades the final color.
-        health.PostUpdateColor = function(element)
-            if not ns.STYLE.classHealth then return end
-            local color = self.colors.class[UnitClassBase("player")]
-            if color then element:SetStatusBarColor(color:GetRGB()) end
-        end
-    end
     ns.ShadeBar(health, mirrored)
     ns.AddHealPrediction(health, mirrored) -- heals + shield (Core/Style.lua)
     self.Health = health
