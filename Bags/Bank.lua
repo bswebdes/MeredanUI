@@ -243,9 +243,6 @@ end
 
 local function Layout()
     if not window then return end
-    for _, list in pairs(buttons) do
-        for _, button in pairs(list) do button:Hide() end
-    end
 
     -- all slots of purchased tabs in sequence; show the current page
     local all, free = {}, 0
@@ -267,9 +264,10 @@ local function Layout()
         local col, row = shown % COLS, math.floor(shown / COLS)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SIZE + GAP), -row * (SIZE + GAP))
-        button:Show()
+        ns.PlaceBagButton(button)
         shown = shown + 1
     end
+    ns.HideUnplacedBagButtons(buttons) -- other pages, removed tabs
     local rows = math.max(1, math.ceil(shown / COLS))
     local gridHeight = rows * SIZE + (rows - 1) * GAP
 
