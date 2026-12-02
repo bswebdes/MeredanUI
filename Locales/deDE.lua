@@ -814,6 +814,8 @@ L["All, also known"] = "Alle, auch bekannte"
 L["Nothing to learn here."] = "Hier gibt es nichts zu lernen."
 L["All learnable (%d)"] = "Alle lernbaren (%d)"
 L["%d of %d learnable"] = "%d von %d lernbar"
+L["%d learnable"] = "%d lernbar"
+L["%d abilities"] = "%d Fähigkeiten"
 L["mUI trainer window"] = "mUI-Lehrerfenster"
 L["Own trainer window for class, profession and pet trainers: list with categories, details with Blizzard's profession art, learn all."] = "Eigenes Lehrerfenster für Klassen-, Berufs- und Tierlehrer: Liste mit Kategorien, Details mit Blizzards Berufsbild, alle lernbaren auf einmal."
 

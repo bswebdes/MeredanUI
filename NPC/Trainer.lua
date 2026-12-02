@@ -345,6 +345,28 @@ local function UpdateBanner(skillLine)
     end
 end
 
+-- Filter: Blizzard's service type filter (available / unavailable / used)
+local FILTERS = {
+    { value = "available", label = "Learnable only", set = { available = true, unavailable = false, used = false } },
+    { value = "both", label = "Learnable and not yet", set = { available = true, unavailable = true, used = false } },
+    { value = "all", label = "All, also known", set = { available = true, unavailable = true, used = true } },
+}
+
+local function CurrentFilter()
+    local a, u, k = GetTrainerServiceTypeFilter("available"), GetTrainerServiceTypeFilter("unavailable"),
+        GetTrainerServiceTypeFilter("used")
+    if a and u and k then return FILTERS[3] end
+    if a and u then return FILTERS[2] end
+    if a and not k then return FILTERS[1] end
+    -- a mix none of our entries makes (the client keeps it between visits): name it after the widest one
+    -- that shows everything visible, so "Learnable only" never labels a list with known/locked spells
+    return FILTERS[3]
+end
+
+local function SetFilter(filter)
+    for kind, on in pairs(filter.set) do SetTrainerServiceTypeFilter(kind, on) end
+end
+
 local function Layout()
     if not (window and window:IsShown()) then return end
 
@@ -439,7 +461,13 @@ local function Layout()
     UpdateDetail(selected)
     detail.learnAll:SetShown(learnable > 1 and not IsPetTrainer()) -- pet mode: only Blizzard's button may buy
     detail.learnAll.Text:SetText(L["All learnable (%d)"]:format(learnable))
-    footerText:SetText(L["%d of %d learnable"]:format(learnable, total))
+    if IsPetTrainer() then
+        -- pet mode: unfiltered, the client reports every pet spell as "available" (known and too-high
+        -- ones too); only its "available" filter is reliable, so count learnable only under that filter
+        footerText:SetText(CurrentFilter() == FILTERS[1] and L["%d learnable"]:format(total) or L["%d abilities"]:format(total))
+    else
+        footerText:SetText(L["%d of %d learnable"]:format(learnable, total))
+    end
     gold:SetText(IsPetTrainer() and "" or GetMoneyString(GetMoney(), true))
     window.selected = selected
 end
@@ -452,21 +480,6 @@ local function Refresh()
         pending = false
         Layout()
     end)
-end
-
--- Filter: Blizzard's service type filter (available / unavailable / used)
-local FILTERS = {
-    { value = "available", label = "Learnable only", set = { available = true, unavailable = false, used = false } },
-    { value = "both", label = "Learnable and not yet", set = { available = true, unavailable = true, used = false } },
-    { value = "all", label = "All, also known", set = { available = true, unavailable = true, used = true } },
-}
-
-local function CurrentFilter()
-    local a, u, k = GetTrainerServiceTypeFilter("available"), GetTrainerServiceTypeFilter("unavailable"),
-        GetTrainerServiceTypeFilter("used")
-    if a and u and k then return FILTERS[3] end
-    if a and u then return FILTERS[2] end
-    return FILTERS[1]
 end
 
 local function CreateWindow()
@@ -496,9 +509,7 @@ local function CreateWindow()
             return items
         end)(), CurrentFilter().value, function(value)
             for _, f in ipairs(FILTERS) do
-                if f.value == value then
-                    for kind, on in pairs(f.set) do SetTrainerServiceTypeFilter(kind, on) end
-                end
+                if f.value == value then SetFilter(f) end
             end
             filterButton.Text:SetText(L[CurrentFilter().label])
         end)
@@ -826,6 +837,8 @@ local function Open(retried)
         -- Beast Training: the pet is the one who learns
         window.tooltipTitle = C_Spell.GetSpellName(5149) or L["Pet trainer"]
         window:SetNpc("pet", ns.Plain(UnitName("pet")), window.tooltipTitle)
+        -- start on "Learnable only": unfiltered, every pet spell looks trainable (see Layout)
+        SetFilter(FILTERS[1])
         ApplyMode()
         ns.embeddedPanels[ClassTrainerFrame] = true -- before Show: placing must not dodge it
         petOpen = true
