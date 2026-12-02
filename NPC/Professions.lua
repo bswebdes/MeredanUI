@@ -1464,6 +1464,7 @@ local function Tab(i)
             mode = "recipes"
             window.Refresh()
         else
+            mode = "recipes" -- leaving the queue page: the profession opens on its recipes
             OpenProfession(self.entry)
         end
     end)
