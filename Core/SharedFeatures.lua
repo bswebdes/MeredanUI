@@ -511,11 +511,22 @@ local function Fill(entries, review)
     return y
 end
 
--- Apply button: reloads if a setting changed
+-- Apply button: applies the picks, then asks for the reload in a dialog of its own. Calling
+-- ReloadUI right here was blocked in game (ADDON_ACTION_BLOCKED Reload): the dialog's button is a
+-- fresh click, like the other-addon question (Core/OtherAddons.lua).
+StaticPopupDialogs["MEREDANUI_SHARED_RELOAD"] = {
+    text = L["Takes effect after a reload. Reload now?"],
+    button1 = L["Reload UI"],
+    button2 = LATER or "Later",
+    OnAccept = function() ReloadUI() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
 local function Apply()
     local changed = ApplyRows(rows)
     window:Hide()
-    if changed then ReloadUI() end
+    if changed then StaticPopup_Show("MEREDANUI_SHARED_RELOAD") end
 end
 
 local function CreateWindow()

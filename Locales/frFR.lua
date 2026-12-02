@@ -216,6 +216,7 @@ L["Your specialization uses profile \"%s\". Reload the UI now?"] = "Votre spéci
 L["Open mUI settings"] = "Ouvrir les paramètres mUI"
 L["All settings are in mUI's own window (also /mui)."] = "Tous les paramètres se trouvent dans la fenêtre de mUI (aussi /mui)."
 L["Reload UI"] = "Recharger l'interface"
+L["Takes effect after a reload. Reload now?"] = "Prend effet après un rechargement. Recharger maintenant ?"
 L["Class colour"] = "Couleur de classe"
 L["mUI (sage)"] = "mUI (sauge)"
 L["Health in class colour."] = "Points de vie en couleur de classe."
