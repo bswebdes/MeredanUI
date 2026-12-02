@@ -186,6 +186,7 @@ local function Card(i)
         if amount and amount > 0 then Buy(self, amount) end
     end
     card.GetID = function(self) return self.index end -- needed by Blizzard's confirmation dialogs
+    card.muiMerchantCard = true
     cards[i] = card
     return card
 end
@@ -512,7 +513,10 @@ local function CreateWindow()
     window:HookScript("OnHide", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
-        StackSplitFrame:Hide()
+        -- Only close a split frame we opened: its OnHide would otherwise run in our (tainted) code and
+        -- write into the bag button that owns it (hasStackSplit) and replay held key bindings.
+        local splitOwner = StackSplitFrame:IsShown() and StackSplitFrame.owner
+        if splitOwner and splitOwner.muiMerchantCard then StackSplitFrame:Hide() end
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         ns.CloseBagWindow(window)
         -- Only close if our merchant interaction is still running; after switching to the next NPC,
