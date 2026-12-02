@@ -48,14 +48,23 @@ local function HealthPerStamina() return Call(UnitHPPerStamina, "player") or 10 
 -- (negative amount: what losing those points costs, shown with "−")
 local function Parts(stat, amount, base, total)
     local _, class = UnitClass("player")
-    local parts = {}
+    local list = {} -- { value = "+0.26%", labels = { "Crit", "Dodge" } }: equal values share one entry
     local sign = "+"
     if amount < 0 then sign, base, amount = "−", base + amount, -amount end
+    local function Put(value, label)
+        for _, e in ipairs(list) do
+            if e.value == value then
+                e.labels[#e.labels + 1] = label
+                return
+            end
+        end
+        list[#list + 1] = { value = value, labels = { label } }
+    end
     local function Add(value, fmt, label)
-        if value and value > 0.0001 then parts[#parts + 1] = sign .. fmt:gsub("^%+", ""):format(value) .. " " .. label end
+        if value and value > 0.0001 then Put(sign .. fmt:gsub("^%+", ""):format(value), label) end
     end
     local function AddPct(value, label)
-        if value and value >= 0.005 then parts[#parts + 1] = sign .. Pct(value) .. "% " .. label end
+        if value and value >= 0.005 then Put(sign .. Pct(value) .. "%", label) end
     end
     if stat == 1 then -- Strength
         Add(Delta(GetAttackPowerForStat, 1, base, amount), "+%d", L["AP"])
@@ -65,9 +74,13 @@ local function Parts(stat, amount, base, total)
     elseif stat == 2 then -- Agility
         AddPct(Delta(GetCritChanceFromStat, 2, base, amount) * 100, L["Crit"])
         local ap = Delta(GetAttackPowerForStat, 2, base, amount)
-        Add(ap, "+%d", L["AP"])
         local rap = Delta(GetRangedAttackPowerForStat, 2, base, amount)
-        if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["RAP"]) end
+        if class == "HUNTER" then -- hunters fight at range: their attack power is the ranged one
+            Add(rap > 0 and rap or ap, "+%d", L["AP"])
+        else
+            Add(ap, "+%d", L["AP"])
+            if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["RAP"]) end
+        end
         Add(amount * ARMOR_PER_AGILITY, "+%d", L["Armor"])
         local dodge, current = Call(GetDodgeChanceFromAttribute), Effective(2)
         if dodge and current and current > 0 then
@@ -84,6 +97,8 @@ local function Parts(stat, amount, base, total)
         end
         AddPct(Delta(GetSpellCritChanceFromStat, 4, base, amount) * 100, L["Spell crit"])
     end
+    local parts = {} -- "+0.26% Crit, Dodge"
+    for _, e in ipairs(list) do parts[#parts + 1] = e.value .. " " .. table.concat(e.labels, ", ") end
     return parts
 end
 
