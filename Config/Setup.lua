@@ -469,8 +469,11 @@ local function OptionButton(parent)
     function button:SetSelected(selected)
         self.selected = selected
         self.bar:SetShown(selected)
+        -- accent edge shown or hidden; never tinted to alpha 0, which stayed after a later pick
+        -- (SetVertexColor without alpha keeps it), so a picked option had no edge
         for _, edge in ipairs(self.edges) do
-            if selected then edge:SetVertexColor(unpack(UI.ACCENT)) else edge:SetVertexColor(0, 0, 0, 0) end
+            edge:SetVertexColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 1)
+            edge:SetShown(selected)
         end
     end
     return button
