@@ -71,7 +71,22 @@ local function AddProviders(map)
     Add(DeathMapDataProviderMixin)
     Add(VehicleDataProviderMixin)
     Add(BattlefieldFlagDataProviderMixin)
-    Add(WaypointLocationDataProviderMixin)
+    -- Shift-click on the waypoint pin also copies the /way command to the clipboard; CopyToClipboard
+    -- is protected and our canvas runs tainted, so on our map the pin only links into chat
+    Add(WaypointLocationDataProviderMixin, function(p)
+        local function OnMouseClickAction(pin, button)
+            if IsModifiedClick("CHATLINK") then
+                ChatFrameUtil.InsertLink(C_Map.GetUserWaypointHyperlink())
+                PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
+            else
+                WaypointLocationPinMixin.OnMouseClickAction(pin, button)
+            end
+        end
+        function p:RefreshAllData(...)
+            WaypointLocationDataProviderMixin.RefreshAllData(self, ...)
+            if self.pin then self.pin.OnMouseClickAction = OnMouseClickAction end
+        end
+    end)
     Add(SuperTrackWaypointDataProviderMixin)
     map.areaLabelProvider = Add(AreaLabelDataProviderMixin, function(p) p:SetOffsetY(-10) end) -- offset must be set before adding
     Add(GroupMembersDataProviderMixin)
