@@ -144,7 +144,8 @@ local function Process(tooltip)
                 local amount = tonumber(num) * (signChar == "-" and -1 or 1)
                 local parts = Parts(stat, amount, math.max(base, -amount), false)
                 if #parts > 0 then
-                    local color = ns.UI and ns.UI.ACCENT_HEX or "|cff8ecbb4"
+                    -- compare list: the bracket takes Blizzard's green/red of the number, else accent
+                    local color = text:match("^(|c%x%x%x%x%x%x%x%x)") or (ns.UI and ns.UI.ACCENT_HEX) or "|cff8ecbb4"
                     line:SetText(text .. " " .. color .. "[" .. table.concat(parts, ", ") .. "]|r")
                 end
             end
