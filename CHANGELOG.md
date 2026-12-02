@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.7.6
+- Fishing: double right-clicking into the water recasts while your line is out. Clicking the bobber still just catches the fish
+- Beast Training opens with "Learnable only", so you only see what your pet can actually learn. The filter button always shows the filter that is really set, and the count at the bottom no longer calls every pet ability learnable
+- World map: shift-clicking the waypoint pin links it in chat without an error
+- Battle.net friend requests no longer cause a Lua error
+
 ## v0.7.5
 - New icon set: all status icons on the unit and group frames (combat, resting, dead, ghost, leader, ready check, summon, offline, phase …) as rendered 3D icons with their colour built in
 - New setting Look > Icons: choose between the new 3D icons and the flat icons
