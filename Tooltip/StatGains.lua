@@ -13,7 +13,6 @@ local ARMOR_PER_AGILITY, BLOCK_VALUE_PER_STRENGTH, MANA_PER_INTELLECT = 2, 20, 1
 local STAMINA_BREAK, INTELLECT_BREAK = 20, 20
 local BLOCKERS = { WARRIOR = true, PALADIN = true, SHAMAN = true }
 local NO_MANA = { WARRIOR = true, ROGUE = true }
-local RANGED = { WARRIOR = true, HUNTER = true, ROGUE = true }
 
 local function Plain(v) return v ~= nil and not issecretvalue(v) end
 
@@ -77,9 +76,8 @@ local function Parts(stat, amount, base, total)
         local rap = Delta(GetRangedAttackPowerForStat, 2, base, amount)
         if class == "HUNTER" then -- hunters fight at range: their attack power is the ranged one
             Add(rap > 0 and rap or ap, "+%d", L["AP"])
-        else
+        else -- ranged attack power only matters for hunters (warriors: just pulling)
             Add(ap, "+%d", L["AP"])
-            if RANGED[class] and math.abs(rap - ap) > 0.5 then Add(rap, "+%d", L["RAP"]) end
         end
         Add(amount * ARMOR_PER_AGILITY, "+%d", L["Armor"])
         local dodge, current = Call(GetDodgeChanceFromAttribute), Effective(2)
