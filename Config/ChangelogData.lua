@@ -2,6 +2,17 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.8", items = {
+        "Character window: stats are grouped by type, each group with its own colour and icon",
+        "Hover a stat for what it does: regeneration from Spirit, damage reduction from armor, hit, crit, dodge and the rest, in the game's own words. Weapons also show your weapon skill, resistances the expected resist",
+        "Item tooltips show what a stat gives you right behind its line, for example \"+10 Agility [+0.5% Crit, +20 AP]\", also in the compare tooltip. Spirit is left out. Settings > Tooltip > Items",
+        "Character window: a counter shows how much of your gear still lacks an enchant. Hover it and the empty slots light up. Also when you inspect someone. Settings > Tooltip > Items",
+        "Chat: tank, heal and dps (and words like healer or dd) stand out in their role colour with a role icon that follows your icon style. Settings > Chat",
+        "Chat bubbles: a thin line in the speaker's class colour. The tail now always sits in the middle and no longer jumps. Settings > Chat",
+        "Fixed: 3D portraits in the health bars stayed visible on the AFK screen",
+        "Fixed: selling junk showed the money message twice",
+        "Fixed: a health bar could show up in item tooltips",
+    } },
     { version = "v0.7.7", items = {
         "Professions: the crafting queue has its own tab on the right, with the steps on one side and the shopping list on the other",
         "One queue for all your professions with one shopping list. If the next step belongs to another profession, the button opens it for you. Intermediates from another profession are planned too once you have opened that profession",
@@ -50,11 +61,5 @@ ns.CHANGELOG = {
         "Checkboxes in setting grids look like all other checkboxes",
         "Fixed: stack counts and item levels in the bags were cut off at the bottom",
         "Fixed: the +20 and +100 buttons in the auction house now step to full amounts (1, 20, 40 …)",
-    } },
-    { version = "v0.7.2", items = {
-        "Weapon masters: weapons you can still learn name the nearest weapon master of your faction in the tooltip, and the city maps mark weapon masters with their own icon. Hover it to see what each one can still teach you. Masters in the same shop share one marker. If Questie already shows its weapon masters, mUI leaves the map to Questie",
-        "Loss of control alert (stunned, feared, silenced …) in the mUI look, with the icon in an item frame. Position and timing stay Blizzard's. Can be turned off under Skins",
-        "Friend notifications show the name a bit larger",
-        "Professions window: the status icons list each missing reagent with a short summary, alts added up",
     } },
 }
