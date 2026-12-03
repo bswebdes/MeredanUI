@@ -242,6 +242,19 @@ def build(db, leftover, quests, items, npcs):
         '-- One string per slot code; rows separated by ";", fields by ",", empty field = none.',
         "-- id,req,sub,stats,dps,suffixSet,rpp,side,classMask,flags,repFaction,repLevel,quests",
         '-- stats: key=value joined by "/" (mUI keys); quests: IDs joined by "/"; side: 1 Alliance, 2 Horde',
+        "-- Field details:",
+        "--   req: required level; empty = unknown, 0 = no requirement.",
+        "--   sub: Blizzard item subclass (weapon, armor, shield or relic type).",
+        "--   stats: sorted by key name (alphabetical).",
+        "--   dps: 2 decimals; empty for items that are not weapons.",
+        "--   suffixSet: key into ns.FOREVER_SUFFIX_SETS; empty = no random suffix.",
+        "--   rpp: random property points, filled only when suffixSet is set.",
+        "--   side: the item's factionRestriction (1 Alliance, 2 Horde); empty = both.",
+        "--   classMask: sum of 2^(class-1) over the allowed classes; empty = any class.",
+        "--   flags: sum of DROP=1, QUEST=2, VENDOR=4, CRAFT=8, REP=16; empty = no known source.",
+        "--   repFaction, repLevel: reputation source; empty = none.",
+        '-- Slot codes: head neck shoulder back chest wrist hands waist legs feet finger trinket 2h mh 1h ohw shield',
+        '-- held ranged relic. The keys ["2h"] and ["1h"] are quoted. A slot with no rows is absent.',
         "ns.FOREVER_ITEMS = {",
     ]
     for slot in SLOT_ORDER:
@@ -249,13 +262,16 @@ def build(db, leftover, quests, items, npcs):
             lines.append('    ["%s"] = "%s",' % (slot, ";".join(rows[slot])) if slot[0].isdigit()
                          else '    %s = "%s",' % (slot, ";".join(rows[slot])))
     lines.append("}")
-    lines.append("ns.FOREVER_SUFFIX_SETS = {  -- suffixSet -> suffix IDs")
+    lines.append("-- suffixSet -> list of suffix IDs (the random suffixes an item of that set can roll)")
+    lines.append("ns.FOREVER_SUFFIX_SETS = {")
     used_suffixes = set()
     for set_id in sorted(suffix_sets):
         used_suffixes.update(suffix_sets[set_id])
         lines.append("    [%d] = { %s }," % (set_id, ", ".join(map(str, suffix_sets[set_id]))))
     lines.append("}")
-    lines.append("ns.FOREVER_SUFFIXES = {  -- raw suffix stats, mUI keys")
+    lines.append("-- suffix ID -> raw stats as key=value joined by \"/\" (mUI keys); empty = no mapped stat.")
+    lines.append("-- Stat given by a suffix on an item: floor(suffix * rpp / 10000 + 0.5), added to the item's own stat.")
+    lines.append("ns.FOREVER_SUFFIXES = {")
     for sid in sorted(used_suffixes):
         lines.append('    [%d] = "%s",' % (sid, _stats_text(suffix_stats(suffixes.get(sid) or {}))))
     lines.append("}")
@@ -269,7 +285,8 @@ def build(db, leftover, quests, items, npcs):
         races = rec.get("requiredRaces") or 0
         side = quest_side.get(qid) or _side_from_races(races)
         quest_rows.append("%d,%d,%d,%d,%d" % (qid, level, side, races, rec.get("requiredClasses") or 0))
-    lines.append("-- qid,level,side,raceMask,classMask (0 = any)")
+    lines.append("-- qid,level,side,raceMask,classMask (0 = any); rows separated by \";\". side: 1 Alliance, 2 Horde, 0 both.")
+    lines.append("-- raceMask goes up to 2^33: Lua 5.1 holds it only as a double, so do not use bit operations on it.")
     lines.append('ns.FOREVER_QUESTS = "%s"' % ";".join(quest_rows))
     lines.append('-- IDs of items that only drop in raids, any phase, joined by "/"')
     lines.append('ns.FOREVER_RAID_ONLY = "%s"' % "/".join(map(str, raid_only)))
