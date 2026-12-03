@@ -113,4 +113,5 @@ end
 ns:On("ADDON_ACTION_FORBIDDEN", OnBlocked)
 ns:On("ADDON_ACTION_BLOCKED", OnBlocked)
 
-ns.AddCommand("taint", ns.L["Check bag item use for blocking (taint)"], function() Report("manual") end)
+-- hidden from /mui help, but usable by players when asked for it
+ns.AddCommand("taint", nil, function() Report("manual") end)
