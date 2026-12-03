@@ -380,13 +380,18 @@ local function Replaced(equipLoc, link)
     end
 end
 
--- Score of all equipped gear (baseline for the percentages)
+-- Score of all equipped gear (baseline for the percentages). Kept until Reset, but only once every
+-- equipped item has a score: an item not loaded yet (or still pending in FLBiS) counts as 0 for now.
+local gearTotal
 local function GearScore()
-    local total = 0
+    if gearTotal then return gearTotal end
+    local total, complete = 0, true
     for slot = 1, 18 do
         local kind = slot == 18 and "ranged" or slot == 17 and "off" or slot == 16 and "main" or nil
-        total = total + (Score(Equipped(slot), kind) or 0)
+        local score = Score(Equipped(slot), kind)
+        if score then total = total + score else complete = false end
     end
+    if complete then gearTotal = total end
     return total
 end
 
@@ -465,7 +470,7 @@ end
 local function Reset()
     wipe(itemCache)
     itemCount = 0
-    weights, source = nil, nil
+    weights, source, gearTotal = nil, nil, nil
     if ns.BisRankReset then ns.BisRankReset() end
     if ns.RefreshBags then ns.RefreshBags() end
 end
@@ -488,7 +493,7 @@ end
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
     -- the character entry can change at login (Core.lua): read weights and source again
-    weights, source = nil, nil
+    weights, source, gearTotal = nil, nil, nil
     if select(2, UnitClass("player")) == "DRUID" then
         ns:On("UPDATE_SHAPESHIFT_FORM", CheckDruidForm)
         CheckDruidForm()
