@@ -57,7 +57,7 @@ end
 local function EmptySlotOnly(tooltip, link)
     local slot = ns.FillsEmptySlot(link)
     if not slot then return end
-    ns.TooltipSection(tooltip)
+    tooltip = ns.TooltipSection(tooltip)
     EmptySlotLine(tooltip, slot)
 end
 
@@ -65,7 +65,7 @@ end
 local function AddLearnable(tooltip, link)
     local skill, first, second = ns.ForeverLearnable(link)
     if not skill then return false end
-    ns.TooltipSection(tooltip)
+    tooltip = ns.TooltipSection(tooltip)
     tooltip:AddLine(L["Learnable at a weapon master: %s"]:format(skill), unpack(HINT))
     -- the nearest weapon master who teaches it (#51, Map/WeaponMasters.lua)
     local subclass = select(7, C_Item.GetItemInfoInstant(link))
@@ -164,7 +164,7 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     if not report then return EmptySlotOnly(tooltip, link) end
     local emptySlot = ns.FillsEmptySlot(link)
     local group, score = Placement(report)
-    ns.TooltipSection(tooltip)
+    tooltip = ns.TooltipSection(tooltip)
     AddSpecLine(tooltip, score)
     if report.equipped then
         tooltip:AddLine(READY .. L["Equipped"], unpack(COLORS.green))

@@ -141,7 +141,7 @@ local function AddLines(tooltip, itemID)
     end
     if #rows == 0 then return end
     table.sort(rows, function(a, b) return a.sum > b.sum end)
-    if ns.TooltipSection then ns.TooltipSection(tooltip) else tooltip:AddLine(" ") end
+    tooltip = ns.TooltipSection(tooltip)
     for _, row in ipairs(rows) do
         local color = row.class and RAID_CLASS_COLORS[row.class]
         local name = ShortName(row.key)
@@ -151,7 +151,7 @@ local function AddLines(tooltip, itemID)
 end
 
 ns:On("PLAYER_LOGIN", function()
-    ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+    ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
         if not Enabled() or not data then return end
         -- main tooltips only: comparison tooltips are built in a secure context
         if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end

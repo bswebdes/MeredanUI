@@ -146,6 +146,16 @@ function ns.AddTooltipPostCall(kind, fn)
     end)
 end
 
+-- Writers of mUI's own tooltip lines (auction price, wishlist, characters, trainer advice). They
+-- run in registration order inside one mUI post-call (ns.WriteTooltipLines, Tooltip/Section.lua)
+-- and write to the tooltip's section, which goes into the tooltip in one piece.
+-- kind: an Enum.TooltipDataType value or TooltipDataProcessor.AllTypes; fn(tooltip, data).
+ns.tooltipLineWriters = {}
+function ns.AddTooltipLines(kind, fn)
+    local writers = ns.tooltipLineWriters
+    writers[#writers + 1] = { kind = kind, fn = fn }
+end
+
 function ns.AfterCombat(fn)
     if not InCombatLockdown() then return fn() end
     table.insert(afterCombat, fn)

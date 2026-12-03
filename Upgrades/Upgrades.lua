@@ -380,7 +380,7 @@ local function FormatPercent(value)
 end
 ns.FormatUpgradePercent = FormatPercent
 
--- Item tooltip line (called from Tooltip.lua before the IDs)
+-- Item tooltip line, first in mUI's section (ns.WriteTooltipLines, Tooltip/Section.lua)
 function ns.AddUpgradeLine(tooltip, data)
     if data.type ~= Enum.TooltipDataType.Item then return end
     -- main tooltips only, like mUI's other item lines: other addons' tooltips are often hidden
@@ -395,13 +395,13 @@ function ns.AddUpgradeLine(tooltip, data)
     if ns.IS_FOREVER and ns.AddForeverUpgradeLines then return ns.AddForeverUpgradeLines(tooltip, link) end
     local emptySlot = ns.FillsEmptySlot(link)
     if emptySlot then
-        ns.TooltipSection(tooltip)
+        tooltip = ns.TooltipSection(tooltip)
         tooltip:AddLine(L["Fills empty slot: %s"]:format(emptySlot), 0.56, 0.8, 0.71)
         return
     end
     local percent = ns.UpgradePercent(link)
     if not percent or percent == 0 then return end
-    ns.TooltipSection(tooltip)
+    tooltip = ns.TooltipSection(tooltip)
     local color = percent > 0 and GREEN or RED
     -- Flat triangle prefix: green pointing up, red pointing down
     local icon = ns.UI.IconMarkup(percent > 0 and "Upgrade" or "Downgrade", 11, color, 2)

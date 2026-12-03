@@ -157,6 +157,7 @@ Upgrades/BisRank.lua
 Upgrades/ForeverTooltip.lua
 Upgrades/ItemLevels.lua
 Tooltip/Tooltip.lua
+Tooltip/Section.lua
 Tooltip/AltItems.lua
 Tooltip/StatGains.lua
 Auras/PlayerAuras.lua
