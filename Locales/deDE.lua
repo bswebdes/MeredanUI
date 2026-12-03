@@ -719,6 +719,8 @@ L["Your pet is getting hungry."] = "Dein Tier bekommt Hunger."
 L["Your pet is angry and may run away – feed it!"] = "Dein Tier ist wütend und könnte weglaufen – füttern!"
 -- Group finder in chat
 L["Highlight group searches"] = "Gruppensuche hervorheben"
+L["Highlight roles"] = "Rollen hervorheben"
+L["Tank, heal and DPS in messages get a role icon and colour."] = "Tank, Heal und DPS in Nachrichten bekommen Rollen-Symbol und -Farbe."
 L["Someone looking for a group for a dungeon or raid that fits your level: the message gets a small marker with the dungeon's name."] = "Sucht jemand eine Gruppe für einen Dungeon oder Schlachtzug, der zu deiner Stufe passt, bekommt die Nachricht vorne einen kleinen Hinweis mit dem Namen des Dungeons."
 L["Ragefire Chasm"] = "Ragefireabgrund"
 L["Wailing Caverns"] = "Höhlen des Wehklagens"

@@ -362,6 +362,7 @@ local DEFAULTS = {
     petHelper = true,            -- pet helper: paw on the pet frame, feeding + happiness toast (Forever only, hunters)
     buffHelper = true,           -- Comfort, Forever: button above the main bar buffs nearby players (UnitFrames/BuffHelper.lua)
     lfgHighlight = true,         -- highlight group finder messages in chat (Chat/LFGHighlight.lua, Forever only)
+    chatRoleWords = true,        -- Comfort: role words in chat with icon + role colour (Chat/RoleWords.lua)
     professionReminder = true,   -- profession reminder: next rank learnable (Toasts/ProfessionReminder.lua, Forever only)
     weaponSkillReminder = true,  -- Comfort, Forever: equipped weapon with a low skill (Toasts/WeaponSkillReminder.lua)
     professionCraftInfo = true,  -- Comfort, Forever: status, sources and profit in the profession window (NPC/CraftData.lua)
