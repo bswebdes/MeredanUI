@@ -152,6 +152,7 @@ Upgrades/ForeverWeights.lua
 Upgrades/ForeverPawn.lua
 Upgrades/WeightProfiles.lua
 Upgrades/WeightSources.lua
+Upgrades/ForeverItems.lua
 Upgrades/ItemLevels.lua
 Tooltip/Tooltip.lua
 Tooltip/AltItems.lua
