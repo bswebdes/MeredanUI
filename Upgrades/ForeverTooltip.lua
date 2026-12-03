@@ -108,14 +108,14 @@ local function AddGain(tooltip, report)
         tooltip:AddLine(icon .. " " .. (pct > 0 and L["Slightly better"] or L["Slightly worse"]), unpack(color))
         return
     end
-    local name = C_Item.GetItemInfo(report.replacedLink)
+    local name = report.replacedLink and C_Item.GetItemInfo(report.replacedLink) -- nil: empty slot
     tooltip:AddDoubleLine(icon .. " " .. FormatGain(report.gain) .. " (" .. FormatPercent(pct) .. ")",
         name and L["vs %s"]:format(name) or "", color[1], color[2], color[3], color[1], color[2], color[3])
 end
 
 -- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
--- one-hander ranks in the off hand when it is equipped there or gains more there, with its off-hand
--- score (nil while FLBiS still loads it).
+-- one-hander ranks in the off hand when it is equipped there, fills the empty off hand or gains more
+-- there, with its off-hand score (nil while FLBiS still loads it).
 local function Placement(report)
     local hand = report.hand or (report.offPct and report.offPct > report.mainPct and "off") or nil
     local score = report.score
@@ -133,9 +133,10 @@ local function AddRank(tooltip, report, group, score)
     end
     local rank, ratio = ns.BisRank(group, report.itemID, ns.BisBaseScore(report.itemID, group) or score)
     if not rank then return end
-    local quality = ratio >= 0.97 and 5 or ratio > 0.85 and 4 or ratio > 0.5 and 3 or 0
+    local percent = floor(ratio * 100 + 0.5) -- the colour follows the shown number: "97 %" is legendary
+    local quality = percent >= 97 and 5 or percent > 85 and 4 or percent > 50 and 3 or 0
     local color = ITEM_QUALITY_COLORS[quality]
-    tooltip:AddDoubleLine(L["%s of best"]:format(floor(ratio * 100 + 0.5) .. " %"),
+    tooltip:AddDoubleLine(L["%s of best"]:format(percent .. " %"),
         "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], color.r, color.g, color.b, muted[1], muted[2], muted[3])
 end
 

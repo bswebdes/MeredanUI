@@ -519,9 +519,10 @@ end)
 -- level (a weapon only learnable at a weapon master goes through ForeverLearnable).
 -- replacedScore and replacedLink stay nil for an equipped item, an empty slot, or when the replaced
 -- item has no score from the active source. gain and pct are set together, or not at all (also when
--- neither the gear nor the item scores above 0). A one-hander while dual wielding also gets mainPct,
--- offPct and offScore, its score in the off hand. A one-hander equipped in the off hand (and not in
--- the main hand too) gets hand = "off" and offScore, nil while FLBiS still loads that score.
+-- neither the gear nor the item scores above 0); for an empty slot the gain is the item's score. A
+-- one-hander while dual wielding also gets mainPct, offPct and offScore, its score in the off hand. A
+-- one-hander equipped in the off hand (and not in the main hand too), or one that fills the empty off
+-- hand while dual wielding, gets hand = "off" and offScore, nil while FLBiS still loads that score.
 function ns.ForeverItemReport(link)
     if not link or not Weights() then return end
     local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
@@ -541,12 +542,17 @@ function ns.ForeverItemReport(link)
         return report
     end
     local replaced, replacedLink, replacedWeighted = Replaced(equipLoc, link)
-    if replacedLink then
-        report.replacedScore, report.replacedLink = replaced, replacedLink
+    if replaced then -- also for an empty slot: score 0, no link
+        if replacedLink then report.replacedScore, report.replacedLink = replaced, replacedLink end
         local pct = GainPercent(score - replaced, replacedWeighted, score)
         if pct then report.gain, report.pct = score - replaced, pct end
     end
     report.mainPct, report.offPct, report.offScore = Hands(link, "later")
+    local main = Equipped(16)
+    if equipLoc == "INVTYPE_WEAPON" and main and not Equipped(17) and EquipLoc(main) ~= "INVTYPE_2HWEAPON"
+        and CanDualWield and CanDualWield() then
+        report.hand, report.offScore = "off", (Score(link, "off"))
+    end
     return report
 end
 
