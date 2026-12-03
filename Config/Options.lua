@@ -1537,3 +1537,33 @@ ns.OnCompartmentClick = ns.OpenSettings
 function ns.HideSettings()
     if window then window:Hide() end
 end
+
+-- Developer: open every settings page in turn (2.5 s each, longer than DevLog's 2 s text check
+-- interval) so the translation check sees them all, then close. Closing the window stops it.
+local paging
+ns.AddCommand("pages", nil, function()
+    if InCombatLockdown() then return end
+    local keys = {}
+    for _, entry in ipairs(PAGES) do
+        if not entry.action then keys[#keys + 1] = entry.key end
+    end
+    local token = {}
+    paging = token
+    local index = 0
+    local function Step()
+        if paging ~= token then return end
+        if index > 0 and not (window and window:IsShown()) then
+            paging = nil
+            return ns.Print("Pages: stopped.")
+        end
+        index = index + 1
+        if index > #keys or InCombatLockdown() then
+            paging = nil
+            ns.HideSettings()
+            return ns.Print("Pages: %d shown.", index - 1)
+        end
+        ns.ShowSettings(keys[index])
+        C_Timer.After(2.5, Step)
+    end
+    Step()
+end, true)
