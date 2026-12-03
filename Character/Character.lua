@@ -164,12 +164,28 @@ end
 function Char.EnchantCounter(layer, buttons)
     local UI = ns.UI
     local counter = CreateFrame("Frame", nil, layer)
-    counter:SetHeight(20)
+    counter:SetHeight(26)
     counter:EnableMouse(true)
-    counter.icon = UI.Icon(counter, "Sparkle", 15, AMBER)
-    counter.icon:SetPoint("LEFT")
-    counter.text = UI.Text(counter, 14, "LEFT", AMBER)
-    counter.text:SetPoint("LEFT", counter.icon, "RIGHT", 4, 0)
+    -- dark badge with an amber outline: it is a warning, it has to stand out on the model
+    local bg = counter:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.05, 0.035, 0.02, 0.85)
+    local px = ns.PixelSize()
+    for _, edge in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+        { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+        local t = counter:CreateTexture(nil, "BORDER")
+        t:SetColorTexture(AMBER[1], AMBER[2], AMBER[3], 0.9)
+        t:SetPoint(edge[1])
+        t:SetPoint(edge[2])
+        if edge[3] then t:SetHeight(px) else t:SetWidth(px) end
+    end
+    counter.icon = UI.Icon(counter, "Sparkle", 18, AMBER)
+    counter.icon:SetPoint("LEFT", 8, 0)
+    counter.text = UI.Text(counter, 16, "LEFT", AMBER)
+    counter.text:SetPoint("LEFT", counter.icon, "RIGHT", 5, 0)
+    counter.label = UI.Text(counter, 13, "LEFT", AMBER)
+    counter.label:SetPoint("LEFT", counter.text, "RIGHT", 6, 0)
+    counter.label:SetText(L["Without enchant"])
     counter.missing = {}
     local function Focus(on)
         counter.focused = on
@@ -211,7 +227,7 @@ function Char.EnchantCounter(layer, buttons)
             return
         end
         self.text:SetText(count)
-        self:SetWidth(15 + 4 + self.text:GetStringWidth())
+        self:SetWidth(8 + 18 + 5 + self.text:GetStringWidth() + 6 + self.label:GetStringWidth() + 10)
         self:Show()
         if self.focused then -- window refreshed while hovering
             Focus(true)
