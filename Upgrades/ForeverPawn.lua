@@ -279,14 +279,16 @@ local function Source()
     return source
 end
 
--- Score of item stats; slotKind ("main", "off", "ranged" or nil) picks the weapon DPS weight
+-- Score of item stats; slotKind ("main", "off", "ranged" or nil) picks the weapon DPS weight.
+-- Second result: the part of the score that comes from TIEBREAK alone
 local function ScoreStats(stats, w, slotKind)
-    if not w then return 0 end
-    local score = 0
+    if not w then return 0, 0 end
+    local score, tiebreak = 0, 0
     for key, value in pairs(stats) do
         local weight = w[key] or TIEBREAK[key]
         if key == "wskill" then weight = w.wskill or (w.hit or 0) * SKILL_AS_HIT end
         if key ~= "dps" and weight then score = score + value * weight end
+        if not w[key] and TIEBREAK[key] then tiebreak = tiebreak + value * TIEBREAK[key] end
     end
     if stats.dps then
         -- Weapon DPS: own weight, else Classic rule of thumb 1 DPS ~ 14 attack power
@@ -296,18 +298,23 @@ local function ScoreStats(stats, w, slotKind)
         else dpsWeight = w.mhdps or (w.ap or 0) * 14 end
         score = score + stats.dps * dpsWeight
     end
-    return score
+    return score, tiebreak
 end
 
--- nil = not scorable yet. With FLBiS as the source a pending or failed FLBiS score stays nil: the
--- comparison is skipped instead of mixing FLBiS and mUI numbers.
+-- Score, then its TIEBREAK part (nil for FLBiS). nil = not scorable yet. With FLBiS as the source a
+-- pending or failed FLBiS score stays nil: the comparison is skipped instead of mixing FLBiS and mUI
+-- numbers.
 local function Score(link, slotKind)
     if not link then return 0 end
-    if Source() == "flbis" then return ns.FLBiSScore(link, slotKind == "off") end
+    if Source() == "flbis" then return (ns.FLBiSScore(link, slotKind == "off")) end
     local stats = ItemStats(link)
     if not stats then return nil end
     return ScoreStats(stats, Weights(), slotKind)
 end
+
+-- Score without the TIEBREAK part: "item" mode divides by this, so a replaced item with only stamina
+-- or armor does not turn into a huge percent
+local function Weighted(score, tiebreak) return score - (tiebreak or 0) end
 
 local SLOTS = {
     INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
@@ -336,36 +343,40 @@ local function IsEquipped(equipLoc, link)
     return false
 end
 
--- What the new item would replace: score, then link (score 0 and no link = empty slot). Nothing when
--- not comparable or the item is the equipped one.
+-- What the new item would replace: score, link, score without TIEBREAK (score 0 and no link = empty
+-- slot). Nothing when not comparable or the item is the equipped one.
 local function Replaced(equipLoc, link)
     local slots = SLOTS[equipLoc]
     if slots then
-        local worst, worstLink
+        local worst, worstLink, worstWeighted
         for _, slot in ipairs(slots) do
             local current = Equipped(slot)
             if current == link then return end
-            local score = Score(current, RANGED[equipLoc] and "ranged" or nil)
+            local score, tiebreak = Score(current, RANGED[equipLoc] and "ranged" or nil)
             if not score then return end
-            if not worst or score < worst then worst, worstLink = score, current end
+            if not worst or score < worst then
+                worst, worstLink, worstWeighted = score, current, Weighted(score, tiebreak)
+            end
         end
-        return worst, worstLink
+        return worst, worstLink, worstWeighted
     end
     local main, off = Equipped(16), Equipped(17)
     if link == main or link == off then return end
-    local mainScore, offScore = Score(main, "main"), Score(off, "off")
+    local mainScore, mainTiebreak = Score(main, "main")
+    local offScore, offTiebreak = Score(off, "off")
     if not (mainScore and offScore) then return end
-    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off end
+    local mainWeighted, offWeighted = Weighted(mainScore, mainTiebreak), Weighted(offScore, offTiebreak)
+    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off, mainWeighted + offWeighted end
     if OFF_HAND[equipLoc] then
         if EquipLoc(main) == "INVTYPE_2HWEAPON" then return end
-        return offScore, off
+        return offScore, off, offWeighted
     end
-    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main end
+    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main, mainWeighted end
     if equipLoc == "INVTYPE_WEAPON" then
         if off and EquipLoc(main) ~= "INVTYPE_2HWEAPON" and CanDualWield and CanDualWield() and not OFF_HAND[EquipLoc(off)] then
-            if offScore < mainScore then return offScore, off end
+            if offScore < mainScore then return offScore, off, offWeighted end
         end
-        return mainScore, main
+        return mainScore, main, mainWeighted
     end
 end
 
@@ -388,10 +399,11 @@ local function Allowed(link, mode)
     return usable ~= false
 end
 
--- Percent for a gain. "item" mode: relative to the replaced item. "damage" mode, or nothing replaced:
--- relative to all equipped gear, at least the item's own score (nil when that is not above 0)
-local function GainPercent(gain, replaced, score)
-    if ns.UpgradeMode() == "item" and replaced > 0 then return gain / replaced * 100 end
+-- Percent for a gain. "item" mode: relative to the replaced item's score without TIEBREAK.
+-- "damage" mode, or that score is not above 0: relative to all equipped gear, at least the item's
+-- own score (nil when that is not above 0)
+local function GainPercent(gain, replacedWeighted, score)
+    if ns.UpgradeMode() == "item" and replacedWeighted > 0 then return gain / replacedWeighted * 100 end
     local total = math.max(GearScore(), score)
     if total <= 0 then return end
     return gain / total * 100
@@ -407,10 +419,12 @@ local function Hands(link, mode)
         or not (CanDualWield and CanDualWield()) or OFF_HAND[EquipLoc(off)] then return end
     if not Allowed(link, mode) then return end
     local asMain, asOff = Score(link, "main"), Score(link, "off")
-    local mainScore, offScore = Score(main, "main"), Score(off, "off")
+    local mainScore, mainTiebreak = Score(main, "main")
+    local offScore, offTiebreak = Score(off, "off")
     if not (asMain and asOff and mainScore and offScore) or asMain <= 0 then return end
     -- "damage" mode: both hands against the same total, at least the item's main hand score
-    return GainPercent(asMain - mainScore, mainScore, asMain), GainPercent(asOff - offScore, offScore, asMain)
+    return GainPercent(asMain - mainScore, Weighted(mainScore, mainTiebreak), asMain),
+        GainPercent(asOff - offScore, Weighted(offScore, offTiebreak), asMain)
 end
 
 local function Percent(link, mode)
@@ -423,9 +437,9 @@ local function Percent(link, mode)
     -- less), best of both hands
     local mainPct, offPct = Hands(link, mode)
     if mainPct then return math.max(mainPct, offPct) end
-    local replaced = Replaced(equipLoc, link)
+    local replaced, _, replacedWeighted = Replaced(equipLoc, link)
     if not replaced then return end
-    return GainPercent(score - replaced, replaced, score)
+    return GainPercent(score - replaced, replacedWeighted, score)
 end
 
 function ns.ForeverUpgradeHands(link) return Hands(link) end
@@ -500,10 +514,10 @@ function ns.ForeverItemReport(link)
         equipped = IsEquipped(equipLoc, link) }
     if levelOnly and minLevel and minLevel > (UnitLevel("player") or 0) then report.reqLevel = minLevel end
     if report.equipped then return report end
-    local replaced, replacedLink = Replaced(equipLoc, link)
+    local replaced, replacedLink, replacedWeighted = Replaced(equipLoc, link)
     if replacedLink then
         report.replacedScore, report.replacedLink = replaced, replacedLink
-        local pct = GainPercent(score - replaced, replaced, score)
+        local pct = GainPercent(score - replaced, replacedWeighted, score)
         if pct then report.gain, report.pct = score - replaced, pct end
     end
     report.mainPct, report.offPct = Hands(link, "later")
@@ -511,6 +525,7 @@ function ns.ForeverItemReport(link)
 end
 
 ns.FOREVER_RATING_PER_PERCENT = RATING_PER_PERCENT
-ns.ForeverScoreStats = ScoreStats
+-- score only: a second value would leak into calls like math.max(best, ns.ForeverScoreStats(...))
+ns.ForeverScoreStats = function(stats, w, slotKind) return (ScoreStats(stats, w, slotKind)) end
 ns.ForeverActiveTree = TreeAndForm
 ns.ForeverReset = Reset

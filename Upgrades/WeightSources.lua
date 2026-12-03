@@ -195,7 +195,9 @@ function ns.WeightsChanged()
     if ns.BisRankReset then ns.BisRankReset() end
 end
 
--- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s.
+-- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s. Checked against
+-- the wanted source: a change that makes the addon unusable (scale deleted, API gone) moves the
+-- effective source to mUI, and the cached weights must be reset then too.
 local function Watcher(source, after)
     local pending
     return function()
@@ -203,7 +205,7 @@ local function Watcher(source, after)
         pending = true
         C_Timer.After(0.2, function()
             pending = false
-            if ns.WeightSource() ~= source then return end
+            if ns.WantedWeightSource() ~= source then return end
             ns.WeightsChanged()
             if after then after() end
         end)
