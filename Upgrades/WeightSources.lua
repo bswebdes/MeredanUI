@@ -26,11 +26,12 @@ local function PawnScaleValues(name)
     if ok and type(values) == "table" then return values end
 end
 
--- Name of the chosen scale if it still exists, else the first visible one
+-- Name of the chosen scale, nil when it no longer exists (deleted or renamed in Pawn: the source
+-- falls back to mUI instead of using another spec's scale). No scale chosen yet: the first visible one.
 function ns.PawnScaleName()
     if not C_AddOns.IsAddOnLoaded("Pawn") then return nil end
     local wanted = ns.char and ns.char.pawnScale
-    if wanted and PawnScaleValues(wanted) then return wanted end
+    if wanted then return PawnScaleValues(wanted) and wanted or nil end
     if not PawnGetAllScalesEx then return nil end
     local ok, all = pcall(PawnGetAllScalesEx)
     if not ok or type(all) ~= "table" then return nil end
@@ -50,9 +51,10 @@ function ns.PawnScales()
     return out
 end
 
+-- A scale counts only when it converts to at least one mUI weight
 local function PawnUsable()
-    local values = PawnScaleValues(ns.PawnScaleName())
-    return values ~= nil and next(values) ~= nil
+    local weights = ns.PawnWeights()
+    return weights ~= nil and next(weights) ~= nil
 end
 
 -- Pawn value of a stat, nil when missing, not a number, or marked ignored
