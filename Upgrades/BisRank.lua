@@ -237,9 +237,9 @@ local function Standing(factionID)
     return standing or nil
 end
 
--- What the pools read from skill lines and proficiency spells, taken when a pool is built and kept
--- until ns.BisRankReset. SKILL_LINES_CHANGED fires on every skill point: it resets only when this
--- changed (a new weapon skill, armor type, shield or dual wield).
+-- What the pools and ForeverPawn's item cache read from skill lines and proficiency spells, taken at
+-- login and at every ns.BisRankReset. SKILL_LINES_CHANGED fires on every skill point: it resets only
+-- when this changed (a new weapon skill, armor type, shield or dual wield).
 local proficiency
 local function Proficiency()
     local key = ns.KnownWeaponSkills()
@@ -381,7 +381,6 @@ local function BuildPool(group)
     local flbis = ns.WeightSource() == "flbis"
     local weights = not flbis and Weights()
     if not flbis and not weights then return end
-    if proficiency == nil then proficiency = Proficiency() end
     local kind, ctx = SLOT_KIND[group], Context()
     local suffixMemo = {}
     local pool, complete = {}, true
@@ -472,7 +471,7 @@ function ns.BisRankReset()
     wipe(scored)
     wipe(answers)
     wipe(standings)
-    proficiency = nil
+    proficiency = Proficiency()
 end
 
 local function FactionChanged()
@@ -484,8 +483,10 @@ local function FactionChanged()
     end
 end
 
+-- A weapon skill or proficiency learned: the item cache still holds the item's red "can't use"
+-- result too, so the whole engine resets (ns.ForeverReset reaches ns.BisRankReset)
 local function SkillsChanged()
-    if proficiency ~= nil and Proficiency() ~= proficiency then ns.BisRankReset() end
+    if Proficiency() ~= proficiency then ns.ForeverReset() end
 end
 
 -- A failed load (no such item) leaves the item out; the refresh then shows the rank of the rest
@@ -499,6 +500,7 @@ local function ItemLoaded(_, itemID, success)
 end
 
 ns:On("PLAYER_LOGIN", function()
+    proficiency = Proficiency()
     pcall(ns.On, ns, "QUEST_TURNED_IN", ns.BisRankReset)
     pcall(ns.On, ns, "UPDATE_FACTION", FactionChanged)
     pcall(ns.On, ns, "SKILL_LINES_CHANGED", SkillsChanged)
