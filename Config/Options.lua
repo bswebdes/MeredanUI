@@ -552,6 +552,10 @@ local PAGES = {
                 Setter("upgrades", function() if ns.RefreshBags then ns.RefreshBags() end end),
                 Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
                     or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
+            page:AddDropdown(L["Position of mUI's lines"],
+                { { value = "top", label = L["Top"] }, { value = "bottom", label = L["Bottom"] } },
+                Getter("tooltipLinesPosition"), Setter("tooltipLinesPosition"),
+                Help(L["Where mUI's lines go in item tooltips: upgrade rating, auction house price, wishlist and item count. Top: right after the item's own lines, above other addons. Bottom: below the lines of other addons."]))
             if ns.IS_FOREVER then
                 -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
                 page:AddDropdown(L["Weight source"], SourceItems, ns.WantedWeightSource, ns.SetWeightSource,
