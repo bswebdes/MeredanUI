@@ -1,12 +1,16 @@
 -- Forever Pawn: upgrade scoring for WoW Forever (level 60, Classic stats). Same display as Retail
 -- (arrow in bags/loot/rolls, "+x %" in the tooltip), but own scoring:
---   - Weights per class and talent tree from ForeverWeights.lua (WoWSims + Forever Codex).
+--   - Weights per class and talent tree from the weight source (WeightSources.lua): the chosen mUI
+--     profile, else the defaults in ForeverWeights.lua (WoWSims + Forever Codex), or a Pawn scale.
+--     With Forever Leveling BiS as the source, its item scores replace the weights.
 --   - Item stats from C_Item.GetItemStats; what is missing there (hit, crit, spell damage ... are
 --     often only "Equip: ..." lines in Forever) is parsed from the tooltip by German/English
 --     keywords. Percent -> rating as in WoWSims (14 = 1 % crit, 10 = 1 % hit).
 --   - Weapon DPS: weight from the data, else Classic rule of thumb 1 DPS ~ 14 attack power.
---   - Percent = difference to the replaced item, relative to the value of all equipped gear.
--- Sockets, enchants and set bonuses are ignored. Only items the player can wear (no red text).
+--   - Percent = difference to the replaced item, relative to the value of all equipped gear
+--     ("damage" mode) or to the replaced item ("item" mode).
+-- Sockets, enchants and set bonuses are ignored. Only items the player can wear (no red text). The
+-- tooltip report (ForeverItemReport) also covers items whose only red line is the required level.
 local _, ns = ...
 local Readable = ns.Readable
 
@@ -128,8 +132,19 @@ local function WeaponTypes(link)
     return out
 end
 
--- Tooltip lines: read equip effects, detect red text (not wearable). Second result: the only red is the
--- weapon type line ("One-Hand ... Sword") = weapon skill not learned yet
+-- Level from a "Requires Level 20" line (ITEM_MIN_LEVEL), nil for any other text
+local minLevelPattern
+local function MinLevel(text)
+    if not minLevelPattern then
+        local escaped = (ITEM_MIN_LEVEL or "Requires Level %d"):gsub("[%^%$%(%)%.%[%]%*%+%-%?%%]", "%%%0")
+        minLevelPattern = "^" .. escaped:gsub("%%%%d", "(%%d+)") .. "$"
+    end
+    return tonumber(text:match(minLevelPattern))
+end
+
+-- Tooltip lines: read equip effects, detect red text (not wearable). Results: wearable now; the only
+-- red is the weapon type line ("One-Hand ... Sword") = weapon skill not learned yet; the only red is
+-- the required level; that level
 local function IsRed(color) return color and color.r and color.r > 0.99 and color.g < 0.2 and color.b < 0.2 end
 local function ReadTooltip(link, stats)
     local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
@@ -137,7 +152,8 @@ local function ReadTooltip(link, stats)
     local equip = (ITEM_SPELL_TRIGGER_ONEQUIP or "Equip:"):lower()
     local equipLoc = select(4, C_Item.GetItemInfoInstant(link))
     local slotText = equipLoc and _G[equipLoc]
-    local skillRed, otherRed = false, false
+    local skillRed, levelRed, otherRed = false, false, false
+    local minLevel
     local weapons
     for _, line in ipairs(data.lines) do
         local text = line.leftText
@@ -147,7 +163,8 @@ local function ReadTooltip(link, stats)
             if typeLine and (IsRed(line.leftColor) or IsRed(line.rightColor)) then
                 skillRed = true
             elseif IsRed(line.leftColor) or (right and IsRed(line.rightColor)) then
-                otherRed = true
+                local level = MinLevel(text)
+                if level then levelRed, minLevel = true, level else otherRed = true end
             end
             local lower = Lower(text)
             if lower:sub(1, #equip) == equip then
@@ -156,15 +173,19 @@ local function ReadTooltip(link, stats)
             end
         end
     end
-    return not (skillRed or otherRed), skillRed and not otherRed
+    -- a red level line keeps the item off the bag arrows; skillOnly stays false as before, so a weapon
+    -- that also needs a higher level is not offered as learnable at a weapon master
+    return not (skillRed or levelRed or otherRed), skillRed and not levelRed and not otherRed,
+        levelRed and not skillRed and not otherRed, minLevel
 end
 
--- Item stats (nil = data not loaded yet); second return value: wearable?
+-- Item stats (nil = data not loaded yet), then the ReadTooltip results: wearable?, only the weapon
+-- skill missing?, only the level too low?, required level
 local itemCache, itemCount = {}, 0
 local ITEM_MAX = 1000 -- auction house browsing adds hundreds of links: start over at the cap
 local function ItemStats(link)
     local cached = itemCache[link]
-    if cached then return cached.stats, cached.usable, cached.skillOnly end
+    if cached then return cached.stats, cached.usable, cached.skillOnly, cached.levelOnly, cached.minLevel end
     -- Only score once the item is loaded (otherwise tooltip lines are missing and we'd cache garbage)
     local itemID = C_Item.GetItemInfoInstant(link)
     if itemID and not C_Item.IsItemDataCachedByID(itemID) then
@@ -184,14 +205,14 @@ local function ItemStats(link)
             elseif key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then stats.dps = value end
         end
     end
-    local usable, skillOnly = ReadTooltip(link, stats)
+    local usable, skillOnly, levelOnly, minLevel = ReadTooltip(link, stats)
     itemCount = itemCount + 1
     if itemCount > ITEM_MAX then
         wipe(itemCache)
         itemCount = 1
     end
-    itemCache[link] = { stats = stats, usable = usable, skillOnly = skillOnly }
-    return stats, usable, skillOnly
+    itemCache[link] = { stats = stats, usable = usable, skillOnly = skillOnly, levelOnly = levelOnly, minLevel = minLevel }
+    return stats, usable, skillOnly, levelOnly, minLevel
 end
 
 -- Wearable? (no red tooltip lines; nil = not loaded yet) - used for "fills empty slot"
@@ -235,24 +256,31 @@ local function ActiveTree(class)
     return best or DEFAULT_TREE[class] or 1
 end
 
-local weights
+-- Talent tree for the weights, and whether a feral druid counts as bear: bear and cat share the
+-- tree; the last form used decides (see CheckDruidForm)
+local function TreeAndForm()
+    local _, class = UnitClass("player")
+    local tree = ActiveTree(class)
+    local bear = class == "DRUID" and tree == 2 and ns.char and ns.char.druidBear or false
+    return tree, bear
+end
+
+-- Weights and source, cached until Reset (ns.WeightsChanged calls it on every change)
+local weights, source
 local function Weights()
     if weights then return weights end
-    local _, class = UnitClass("player")
-    local byTree = ns.FOREVER_WEIGHTS and ns.FOREVER_WEIGHTS[class]
-    if not byTree then return end
-    local tree = ActiveTree(class)
-    -- Feral: bear and cat share the tree; the last form used decides (see CheckDruidForm)
-    local bear = class == "DRUID" and tree == 2 and ns.char and ns.char.druidBear and byTree.bear
-    weights = bear or byTree[tree] or byTree[1]
+    local tree, bear = TreeAndForm()
+    weights = ns.ActiveWeights((select(2, UnitClass("player"))), tree, bear)
     return weights
 end
 
-local function Score(link, slotKind)
-    if not link then return 0 end
-    local stats = ItemStats(link)
-    if not stats then return nil end
-    local w = Weights()
+local function Source()
+    source = source or ns.WeightSource()
+    return source
+end
+
+-- Score of item stats; slotKind ("main", "off", "ranged" or nil) picks the weapon DPS weight
+local function ScoreStats(stats, w, slotKind)
     if not w then return 0 end
     local score = 0
     for key, value in pairs(stats) do
@@ -271,6 +299,16 @@ local function Score(link, slotKind)
     return score
 end
 
+-- nil = not scorable yet. With FLBiS as the source a pending or failed FLBiS score stays nil: the
+-- comparison is skipped instead of mixing FLBiS and mUI numbers.
+local function Score(link, slotKind)
+    if not link then return 0 end
+    if Source() == "flbis" then return ns.FLBiSScore(link, slotKind == "off") end
+    local stats = ItemStats(link)
+    if not stats then return nil end
+    return ScoreStats(stats, Weights(), slotKind)
+end
+
 local SLOTS = {
     INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
     INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 },
@@ -280,39 +318,54 @@ local SLOTS = {
 }
 local RANGED = { INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true }
 local OFF_HAND = { INVTYPE_WEAPONOFFHAND = true, INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
+local MAIN_HAND = { INVTYPE_2HWEAPON = true, INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true }
 
 local function Equipped(slot) return GetInventoryItemLink("player", slot) end
 local function EquipLoc(link) return link and select(4, C_Item.GetItemInfoInstant(link)) end
+local function IsGear(equipLoc) return equipLoc and (SLOTS[equipLoc] or OFF_HAND[equipLoc] or MAIN_HAND[equipLoc]) end
+local function SlotKind(equipLoc)
+    if RANGED[equipLoc] then return "ranged" end
+    if OFF_HAND[equipLoc] then return "off" end
+    if MAIN_HAND[equipLoc] then return "main" end
+end
 
--- Score of what the new item would replace (nil = not comparable)
+local function IsEquipped(equipLoc, link)
+    for _, slot in ipairs(SLOTS[equipLoc] or { 16, 17 }) do
+        if Equipped(slot) == link then return true end
+    end
+    return false
+end
+
+-- What the new item would replace: score, then link (score 0 and no link = empty slot). Nothing when
+-- not comparable or the item is the equipped one.
 local function Replaced(equipLoc, link)
     local slots = SLOTS[equipLoc]
     if slots then
-        local worst
+        local worst, worstLink
         for _, slot in ipairs(slots) do
             local current = Equipped(slot)
             if current == link then return end
             local score = Score(current, RANGED[equipLoc] and "ranged" or nil)
             if not score then return end
-            worst = worst and math.min(worst, score) or score
+            if not worst or score < worst then worst, worstLink = score, current end
         end
-        return worst
+        return worst, worstLink
     end
     local main, off = Equipped(16), Equipped(17)
     if link == main or link == off then return end
     local mainScore, offScore = Score(main, "main"), Score(off, "off")
     if not (mainScore and offScore) then return end
-    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore end
+    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off end
     if OFF_HAND[equipLoc] then
         if EquipLoc(main) == "INVTYPE_2HWEAPON" then return end
-        return offScore
+        return offScore, off
     end
-    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore end
+    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main end
     if equipLoc == "INVTYPE_WEAPON" then
         if off and EquipLoc(main) ~= "INVTYPE_2HWEAPON" and CanDualWield and CanDualWield() and not OFF_HAND[EquipLoc(off)] then
-            return math.min(mainScore, offScore)
+            if offScore < mainScore then return offScore, off end
         end
-        return mainScore
+        return mainScore, main
     end
 end
 
@@ -326,47 +379,53 @@ local function GearScore()
     return total
 end
 
--- Wearable now, or only the weapon skill is missing and the class can learn it ("learn" mode)
-local function Allowed(link, learn)
-    local _, usable, skillOnly = ItemStats(link)
-    if learn then return usable == false and skillOnly and ns.ClassCanLearn and ns.ClassCanLearn(link) end
+-- mode nil: wearable now. "learn": only the weapon skill is missing and the class can learn it.
+-- "later": wearable now or once the player reaches the required level.
+local function Allowed(link, mode)
+    local _, usable, skillOnly, levelOnly = ItemStats(link)
+    if mode == "learn" then return usable == false and skillOnly and ns.ClassCanLearn and ns.ClassCanLearn(link) end
+    if mode == "later" then return usable ~= false or levelOnly end
     return usable ~= false
 end
 
+-- Percent for a gain. "item" mode: relative to the replaced item. "damage" mode, or nothing replaced:
+-- relative to all equipped gear, at least the item's own score (nil when that is not above 0)
+local function GainPercent(gain, replaced, score)
+    if ns.UpgradeMode() == "item" and replaced > 0 then return gain / replaced * 100 end
+    local total = math.max(GearScore(), score)
+    if total <= 0 then return end
+    return gain / total * 100
+end
+
 -- One-hander while dual wielding: percent for main hand and off hand (nil = not that case)
-local function Hands(link, learn)
+local function Hands(link, mode)
     if not Weights() then return end
     local equipLoc = EquipLoc(link)
     if equipLoc ~= "INVTYPE_WEAPON" then return end
     local main, off = Equipped(16), Equipped(17)
     if not off or link == main or link == off or EquipLoc(main) == "INVTYPE_2HWEAPON"
         or not (CanDualWield and CanDualWield()) or OFF_HAND[EquipLoc(off)] then return end
-    if not Allowed(link, learn) then return end
+    if not Allowed(link, mode) then return end
     local asMain, asOff = Score(link, "main"), Score(link, "off")
     local mainScore, offScore = Score(main, "main"), Score(off, "off")
     if not (asMain and asOff and mainScore and offScore) or asMain <= 0 then return end
-    local total = math.max(GearScore(), asMain)
-    return (asMain - mainScore) / total * 100, (asOff - offScore) / total * 100
+    -- "damage" mode: both hands against the same total, at least the item's main hand score
+    return GainPercent(asMain - mainScore, mainScore, asMain), GainPercent(asOff - offScore, offScore, asMain)
 end
 
-local function Percent(link, learn)
+local function Percent(link, mode)
     if not Weights() then return end
     local equipLoc = EquipLoc(link)
-    if not equipLoc or equipLoc == "" then return end
-    if not (SLOTS[equipLoc] or OFF_HAND[equipLoc] or equipLoc == "INVTYPE_2HWEAPON"
-        or equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONMAINHAND") then return end
-    if not Allowed(link, learn) then return end
-    local kind = RANGED[equipLoc] and "ranged" or OFF_HAND[equipLoc] and "off" or "main"
-    local score = Score(link, kind)
+    if not IsGear(equipLoc) or not Allowed(link, mode) then return end
+    local score = Score(link, SlotKind(equipLoc))
     if not score or score <= 0 then return end
-    local total = math.max(GearScore(), score)
     -- One-hander while dual wielding: score it for the hand it would go into (off hand DPS counts
     -- less), best of both hands
-    local mainPct, offPct = Hands(link, learn)
+    local mainPct, offPct = Hands(link, mode)
     if mainPct then return math.max(mainPct, offPct) end
     local replaced = Replaced(equipLoc, link)
     if not replaced then return end
-    return (score - replaced) / total * 100
+    return GainPercent(score - replaced, replaced, score)
 end
 
 function ns.ForeverUpgradeHands(link) return Hands(link) end
@@ -375,19 +434,21 @@ function ns.ForeverUpgradePercent(link) return Percent(link) end
 -- Weapon the class could use after learning its skill: skill name, then percent (or main, off).
 -- Only for the tooltip - never a bag arrow.
 function ns.ForeverLearnable(link)
-    if not Allowed(link, true) then return end
+    if not Allowed(link, "learn") then return end
     local skill = select(7, C_Item.GetItemInfo(link))
     if not skill then return end
-    local mainPct, offPct = Hands(link, true)
+    local mainPct, offPct = Hands(link, "learn")
     if mainPct then return skill, mainPct, offPct end
-    local percent = Percent(link, true)
+    local percent = Percent(link, "learn")
     if percent then return skill, percent end
 end
 
--- Gear, level or talents changed -> recompute
+-- Gear, level, talents or weights changed -> recompute
 local function Reset()
     wipe(itemCache)
-    weights = nil
+    itemCount = 0
+    weights, source = nil, nil
+    if ns.BisRankReset then ns.BisRankReset() end
     if ns.RefreshBags then ns.RefreshBags() end
 end
 -- Druid: remember whether the last shapeshift was bear or cat (power type rage / energy); caster and
@@ -408,6 +469,8 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
+    -- the character entry can change at login (Core.lua): read weights and source again
+    weights, source = nil, nil
     if select(2, UnitClass("player")) == "DRUID" then
         ns:On("UPDATE_SHAPESHIFT_FORM", CheckDruidForm)
         CheckDruidForm()
@@ -417,3 +480,37 @@ ns:On("PLAYER_LOGIN", function()
         pcall(ns.On, ns, event, function() C_Timer.After(0.3, Reset) end)
     end
 end)
+
+-- Everything the tooltip shows about an item. nil when the item is not loaded or not gear, there are
+-- no weights, the active source cannot score it, or the player cannot wear it now or at a higher
+-- level (a weapon only learnable at a weapon master goes through ForeverLearnable).
+-- replacedScore and replacedLink stay nil for an equipped item, an empty slot, or when the replaced
+-- item has no score from the active source. gain and pct are set together, or not at all (also when
+-- neither the gear nor the item scores above 0).
+function ns.ForeverItemReport(link)
+    if not link or not Weights() then return end
+    local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
+    if not IsGear(equipLoc) then return end
+    local stats, _, _, levelOnly, minLevel = ItemStats(link)
+    if not stats or not Allowed(link, "later") then return end
+    local kind = SlotKind(equipLoc)
+    local score = Score(link, kind)
+    if not score then return end
+    local report = { score = score, equipLoc = equipLoc, itemID = itemID, slotKind = kind,
+        equipped = IsEquipped(equipLoc, link) }
+    if levelOnly and minLevel and minLevel > (UnitLevel("player") or 0) then report.reqLevel = minLevel end
+    if report.equipped then return report end
+    local replaced, replacedLink = Replaced(equipLoc, link)
+    if replacedLink then
+        report.replacedScore, report.replacedLink = replaced, replacedLink
+        local pct = GainPercent(score - replaced, replaced, score)
+        if pct then report.gain, report.pct = score - replaced, pct end
+    end
+    report.mainPct, report.offPct = Hands(link, "later")
+    return report
+end
+
+ns.FOREVER_RATING_PER_PERCENT = RATING_PER_PERCENT
+ns.ForeverScoreStats = ScoreStats
+ns.ForeverActiveTree = TreeAndForm
+ns.ForeverReset = Reset
