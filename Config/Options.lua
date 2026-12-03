@@ -503,6 +503,11 @@ local PAGES = {
             page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
                 Setter("emptySlots", function() if ns.RefreshBags then ns.RefreshBags() end end),
                 Help(L["Green frame in your bags on items you can wear in a slot that is still empty."]))
+            if ns.IS_FOREVER then
+                page:AddCheckbox(L["Count missing enchants"], On("characterEnchants"),
+                    Setter("characterEnchants", function() if ns.Char then ns.Char.Refresh() end end),
+                    Help(L["Character window: number of items without an enchant. Hover to see them."]))
+            end
         end,
     },
     {
