@@ -12,9 +12,9 @@
 -- Items that only drop in raids are not in ns.FOREVER_ITEMS; ns.BisRaidOnly tells the tooltip.
 -- Scores use the active weight source, as the upgrade arrows do. An item with random suffixes counts
 -- with its best suffix for these weights. With FLBiS as the source a group has no rank while an item
--- of its pool waits for its item data, and an item FLBiS cannot score stays out of the pool. The
--- scores FLBiS gave are kept: the next call asks only for the items still waiting, and their load
--- builds the shown tooltip again.
+-- of its pool waits for its item data. An item FLBiS cannot score stays out of the pool, and so does,
+-- for the session, an item the game failed to load. The scores FLBiS gave are kept: the next call
+-- asks only for the items still waiting, and their load builds the shown tooltip again.
 --
 -- A slot code's rows are read the first time a group with that code is ranked, and they stay. Rows
 -- this character can never use (other faction or class, armor type of another class) are dropped
@@ -341,9 +341,13 @@ end
 local answers = {}
 -- Items whose FLBiS score waits for their item data: their load builds the shown tooltip again
 local waiting = {}
+-- Items the game failed to load: not on this server, so FLBiS would answer pending for good. They
+-- stay out of every pool for the session; ns.BisRankReset keeps them.
+local failed = {}
 
 -- FLBiS score of a pool item; nil, true while its item data loads
 local function FLBiSAnswer(group, id)
+    if failed[id] then return nil end
     local known = answers[group]
     if not known then
         known = {}
@@ -448,7 +452,8 @@ function ns.BisRaidOnly(itemID)
     return raidOnly[itemID] == true
 end
 
--- The waiting items stay: their load still builds the shown tooltip again
+-- The waiting and failed items stay: a load still builds the shown tooltip again, and a failed item
+-- does not come back
 function ns.BisRankReset()
     wipe(scored)
     wipe(answers)
@@ -469,13 +474,13 @@ local function SkillsChanged()
     if proficiency ~= nil and Proficiency() ~= proficiency then ns.BisRankReset() end
 end
 
--- A failed load (no such item) refreshes nothing: FLBiS would answer pending again, and the tooltip
--- would be built every 0.2 s while shown
+-- A failed load (no such item) leaves the item out; the refresh then shows the rank of the rest
 local refreshSoon = ns.Debounce(ns.RefreshItemTooltip)
 local function ItemLoaded(_, itemID, success)
     if waiting[itemID] then
         waiting[itemID] = nil
-        if success ~= false then refreshSoon() end
+        if success == false then failed[itemID] = true end
+        refreshSoon()
     end
 end
 
