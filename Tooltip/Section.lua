@@ -1,7 +1,8 @@
 -- mUI's own lines on item tooltips (upgrade rating, auction price, wishlist, characters) and the
 -- trainer advice: writers add them to the tooltip's section, a buffer, and one flush puts the gem
--- divider and every line into the tooltip in one piece. Lines of the game or other addons are never
--- moved or copied.
+-- divider and every line into the tooltip in one piece. A writer can leave marks between its lines:
+-- the flush calls each one with the tooltip line it reached. Lines of the game or other addons are
+-- never moved or copied.
 local _, ns = ...
 
 -- Methods shared by every section. A section records its calls in order.
@@ -14,6 +15,12 @@ end
 
 function Section:AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb)
     self[#self + 1] = { true, left, right, lr, lg, lb, rr, rg, rb }
+end
+
+-- fn(tooltip, index) runs at the flush when it reaches this point; index is the number of the last
+-- line written before it. Skipped when the block is already in the tooltip.
+function Section:Mark(fn)
+    self[#self + 1] = { "mark", fn }
 end
 
 -- The tooltip's section, created on first use. Adds nothing to the tooltip by itself.
@@ -37,7 +44,8 @@ local function AllWritten(tooltip, section)
         if ns.Readable(text) then present[text] = true end
     end
     for i = 1, #section do
-        if not present[section[i][2]] then return false end
+        local c = section[i]
+        if c[1] ~= "mark" and not present[c[2]] then return false end
     end
     return true
 end
@@ -60,7 +68,10 @@ function ns.FlushTooltipSection(tooltip)
     end
     for i = 1, #section do
         local c = section[i]
-        if c[1] then
+        if c[1] == "mark" then
+            local ok, err = pcall(c[2], tooltip, tooltip:NumLines())
+            if not ok then geterrorhandler()(err) end
+        elseif c[1] then
             tooltip:AddDoubleLine(c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9])
         else
             tooltip:AddLine(c[2], c[3], c[4], c[5], c[6])
