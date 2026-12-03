@@ -347,6 +347,7 @@ local function CreateField(parent, key, index)
     box:SetMaxLetters(10)
     box.key = key
     box:HookScript("OnEditFocusGained", function(self)
+        Disarm() -- typing a weight is another action: Delete must not stay armed through it
         self.editProfile, self.editTree = Profiles.Selected(), tree
         self:HighlightText()
     end)
