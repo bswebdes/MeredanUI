@@ -37,7 +37,7 @@ local function Prefix(role)
     local key = role .. size
     if not prefix[key] then
         local r = ROLES[role]
-        prefix[key] = ns.UI.IconMarkup(r.icon, size, r.color, 1) .. "|cff" .. r.hex
+        prefix[key] = ns.UI.IconMarkup(r.icon, size, r.color, -1) .. "|cff" .. r.hex
     end
     return prefix[key]
 end
