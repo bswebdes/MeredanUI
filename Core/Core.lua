@@ -316,6 +316,7 @@ local DEFAULTS = {
     durabilityWarning = true,    -- toast when an item drops below 20% durability
     achievementScreenshot = true, -- screenshot on new achievements
     characterItemLevels = true,  -- item levels on slots in the character/inspect window
+    characterEnchants = true,    -- Comfort, Forever: count of missing enchants below the doll (#106)
     afkScreen = true,            -- AFK "cinema" screen (AFK/AFK.lua)
     groupManager = true,         -- group bar (replaces Blizzard's raid manager)
     groupFrames = true,          -- mUI group frames (party + raid) instead of Blizzard's

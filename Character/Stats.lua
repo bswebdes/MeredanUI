@@ -2,7 +2,7 @@
 -- PAPERDOLL_STATCATEGORIES, but computed ourselves. Many values can be secret
 -- (SecretWhenUnitStatsRestricted) - then we show "-" instead of computing.
 --
--- ns.Char.StatRows(unit) -> { { header = "General" }, { label, value, color, tip = function() ... } ... }
+-- ns.Char.StatRows(unit) -> { { header = "General", group = "general" }, { label, value, color, tip = function() ... } ... }
 -- ns.Char.Resistances(unit) -> { { name, value, color, icon } x 5 }
 local _, ns = ...
 local L = ns.L
@@ -222,29 +222,41 @@ local function Defense(rows, unit)
     end
 end
 
+-- Group look (#102): header colour, icon and a soft tint behind the group (Doll.lua FillStats)
+Char.STAT_GROUPS = {
+    general = { text = { 0.71, 0.70, 0.67 }, tint = { 0.6, 0.59, 0.56 }, icon = "Heart" },
+    attributes = { text = { 0.9, 0.76, 0.36 }, icon = "Star" },
+    weapons = { text = { 0.94, 0.54, 0.36 }, icon = "EmoteTHREATEN" },
+    modifiers = { text = { 0.94, 0.54, 0.36 }, icon = "Bolt" },
+    spell = { text = { 0.71, 0.55, 0.91 }, icon = "Bolt" },
+    defense = { text = { 0.44, 0.66, 0.91 }, icon = "RoleTank" },
+}
+-- pure casters: their modifiers are mostly spell stats
+local CASTERS = { MAGE = true, PRIEST = true, WARLOCK = true }
+
 function Char.StatRows(unit)
     local rows = {}
-    local function Header(text) rows[#rows + 1] = { header = text } end
+    local function Header(text, group) rows[#rows + 1] = { header = text, group = group } end
     if unit == "pet" then
-        Header(Char.G("STAT_CATEGORY_GENERAL", "General"))
+        Header(Char.G("STAT_CATEGORY_GENERAL", "General"), "general")
         General(rows, unit)
-        Header(Char.G("STAT_CATEGORY_COMBAT", "Combat"))
+        Header(Char.G("STAT_CATEGORY_COMBAT", "Combat"), "weapons")
         Defense(rows, unit) -- armor (and dodge) first, like Blizzard
         Weapons(rows, unit)
         Modifiers(rows, unit)
         return rows
     end
-    Header(Char.G("STAT_CATEGORY_GENERAL", "General"))
+    Header(Char.G("STAT_CATEGORY_GENERAL", "General"), "general")
     General(rows, unit)
-    Header(Char.G("STAT_CATEGORY_PRIMARY_ATTRIBUTES", "Attributes"))
+    Header(Char.G("STAT_CATEGORY_PRIMARY_ATTRIBUTES", "Attributes"), "attributes")
     Primary(rows, unit)
-    Header(Char.G("STAT_CATEGORY_WEAPONS", "Weapons"))
+    Header(Char.G("STAT_CATEGORY_WEAPONS", "Weapons"), "weapons")
     Weapons(rows, unit)
     local before = #rows
-    Header(Char.G("STAT_CATEGORY_MODIFIERS", "Modifiers"))
+    Header(Char.G("STAT_CATEGORY_MODIFIERS", "Modifiers"), CASTERS[select(2, UnitClass(unit))] and "spell" or "modifiers")
     Modifiers(rows, unit)
     if #rows == before + 1 then rows[#rows] = nil end -- drop empty group
-    Header(Char.G("STAT_CATEGORY_DEFENSE", "Defense"))
+    Header(Char.G("STAT_CATEGORY_DEFENSE", "Defense"), "defense")
     Defense(rows, unit)
     return rows
 end

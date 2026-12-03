@@ -145,10 +145,13 @@ local function CreateGear(view)
         b:SetPoint("BOTTOMLEFT", x + (i - 1) * step, 0)
         Char.AddSlotLabel(b, "bottom", BOTTOM_LABEL_W, labels)
     end
+    view.enchants = Char.EnchantCounter(labels, slots)
+    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 6)
 end
 
 local function RefreshGear(view)
     for _, button in ipairs(slots) do UpdateSlot(button) end
+    view.enchants:Update(unit)
     view.backdrop:SetUnit(unit)
     if view.model.guid ~= guid then
         view.model:ClearModel()
