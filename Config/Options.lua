@@ -569,6 +569,7 @@ local PAGES = {
                 end)
                 page:AddCheckbox(L["Position in the BiS list"], On("bisRank"), Setter("bisRank"),
                     Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
+                page:Break() -- so "Item levels" and "Mark items" below stay a pair
                 -- Source, scale and profile also change in the weights window (both can be open) and
                 -- through Pawn or FLBiS; the source row names the profile in use while it falls back
                 hooksecurefunc(ns, "WeightsChanged", function()
