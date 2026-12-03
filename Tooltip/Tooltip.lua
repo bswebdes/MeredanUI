@@ -1004,9 +1004,15 @@ local function OnAnyTooltip(tooltip, data)
     if not data or tooltip:IsForbidden() or not tooltip:GetName()
         or tooltip == ShoppingTooltip1 or tooltip == ShoppingTooltip2 then return end
     ns.AddUpgradeLine(tooltip, data) -- "+2.4 %" (Upgrades.lua), before the IDs
-    if not Enabled("tooltipIDs") then return end
     local kind = data.type
     if not Readable(kind) then return end
+    -- the health bar can stay from a unit tooltip when the same tooltip switches to an item without
+    -- hiding in between (loot roll, #111); it still hangs on a line of the old layout then
+    if tooltip == GameTooltip and kind ~= Enum.TooltipDataType.Unit then
+        local bar = HealthBar()
+        if bar and bar:IsShown() then bar:Hide() end
+    end
+    if not Enabled("tooltipIDs") then return end
     if kind == Enum.TooltipDataType.Unit then
         local guid = data.guid
         if not Readable(guid) then return end

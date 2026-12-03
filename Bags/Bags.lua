@@ -1162,21 +1162,16 @@ end
 
 local function SellJunkAndRepair()
     if ns.db.bagsAutoJunk == false then return end
-    -- selling uses Blizzard's own "sell all junk" call (addons may not use items)
-    local earned, sold = 0, 0
+    -- selling uses Blizzard's own "sell all junk" call (addons may not use items). No message of
+    -- our own: the game already prints "You gained: ..." for the sale (#110)
+    local hasJunk = false
     for _, bag in ipairs(BAGS) do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue then
-                local price = select(11, C_Item.GetItemInfo(info.itemID)) or 0
-                earned = earned + price * (info.stackCount or 1)
-                sold = sold + 1
-            end
+            if info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue then hasJunk = true end
         end
     end
-    if sold > 0 and C_MerchantFrame.SellAllJunkItems and pcall(C_MerchantFrame.SellAllJunkItems) then
-        ns.Print(L["Sold junk for %s."]:format(GetMoneyString(earned, true)))
-    end
+    if hasJunk and C_MerchantFrame.SellAllJunkItems then pcall(C_MerchantFrame.SellAllJunkItems) end
 
     if CanMerchantRepair() then
         local cost, canRepair = GetRepairAllCost()
