@@ -84,7 +84,8 @@ end
 
 -- One pass over mUI's writers (from Tooltip.lua's post-call): the upgrade rating first, then the
 -- writers of ns.AddTooltipLines in registration order, then the flush. One writer's error does not
--- stop the others.
+-- stop the others. Bottom on an item tooltip: the flush waits for the last item post-call
+-- (ns.InstallTooltipSectionFlush).
 function ns.WriteTooltipLines(tooltip, data)
     ns.ResetTooltipSection(tooltip)
     if ns.AddUpgradeLine then Run(ns.AddUpgradeLine, tooltip, data) end
@@ -96,5 +97,32 @@ function ns.WriteTooltipLines(tooltip, data)
             Run(writer.fn, tooltip, data)
         end
     end
+    if readable and kind == Enum.TooltipDataType.Item and ns.db.tooltipLinesPosition == "bottom" then return end
     ns.FlushTooltipSection(tooltip)
 end
+
+-- Bottom: an item tooltip's section goes in from an item post-call that stays the last one
+-- registered, below the lines of other addons' item post-calls. When another addon registers an
+-- item post-call later (Butler does, up to 1 s after PLAYER_ENTERING_WORLD), mUI registers a new
+-- last one. Post-calls cannot be removed: the older ones stay and do nothing. Installed whatever the
+-- setting, so a switch needs no /reload; in Top the section is already written when this runs.
+function ns.InstallTooltipSectionFlush()
+    local itemKind = Enum.TooltipDataType.Item
+    local newest, registering = 0, false
+    local function Register()
+        newest = newest + 1
+        local generation = newest
+        registering = true -- the hook below must not react to mUI's own registration
+        ns.AddTooltipPostCall(itemKind, function(tooltip)
+            if generation == newest then ns.FlushTooltipSection(tooltip) end
+        end)
+        registering = false
+    end
+    Register()
+    hooksecurefunc(TooltipDataProcessor, "AddTooltipPostCall", function(kind)
+        if registering or kind ~= itemKind then return end
+        Register()
+    end)
+end
+
+ns:On("PLAYER_LOGIN", function() ns.InstallTooltipSectionFlush() end)
