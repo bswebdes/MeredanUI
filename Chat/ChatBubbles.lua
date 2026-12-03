@@ -1,4 +1,4 @@
--- Chat bubbles in MUI style: flat dark box with 1px border, flat tail at Blizzard's tail position,
+-- Chat bubbles in MUI style: flat dark box with 1px border, flat tail in the middle,
 -- MUI font, optional class-colour line along the bottom (speaker matched via recent chat messages).
 -- Bubbles are skinned via C_ChatBubbles.GetAllChatBubbles() (non-forbidden only).
 -- In dungeons/raids bubbles are forbidden to addons; only the font applies there (shared ChatBubbleFont).
@@ -85,6 +85,10 @@ local function Skin(frame)
     fill:SetTexture(TAIL)
     fill:SetVertexColor(r, g, b, 1)
     fill:SetSize(ns.Snap(TAIL_W), ns.Snap(TAIL_H))
+    -- Tail fixed in the middle: the client centres every bubble over its speaker. Blizzard's own
+    -- tail is no guide, it is handed on from bubble to bubble and often still sits where an
+    -- older line had it (our tail jumped when it followed it). Top 2px inside the box.
+    for _, tex in ipairs({ outline, fill }) do tex:SetPoint("TOP", frame, "BOTTOM", 0, 2 * px) end
     -- Class line inside the bottom edge, above the tail: the tail hangs below it and its top
     -- (which overlaps the box by 2px) is hidden behind the line, so the line runs unbroken
     local line = frame:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -119,22 +123,6 @@ local function UpdateLine(frame, skin)
     end
 end
 
--- Hang our tail on Blizzard's (hidden) tail: it moves with it in the same frame (no jumps between
--- scans while the speaker moves). Only the height is ours: the top sits 2px inside the box.
-local function PlaceTail(frame, tail)
-    local blizz = frame.Tail
-    local px = ns.PixelSize()
-    local bottom, top = frame:GetBottom(), blizz and blizz:GetTop()
-    for _, tex in ipairs({ tail.outline, tail.fill }) do
-        tex:ClearAllPoints()
-        if bottom and top then
-            tex:SetPoint("TOP", blizz, "TOP", 0, bottom - top + 2 * px)
-        else
-            tex:SetPoint("TOP", frame, "BOTTOM", 0, 2 * px)
-        end
-    end
-end
-
 local function Scan()
     if not Enabled() then return end
     for _, bubble in ipairs(C_ChatBubbles.GetAllChatBubbles(false) or {}) do
@@ -142,7 +130,6 @@ local function Scan()
             local frame = bubble:GetChildren()
             if frame and not frame:IsForbidden() then
                 if not skinned[frame] then Skin(frame) end
-                PlaceTail(frame, skinned[frame])
                 UpdateLine(frame, skinned[frame])
             end
         end
