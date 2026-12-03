@@ -67,8 +67,11 @@ local function Sorted(store)
     return out
 end
 
+-- Called on every tooltip (Selected, Get, Trees): walks the list without building a sorted copy
 local function Find(class, id)
-    for _, profile in ipairs(Sorted(Store(class))) do
+    local store = Store(class)
+    if not (store and store.list) then return end
+    for _, profile in pairs(store.list) do
         if profile.id == id then return profile end
     end
 end

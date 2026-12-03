@@ -85,7 +85,7 @@ end
 -- default, and the item's score (empty while FLBiS still loads it). Before the talent data loads the
 -- tree part stays empty.
 local function AddSpecLine(tooltip, score)
-    local trees = ns.TalentTrees and ns.TalentTrees()
+    local trees = ns.ForeverTalentTrees()
     local tree = trees and trees[(ns.ForeverActiveTree())]
     local parts = {}
     if tree and tree.icon then parts[#parts + 1] = "|T" .. tree.icon .. TREE_ICON end

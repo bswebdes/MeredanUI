@@ -245,7 +245,7 @@ local function TreePoints()
     return points
 end
 
--- Talent tree with the most points (else the class default)
+-- Talent tree with the most points (else the class default), then whether the points were read
 local function ActiveTree(class)
     local ok, points = pcall(TreePoints)
     local best, bestPoints = nil, 0
@@ -253,16 +253,28 @@ local function ActiveTree(class)
         local n = ok and points and points[tab]
         if type(n) == "number" and n > bestPoints then best, bestPoints = tab, n end
     end
-    return best or DEFAULT_TREE[class] or 1
+    return best or DEFAULT_TREE[class] or 1, ok and points ~= nil
 end
 
 -- Talent tree for the weights, and whether a feral druid counts as bear: bear and cat share the
--- tree; the last form used decides (see CheckDruidForm)
+-- tree; the last form used decides (see CheckDruidForm). Kept until Reset (talent changes and form
+-- changes reset), once the talent points could be read.
+local activeTree, activeBear
 local function TreeAndForm()
+    if activeTree then return activeTree, activeBear end
     local _, class = UnitClass("player")
-    local tree = ActiveTree(class)
+    local tree, read = ActiveTree(class)
     local bear = class == "DRUID" and tree == 2 and ns.char and ns.char.druidBear or false
+    if read then activeTree, activeBear = tree, bear end
     return tree, bear
+end
+
+-- ns.TalentTrees (Talents/Talents.lua) for the tooltip's spec line, kept like the tree above; nil
+-- while the talent data has not loaded
+local talentTrees
+local function TalentTrees()
+    if not talentTrees and ns.TalentTrees then talentTrees = ns.TalentTrees() end
+    return talentTrees
 end
 
 -- Weights and source, cached until Reset (ns.WeightsChanged calls it on every change)
@@ -471,6 +483,7 @@ local function Reset()
     wipe(itemCache)
     itemCount = 0
     weights, source, gearTotal = nil, nil, nil
+    activeTree, activeBear, talentTrees = nil, nil, nil
     if ns.BisRankReset then ns.BisRankReset() end
     if ns.RefreshBags then ns.RefreshBags() end
 end
@@ -494,6 +507,7 @@ ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
     -- the character entry can change at login (Core.lua): read weights and source again
     weights, source, gearTotal = nil, nil, nil
+    activeTree, activeBear, talentTrees = nil, nil, nil
     if select(2, UnitClass("player")) == "DRUID" then
         ns:On("UPDATE_SHAPESHIFT_FORM", CheckDruidForm)
         CheckDruidForm()
@@ -544,4 +558,5 @@ ns.FOREVER_RATING_PER_PERCENT = RATING_PER_PERCENT
 -- score only: a second value would leak into calls like math.max(best, ns.ForeverScoreStats(...))
 ns.ForeverScoreStats = function(stats, w, slotKind) return (ScoreStats(stats, w, slotKind)) end
 ns.ForeverActiveTree = TreeAndForm
+ns.ForeverTalentTrees = TalentTrees
 ns.ForeverReset = Reset
