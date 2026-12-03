@@ -119,16 +119,20 @@ local function UpdateLine(frame, skin)
     end
 end
 
--- Follow Blizzard's (hidden) tail position, which varies per bubble
+-- Hang our tail on Blizzard's (hidden) tail: it moves with it in the same frame (no jumps between
+-- scans while the speaker moves). Only the height is ours: the top sits 2px inside the box.
 local function PlaceTail(frame, tail)
     local blizz = frame.Tail
-    local left, center = frame:GetLeft(), blizz and blizz:GetCenter()
-    local x = (left and center) and (center - left) or (frame:GetWidth() or 0) / 2
     local px = ns.PixelSize()
-    tail.outline:ClearAllPoints()
-    tail.outline:SetPoint("TOP", frame, "BOTTOMLEFT", x, 2 * px)
-    tail.fill:ClearAllPoints()
-    tail.fill:SetPoint("TOP", frame, "BOTTOMLEFT", x, 2 * px)
+    local bottom, top = frame:GetBottom(), blizz and blizz:GetTop()
+    for _, tex in ipairs({ tail.outline, tail.fill }) do
+        tex:ClearAllPoints()
+        if bottom and top then
+            tex:SetPoint("TOP", blizz, "TOP", 0, bottom - top + 2 * px)
+        else
+            tex:SetPoint("TOP", frame, "BOTTOM", 0, 2 * px)
+        end
+    end
 end
 
 local function Scan()
@@ -167,6 +171,10 @@ ns:On("PLAYER_LOGIN", function()
         local remember = PLAYER_EVENTS[event]
         ns:On(event, function(...)
             if remember then Remember(...) end
+            -- skin new bubbles at once (and next frame, if Blizzard creates it after the event):
+            -- otherwise the original bubble flashes up until the first scan
+            Scan()
+            C_Timer.After(0, Scan)
             scanUntil = GetTime() + SCAN_WINDOW
             if not scanTicker then scanTicker = C_Timer.NewTicker(SCAN_INTERVAL, ScanTick) end
         end)
