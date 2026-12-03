@@ -1337,6 +1337,7 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
     list:Render()
     list:SetHeight(list.contentHeight + 2 + 2 * list.pad)
     list:Show()
+    list:Raise() -- above windows of the same strata too (Config/WeightsEditor.lua)
 end
 
 function UI.CloseList()

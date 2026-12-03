@@ -216,6 +216,7 @@ Core/Preview.lua
 Config/Widgets.lua
 Config/ChangelogData.lua
 Config/Options.lua
+Config/WeightsEditor.lua
 Config/Setup.lua
 Config/WhatsNew.lua
 Config/GameMenu.lua
