@@ -146,7 +146,7 @@ local function CreateGear(view)
         Char.AddSlotLabel(b, "bottom", BOTTOM_LABEL_W, labels)
     end
     view.enchants = Char.EnchantCounter(labels, slots)
-    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 6)
+    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 16)
 end
 
 local function RefreshGear(view)

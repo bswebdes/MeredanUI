@@ -901,7 +901,7 @@ local function Create(frame)
     end
     view.ranged, view.ammo = bottom[3], bottom[4]
     view.enchants = Char.EnchantCounter(labels, slots)
-    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 6)
+    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 16)
 
     -- Pet info row below the model (replaces the bottom slots)
     local petInfo = CreateFrame("Frame", nil, left)
