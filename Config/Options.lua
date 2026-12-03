@@ -699,6 +699,8 @@ local PAGES = {
                 page:AddCheckbox(L["Highlight group searches"], On("lfgHighlight"), Setter("lfgHighlight"),
                     Help(L["Someone looking for a group for a dungeon or raid that fits your level: the message gets a small marker with the dungeon's name."]))
             end
+            page:AddCheckbox(L["Highlight roles"], On("chatRoleWords"), Setter("chatRoleWords"),
+                Help(L["Tank, heal and DPS in messages get a role icon and colour."]))
             page:AddCheckbox(L["Spam brake"], On("chatSpamFilter"), Setter("chatSpamFilter"),
                 Help(L["In Trade, General and group search the same message from the same player shows only once every 3 minutes."]))
             page:AddCheckbox(L["Sound when someone mentions you"], Getter("chatMentionSound"), Setter("chatMentionSound"),
