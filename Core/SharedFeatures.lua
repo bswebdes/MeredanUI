@@ -219,8 +219,10 @@ ns.SHARED_FEATURES = {
     -- Forever Leveling BiS: its tooltip block and the arrows on bag items (unset = on)
     { id = "flbis-upgrades", addon = "ForeverLevelingBiS", label = L["Upgrade rating"], where = UPGRADE_RATING,
         mui = MUI_UPGRADES, other = Flags("ForeverLevelingBiSDB", { "tooltip", "bagMarks" }, true) },
-    { id = "cheapupgrades-bags", addon = "CheapUpgrades", label = L["Upgrade arrows"], where = UPGRADE_RATING,
-        mui = MUI_UPGRADES, other = Flags("CheapUpgradesDB", { "bagBadges" }, true) },
+    -- CheapUpgrades: "Upgrade size per spec" in item tooltips and the upgrade size on bag slots (unset =
+    -- on). The id stays from when the entry only held the bag slots, so earlier picks still apply.
+    { id = "cheapupgrades-bags", addon = "CheapUpgrades", label = L["Upgrade rating"], where = UPGRADE_RATING,
+        mui = MUI_UPGRADES, other = Flags("CheapUpgradesDB", { "bagBadges", "tooltipUpgrades" }, true) },
     { id = "auctionator-tooltip", addon = "Auctionator", label = L["Auction house price"],
         where = { L["Tooltip"], L["Content"], L["Auction house price"] },
         mui = MuiKeys({ "ahTooltipPrice" }, true), other = AuctionatorOption("AUCTION_TOOLTIPS") },
@@ -283,7 +285,13 @@ local function Pick(entry, choice)
     local changed = false
     if choice == "mui" then
         if entry.other.get() then
-            saved[entry.id] = entry.other.save()
+            -- An entry that gained a key (cheapupgrades-bags) is on again while mUI still holds the
+            -- older keys off: their saved values from before stay, the new key's value is added
+            local copy, before = entry.other.save(), saved[entry.id]
+            if type(copy) == "table" and type(before) == "table" then
+                for key, value in pairs(before) do copy[key] = value end
+            end
+            saved[entry.id] = copy
             entry.other.off()
             changed = true
         end
