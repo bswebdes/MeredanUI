@@ -281,6 +281,7 @@ local function Commit(box)
         SetPending(id, at, key, value ~= saved and value or nil)
     end
     if at == tree and id == Profiles.Selected() then box:SetText(Format(Shown(id, at, key, weights))) end
+    Refresh() -- nothing is written, so WeightsChanged will not: Save, the note and the colour follow here
 end
 
 local function ClosePrompt()
