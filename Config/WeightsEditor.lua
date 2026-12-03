@@ -25,6 +25,8 @@ local H = TOP_LIST + LIST_H + 12 + FOOT
 local AREA_W = W - 2 * PAD - 17 -- the scrollbar sits outside the area's right edge
 local COL_W = math.floor((AREA_W - 2 - COL_GAP) / 2)
 local DEFAULT = "default" -- dropdown value of the mUI default (profile ids are numbers)
+local CONFIRM_SECONDS = 3 -- Delete waits this long for its second click
+local DANGER = { 0.9, 0.31, 0.31 } -- the delete red of AuctionHouse.lua and Friends.lua
 
 -- Blizzard's stat names where the client has them; mUI's own strings for the rest
 local GLOBAL_LABELS = {
@@ -68,6 +70,7 @@ local window
 local tabs, fields = {}, {}
 local tree = 1 -- tree on screen: 1-3, or "bear"
 local prompt   -- "new" or "rename" while the name box is open
+local armedFor, armTimer -- profile id the Delete button waits on for its second click
 
 -- Trees with weights for the class: 1-3, plus the druid's bear
 local function TreeKeys()
@@ -116,16 +119,22 @@ local function ShownWeights(profile)
     return defaults and defaults[tree]
 end
 
--- Button labels are accent while enabled and muted while disabled, after hover and clicks too:
--- UI.Button puts UI.TEXT back on leave.
+-- Button labels are accent while enabled, muted while disabled and red while Delete waits for its
+-- second click, after hover and clicks too: UI.Button puts UI.TEXT back on leave.
 local function Paint(button)
-    button.Text:SetTextColor(unpack(button:IsEnabled() and ns.UI.ACCENT or ns.UI.MUTED))
+    local color = ns.UI.ACCENT
+    if not button:IsEnabled() then color = ns.UI.MUTED elseif button.danger then color = DANGER end
+    button.Text:SetTextColor(unpack(color))
 end
 
-local function Quiet(button) -- a disabled button shows no hover or press
-    if button:IsEnabled() then return end
-    button.muiBevel("normal")
-    Paint(button)
+-- Hover and press: a disabled button shows neither, the waiting Delete keeps its red label
+local function Quiet(button)
+    if not button:IsEnabled() then
+        button.muiBevel("normal")
+        Paint(button)
+    elseif button.danger then
+        Paint(button)
+    end
 end
 
 local function ActionButton(parent, label, onClick, width)
@@ -152,8 +161,31 @@ local function SetButtonEnabled(button, on)
     Paint(button)
 end
 
+-- Delete back to its normal look. Runs on the timeout and before every change of what the window
+-- shows (Settle, Refresh), so the confirm look never stays behind.
+local function Disarm()
+    if armTimer then armTimer:Cancel() end
+    armTimer, armedFor = nil, nil
+    local button = window and window.delete
+    if not (button and button.danger) then return end
+    button.danger = nil
+    button.Text:SetText(L["Delete"])
+    Paint(button)
+end
+
+-- First click on Delete: the button asks for a second click within CONFIRM_SECONDS
+local function Arm(id)
+    Disarm()
+    armedFor = id
+    window.delete.danger = true
+    window.delete.Text:SetText(L["Confirm delete"])
+    Paint(window.delete)
+    armTimer = C_Timer.NewTimer(CONFIRM_SECONDS, Disarm)
+end
+
 local function Refresh()
     if not window then return end
+    if armedFor and armedFor ~= Profiles.Selected() then Disarm() end
     local profile = Current()
     window.current:SetText(profile and profile.name or L["mUI default"])
     for _, button in ipairs({ window.duplicate, window.rename, window.delete }) do
@@ -201,7 +233,8 @@ local function ClosePrompt()
     window.pick:Show()
 end
 
--- Before anything changes what the window shows: save the field being typed in, close the name box
+-- Before anything changes what the window shows: save the field being typed in, close the name box,
+-- put Delete back to normal
 local function Settle()
     for _, box in ipairs(fields) do
         if box:HasFocus() then
@@ -210,6 +243,7 @@ local function Settle()
         end
     end
     ClosePrompt()
+    Disarm()
 end
 
 -- Name box in place of the dropdown, for New and Rename. Enter confirms; Esc or any other loss of
@@ -275,11 +309,18 @@ local function DuplicateCurrent()
     Refresh()
 end
 
+-- Two clicks: the first arms the button, the second within CONFIRM_SECONDS deletes (no undo)
 local function DeleteCurrent()
-    Settle()
     local profile = Current()
-    if profile then Profiles.Delete(Class(), profile.id) end
-    Refresh()
+    local confirmed = profile ~= nil and armedFor == profile.id
+    Settle() -- disarms too
+    if not profile then return end
+    if confirmed then
+        Profiles.Delete(Class(), profile.id)
+        Refresh()
+    else
+        Arm(profile.id)
+    end
 end
 
 local function ResetCurrentTree()
@@ -352,7 +393,9 @@ local function CreateWindow()
     headLine:SetHeight(1)
 
     -- profile line: buttons from the right, the dropdown takes the rest
-    window.delete = ActionButton(window, L["Delete"], DeleteCurrent, 88)
+    -- sized for the longer confirm label, so the line does not shift when Delete asks again
+    window.delete = ActionButton(window, L["Confirm delete"], DeleteCurrent, 88)
+    window.delete.Text:SetText(L["Delete"])
     window.delete:SetPoint("TOPRIGHT", -PAD, -TOP_PROFILE)
     window.rename = ActionButton(window, L["Rename"], function()
         local profile = Current()
