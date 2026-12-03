@@ -84,6 +84,54 @@ local function UpgradeModeItems()
     }
 end
 
+-- Forever weights: name of the mUI profile in use
+local function WeightProfileName()
+    local id = ns.WeightProfiles.Selected()
+    local profile = id and ns.WeightProfiles.Get((select(2, UnitClass("player"))), id)
+    return profile and profile.name or L["mUI default"]
+end
+
+-- Forever weight sources. An addon that is not loaded is greyed out. A wanted source mUI cannot use
+-- right now names the profile it uses instead, also on the closed dropdown.
+local SOURCE_ADDONS = { pawn = "Pawn", flbis = "ForeverLevelingBiS" }
+local function SourceItems()
+    local items = {
+        { value = "mui", label = L["mUI weights"] },
+        { value = "pawn", label = "Pawn" },
+        { value = "flbis", label = "Forever Leveling BiS" },
+    }
+    local wanted = ns.WantedWeightSource()
+    local fallback = wanted ~= ns.WeightSource()
+    for _, item in ipairs(items) do
+        local addon = SOURCE_ADDONS[item.value]
+        local missing = addon and not C_AddOns.IsAddOnLoaded(addon)
+        if fallback and item.value == wanted then
+            item.label = L["%s (not active, using %s)"]:format(item.label, WeightProfileName())
+        elseif missing then
+            item.label = item.label .. " " .. L["(not active)"]
+        end
+        if missing then item.inert, item.color = true, UI.MUTED end
+    end
+    return items
+end
+
+-- Pawn's scales, visible ones first (Pawn sorts them). Without Pawn one grey entry; its nil value
+-- matches the nil scale name, so the closed dropdown reads "(not active)".
+local function PawnScaleItems()
+    local items = ns.PawnScales()
+    if #items == 0 then items[1] = { label = L["(not active)"], inert = true, color = UI.MUTED } end
+    return items
+end
+
+-- The class's weight profiles; the first entry has no value, the mUI default (Selected() is nil)
+local function ProfileItems()
+    local items = { { label = L["mUI default"] } }
+    for _, profile in ipairs(ns.WeightProfiles.List((select(2, UnitClass("player"))))) do
+        items[#items + 1] = { value = profile.id, label = profile.name }
+    end
+    return items
+end
+
 local function AuraTimeItems()
     return { { value = "below", label = L["Below the icon"] }, { value = "inside", label = L["Inside the icon"] },
         { value = "bar", label = L["Bar below the icon"] } }
@@ -497,7 +545,29 @@ local PAGES = {
             page:AddHeader(L["Items"])
             page:AddDropdown(L["Upgrade rating"], UpgradeModeItems, ns.UpgradeMode,
                 Setter("upgrades", function() if ns.RefreshBags then ns.RefreshBags() end end),
-                Help(L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
+                Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
+                    or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
+            if ns.IS_FOREVER then
+                -- each setter resets the scores itself (ns.WeightsChanged); page:Refresh updates the
+                -- source row, which names the profile in use while it falls back
+                page:AddDropdown(L["Weight source"], SourceItems, ns.WantedWeightSource, function(value)
+                    ns.SetWeightSource(value)
+                    page:Refresh()
+                end, Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
+                page:AddDropdown(L["Pawn scale"], PawnScaleItems, ns.PawnScaleName, function(value)
+                    ns.SetPawnScale(value)
+                    page:Refresh()
+                end)
+                page:AddDropdown(L["Weight profile"], ProfileItems, ns.WeightProfiles.Selected, function(value)
+                    ns.WeightProfiles.Select(value)
+                    page:Refresh()
+                end)
+                page:AddButton(L["Edit weights"], function()
+                    if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads after this file
+                end)
+                page:AddCheckbox(L["Position in the BiS list"], On("bisRank"), Setter("bisRank"),
+                    Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
+            end
             page:AddCheckbox(L["Item levels on the equipment slots"], On("characterItemLevels"), Setter("characterItemLevels"),
                 Help(L["Also when inspecting other players. Coloured by quality."]))
             page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
