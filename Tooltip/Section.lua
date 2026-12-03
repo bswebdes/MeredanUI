@@ -26,11 +26,34 @@ function ns.TooltipSection(tooltip)
     return section
 end
 
--- Write the recorded lines into the tooltip; the first block of a tooltip starts with the divider
+-- Is every recorded left text already in the tooltip? Text that cannot be read counts as absent.
+local function AllWritten(tooltip, section)
+    local name = tooltip:GetName()
+    if not name then return false end
+    local present = {}
+    for i = 1, tooltip:NumLines() do
+        local line = _G[name .. "TextLeft" .. i]
+        local text = line and line:GetText()
+        if ns.Readable(text) then present[text] = true end
+    end
+    for i = 1, #section do
+        if not present[section[i][2]] then return false end
+    end
+    return true
+end
+
+-- Write the recorded lines into the tooltip; the first block of a tooltip starts with the divider.
+-- A tooltip refilled without clearing still holds the previous pass's block (and the IDs below it):
+-- when the pass records nothing new, nothing is written again.
 function ns.FlushTooltipSection(tooltip)
     local section = tooltip.muiSectionBuffer
     if not section or #section == 0 then return end
-    if not tooltip.muiSection then
+    if tooltip.muiSection then
+        if AllWritten(tooltip, section) then
+            wipe(section)
+            return
+        end
+    else
         tooltip.muiSection = true
         tooltip:AddLine(" ")
         ns.PlaceTooltipDivider(tooltip, tooltip:NumLines())
