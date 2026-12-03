@@ -1,7 +1,8 @@
 -- Forever item tooltip block, below mUI's divider (ns.AddUpgradeLine in Upgrades.lua calls it):
 --   [tree icon] Shadow · <weight source>      20.0    talent tree and the item's score
 --   ▲ +10.0 (+100.0 %)                vs Old Hat      gain against the item it replaces
---   80 % of best                         #2 Head      rank among what the character can get now
+--   [bar]  80 % of best                  #2 Head      rank among what the character can get now
+-- The bar is 60 x 6 px, filled to the percent in the quality colour; "#2 Head" has that colour too.
 -- An equipped item says "Equipped" instead of the gain. An item for a higher level adds "Usable at
 -- level N" and gets no rank: the rank list holds only items usable now (BisRank.lua). A weapon the
 -- class still has to learn keeps its grey comparison and gets no rank either. With the upgrade
@@ -18,6 +19,8 @@ local HINT = { 0.56, 0.8, 0.71 }
 local LEVEL = { 1, 0.5, 0 }
 local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t "
 local TREE_ICON = ":14:14:0:0:64:64:5:59:5:59|t" -- crops the icon's border
+local BAR_WIDTH, BAR_HEIGHT = 60, 6
+local BAR_EMPTY = { 0.25, 0.25, 0.25 }
 
 -- One decimal with the client's separator
 local function Decimal(value)
@@ -123,6 +126,20 @@ local function Placement(report)
     return ns.BisGroupOf(report.equipLoc, hand), score
 end
 
+-- Inline bar for the rank line: the share in the quality colour, the rest grey. One texture per
+-- non-zero width, as a 0-width texture would draw a square.
+local function BarMarkup(percent, color)
+    local filled = math.max(0, math.min(BAR_WIDTH, floor(BAR_WIDTH * percent / 100 + 0.5)))
+    local function Segment(width, c)
+        return ("|TInterface\\Buttons\\WHITE8X8:%d:%d:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format(BAR_HEIGHT, width,
+            floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5))
+    end
+    local out = ""
+    if filled > 0 then out = Segment(filled, { color.r, color.g, color.b }) end
+    if filled < BAR_WIDTH then out = out .. Segment(BAR_WIDTH - filled, BAR_EMPTY) end
+    return out
+end
+
 -- Rank in the slot group. The pool's scores come from the item base, so the item takes its base score
 -- when it is there. No rank while the score is missing.
 local function AddRank(tooltip, report, group, score)
@@ -136,8 +153,8 @@ local function AddRank(tooltip, report, group, score)
     local percent = floor(ratio * 100 + 0.5) -- the colour follows the shown number: "97 %" is legendary
     local quality = percent >= 97 and 5 or percent > 85 and 4 or percent > 50 and 3 or 0
     local color = ITEM_QUALITY_COLORS[quality]
-    tooltip:AddDoubleLine(L["%s of best"]:format(percent .. " %"),
-        "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], color.r, color.g, color.b, muted[1], muted[2], muted[3])
+    tooltip:AddDoubleLine(BarMarkup(percent, color) .. "  " .. L["%s of best"]:format(percent .. " %"),
+        "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], color.r, color.g, color.b, color.r, color.g, color.b)
 end
 
 function ns.AddForeverUpgradeLines(tooltip, link)
