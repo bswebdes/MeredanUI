@@ -1852,8 +1852,8 @@ L["Spell crit"] = "Crit. sorts"
 
 -- Weights and BiS rank (Forever: Upgrades/ForeverTooltip.lua, Config/WeightsEditor.lua, settings)
 L["Equipped"] = "Équipé"
-L["vs %s"] = "au lieu de %s"
-L["Usable at level %d"] = "Utilisable au niveau %d"
+L["vs %s"] = "par rapport à %s"
+L["Usable at level %d"] = "Utilisable à partir du niveau %d"
 L["%s of best"] = "%s du meilleur"
 L["Raid items are not counted in the BiS list"] = "Les objets de raid ne comptent pas dans la liste BiS"
 L["Edit weights"] = "Modifier les pondérations"
