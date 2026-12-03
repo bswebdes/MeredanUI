@@ -393,6 +393,7 @@ local function CreateStats(parent)
         chip:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.name or "", 1, 1, 1)
+            if self.tip then GameTooltip:AddLine(self.tip, 0.8, 0.8, 0.8, true) end
             GameTooltip:Show()
         end)
         chip:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -428,7 +429,10 @@ local function StatRow(frame, i)
         self.tip()
         GameTooltip:Show()
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row:SetScript("OnLeave", function()
+        GameTooltip:SetMinimumWidth(0) -- long explanations set one (Stats.lua Tip)
+        GameTooltip:Hide()
+    end)
     frame.rows[i] = row
     return row
 end
@@ -499,6 +503,7 @@ local function FillStats(frame, unit)
     for i, data in ipairs(Char.Resistances(unit)) do
         local chip = frame.resist[i]
         chip.name = data.name
+        chip.tip = data.tip
         chip.color:SetColorTexture(data.color[1], data.color[2], data.color[3], 1)
         chip.text:SetText(data.value)
     end
