@@ -7,10 +7,11 @@
 --   |  [ Discipline ] [ Holy ] [ Shadow ]                                  |
 --   |  Intellect                [ 0.26 ]   Spirit                [ 0.25 ] |
 --   |  ...                                                                 |
---   |  Weights per point. Ratings: ...            [ Reset tree to default ] |
+--   |  Unsaved changes            [Discard] [Save] [ Reset tree to default ] |
 --   +----------------------------------------------------------------------+
 --
--- With the default picked the fields are read-only and "Copy to edit" makes a profile from it.
+-- A typed weight waits in `pending` until Save writes it; Discard drops it. With the default picked
+-- the fields are read-only and "Copy to edit" makes a profile from it.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
@@ -71,6 +72,10 @@ local tabs, fields = {}, {}
 local tree = 1 -- tree on screen: 1-3, or "bear"
 local prompt   -- "new" or "rename" while the name box is open
 local armedFor, armTimer -- profile id the Delete button waits on for its second click
+-- Typed weights not saved yet: pending[profile id][tree][key] = value. Memory only, gone on /reload.
+-- Empty tables are removed, so a profile has an entry exactly when it has something to save.
+local pending = {}
+local RATINGS_NOTE = L["Weights per point. Ratings: 1 % hit = 10, 1 % crit = 14."]
 
 -- Trees with weights for the class: 1-3, plus the druid's bear
 local function TreeKeys()
@@ -121,6 +126,35 @@ local function ShownWeights(profile)
     if profile then return profile.trees[tree] end
     local defaults = ns.FOREVER_WEIGHTS and ns.FOREVER_WEIGHTS[Class()]
     return defaults and defaults[tree]
+end
+
+local function PendingValue(id, at, key)
+    local trees = pending[id]
+    local weights = trees and trees[at]
+    return weights and weights[key]
+end
+
+-- value nil takes the key out; trees and profiles left empty go with it
+local function SetPending(id, at, key, value)
+    if value ~= nil then
+        pending[id] = pending[id] or {}
+        pending[id][at] = pending[id][at] or {}
+        pending[id][at][key] = value
+        return
+    end
+    local trees = pending[id]
+    local weights = trees and trees[at]
+    if not weights then return end
+    weights[key] = nil
+    if next(weights) == nil then trees[at] = nil end
+    if next(trees) == nil then pending[id] = nil end
+end
+
+-- What a field shows: the pending value when there is one, else the saved one
+local function Shown(id, at, key, weights)
+    local value = PendingValue(id, at, key)
+    if value == nil then value = weights[key] end
+    return value
 end
 
 -- Button labels are accent while enabled, muted while disabled and red while Delete waits for its
@@ -190,6 +224,9 @@ end
 local function Refresh()
     if not window then return end
     if armedFor and armedFor ~= Profiles.Selected() then Disarm() end
+    for id in pairs(pending) do -- a profile deleted elsewhere takes its pending values along
+        if not Profiles.Get(Class(), id) then pending[id] = nil end
+    end
     local profile = Current()
     window.current:SetText(profile and profile.name or L["mUI default"])
     for _, button in ipairs({ window.duplicate, window.rename, window.delete }) do
@@ -197,6 +234,13 @@ local function Refresh()
     end
     window.copy:SetShown(not profile)
     window.reset:SetShown(profile ~= nil)
+    local unsaved = profile ~= nil and pending[profile.id] ~= nil
+    window.save:SetShown(profile ~= nil)
+    window.discard:SetShown(profile ~= nil)
+    SetButtonEnabled(window.save, unsaved)
+    SetButtonEnabled(window.discard, unsaved)
+    window.note:SetText(unsaved and L["Unsaved changes"] or RATINGS_NOTE)
+    window.note:SetTextColor(unpack(unsaved and ns.UI.ACCENT or ns.UI.MUTED))
     for key, tab in pairs(tabs) do tab:SetActive(key == tree) end
 
     local weights = ShownWeights(profile) or {}
@@ -206,15 +250,19 @@ local function Refresh()
             box.editProfile = nil -- the profile went away under the cursor: drop the typed text
             box:ClearFocus()
         end
-        if not box:HasFocus() then box:SetText(Format(weights[box.key])) end
+        local shown = profile and Shown(profile.id, tree, box.key, weights) or weights[box.key]
+        if not box:HasFocus() then box:SetText(Format(shown)) end
+        local waiting = profile ~= nil and PendingValue(profile.id, tree, box.key) ~= nil
+        box:SetTextColor(unpack(waiting and ns.UI.ACCENT or ns.UI.TEXT))
         box:SetAlpha(editable and 1 or 0.5)
         box:EnableMouse(editable)
     end
 end
 
--- Saves a field's text into the profile and tree it was typed for. Invalid text keeps the saved
--- value. An unchanged value writes nothing, nor does the text the field showed: Format keeps 4
--- decimals, so writing it back would round a longer saved weight.
+-- Puts a field's text into the pending values of the profile and tree it was typed for. Invalid
+-- text keeps the value shown before. An unchanged value changes nothing, nor does the text the field
+-- showed: Format keeps 4 decimals, so taking it back would round a longer weight. A value equal to
+-- the saved one is not pending.
 local function Commit(box)
     local id, at = box.editProfile, box.editTree
     if not id then return end
@@ -223,12 +271,15 @@ local function Commit(box)
     local profile = Profiles.Get(class, id)
     local weights = profile and profile.trees[at]
     if not weights then return end
+    local key = box.key
+    local saved = weights[key] or 0
     local text = box:GetText()
     local value = ns.ParseWeight(text)
-    if value ~= nil and text ~= Format(weights[box.key]) and value ~= (weights[box.key] or 0) then
-        Profiles.SetWeight(class, id, at, box.key, value)
+    local shown = Shown(id, at, key, weights)
+    if value ~= nil and text ~= Format(shown) and value ~= (shown or 0) then
+        SetPending(id, at, key, value ~= saved and value or nil)
     end
-    if at == tree and id == Profiles.Selected() then box:SetText(Format(weights[box.key])) end
+    if at == tree and id == Profiles.Selected() then box:SetText(Format(Shown(id, at, key, weights))) end
 end
 
 local function ClosePrompt()
@@ -322,6 +373,7 @@ local function DeleteCurrent()
     Settle() -- disarms too
     if not profile then return end
     if confirmed then
+        pending[profile.id] = nil
         Profiles.Delete(Class(), profile.id)
         Refresh()
     else
@@ -333,6 +385,25 @@ local function ResetCurrentTree()
     Settle()
     local profile = Current()
     if profile then Profiles.ResetTree(Class(), profile.id, tree) end
+    Refresh()
+end
+
+-- Writes the selected profile's pending values in one go, then clears them
+local function SaveCurrent()
+    Settle()
+    local id = Profiles.Selected()
+    if id then
+        local changes = pending[id]
+        pending[id] = nil
+        if changes then Profiles.SetWeights(Class(), id, changes) end
+    end
+    Refresh()
+end
+
+local function DiscardCurrent()
+    Settle()
+    local id = Profiles.Selected()
+    if id then pending[id] = nil end
     Refresh()
 end
 
@@ -470,13 +541,17 @@ local function CreateWindow()
     footLine:SetHeight(1)
     window.reset = ActionButton(window, L["Reset tree to default"], ResetCurrentTree, 180)
     window.reset:SetPoint("BOTTOMRIGHT", -12, 15)
+    window.save = ActionButton(window, L["Save"], SaveCurrent, 88)
+    window.save:SetPoint("RIGHT", window.reset, "LEFT", -6, 0)
+    window.discard = ActionButton(window, L["Discard"], DiscardCurrent, 88)
+    window.discard:SetPoint("RIGHT", window.save, "LEFT", -6, 0)
     window.copy = ActionButton(window, L["Copy to edit"], CopyDefault, 180)
     window.copy:SetPoint("BOTTOMRIGHT", -12, 15)
-    local note = UI.Text(window, 12, "LEFT", UI.MUTED)
-    note:SetPoint("LEFT", window, "BOTTOMLEFT", PAD, 28)
-    note:SetWidth(W - 2 * PAD - 220)
-    note:SetWordWrap(true)
-    note:SetText(L["Weights per point. Ratings: 1 % hit = 10, 1 % crit = 14."])
+    window.note = UI.Text(window, 12, "LEFT", UI.MUTED)
+    window.note:SetPoint("LEFT", window, "BOTTOMLEFT", PAD, 28)
+    window.note:SetWidth(W - 2 * PAD - 380)
+    window.note:SetWordWrap(true)
+    window.note:SetText(RATINGS_NOTE)
 end
 
 local function Show()

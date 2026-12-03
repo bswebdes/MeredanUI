@@ -159,6 +159,28 @@ function WeightProfiles.SetWeight(class, id, tree, key, value)
     return true
 end
 
+-- Writes changes[tree][key] = value together, with one Changed() call. All of it is checked first:
+-- with anything invalid nothing is written and the result is false. 0 removes the key, as in SetWeight.
+function WeightProfiles.SetWeights(class, id, changes)
+    local profile = Find(class, id)
+    if not profile or type(changes) ~= "table" then return false end
+    for at, weights in pairs(changes) do
+        if type(weights) ~= "table" or not profile.trees[at] then return false end
+        for key, value in pairs(weights) do
+            if type(key) ~= "string" or type(value) ~= "number" then return false end
+        end
+    end
+    local wrote = false
+    for at, weights in pairs(changes) do
+        for key, value in pairs(weights) do
+            profile.trees[at][key] = value ~= 0 and value or nil
+            wrote = true
+        end
+    end
+    if wrote then Changed() end
+    return true
+end
+
 function WeightProfiles.ResetTree(class, id, tree)
     local profile = Find(class, id)
     local defaults = ns.FOREVER_WEIGHTS and ns.FOREVER_WEIGHTS[class]
