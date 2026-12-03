@@ -154,6 +154,7 @@ Upgrades/WeightProfiles.lua
 Upgrades/WeightSources.lua
 Upgrades/ForeverItems.lua
 Upgrades/BisRank.lua
+Upgrades/ForeverTooltip.lua
 Upgrades/ItemLevels.lua
 Tooltip/Tooltip.lua
 Tooltip/AltItems.lua

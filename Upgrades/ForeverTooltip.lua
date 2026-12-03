@@ -1,0 +1,153 @@
+-- Forever item tooltip block, below mUI's divider (ns.AddUpgradeLine in Upgrades.lua calls it):
+--   [tree icon] Shadow · <weight source>      20.0    talent tree and the item's score
+--   ▲ +10.0 (+100.0 %)                vs Old Hat      gain against the item it replaces
+--   80 % of best                         #2 Head      rank among what the character can get now
+-- An equipped item says "Equipped" instead of the gain. An item for a higher level adds "Usable at
+-- level N" and gets no rank: the rank list holds only items usable now (BisRank.lua). A weapon the
+-- class still has to learn keeps its grey comparison and gets no rank either.
+local _, ns = ...
+if not ns.IS_FOREVER then return end
+
+local L = ns.L
+local floor, abs = math.floor, math.abs
+
+local COLORS = ns.UPGRADE_COLORS
+local FormatPercent = ns.FormatUpgradePercent
+local HINT = { 0.56, 0.8, 0.71 }
+local LEVEL = { 1, 0.5, 0 }
+local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t "
+local TREE_ICON = ":14:14:0:0:64:64:5:59:5:59|t" -- crops the icon's border
+
+-- One decimal with the client's separator
+local function Decimal(value)
+    return (("%.1f"):format(value):gsub("%.", L["DECIMAL_SEPARATOR"]))
+end
+
+-- Same signs as the percent: "+10.0", "−2.5"
+local function FormatGain(value)
+    return (value >= 0 and "+" or "−") .. Decimal(abs(value))
+end
+
+-- Flat triangle prefix: up for better, down for worse
+local function Arrow(value, color)
+    return ns.UI.IconMarkup(value > 0 and "Upgrade" or "Downgrade", 11, color, 2)
+end
+
+-- "▲ +2.4 %", or with a label as a double line ("▲ Main Hand   +2.4 %"). grey: learnable weapons
+local function Line(tooltip, percent, label, grey)
+    local color = grey or (percent > 0 and COLORS.green or COLORS.red)
+    local icon = Arrow(percent, color)
+    if label then
+        tooltip:AddDoubleLine(icon .. " " .. label, FormatPercent(percent), color[1], color[2], color[3], color[1], color[2], color[3])
+    else
+        tooltip:AddLine(icon .. " " .. FormatPercent(percent), unpack(color))
+    end
+end
+
+local function EmptySlotLine(tooltip, slot)
+    tooltip:AddLine(L["Fills empty slot: %s"]:format(slot), unpack(HINT))
+end
+
+-- Weapon the class can learn at a weapon master: grey comparison, no bag arrow. true when shown.
+local function AddLearnable(tooltip, link)
+    local skill, first, second = ns.ForeverLearnable(link)
+    if not skill then return false end
+    ns.TooltipSection(tooltip)
+    tooltip:AddLine(L["Learnable at a weapon master: %s"]:format(skill), unpack(HINT))
+    -- the nearest weapon master who teaches it (#51, Map/WeaponMasters.lua)
+    local subclass = select(7, C_Item.GetItemInfoInstant(link))
+    local master, city
+    if ns.WeaponMasterFor then master, city = ns.WeaponMasterFor(subclass) end
+    if master then
+        tooltip:AddLine(ns.UI.IconMarkup("Combat", 12, { 0.85, 0.7, 0.36 }, 1) .. " " .. master
+            .. "|cff99978f · " .. city .. "|r", 0.91, 0.9, 0.87)
+    end
+    if second then
+        Line(tooltip, first, INVTYPE_WEAPONMAINHAND or "Main Hand", COLORS.grey)
+        Line(tooltip, second, INVTYPE_WEAPONOFFHAND or "Off Hand", COLORS.grey)
+    else
+        Line(tooltip, first, nil, COLORS.grey)
+    end
+    return true
+end
+
+-- Icon and name of the talent tree the weights follow, the weight source unless it is the mUI
+-- default, and the item's score. Before the talent data loads the tree part stays empty.
+local function AddSpecLine(tooltip, score)
+    local trees = ns.TalentTrees and ns.TalentTrees()
+    local tree = trees and trees[(ns.ForeverActiveTree())]
+    local parts = {}
+    if tree and tree.icon then parts[#parts + 1] = "|T" .. tree.icon .. TREE_ICON end
+    if tree and tree.name then parts[#parts + 1] = tree.name end
+    local tag = ns.WeightSourceTag()
+    if tag then parts[#parts + 1] = "|cff99978f· " .. tag .. "|r" end
+    local text, accent = ns.UI.TEXT, ns.UI.ACCENT
+    tooltip:AddDoubleLine(table.concat(parts, " "), Decimal(score), text[1], text[2], text[3],
+        accent[1], accent[2], accent[3])
+end
+
+-- Gain against the replaced item in score and percent. No line for the same score; a tiny percent
+-- (only stamina or armor more) reads "Slightly better/worse".
+local function AddGain(tooltip, report)
+    local pct = report.pct
+    if pct == 0 then return end
+    local color = pct > 0 and COLORS.green or COLORS.red
+    local icon = Arrow(pct, color)
+    if abs(pct) < 0.05 then
+        tooltip:AddLine(icon .. " " .. (pct > 0 and L["Slightly better"] or L["Slightly worse"]), unpack(color))
+        return
+    end
+    local name = C_Item.GetItemInfo(report.replacedLink)
+    tooltip:AddDoubleLine(icon .. " " .. FormatGain(report.gain) .. " (" .. FormatPercent(pct) .. ")",
+        name and L["vs %s"]:format(name) or "", color[1], color[2], color[3], color[1], color[2], color[3])
+end
+
+-- Rank in the item's slot group. A one-hander while dual wielding ranks in the hand with the bigger
+-- gain. The score comes from the item base when the item is there, so it matches the pool's scores.
+local function AddRank(tooltip, report)
+    local muted = ns.UI.MUTED
+    if ns.BisRaidOnly(report.itemID) then
+        tooltip:AddLine(L["Raid items are not counted in the BiS list"], unpack(muted))
+        return
+    end
+    local hand = report.offPct and report.offPct > report.mainPct and "off" or nil
+    local group = ns.BisGroupOf(report.equipLoc, hand)
+    local score = ns.BisBaseScore(report.itemID, group) or report.score
+    local rank, ratio = ns.BisRank(group, report.itemID, score)
+    if not rank then return end
+    local quality = ratio >= 0.97 and 5 or ratio > 0.85 and 4 or ratio > 0.5 and 3 or 0
+    local color = ITEM_QUALITY_COLORS[quality]
+    tooltip:AddDoubleLine(L["%s of best"]:format(floor(ratio * 100 + 0.5) .. " %"),
+        "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], color.r, color.g, color.b, muted[1], muted[2], muted[3])
+end
+
+function ns.AddForeverUpgradeLines(tooltip, link)
+    if ns.UpgradeMode() == "off" then return end
+    if AddLearnable(tooltip, link) then return end
+    local report = ns.ForeverItemReport(link)
+    local emptySlot = ns.FillsEmptySlot(link)
+    if not report then
+        if emptySlot then
+            ns.TooltipSection(tooltip)
+            EmptySlotLine(tooltip, emptySlot)
+        end
+        return
+    end
+    ns.TooltipSection(tooltip)
+    AddSpecLine(tooltip, report.score)
+    if report.equipped then
+        tooltip:AddLine(READY .. L["Equipped"], unpack(COLORS.green))
+    elseif emptySlot then
+        EmptySlotLine(tooltip, emptySlot)
+    elseif report.mainPct then
+        Line(tooltip, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand")
+        Line(tooltip, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand")
+    elseif report.gain then
+        AddGain(tooltip, report)
+    end
+    if report.reqLevel then
+        tooltip:AddLine(L["Usable at level %d"]:format(report.reqLevel), unpack(LEVEL))
+    elseif not (ns.db and ns.db.bisRank == false) then
+        AddRank(tooltip, report)
+    end
+end
