@@ -30,14 +30,17 @@ local WORDS = {
 
 local prefix = {} -- role .. size -> icon + colour code
 
--- Icon follows the chat font size; yOffset 1: inline icons sit too low without it
+-- Icon follows the chat font size; yOffset -3: centred on the text in chat
 local function Prefix(role)
     local font = ChatFrame1 and select(2, ChatFrame1:GetFont())
     local size = math.max(12, math.floor((font or 14) + 0.5))
-    local key = role .. size
+    -- icon set from the settings (flat/3D, like the group frames); 3D icons have their colour baked in
+    local is3D = ns.Icons3D()
+    local key = role .. size .. (is3D and "3D" or "")
     if not prefix[key] then
         local r = ROLES[role]
-        prefix[key] = ns.UI.IconMarkup(r.icon, size, r.color, -3) .. "|cff" .. r.hex
+        local icon = is3D and ns.UI.IconMarkup(r.icon .. "3D", size, { 1, 1, 1 }, -3) or ns.UI.IconMarkup(r.icon, size, r.color, -3)
+        prefix[key] = icon .. "|cff" .. r.hex
     end
     return prefix[key]
 end
