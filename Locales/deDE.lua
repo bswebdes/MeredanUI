@@ -1998,3 +1998,11 @@ L["Dodge"] = "Ausweichen"
 L["Health"] = "Leben"
 L["Mana"] = "Mana"
 L["Spell crit"] = "Zauberkrit"
+
+-- What's new v0.7.8
+L["Stats explained"] = "Werte erklärt"
+L["Stats in the character window are grouped by type, each in its own colour. Hover one to see what it does for you right now."] = "Die Werte im Charakterfenster sind nach Art gruppiert, jede Gruppe in ihrer Farbe. Maus drüber zeigt, was dir der Wert gerade bringt."
+L["Missing enchants"] = "Fehlende Verzauberungen"
+L["The character window counts the gear that still lacks an enchant. Hover the counter and the empty slots light up."] = "Das Charakterfenster zählt die Ausrüstung ohne Verzauberung. Maus auf den Zähler und die betroffenen Plätze leuchten auf."
+L["Who's talking"] = "Wer spricht"
+L["Chat bubbles get a thin line in the speaker's class colour. In chat, tank, heal and dps stand out in their role colour."] = "Sprechblasen bekommen eine dünne Linie in der Klassenfarbe des Sprechers. Im Chat leuchten tank, heal und dps in ihrer Rollenfarbe."
