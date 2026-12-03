@@ -87,11 +87,15 @@ local function TreeLabel(key, trees)
     return info and info.name or tostring(key)
 end
 
--- base, or base with the first free number ("Shadow 2"); a number already on base is replaced
-local function UniqueName(base)
+-- name when no other profile has it, else name with the first free number ("Shadow 2"), a number
+-- already on name replaced. ignoreId: the profile being renamed, whose own name does not count.
+local function UniqueName(name, ignoreId)
     local taken = {}
-    for _, profile in ipairs(Profiles.List(Class())) do taken[profile.name] = true end
-    base = (base:gsub(" %d+$", ""))
+    for _, profile in ipairs(Profiles.List(Class())) do
+        if profile.id ~= ignoreId then taken[profile.name] = true end
+    end
+    if not taken[name] then return name end
+    local base = (name:gsub(" %d+$", ""))
     if not taken[base] then return base end
     local n = 2
     while taken[base .. " " .. n] do n = n + 1 end
@@ -209,7 +213,8 @@ local function Refresh()
 end
 
 -- Saves a field's text into the profile and tree it was typed for. Invalid text keeps the saved
--- value; an unchanged value writes nothing.
+-- value. An unchanged value writes nothing, nor does the text the field showed: Format keeps 4
+-- decimals, so writing it back would round a longer saved weight.
 local function Commit(box)
     local id, at = box.editProfile, box.editTree
     if not id then return end
@@ -218,8 +223,9 @@ local function Commit(box)
     local profile = Profiles.Get(class, id)
     local weights = profile and profile.trees[at]
     if not weights then return end
-    local value = ns.ParseWeight(box:GetText())
-    if value ~= nil and value ~= (weights[box.key] or 0) then
+    local text = box:GetText()
+    local value = ns.ParseWeight(text)
+    if value ~= nil and text ~= Format(weights[box.key]) and value ~= (weights[box.key] or 0) then
         Profiles.SetWeight(class, id, at, box.key, value)
     end
     if at == tree and id == Profiles.Selected() then box:SetText(Format(weights[box.key])) end
@@ -247,7 +253,7 @@ local function Settle()
 end
 
 -- Name box in place of the dropdown, for New and Rename. Enter confirms; Esc or any other loss of
--- focus cancels. An empty name does nothing.
+-- focus cancels. An empty name does nothing; a name another profile has gets a number.
 local function OpenPrompt(kind, text)
     Settle()
     prompt = kind
@@ -265,11 +271,11 @@ local function ConfirmPrompt()
     if name == "" then return end
     local class = Class()
     if kind == "new" then
-        local id = Profiles.Create(class, name)
+        local id = Profiles.Create(class, UniqueName(name))
         if id then Profiles.Select(id) end
     elseif kind == "rename" then
         local id = Profiles.Selected()
-        if id then Profiles.Rename(class, id, name) end
+        if id then Profiles.Rename(class, id, UniqueName(name, id)) end
     end
     Refresh()
 end
