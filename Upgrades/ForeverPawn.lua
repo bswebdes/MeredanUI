@@ -336,11 +336,11 @@ local function SlotKind(equipLoc)
     if MAIN_HAND[equipLoc] then return "main" end
 end
 
-local function IsEquipped(equipLoc, link)
+-- Slot the item is equipped in (main hand before off hand), nil when not equipped
+local function EquippedSlot(equipLoc, link)
     for _, slot in ipairs(SLOTS[equipLoc] or { 16, 17 }) do
-        if Equipped(slot) == link then return true end
+        if Equipped(slot) == link then return slot end
     end
-    return false
 end
 
 -- What the new item would replace: score, link, score without TIEBREAK (score 0 and no link = empty
@@ -505,7 +505,8 @@ end)
 -- replacedScore and replacedLink stay nil for an equipped item, an empty slot, or when the replaced
 -- item has no score from the active source. gain and pct are set together, or not at all (also when
 -- neither the gear nor the item scores above 0). A one-hander while dual wielding also gets mainPct,
--- offPct and offScore, its score in the off hand.
+-- offPct and offScore, its score in the off hand. A one-hander equipped in the off hand (and not in
+-- the main hand too) gets hand = "off" and offScore, nil while FLBiS still loads that score.
 function ns.ForeverItemReport(link)
     if not link or not Weights() then return end
     local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
@@ -515,10 +516,15 @@ function ns.ForeverItemReport(link)
     local kind = SlotKind(equipLoc)
     local score = Score(link, kind)
     if not score then return end
-    local report = { score = score, equipLoc = equipLoc, itemID = itemID, slotKind = kind,
-        equipped = IsEquipped(equipLoc, link) }
+    local slot = EquippedSlot(equipLoc, link)
+    local report = { score = score, equipLoc = equipLoc, itemID = itemID, slotKind = kind, equipped = slot ~= nil }
     if levelOnly and minLevel and minLevel > (UnitLevel("player") or 0) then report.reqLevel = minLevel end
-    if report.equipped then return report end
+    if slot then
+        if slot == 17 and equipLoc == "INVTYPE_WEAPON" then
+            report.hand, report.offScore = "off", (Score(link, "off"))
+        end
+        return report
+    end
     local replaced, replacedLink, replacedWeighted = Replaced(equipLoc, link)
     if replacedLink then
         report.replacedScore, report.replacedLink = replaced, replacedLink

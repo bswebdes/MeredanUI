@@ -82,7 +82,8 @@ local function AddLearnable(tooltip, link)
 end
 
 -- Icon and name of the talent tree the weights follow, the weight source unless it is the mUI
--- default, and the item's score. Before the talent data loads the tree part stays empty.
+-- default, and the item's score (empty while FLBiS still loads it). Before the talent data loads the
+-- tree part stays empty.
 local function AddSpecLine(tooltip, score)
     local trees = ns.TalentTrees and ns.TalentTrees()
     local tree = trees and trees[(ns.ForeverActiveTree())]
@@ -92,7 +93,7 @@ local function AddSpecLine(tooltip, score)
     local tag = ns.WeightSourceTag()
     if tag then parts[#parts + 1] = "|cff99978f· " .. tag .. "|r" end
     local text, accent = ns.UI.TEXT, ns.UI.ACCENT
-    tooltip:AddDoubleLine(table.concat(parts, " "), Decimal(score), text[1], text[2], text[3],
+    tooltip:AddDoubleLine(table.concat(parts, " "), score and Decimal(score) or "", text[1], text[2], text[3],
         accent[1], accent[2], accent[3])
 end
 
@@ -112,22 +113,25 @@ local function AddGain(tooltip, report)
         name and L["vs %s"]:format(name) or "", color[1], color[2], color[3], color[1], color[2], color[3])
 end
 
--- Rank in the item's slot group. A one-hander while dual wielding ranks in the hand with the bigger
--- gain. The item is scored like its pool: from the item base when it is there, else from the active
--- source, for the off hand when it ranks there (no rank while that score is missing).
-local function AddRank(tooltip, report)
+-- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
+-- one-hander ranks in the off hand when it is equipped there or gains more there, with its off-hand
+-- score (nil while FLBiS still loads it).
+local function Placement(report)
+    local hand = report.hand or (report.offPct and report.offPct > report.mainPct and "off") or nil
+    local score = report.score
+    if hand == "off" then score = report.offScore end
+    return ns.BisGroupOf(report.equipLoc, hand), score
+end
+
+-- Rank in the slot group. The pool's scores come from the item base, so the item takes its base score
+-- when it is there. No rank while the score is missing.
+local function AddRank(tooltip, report, group, score)
     local muted = ns.UI.MUTED
     if ns.BisRaidOnly(report.itemID) then
         tooltip:AddLine(L["Raid items are not counted in the BiS list"], unpack(muted))
         return
     end
-    local hand = report.offPct and report.offPct > report.mainPct and "off" or nil
-    local group = ns.BisGroupOf(report.equipLoc, hand)
-    local score = ns.BisBaseScore(report.itemID, group)
-    if not score then
-        if hand == "off" then score = report.offScore else score = report.score end
-    end
-    local rank, ratio = ns.BisRank(group, report.itemID, score)
+    local rank, ratio = ns.BisRank(group, report.itemID, ns.BisBaseScore(report.itemID, group) or score)
     if not rank then return end
     local quality = ratio >= 0.97 and 5 or ratio > 0.85 and 4 or ratio > 0.5 and 3 or 0
     local color = ITEM_QUALITY_COLORS[quality]
@@ -141,8 +145,9 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     local report = ns.ForeverItemReport(link)
     if not report then return EmptySlotOnly(tooltip, link) end
     local emptySlot = ns.FillsEmptySlot(link)
+    local group, score = Placement(report)
     ns.TooltipSection(tooltip)
-    AddSpecLine(tooltip, report.score)
+    AddSpecLine(tooltip, score)
     if report.equipped then
         tooltip:AddLine(READY .. L["Equipped"], unpack(COLORS.green))
     elseif emptySlot then
@@ -156,6 +161,6 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     if report.reqLevel then
         tooltip:AddLine(L["Usable at level %d"]:format(report.reqLevel), unpack(LEVEL))
     elseif not (ns.db and ns.db.bisRank == false) then
-        AddRank(tooltip, report)
+        AddRank(tooltip, report, group, score)
     end
 end
