@@ -1856,3 +1856,13 @@ L["Dodge"] = "Esquive"
 L["Health"] = "Vie"
 L["Mana"] = "Mana"
 L["Spell crit"] = "Crit. sorts"
+
+-- What's new v0.7.8, stat gains
+L["Stats explained"] = "Caractéristiques expliquées"
+L["Stats in the character window are grouped by type, each in its own colour. Hover one to see what it does for you right now."] = "Les caractéristiques de la fenêtre du personnage sont regroupées par type, chacune dans sa couleur. Survolez-en une pour voir ce qu'elle vous apporte en ce moment."
+L["Missing enchants"] = "Enchantements manquants"
+L["The character window counts the gear that still lacks an enchant. Hover the counter and the empty slots light up."] = "La fenêtre du personnage compte les pièces d'équipement sans enchantement. Survolez le compteur et les emplacements concernés s'illuminent."
+L["Who's talking"] = "Qui parle"
+L["Chat bubbles get a thin line in the speaker's class colour. In chat, tank, heal and dps stand out in their role colour."] = "Les bulles de discussion ont un fin trait de la couleur de classe de l'orateur. Dans la discussion, tank, heal et dps ressortent dans la couleur de leur rôle."
+L["Base"] = "Base"
+L["DPS"] = "DPS"

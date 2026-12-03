@@ -64,6 +64,14 @@ ns.WHATS_NEW = {
       apply = function() if ns.RefreshProfessions then ns.RefreshProfessions() end end },
     { id = "roll-results", image = "RollResults", title = "Roll results stay",
       text = "Group roll results stay until you close them. Hover one to see every roll. Under Alerts you can let them go by themselves after you've looked at them." },
+    -- v0.7.8
+    { id = "character-stats", image = "CharacterStats", title = "Stats explained",
+      text = "Stats in the character window are grouped by type, each in its own colour. Hover one to see what it does for you right now." },
+    { id = "enchant-counter", image = "EnchantCounter", title = "Missing enchants", setting = "characterEnchants",
+      text = "The character window counts the gear that still lacks an enchant. Hover the counter and the empty slots light up.",
+      apply = function() if ns.Char then ns.Char.Refresh() end end },
+    { id = "bubble-class-colour", image = "BubbleClassColor", title = "Who's talking", setting = "chatBubbleClassColor",
+      text = "Chat bubbles get a thin line in the speaker's class colour. In chat, tank, heal and dps stand out in their role colour." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256
