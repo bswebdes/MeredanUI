@@ -277,6 +277,15 @@ local function TalentTrees()
     return talentTrees
 end
 
+-- Short tree names where the talent data's name is long ("Shadow Magic", "Feral Combat"); the name
+-- itself otherwise, nil while the talent data has not loaded
+local SHORT_TREE = { PRIEST = { [3] = "Shadow" }, DRUID = { [2] = "Feral" } }
+ns.ForeverTreeName = function(class, key, name)
+    if not name then return end
+    local short = SHORT_TREE[class] and SHORT_TREE[class][key]
+    return short and ns.L[short] or name
+end
+
 -- Weights and source, cached until Reset (ns.WeightsChanged calls it on every change)
 local weights, source
 local function Weights()
@@ -380,7 +389,11 @@ local function Replaced(equipLoc, link)
     local mainWeighted, offWeighted = Weighted(mainScore, mainTiebreak), Weighted(offScore, offTiebreak)
     if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off, mainWeighted + offWeighted end
     if OFF_HAND[equipLoc] then
-        if EquipLoc(main) == "INVTYPE_2HWEAPON" then return end
+        if EquipLoc(main) == "INVTYPE_2HWEAPON" then
+            -- the two-hander makes way; an off-hand weapon also needs dual wield (as ns.FillsEmptySlot)
+            if equipLoc == "INVTYPE_WEAPONOFFHAND" and not (CanDualWield and CanDualWield()) then return end
+            return mainScore, main, mainWeighted
+        end
         return offScore, off, offWeighted
     end
     if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main, mainWeighted end

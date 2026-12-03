@@ -89,7 +89,7 @@ end
 local function TreeLabel(key, trees)
     if key == "bear" then return L["Bear"] end
     local info = trees and trees[key]
-    return info and info.name or tostring(key)
+    return ns.ForeverTreeName(Class(), key, info and info.name) or tostring(key)
 end
 
 -- name when no other profile has it, else name with the first free number ("Shadow 2"), a number
@@ -111,7 +111,7 @@ end
 local function NewName()
     local trees = ns.TalentTrees and ns.TalentTrees()
     local info = trees and trees[tree]
-    local base = (tree == "bear" and L["Bear"]) or (info and info.name) or UnitClass("player")
+    local base = (tree == "bear" and L["Bear"]) or ns.ForeverTreeName(Class(), tree, info and info.name) or UnitClass("player")
     return UniqueName(base)
 end
 
