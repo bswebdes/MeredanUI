@@ -87,6 +87,7 @@ end
 
 -- link nil = empty slot (slot name + "Empty"); level nil = no item level line (option off, shirt ...)
 function Char.UpdateSlotLabel(button, unit, link, quality, level)
+    button.itemLink = link
     local label = button.label
     if not label then return end
     local muted = ns.UI.MUTED
@@ -103,7 +104,9 @@ function Char.UpdateSlotLabel(button, unit, link, quality, level)
         end
         local enchant = EnchantText(unit, button.slot)
         if enchant then rows[#rows + 1] = { enchant, unpack(ENCHANT_COLOR) } end
+        button.enchanted = enchant ~= nil -- read by Char.EnchantCounter
     else
+        button.enchanted = nil
         rows[1] = { slotText, unpack(muted) }
         rows[2] = { Char.G("EMPTY", "Empty"), unpack(muted) }
     end
@@ -120,6 +123,103 @@ function Char.UpdateSlotLabel(button, unit, link, quality, level)
             text:Hide()
         end
     end
+end
+
+-- Missing enchants (#106): symbol + count below the model; hovering lights up the slots.
+-- Classic rules: rings only for enchanters (skipped), off hand only shield/weapon, ranged only
+-- for hunters with bow/gun/crossbow (scope).
+local ENCHANTABLE = {
+    HEADSLOT = true, SHOULDERSLOT = true, BACKSLOT = true, CHESTSLOT = true, WRISTSLOT = true,
+    HANDSSLOT = true, LEGSSLOT = true, FEETSLOT = true, MAINHANDSLOT = true,
+}
+local OFFHAND_ENCHANTABLE = { INVTYPE_SHIELD = true, INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
+local SUB = Enum.ItemWeaponSubclass or {}
+local SCOPES = { [SUB.Bows or 2] = true, [SUB.Guns or 3] = true, [SUB.Crossbow or 18] = true }
+local AMBER = { 0.94, 0.63, 0.25 }
+
+local function CanEnchant(button, unit)
+    local link = button.itemLink
+    if not link then return false end
+    if ENCHANTABLE[button.slotName] then return true end
+    if button.slotName ~= "SECONDARYHANDSLOT" and button.slotName ~= "RANGEDSLOT" then return false end
+    local _, _, _, equipLoc, _, classID, subClassID = C_Item.GetItemInfoInstant(link)
+    if button.slotName == "SECONDARYHANDSLOT" then return OFFHAND_ENCHANTABLE[equipLoc] or false end
+    return select(2, UnitClass(unit)) == "HUNTER" and classID == Enum.ItemClass.Weapon and SCOPES[subClassID] or false
+end
+
+local function SetSlotFocus(button, state) -- state: "glow", "dim" or nil (normal)
+    if state == "glow" and not button.enchantGlow then
+        button.enchantGlow = ns.AddBorder(button, false, 2)
+        for _, edge in ipairs(button.enchantGlow) do edge:SetVertexColor(AMBER[1], AMBER[2], AMBER[3], 1) end
+    end
+    if button.enchantGlow then
+        for _, edge in ipairs(button.enchantGlow) do edge:SetShown(state == "glow") end
+    end
+    local alpha = state == "dim" and 0.4 or 1
+    button:SetAlpha(alpha)
+    if button.label then button.label:SetAlpha(alpha) end
+end
+
+-- buttons: the window's slot buttons; layer: frame above the model (like the labels)
+function Char.EnchantCounter(layer, buttons)
+    local UI = ns.UI
+    local counter = CreateFrame("Frame", nil, layer)
+    counter:SetHeight(20)
+    counter:EnableMouse(true)
+    counter.icon = UI.Icon(counter, "Sparkle", 15, AMBER)
+    counter.icon:SetPoint("LEFT")
+    counter.text = UI.Text(counter, 14, "LEFT", AMBER)
+    counter.text:SetPoint("LEFT", counter.icon, "RIGHT", 4, 0)
+    counter.missing = {}
+    local function Focus(on)
+        counter.focused = on
+        local missing = {}
+        for _, b in ipairs(counter.missing) do missing[b] = true end
+        for _, b in ipairs(buttons) do
+            SetSlotFocus(b, on and (missing[b] and "glow" or "dim") or nil)
+        end
+    end
+    local function ShowTip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Without enchant"], 1, 1, 1)
+        local names = {}
+        for _, b in ipairs(self.missing) do names[#names + 1] = _G[b.slotName] or b.slotName end
+        GameTooltip:AddLine(table.concat(names, ", "), AMBER[1], AMBER[2], AMBER[3], true)
+        GameTooltip:Show()
+    end
+    counter:SetScript("OnEnter", function(self)
+        Focus(true)
+        ShowTip(self)
+    end)
+    counter:SetScript("OnLeave", function()
+        Focus(false)
+        GameTooltip:Hide()
+    end)
+    counter:SetScript("OnHide", function(self) if self.focused then Focus(false) end end)
+    -- unit nil (or option off) = hide; call after the slots were updated
+    function counter:Update(unit)
+        wipe(self.missing)
+        if unit and ns.db.characterEnchants ~= false then
+            for _, b in ipairs(buttons) do
+                if b:IsShown() and not b.enchanted and CanEnchant(b, unit) then self.missing[#self.missing + 1] = b end
+            end
+        end
+        local count = #self.missing
+        if count == 0 then
+            if self.focused then Focus(false) end
+            self:Hide()
+            return
+        end
+        self.text:SetText(count)
+        self:SetWidth(15 + 4 + self.text:GetStringWidth())
+        self:Show()
+        if self.focused then -- window refreshed while hovering
+            Focus(true)
+            if GameTooltip:IsOwned(self) then ShowTip(self) end
+        end
+    end
+    counter:Hide()
+    return counter
 end
 
 -- Register a tab: { key, order, icon (texture or function(texture)), tip, Create(view),

@@ -795,6 +795,7 @@ local function Refresh()
         local ammo = (not C_PaperDollInfo.AmmoNeeded or C_PaperDollInfo.AmmoNeeded() ~= false) and (not UnitUsesAmmo or UnitUsesAmmo("player"))
         view.ammo:SetShown(ammo and true or false)
     end
+    view.enchants:Update(sub ~= "pet" and "player" or nil)
     Layout()
     if sub == "stats" then
         FillStats(view.subs.stats, "player")
@@ -861,6 +862,8 @@ local function Create(frame)
         x = x + widths[i] + 14
     end
     view.ranged, view.ammo = bottom[3], bottom[4]
+    view.enchants = Char.EnchantCounter(labels, slots)
+    view.enchants:SetPoint("BOTTOM", stage, "BOTTOM", 0, 6)
 
     -- Pet info row below the model (replaces the bottom slots)
     local petInfo = CreateFrame("Frame", nil, left)
