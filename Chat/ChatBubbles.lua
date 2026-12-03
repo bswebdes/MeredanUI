@@ -1,5 +1,6 @@
 -- Chat bubbles in MUI style: flat dark box with 1px border, flat tail at Blizzard's tail position,
--- MUI font. Bubbles are skinned via C_ChatBubbles.GetAllChatBubbles() (non-forbidden only).
+-- MUI font, optional class-colour line along the bottom (speaker matched via recent chat messages).
+-- Bubbles are skinned via C_ChatBubbles.GetAllChatBubbles() (non-forbidden only).
 -- In dungeons/raids bubbles are forbidden to addons; only the font applies there (shared ChatBubbleFont).
 local _, ns = ...
 
@@ -13,6 +14,35 @@ local NINE_SLICE = {
 }
 
 local function Enabled() return ns.db and ns.db.chatBubbles ~= false end
+local function ClassLineEnabled() return ns.db.chatBubbleClassColor ~= false end
+
+-- Bubbles carry no sender: remember recent player messages and match the bubble text against
+-- them. Ring buffer in parallel arrays (no per-message tables).
+local RECENT_MAX, RECENT_TTL = 20, 10
+local recentText, recentGUID, recentTime, recentNext = {}, {}, {}, 1
+
+local function Remember(_, text, ...)
+    if issecretvalue(text) or not text or text == "" then return end
+    local guid = select(11, ...) -- 12th event argument (... starts at the 2nd)
+    if issecretvalue(guid) or type(guid) ~= "string" or not guid:find("^Player%-") then return end
+    recentText[recentNext], recentGUID[recentNext], recentTime[recentNext] = text, guid, GetTime()
+    recentNext = recentNext % RECENT_MAX + 1
+end
+
+-- Newest match first: a recycled bubble with the same text belongs to the latest speaker
+local function SpeakerColor(text)
+    local now = GetTime()
+    for step = 1, RECENT_MAX do
+        local i = (recentNext - step - 1) % RECENT_MAX + 1
+        local t = recentTime[i]
+        if not t or now - t > RECENT_TTL then return nil end
+        if recentText[i] == text then
+            local class = select(2, GetPlayerInfoByGUID(recentGUID[i]))
+            if issecretvalue(class) or not class then return nil end
+            return C_ClassColor.GetClassColor(class)
+        end
+    end
+end
 
 local function ApplyFont()
     if not ChatBubbleFont then return end
@@ -55,7 +85,38 @@ local function Skin(frame)
     fill:SetTexture(TAIL)
     fill:SetVertexColor(r, g, b, 1)
     fill:SetSize(ns.Snap(TAIL_W), ns.Snap(TAIL_H))
-    skinned[frame] = { outline = outline, fill = fill }
+    -- Class line inside the bottom edge, above the tail: the tail hangs below it and its top
+    -- (which overlaps the box by 2px) is hidden behind the line, so the line runs unbroken
+    local line = frame:CreateTexture(nil, "OVERLAY", nil, 3)
+    line:SetColorTexture(1, 1, 1, 1)
+    line:SetSnapToPixelGrid(false)
+    line:SetTexelSnappingBias(0)
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
+    line:SetHeight(2 * px)
+    line:Hide()
+    skinned[frame] = { outline = outline, fill = fill, line = line }
+end
+
+-- Bubbles are recycled: refresh only when the text changes. Unmatched text is retried on the
+-- next scan (the chat event may arrive after the bubble)
+local function UpdateLine(frame, skin)
+    local fs = frame.String
+    local text = fs and fs:GetText()
+    if issecretvalue(text) or not text or not ClassLineEnabled() then
+        skin.line:Hide()
+        skin.text = nil
+        return
+    end
+    if text == skin.text then return end
+    local color = SpeakerColor(text)
+    skin.text = color and text or nil
+    if color then
+        skin.line:SetVertexColor(color.r, color.g, color.b, 1)
+        skin.line:Show()
+    else
+        skin.line:Hide()
+    end
 end
 
 -- Follow Blizzard's (hidden) tail position, which varies per bubble
@@ -78,6 +139,7 @@ local function Scan()
             if frame and not frame:IsForbidden() then
                 if not skinned[frame] then Skin(frame) end
                 PlaceTail(frame, skinned[frame])
+                UpdateLine(frame, skinned[frame])
             end
         end
     end
@@ -87,6 +149,7 @@ end
 -- instead of all the time
 local BUBBLE_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
     "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_PARTY" }
+local PLAYER_EVENTS = { CHAT_MSG_SAY = true, CHAT_MSG_YELL = true, CHAT_MSG_PARTY = true, CHAT_MSG_PARTY_LEADER = true }
 local SCAN_WINDOW = 8
 local scanUntil, scanTicker = 0, nil
 local function ScanTick()
@@ -101,7 +164,9 @@ ns:On("PLAYER_LOGIN", function()
     if not Enabled() or not C_ChatBubbles then return end
     ApplyFont()
     for _, event in ipairs(BUBBLE_EVENTS) do
-        ns:On(event, function()
+        local remember = PLAYER_EVENTS[event]
+        ns:On(event, function(...)
+            if remember then Remember(...) end
             scanUntil = GetTime() + SCAN_WINDOW
             if not scanTicker then scanTicker = C_Timer.NewTicker(SCAN_INTERVAL, ScanTick) end
         end)

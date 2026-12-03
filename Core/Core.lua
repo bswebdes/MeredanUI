@@ -263,6 +263,7 @@ local DEFAULTS = {
     tooltipClassification = true, -- "Rare" / "Elite" behind NPC names
     classAccent = false,         -- accent in muted class colour instead of Surf Green (reload)
     chatBubbles = true,          -- mUI-styled chat bubbles (Chat/ChatBubbles.lua)
+    chatBubbleClassColor = true, -- class-colour line at the bottom of player bubbles
     emoteBar = "hidden",         -- emote bar (Chat/EmoteBar.lua): "always", "mouseover", "hidden"
     emoteBarEmotes = {},         -- [emote] = true/false; missing = default (ns.EMOTE_DEFAULTS)
     tooltipAuraSource = true,    -- buff/debuff tooltip: "From: name"

@@ -670,6 +670,7 @@ L["no roll yet"] = "noch kein Wurf"
 -- Chat bubbles
 L["Speech bubbles in mUI look"] = "Sprechblasen im mUI-Look"
 L["Flat box instead of Blizzard's ornate bubble. In dungeons and raids Blizzard locks the bubbles for addons – only the font changes there."] = "Flacher Kasten statt Blizzards verzierter Blase. In Dungeons und Schlachtzügen sperrt Blizzard die Blasen für Addons – dort ändert sich nur die Schrift."
+L["Speech bubbles of players get a thin line in their class colour."] = "Sprechblasen von Spielern bekommen eine dünne Linie in ihrer Klassenfarbe."
 -- Emote themes
 L["Greeting & farewell"] = "Begrüßen & Verabschieden"
 L["Answers"] = "Antworten"
