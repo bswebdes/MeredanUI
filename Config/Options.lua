@@ -115,11 +115,16 @@ local function SourceItems()
     return items
 end
 
--- Pawn's scales, visible ones first (Pawn sorts them). Without Pawn one grey entry; its nil value
--- matches the nil scale name, so the closed dropdown reads "(not active)".
+-- Pawn's scales, visible ones first (Pawn sorts them). Without Pawn one "(not active)" entry; its nil
+-- value matches the nil scale name, so the closed dropdown shows it. Every entry is grey and cannot
+-- be picked unless Pawn is the wanted source.
 local function PawnScaleItems()
     local items = ns.PawnScales()
-    if #items == 0 then items[1] = { label = L["(not active)"], inert = true, color = UI.MUTED } end
+    local open = #items > 0 and ns.WantedWeightSource() == "pawn"
+    if #items == 0 then items[1] = { label = L["(not active)"] } end
+    if not open then
+        for _, item in ipairs(items) do item.inert, item.color = true, UI.MUTED end
+    end
     return items
 end
 
@@ -548,25 +553,27 @@ local PAGES = {
                 Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
                     or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
             if ns.IS_FOREVER then
-                -- each setter resets the scores itself (ns.WeightsChanged); page:Refresh updates the
-                -- source row, which names the profile in use while it falls back
-                page:AddDropdown(L["Weight source"], SourceItems, ns.WantedWeightSource, function(value)
-                    ns.SetWeightSource(value)
-                    page:Refresh()
-                end, Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
-                page:AddDropdown(L["Pawn scale"], PawnScaleItems, ns.PawnScaleName, function(value)
-                    ns.SetPawnScale(value)
-                    page:Refresh()
+                -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
+                page:AddDropdown(L["Weight source"], SourceItems, ns.WantedWeightSource, ns.SetWeightSource,
+                    Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
+                -- Only with Pawn as the source. Rows keep the spot they were built at, so this one greys
+                -- out (the LockRows look) instead of hiding; PawnScaleItems makes its entries inert.
+                local scaleRow = page:AddDropdown(L["Pawn scale"], PawnScaleItems, ns.PawnScaleName, ns.SetPawnScale,
+                    Help(L["Only with Pawn as the weight source."]))
+                hooksecurefunc(scaleRow, "Refresh", function(self)
+                    self:SetAlpha(ns.WantedWeightSource() == "pawn" and 1 or 0.35)
                 end)
-                page:AddDropdown(L["Weight profile"], ProfileItems, ns.WeightProfiles.Selected, function(value)
-                    ns.WeightProfiles.Select(value)
-                    page:Refresh()
-                end)
+                page:AddDropdown(L["Weight profile"], ProfileItems, ns.WeightProfiles.Selected, ns.WeightProfiles.Select)
                 page:AddButton(L["Edit weights"], function()
                     if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads after this file
                 end)
                 page:AddCheckbox(L["Position in the BiS list"], On("bisRank"), Setter("bisRank"),
                     Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
+                -- Source, scale and profile also change in the weights window (both can be open) and
+                -- through Pawn or FLBiS; the source row names the profile in use while it falls back
+                hooksecurefunc(ns, "WeightsChanged", function()
+                    if page:IsVisible() then page:Refresh() end
+                end)
             end
             page:AddCheckbox(L["Item levels on the equipment slots"], On("characterItemLevels"), Setter("characterItemLevels"),
                 Help(L["Also when inspecting other players. Coloured by quality."]))
