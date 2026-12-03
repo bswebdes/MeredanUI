@@ -153,7 +153,7 @@ local function AddRank(tooltip, report, group, score)
     local percent = floor(ratio * 100 + 0.5) -- the colour follows the shown number: "97 %" is legendary
     local quality = percent >= 97 and 5 or percent > 85 and 4 or percent > 50 and 3 or 0
     local color = ITEM_QUALITY_COLORS[quality]
-    tooltip:AddDoubleLine(BarMarkup(percent, color) .. "  " .. L["%s of best"]:format(percent .. " %"),
+    tooltip:AddDoubleLine(L["%s of best"]:format(percent .. " %") .. "  " .. BarMarkup(percent, color),
         "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], color.r, color.g, color.b, color.r, color.g, color.b)
 end
 
