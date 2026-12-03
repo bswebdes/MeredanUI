@@ -315,6 +315,13 @@ function ns.ClassCanUseWeapon(subclass)
     return allowed and allowed[WEAPON] and allowed[WEAPON][subclass] or false
 end
 
+-- Can the player's class ever wear this armor subclass? (BiS rank pool, Upgrades/BisRank.lua)
+function ns.ClassCanUseArmor(subclass)
+    playerClass = playerClass or select(2, UnitClass("player"))
+    local allowed = PROFICIENCY[playerClass]
+    return allowed and allowed[ARMOR] and allowed[ARMOR][subclass] or false
+end
+
 -- Can the player's class learn this item's weapon type? (true for non-weapons)
 function ns.ClassCanLearn(link)
     playerClass = playerClass or select(2, UnitClass("player"))

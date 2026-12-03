@@ -55,6 +55,13 @@ local function Known(subclass)
     return false
 end
 
+-- Weapon skill learned? nil when the subclass has no skill line here (wand 19): the caller decides
+-- by the class (Upgrades/BisRank.lua)
+function ns.KnowsWeaponSkill(subclass)
+    if not SKILL_OF_SUBCLASS[subclass] then return nil end
+    return Known(subclass)
+end
+
 -- world position of a master (continent ID + vector), computed once
 local function WorldPos(m)
     if m.world == nil then
