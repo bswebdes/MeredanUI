@@ -301,12 +301,13 @@ function ns.ChatLevels(text)
     end, 1))
 end
 
--- Demo (Settings > Chat, /mui t): a group search line showing level, "inv" link and a hoverable item
+-- Demo (Settings > Chat, /mui t): a group search line showing level, "inv" link and a hoverable item, role words
 function ns.ChatExtrasDemo(frame)
     local name = "Thalordin"
     levels[name] = math.max(1, math.min(MaxLevel() - 1, UnitLevel("player") + 2))
-    local message = "LFM Deadmines, need tank, w/ inv |cff0070dd|Hitem:2042::::::::|h[Staff of Westfall]|h|r"
+    local message = "LFM Deadmines, need tank + heal, 2 dps, w/ inv |cff0070dd|Hitem:2042::::::::|h[Staff of Westfall]|h|r"
     local _, text = InviteFilter(nil, nil, message, name)
+    if ns.ChatRoleWords then text = ns.ChatRoleWords(text) end
     local info = ChatTypeInfo.CHANNEL1 or ChatTypeInfo.CHANNEL
     local line = ("|Hchannel:channel:4|h[4. LookingForGroup]|h |Hplayer:%s:0|h[%s]|h: %s"):format(name, name, text)
     frame:AddMessage(line, info.r, info.g, info.b)
