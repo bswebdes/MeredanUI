@@ -11,13 +11,15 @@
 --     reached, a quest still open for this character, or the item is already owned.
 -- Items that only drop in raids are not in ns.FOREVER_ITEMS; ns.BisRaidOnly tells the tooltip.
 -- Scores use the active weight source, as the upgrade arrows do. An item with random suffixes counts
--- with its best suffix for these weights. With FLBiS as the source a group has no rank until FLBiS
--- has scored every item of its pool.
+-- with its best suffix for these weights. With FLBiS as the source a group has no rank while an item
+-- of its pool waits for its item data, and an item FLBiS cannot score stays out of the pool. The
+-- scores FLBiS gave are kept: the next call asks only for the items still waiting, and their load
+-- builds the shown tooltip again.
 --
 -- A slot code's rows are read the first time a group with that code is ranked, and they stay. Rows
 -- this character can never use (other faction or class, armor type of another class) are dropped
 -- then. Scores are cached per group until ns.BisRankReset: gear, level, talents and weights
--- (ns.ForeverReset), turned-in quests, reputation and skill changes.
+-- (ns.ForeverReset), turned-in quests, a new reputation standing, a new weapon skill or proficiency.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
@@ -58,6 +60,7 @@ local SLOT_KIND = { offhand = "off", ranged = "ranged", mainhand = "main", twoha
 local ARMOR_SPELL = { [1] = 9078, [2] = 9077, [3] = 8737, [4] = 750 } -- cloth, leather, mail, plate
 local SHIELD = 6
 local SHIELD_SPELL = 9116
+local PROFICIENCY_SPELLS = { 9078, 9077, 8737, 750, SHIELD_SPELL }
 local RACE_BIT = { [1] = 1, [2] = 2, [3] = 4, [4] = 8, [5] = 16, [6] = 32, [7] = 64, [8] = 128, [9] = 256,
     [95] = 2 ^ 32, [96] = 2 ^ 33 }
 local DROP, QUEST, VENDOR, CRAFT, REP = 1, 2, 4, 8, 16
@@ -205,12 +208,34 @@ local function Proficient(code, sub, known)
     return known[spell]
 end
 
-local function Standing(factionID)
+local function ReadStanding(factionID)
     if C_Reputation and C_Reputation.GetFactionDataByID then
         local data = C_Reputation.GetFactionDataByID(factionID)
         if data then return data.reaction end
     end
     if GetFactionInfoByID then return (select(3, GetFactionInfoByID(factionID))) end
+end
+
+-- Standing of each faction as the cached pools read it, kept until ns.BisRankReset. UPDATE_FACTION
+-- fires on every reputation gain: it resets only when one of these standings changed.
+local standings = {}
+local function Standing(factionID)
+    local standing = standings[factionID]
+    if standing == nil then
+        standing = ReadStanding(factionID) or false
+        standings[factionID] = standing
+    end
+    return standing or nil
+end
+
+-- What the pools read from skill lines and proficiency spells, taken when a pool is built and kept
+-- until ns.BisRankReset. SKILL_LINES_CHANGED fires on every skill point: it resets only when this
+-- changed (a new weapon skill, armor type, shield or dual wield).
+local proficiency
+local function Proficiency()
+    local key = ns.KnownWeaponSkills()
+    for _, spell in ipairs(PROFICIENCY_SPELLS) do key = key .. (IsPlayerSpell(spell) and "+" or "-") end
+    return key .. (CanDualWield and CanDualWield() and "+" or "-")
 end
 
 -- A quest still open for this character: not done, quest level up to the player's + 3, side, race
@@ -311,12 +336,38 @@ local function RowScore(row, weights, kind, memo)
     return score
 end
 
--- itemID -> score of every pool item, and whether all scored. An FLBiS score still pending leaves
--- the pool incomplete; the loop still asks for every item, so the game loads them all at once.
+-- FLBiS answers of each group not fully scored yet: itemID -> score, false when FLBiS cannot score
+-- the item. The next call asks only for the items still missing; ns.BisRankReset clears them.
+local answers = {}
+-- Items whose FLBiS score waits for their item data: their load builds the shown tooltip again
+local waiting = {}
+
+-- FLBiS score of a pool item; nil, true while its item data loads
+local function FLBiSAnswer(group, id)
+    local known = answers[group]
+    if not known then
+        known = {}
+        answers[group] = known
+    end
+    if known[id] == nil then
+        local score, pending = ns.FLBiSScore("item:" .. id, group == "offhand")
+        if pending then
+            waiting[id] = true
+            return nil, true
+        end
+        known[id] = score or false
+    end
+    return known[id] or nil
+end
+
+-- itemID -> score of every pool item, and whether all scored. An item whose FLBiS score is pending
+-- leaves the pool incomplete; the loop still asks for every item, so the game loads them all at once.
+-- An item FLBiS cannot score stays out.
 local function BuildPool(group)
     local flbis = ns.WeightSource() == "flbis"
     local weights = not flbis and Weights()
     if not flbis and not weights then return end
+    if proficiency == nil then proficiency = Proficiency() end
     local kind, ctx = SLOT_KIND[group], Context()
     local suffixMemo = {}
     local pool, complete = {}, true
@@ -324,15 +375,15 @@ local function BuildPool(group)
         if group ~= "offhand" or OffHandCode(code) then
             for _, row in ipairs(Rows(code)) do
                 if InPool(code, row, ctx) then
-                    local id, score = row[ID], nil
+                    local id, score, pending = row[ID], nil, nil
                     if flbis then
-                        score = ns.FLBiSScore("item:" .. id, group == "offhand")
+                        score, pending = FLBiSAnswer(group, id)
                     else
                         score = RowScore(row, weights, kind, suffixMemo)
                     end
-                    if not score then
+                    if pending then
                         complete = false
-                    elseif not pool[id] or score > pool[id] then
+                    elseif score and (not pool[id] or score > pool[id]) then
                         pool[id] = score
                     end
                 end
@@ -347,22 +398,23 @@ local function Pool(group)
     if not GROUP_CODES[group] then return end
     if scored[group] then return scored[group] end
     local pool, complete = BuildPool(group)
-    if pool and complete then scored[group] = pool end
+    if pool and complete then
+        scored[group] = pool
+        answers[group] = nil
+    end
     return complete and pool or nil
 end
 
--- Rank among the pool without the item itself (1 = best), and score / best score. nil when the pool
--- is empty or not fully scored yet, or when no score is above 0.
+-- Rank among the pool without the item itself (1 = best), and score / best score, the best of the
+-- pool and the item. nil when the pool is empty or not fully scored yet, or when no score is above 0.
 function ns.BisRank(group, itemID, score)
     if type(score) ~= "number" then return end
     local pool = Pool(group)
     if not pool or next(pool) == nil then return end
     local above, best = 0, score
     for id, s in pairs(pool) do
-        if id ~= itemID then
-            if s > score + TIE then above = above + 1 end
-            if s > best then best = s end
-        end
+        if id ~= itemID and s > score + TIE then above = above + 1 end
+        if s > best then best = s end
     end
     if best <= 0 then return end
     return 1 + above, score / best
@@ -396,10 +448,40 @@ function ns.BisRaidOnly(itemID)
     return raidOnly[itemID] == true
 end
 
-function ns.BisRankReset() wipe(scored) end
+-- The waiting items stay: their load still builds the shown tooltip again
+function ns.BisRankReset()
+    wipe(scored)
+    wipe(answers)
+    wipe(standings)
+    proficiency = nil
+end
+
+local function FactionChanged()
+    for factionID, standing in pairs(standings) do
+        if (ReadStanding(factionID) or false) ~= standing then
+            ns.BisRankReset()
+            return
+        end
+    end
+end
+
+local function SkillsChanged()
+    if proficiency ~= nil and Proficiency() ~= proficiency then ns.BisRankReset() end
+end
+
+-- A failed load (no such item) refreshes nothing: FLBiS would answer pending again, and the tooltip
+-- would be built every 0.2 s while shown
+local refreshSoon = ns.Debounce(ns.RefreshItemTooltip)
+local function ItemLoaded(_, itemID, success)
+    if waiting[itemID] then
+        waiting[itemID] = nil
+        if success ~= false then refreshSoon() end
+    end
+end
 
 ns:On("PLAYER_LOGIN", function()
-    for _, event in ipairs({ "QUEST_TURNED_IN", "UPDATE_FACTION", "SKILL_LINES_CHANGED" }) do
-        pcall(ns.On, ns, event, ns.BisRankReset)
-    end
+    pcall(ns.On, ns, "QUEST_TURNED_IN", ns.BisRankReset)
+    pcall(ns.On, ns, "UPDATE_FACTION", FactionChanged)
+    pcall(ns.On, ns, "SKILL_LINES_CHANGED", SkillsChanged)
+    pcall(ns.On, ns, "GET_ITEM_INFO_RECEIVED", ItemLoaded)
 end)

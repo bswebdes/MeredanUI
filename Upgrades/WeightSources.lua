@@ -160,6 +160,8 @@ function ns.ActiveWeights(class, tree, bear)
     return bear and trees.bear or trees[tree] or trees[1]
 end
 
+-- FLBiS score of an item: the score; nil, true while the item data loads (the load is requested);
+-- nil when FLBiS cannot score the item
 function ns.FLBiSScore(link, offHand)
     if not FLBiSReady() then return nil end
     local ok, score, pending = pcall(ForeverLevelingBiS_API.ScoreItem, link, offHand)
@@ -167,7 +169,7 @@ function ns.FLBiSScore(link, offHand)
     if pending then
         local id = type(link) == "number" and link or tonumber(tostring(link):match("item:(%d+)"))
         if id then C_Item.RequestLoadItemDataByID(id) end
-        return nil
+        return nil, true
     end
     if type(score) ~= "number" then return nil end
     return score
@@ -195,21 +197,35 @@ function ns.WeightsChanged()
     if ns.BisRankReset then ns.BisRankReset() end
 end
 
--- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s. Checked against
--- the wanted source: a change that makes the addon unusable (scale deleted, API gone) moves the
--- effective source to mUI, and the cached weights must be reset then too.
-local function Watcher(source, after)
+-- A function that runs fn once, 0.2 s after the first call of a burst
+function ns.Debounce(fn)
     local pending
     return function()
         if pending then return end
         pending = true
         C_Timer.After(0.2, function()
             pending = false
-            if ns.WantedWeightSource() ~= source then return end
-            ns.WeightsChanged()
-            if after then after() end
+            fn()
         end)
     end
+end
+
+-- Build the shown item tooltip again, so it reads the new scores
+function ns.RefreshItemTooltip()
+    if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
+        GameTooltip:RefreshData()
+    end
+end
+
+-- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s. Checked against
+-- the wanted source: a change that makes the addon unusable (scale deleted, API gone) moves the
+-- effective source to mUI, and the cached weights must be reset then too.
+local function Watcher(source, after)
+    return ns.Debounce(function()
+        if ns.WantedWeightSource() ~= source then return end
+        ns.WeightsChanged()
+        if after then after() end
+    end)
 end
 
 ns:On("PLAYER_LOGIN", function()
@@ -217,10 +233,6 @@ ns:On("PLAYER_LOGIN", function()
         hooksecurefunc("PawnResetTooltips", Watcher("pawn"))
     end
     if FLBiSReady() and ForeverLevelingBiS_API.OnChanged then
-        pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis", function()
-            if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
-                GameTooltip:RefreshData()
-            end
-        end))
+        pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis", ns.RefreshItemTooltip))
     end
 end)

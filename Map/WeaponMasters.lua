@@ -62,6 +62,20 @@ function ns.KnowsWeaponSkill(subclass)
     return Known(subclass)
 end
 
+-- The weapon skills learned, as one string of skill line IDs (same set, same string). The BiS rank
+-- compares it to tell a new skill from a skill point (Upgrades/BisRank.lua).
+function ns.KnownWeaponSkills()
+    local weapon = {}
+    for _, skillID in pairs(SKILL_OF_SUBCLASS) do weapon[skillID] = true end
+    local known = {}
+    for i = 1, C_SkillInfo.GetNumSkillLines() do
+        local info = C_SkillInfo.GetSkillLineInfo(i)
+        if info and not info.isHeader and weapon[info.skillID] then known[#known + 1] = info.skillID end
+    end
+    table.sort(known)
+    return table.concat(known, ",")
+end
+
 -- world position of a master (continent ID + vector), computed once
 local function WorldPos(m)
     if m.world == nil then
