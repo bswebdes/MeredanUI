@@ -460,10 +460,6 @@ local function Percent(link, mode)
     return GainPercent(score - replaced, replacedWeighted, score)
 end
 
-function ns.ForeverUpgradeHands(link)
-    local mainPct, offPct = Hands(link)
-    return mainPct, offPct
-end
 function ns.ForeverUpgradePercent(link) return Percent(link) end
 
 -- Weapon the class could use after learning its skill: skill name, then percent (or main, off).
