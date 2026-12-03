@@ -26,7 +26,7 @@ local H = TOP_LIST + LIST_H + 12 + FOOT
 local AREA_W = W - 2 * PAD - 17 -- the scrollbar sits outside the area's right edge
 local COL_W = math.floor((AREA_W - 2 - COL_GAP) / 2)
 local DEFAULT = "default" -- dropdown value of the mUI default (profile ids are numbers)
-local CONFIRM_SECONDS = 3 -- Delete waits this long for its second click
+local CONFIRM_SECONDS = 3 -- Delete and Reset wait this long for their second click
 local DANGER = { 0.9, 0.31, 0.31 } -- the delete red of AuctionHouse.lua and Friends.lua
 
 -- Blizzard's stat names where the client has them; mUI's own strings for the rest
@@ -71,7 +71,7 @@ local window
 local tabs, fields = {}, {}
 local tree = 1 -- tree on screen: 1-3, or "bear"
 local prompt   -- "new" or "rename" while the name box is open
-local armedFor, armTimer -- profile id the Delete button waits on for its second click
+local armedFor, armTimer -- { button, id, tree }: the button waiting for its second click, and for what
 -- Typed weights not saved yet: pending[profile id][tree][key] = value. Memory only, gone on /reload.
 -- Empty tables are removed, so a profile has an entry exactly when it has something to save.
 local pending = {}
@@ -157,15 +157,15 @@ local function Shown(id, at, key, weights)
     return value
 end
 
--- Button labels are accent while enabled, muted while disabled and red while Delete waits for its
--- second click, after hover and clicks too: UI.Button puts UI.TEXT back on leave.
+-- Button labels are accent while enabled, muted while disabled and red while Delete or Reset waits
+-- for its second click, after hover and clicks too: UI.Button puts UI.TEXT back on leave.
 local function Paint(button)
     local color = ns.UI.ACCENT
     if not button:IsEnabled() then color = ns.UI.MUTED elseif button.danger then color = DANGER end
     button.Text:SetTextColor(unpack(color))
 end
 
--- Hover and press: a disabled button shows neither, the waiting Delete keeps its red label
+-- Hover and press: a disabled button shows neither, the waiting button keeps its red label
 local function Quiet(button)
     if not button:IsEnabled() then
         button.muiBevel("normal")
@@ -199,31 +199,32 @@ local function SetButtonEnabled(button, on)
     Paint(button)
 end
 
--- Delete back to its normal look. Runs on the timeout and before every change of what the window
--- shows (Settle, Refresh), so the confirm look never stays behind.
+-- The armed button (Delete or Reset) back to its normal look. Runs on the timeout and before every
+-- change of what the window shows (Settle, Refresh), so the confirm look never stays behind.
 local function Disarm()
     if armTimer then armTimer:Cancel() end
+    local button = armedFor and armedFor.button
     armTimer, armedFor = nil, nil
-    local button = window and window.delete
     if not (button and button.danger) then return end
     button.danger = nil
-    button.Text:SetText(L["Delete"])
+    button.Text:SetText(button == window.delete and L["Delete"] or L["Reset tree to default"])
     Paint(button)
 end
 
--- First click on Delete: the button asks for a second click within CONFIRM_SECONDS
-local function Arm(id)
+-- First click on Delete or Reset: the button asks for a second click within CONFIRM_SECONDS. Only
+-- one button waits at a time. tree is nil for Delete.
+local function Arm(button, id, at)
     Disarm()
-    armedFor = id
-    window.delete.danger = true
-    window.delete.Text:SetText(L["Confirm delete"])
-    Paint(window.delete)
+    armedFor = { button = button, id = id, tree = at }
+    button.danger = true
+    button.Text:SetText(button == window.delete and L["Confirm delete"] or L["Confirm reset"])
+    Paint(button)
     armTimer = C_Timer.NewTimer(CONFIRM_SECONDS, Disarm)
 end
 
 local function Refresh()
     if not window then return end
-    if armedFor and armedFor ~= Profiles.Selected() then Disarm() end
+    if armedFor and armedFor.id ~= Profiles.Selected() then Disarm() end
     for id in pairs(pending) do -- a profile deleted elsewhere takes its pending values along
         if not Profiles.Get(Class(), id) then pending[id] = nil end
     end
@@ -291,7 +292,7 @@ local function ClosePrompt()
 end
 
 -- Before anything changes what the window shows: save the field being typed in, close the name box,
--- put Delete back to normal
+-- put the armed button back to normal
 local function Settle()
     for _, box in ipairs(fields) do
         if box:HasFocus() then
@@ -369,7 +370,8 @@ end
 -- Two clicks: the first arms the button, the second within CONFIRM_SECONDS deletes (no undo)
 local function DeleteCurrent()
     local profile = Current()
-    local confirmed = profile ~= nil and armedFor == profile.id
+    local confirmed = profile ~= nil and armedFor ~= nil and armedFor.button == window.delete
+        and armedFor.id == profile.id
     Settle() -- disarms too
     if not profile then return end
     if confirmed then
@@ -377,15 +379,29 @@ local function DeleteCurrent()
         Profiles.Delete(Class(), profile.id)
         Refresh()
     else
-        Arm(profile.id)
+        Arm(window.delete, profile.id)
     end
 end
 
+-- Two clicks, like Delete: the second within CONFIRM_SECONDS, on the same tree, resets it and
+-- drops its pending values
 local function ResetCurrentTree()
-    Settle()
     local profile = Current()
-    if profile then Profiles.ResetTree(Class(), profile.id, tree) end
-    Refresh()
+    local confirmed = profile ~= nil and armedFor ~= nil and armedFor.button == window.reset
+        and armedFor.id == profile.id and armedFor.tree == tree
+    Settle() -- disarms too
+    if not profile then return end
+    if confirmed then
+        local trees = pending[profile.id]
+        if trees then
+            trees[tree] = nil
+            if next(trees) == nil then pending[profile.id] = nil end
+        end
+        Profiles.ResetTree(Class(), profile.id, tree)
+        Refresh()
+    else
+        Arm(window.reset, profile.id, tree)
+    end
 end
 
 -- Writes the selected profile's pending values in one go, then clears them
@@ -424,7 +440,7 @@ local function CreateField(parent, key, index)
     box:SetMaxLetters(10)
     box.key = key
     box:HookScript("OnEditFocusGained", function(self)
-        Disarm() -- typing a weight is another action: Delete must not stay armed through it
+        Disarm() -- typing a weight is another action: Delete and Reset must not stay armed through it
         self.editProfile, self.editTree = Profiles.Selected(), tree
         self:HighlightText()
     end)
