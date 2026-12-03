@@ -1,0 +1,224 @@
+-- Forever weight source: the mUI profile, a Pawn scale or Forever Leveling BiS (FLBiS).
+-- The wanted source is saved per character (ns.char.weightSource). The effective source
+-- falls back to the mUI weights when the wanted addon or its data is gone.
+-- Pawn values are read at runtime only. Pawn and FLBiS calls go through pcall.
+local _, ns = ...
+if not ns.IS_FOREVER then return end
+
+ns.WEIGHTS_VERSION = ns.WEIGHTS_VERSION or 1
+
+local PAWN_IGNORE = -1000
+local pawnCache, pawnCacheKey, pawnCached
+
+local function Ratings()
+    return ns.FOREVER_RATING_PER_PERCENT
+        or { crit = 14, hit = 10, haste = 10, exp = 10, dodge = 12, parry = 15, block = 5 }
+end
+
+-- Pawn ---------------------------------------------------------------------
+
+local function PawnScaleValues(name)
+    if not name or not C_AddOns.IsAddOnLoaded("Pawn") then return nil end
+    local ok, values = pcall(function()
+        local scale = PawnCommon and PawnCommon.Scales and PawnCommon.Scales[name]
+        return scale and scale.Values
+    end)
+    if ok and type(values) == "table" then return values end
+end
+
+-- Name of the chosen scale if it still exists, else the first visible one
+function ns.PawnScaleName()
+    if not C_AddOns.IsAddOnLoaded("Pawn") then return nil end
+    local wanted = ns.char and ns.char.pawnScale
+    if wanted and PawnScaleValues(wanted) then return wanted end
+    if not PawnGetAllScalesEx then return nil end
+    local ok, all = pcall(PawnGetAllScalesEx)
+    if not ok or type(all) ~= "table" then return nil end
+    for _, entry in ipairs(all) do
+        if entry.IsVisible then return entry.Name end
+    end
+end
+
+function ns.PawnScales()
+    local out = {}
+    if not C_AddOns.IsAddOnLoaded("Pawn") or not PawnGetAllScalesEx then return out end
+    local ok, all = pcall(PawnGetAllScalesEx)
+    if not ok or type(all) ~= "table" then return out end
+    for _, entry in ipairs(all) do
+        out[#out + 1] = { value = entry.Name, label = entry.LocalizedName or entry.Name }
+    end
+    return out
+end
+
+local function PawnUsable()
+    local values = PawnScaleValues(ns.PawnScaleName())
+    return values ~= nil and next(values) ~= nil
+end
+
+-- Pawn value of a stat, nil when missing, not a number, or marked ignored
+local function PawnStat(values, key)
+    local v = values[key]
+    if type(v) ~= "number" or v <= PAWN_IGNORE then return nil end
+    return v
+end
+
+local function PawnMax(values, a, b)
+    local x, y = PawnStat(values, a), PawnStat(values, b)
+    if x and y then return math.max(x, y) end
+    return x or y
+end
+
+local function PawnSum(values, ...)
+    local total, any = 0, false
+    for i = 1, select("#", ...) do
+        local v = PawnStat(values, (select(i, ...)))
+        if v then total = total + v; any = true end
+    end
+    return any and total or nil
+end
+
+-- mUI key -> Pawn key, copied as is
+local PAWN_DIRECT = {
+    str = "Strength", agi = "Agility", sta = "Stamina", int = "Intellect", spi = "Spirit",
+    ap = "Ap", rap = "Rap", feral = "FeralAp", heal = "Healing",
+    arcane = "ArcaneSpellDamage", fire = "FireSpellDamage", frost = "FrostSpellDamage",
+    holy = "HolySpellDamage", nature = "NatureSpellDamage", shadow = "ShadowSpellDamage",
+    spellpen = "SpellPenetration", armor = "Armor", blockvalue = "BlockValue", mp5 = "Mp5",
+    def = "DefenseRating", arp = "ArmorPenetration",
+}
+
+local function ConvertPawn(values)
+    local out = {}
+    local function put(key, v)
+        if v and v ~= 0 then out[key] = v end
+    end
+    for key, pawnKey in pairs(PAWN_DIRECT) do put(key, PawnStat(values, pawnKey)) end
+    put("sp", PawnMax(values, "SpellDamage", "SpellPower"))
+    -- Pawn rates are per 1 %, the mUI weights are per rating point
+    local per = Ratings()
+    local function rating(key, v) put(key, v and v / per[key]) end
+    rating("hit", PawnMax(values, "HitRating", "SpellHitRating"))
+    rating("crit", PawnMax(values, "CritRating", "SpellCritRating"))
+    rating("haste", PawnMax(values, "HasteRating", "SpellHasteRating"))
+    rating("exp", PawnStat(values, "ExpertiseRating"))
+    rating("dodge", PawnStat(values, "DodgeRating"))
+    rating("parry", PawnStat(values, "ParryRating"))
+    rating("block", PawnStat(values, "BlockRating"))
+    put("mhdps", PawnSum(values, "Dps", "MeleeDps", "MainHandDps"))
+    put("ohdps", PawnSum(values, "Dps", "MeleeDps", "OffHandDps"))
+    put("rangeddps", PawnSum(values, "Dps", "RangedDps"))
+    return out
+end
+
+function ns.PawnWeights()
+    local name = ns.PawnScaleName()
+    if pawnCached and pawnCacheKey == name then return pawnCache end
+    local values = PawnScaleValues(name)
+    pawnCache = values and ConvertPawn(values) or nil
+    pawnCacheKey, pawnCached = name, true
+    return pawnCache
+end
+
+-- Source -------------------------------------------------------------------
+
+local function FLBiSReady()
+    local api = ForeverLevelingBiS_API
+    return type(api) == "table" and type(api.version) == "number" and api.version >= 4
+        and type(api.ScoreItem) == "function"
+end
+
+function ns.WantedWeightSource()
+    local key = ns.char and ns.char.weightSource
+    if key == "pawn" or key == "flbis" then return key end
+    return "mui"
+end
+
+function ns.WeightSource()
+    local wanted = ns.WantedWeightSource()
+    if wanted == "pawn" and PawnUsable() then return "pawn" end
+    if wanted == "flbis" and FLBiSReady() then return "flbis" end
+    return "mui"
+end
+
+function ns.SetWeightSource(key)
+    if not ns.char then return end
+    ns.char.weightSource = key
+    ns.WeightsChanged()
+end
+
+function ns.SetPawnScale(name)
+    if not ns.char then return end
+    ns.char.pawnScale = name
+    ns.WeightsChanged()
+end
+
+-- Weights for scoring. With FLBiS the mUI weights stay as the fallback.
+function ns.ActiveWeights(class, tree, bear)
+    if ns.WeightSource() == "pawn" then return ns.PawnWeights() end
+    local trees = ns.WeightProfiles.Trees(class)
+    if not trees then return nil end
+    return bear and trees.bear or trees[tree] or trees[1]
+end
+
+function ns.FLBiSScore(link, offHand)
+    if not FLBiSReady() then return nil end
+    local ok, score, pending = pcall(ForeverLevelingBiS_API.ScoreItem, link, offHand)
+    if not ok then return nil end
+    if pending then
+        local id = type(link) == "number" and link or tonumber(tostring(link):match("item:(%d+)"))
+        if id then C_Item.RequestLoadItemDataByID(id) end
+        return nil
+    end
+    if type(score) ~= "number" then return nil end
+    return score
+end
+
+-- Line for the tooltip: where the weights come from. nil for the default mUI weights.
+function ns.WeightSourceTag()
+    local source = ns.WeightSource()
+    if source == "pawn" then
+        local name = ns.PawnScaleName()
+        local ok, label = pcall(PawnGetScaleLocalizedName, name)
+        return "Pawn: " .. ((ok and label) or name)
+    elseif source == "flbis" then
+        return "FLBiS"
+    end
+    local id = ns.WeightProfiles.Selected()
+    local profile = id and ns.WeightProfiles.Get((select(2, UnitClass("player"))), id)
+    return profile and profile.name or nil
+end
+
+function ns.WeightsChanged()
+    ns.WEIGHTS_VERSION = ns.WEIGHTS_VERSION + 1
+    pawnCache, pawnCacheKey, pawnCached = nil, nil, nil
+    if ns.ForeverReset then ns.ForeverReset() end
+    if ns.BisRankReset then ns.BisRankReset() end
+end
+
+-- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s.
+local function Watcher(source, after)
+    local pending
+    return function()
+        if pending then return end
+        pending = true
+        C_Timer.After(0.2, function()
+            pending = false
+            if ns.WeightSource() ~= source then return end
+            ns.WeightsChanged()
+            if after then after() end
+        end)
+    end
+end
+
+ns:On("PLAYER_LOGIN", function()
+    if PawnResetTooltips then
+        hooksecurefunc("PawnResetTooltips", Watcher("pawn"))
+    end
+    if FLBiSReady() and ForeverLevelingBiS_API.OnChanged then
+        pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis", function()
+            if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
+                GameTooltip:RefreshData()
+            end
+        end))
+    end
+end)
