@@ -216,6 +216,9 @@ ns.SHARED_FEATURES = {
     { id = "pawn-upgrades", addon = "Pawn", label = L["Upgrade arrows"], where = UPGRADE_RATING, mui = MUI_UPGRADES,
         other = Flags("PawnCommon", { "ShowBagUpgradeAdvisor", "ShowLootUpgradeAdvisor", "ShowQuestUpgradeAdvisor",
             "ShowUpgradesOnTooltips" }, false) },
+    -- Forever Leveling BiS: its tooltip block and the arrows on bag items (unset = on)
+    { id = "flbis-upgrades", addon = "ForeverLevelingBiS", label = L["Upgrade rating"], where = UPGRADE_RATING,
+        mui = MUI_UPGRADES, other = Flags("ForeverLevelingBiSDB", { "tooltip", "bagMarks" }, true) },
     { id = "cheapupgrades-bags", addon = "CheapUpgrades", label = L["Upgrade arrows"], where = UPGRADE_RATING,
         mui = MUI_UPGRADES, other = Flags("CheapUpgradesDB", { "bagBadges" }, true) },
     { id = "auctionator-tooltip", addon = "Auctionator", label = L["Auction house price"],
