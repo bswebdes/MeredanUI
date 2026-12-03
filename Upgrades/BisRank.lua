@@ -11,15 +11,17 @@
 --     reached, a quest still open for this character, or the item is already owned.
 -- Items that only drop in raids are not in ns.FOREVER_ITEMS; ns.BisRaidOnly tells the tooltip.
 -- Scores use the active weight source, as the upgrade arrows do. An item with random suffixes counts
--- with its best suffix for these weights. With FLBiS as the source a group has no rank while an item
--- of its pool waits for its item data. An item FLBiS cannot score stays out of the pool, and so does,
--- for the session, an item the game failed to load. The scores FLBiS gave are kept: the next call
--- asks only for the items still waiting, and their load builds the shown tooltip again.
+-- with its best suffix for these weights. FLBiS scores a pool item by its ID (FLBiS's base data,
+-- without a suffix). With FLBiS as the source a group has no rank while an item of its pool waits for
+-- its item data. An item FLBiS cannot score stays out of the pool, and so does, for the session, an
+-- item the game failed to load. The scores FLBiS gave are kept: the next call asks only for the items
+-- still waiting, and their load builds the shown tooltip again.
 --
--- A slot code's rows are read the first time a group with that code is ranked, and they stay. Rows
--- this character can never use (other faction or class, armor type of another class) are dropped
--- then. Scores are cached per group until ns.BisRankReset: gear, level, talents and weights
--- (ns.ForeverReset), turned-in quests, a new reputation standing, a new weapon skill or proficiency.
+-- Building a pool reads the slot strings row by row and keeps only itemID -> score: parsed rows would
+-- cost megabytes for the session. Rows this character can never use (other faction or class, armor
+-- type of another class) are skipped. Scores are cached per group until ns.BisRankReset: gear, level,
+-- talents and weights (ns.ForeverReset), turned-in quests, a new reputation standing, a new weapon
+-- skill or proficiency.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
@@ -117,31 +119,38 @@ local function Keep(code, sub, side, classMask, mySide, classBit)
     return true
 end
 
--- The stats sit in the row's own array, so a row is one table instead of two
-local rowsOf = {}
-local pairList = {}
-local function Rows(code)
-    local rows = rowsOf[code]
-    if rows then return rows end
-    rows = {}
-    local text = ns.FOREVER_ITEMS and ns.FOREVER_ITEMS[code]
-    local mySide, classBit = MySide(), ClassBit()
-    for line in (text or ""):gmatch("[^;]+") do
-        local f = Split(line)
-        local id, sub = tonumber(f[1]), tonumber(f[3]) or 0
-        if id and Keep(code, sub, Num(f[8]), Num(f[9]), mySide, classBit) then
-            local n = 0
-            for key, value in f[4]:gmatch("([^/=]+)=([^/]+)") do
-                pairList[n + 1], pairList[n + 2] = key, tonumber(value) or 0
-                n = n + 2
-            end
-            local suffix = Num(f[6])
-            rows[#rows + 1] = { id, Num(f[2]), sub, Num(f[10]), Num(f[11]), Num(f[12]),
-                f[13] ~= "" and f[13] or nil, suffix, suffix and Num(f[7]), Num(f[5]), unpack(pairList, 1, n) }
-        end
+-- One row of a slot string, parsed into a reused table: nil when it is a row this character can never
+-- use. Valid until the next ParseRow call.
+local parsed = {}
+local function ParseRow(code, line, mySide, classBit)
+    local f = Split(line)
+    local id, sub = tonumber(f[1]), tonumber(f[3]) or 0
+    if not (id and Keep(code, sub, Num(f[8]), Num(f[9]), mySide, classBit)) then return end
+    local suffix = Num(f[6])
+    parsed[ID], parsed[REQ], parsed[SUB], parsed[FLAGS], parsed[REP_FACTION], parsed[REP_LEVEL] =
+        id, Num(f[2]), sub, Num(f[10]), Num(f[11]), Num(f[12])
+    parsed[QUESTS], parsed[SUFFIX], parsed[RPP], parsed[DPS] =
+        f[13] ~= "" and f[13] or nil, suffix, suffix and Num(f[7]), Num(f[5])
+    local n = FIRST_STAT
+    for key, value in f[4]:gmatch("([^/=]+)=([^/]+)") do
+        parsed[n], parsed[n + 1] = key, tonumber(value) or 0
+        n = n + 2
     end
-    rowsOf[code] = rows
-    return rows
+    parsed[n] = nil -- the stats end here; a longer row read before may have left pairs after it
+    return parsed
+end
+
+-- The row of an item in a slot string ("id,..." at the start or after a ";"), as text
+local function FindRow(text, id)
+    local key = id .. ","
+    local start = text:sub(1, #key) == key and 1 or nil
+    if not start then
+        local at = text:find(";" .. key, 1, true)
+        start = at and at + 1
+    end
+    if not start then return end
+    local stop = text:find(";", start, true)
+    return text:sub(start, stop and stop - 1 or -1)
 end
 
 -- qid -> { level, side, raceMask, classMask }; read again when ns.FOREVER_QUESTS is another string
@@ -354,7 +363,8 @@ local function FLBiSAnswer(group, id)
         answers[group] = known
     end
     if known[id] == nil then
-        local score, pending = ns.FLBiSScore("item:" .. id, group == "offhand")
+        -- by ID: FLBiS scores its own base data, without asking the game for a link's item data
+        local score, pending = ns.FLBiSScore(id, group == "offhand")
         if pending then
             waiting[id] = true
             return nil, true
@@ -366,7 +376,7 @@ end
 
 -- itemID -> score of every pool item, and whether all scored. An item whose FLBiS score is pending
 -- leaves the pool incomplete; the loop still asks for every item, so the game loads them all at once.
--- An item FLBiS cannot score stays out.
+-- An item FLBiS cannot score stays out. The rows are parsed one at a time; only the scores stay.
 local function BuildPool(group)
     local flbis = ns.WeightSource() == "flbis"
     local weights = not flbis and Weights()
@@ -377,8 +387,10 @@ local function BuildPool(group)
     local pool, complete = {}, true
     for _, code in ipairs(GROUP_CODES[group]) do
         if group ~= "offhand" or OffHandCode(code) then
-            for _, row in ipairs(Rows(code)) do
-                if InPool(code, row, ctx) then
+            local text = ns.FOREVER_ITEMS and ns.FOREVER_ITEMS[code]
+            for line in (text or ""):gmatch("[^;]+") do
+                local row = ParseRow(code, line, ctx.side, ctx.classBit)
+                if row and InPool(code, row, ctx) then
                     local id, score, pending = row[ID], nil, nil
                     if flbis then
                         score, pending = FLBiSAnswer(group, id)
@@ -428,14 +440,16 @@ end
 -- suffixes, is not in the base (or was dropped as never usable here) or FLBiS is the source.
 function ns.BisBaseScore(itemID, group)
     local codes = GROUP_CODES[group]
-    if not codes or ns.WeightSource() == "flbis" then return end
+    if not codes or type(itemID) ~= "number" or ns.WeightSource() == "flbis" then return end
+    local mySide, classBit = MySide(), ClassBit()
     for _, code in ipairs(codes) do
-        for _, row in ipairs(Rows(code)) do
-            if row[ID] == itemID then
-                if row[SUFFIX] then return end
-                local weights = Weights()
-                return weights and ns.ForeverScoreStats(RowStats(row), weights, SLOT_KIND[group]) or nil
-            end
+        local text = ns.FOREVER_ITEMS and ns.FOREVER_ITEMS[code]
+        local line = text and FindRow(text, itemID)
+        local row = line and ParseRow(code, line, mySide, classBit)
+        if row then
+            if row[SUFFIX] then return end
+            local weights = Weights()
+            return weights and ns.ForeverScoreStats(RowStats(row), weights, SLOT_KIND[group]) or nil
         end
     end
 end
