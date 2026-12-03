@@ -4,7 +4,8 @@
 --   80 % of best                         #2 Head      rank among what the character can get now
 -- An equipped item says "Equipped" instead of the gain. An item for a higher level adds "Usable at
 -- level N" and gets no rank: the rank list holds only items usable now (BisRank.lua). A weapon the
--- class still has to learn keeps its grey comparison and gets no rank either.
+-- class still has to learn keeps its grey comparison and gets no rank either. With the upgrade
+-- rating off only the "Fills empty slot" line stays, as it has its own option.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
@@ -46,6 +47,15 @@ end
 
 local function EmptySlotLine(tooltip, slot)
     tooltip:AddLine(L["Fills empty slot: %s"]:format(slot), unpack(HINT))
+end
+
+-- Only the "Fills empty slot" line, when the item fills one: with the rating off (the line has its
+-- own option, emptySlots), or when the item has no report
+local function EmptySlotOnly(tooltip, link)
+    local slot = ns.FillsEmptySlot(link)
+    if not slot then return end
+    ns.TooltipSection(tooltip)
+    EmptySlotLine(tooltip, slot)
 end
 
 -- Weapon the class can learn at a weapon master: grey comparison, no bag arrow. true when shown.
@@ -103,7 +113,8 @@ local function AddGain(tooltip, report)
 end
 
 -- Rank in the item's slot group. A one-hander while dual wielding ranks in the hand with the bigger
--- gain. The score comes from the item base when the item is there, so it matches the pool's scores.
+-- gain. The item is scored like its pool: from the item base when it is there, else from the active
+-- source, for the off hand when it ranks there (no rank while that score is missing).
 local function AddRank(tooltip, report)
     local muted = ns.UI.MUTED
     if ns.BisRaidOnly(report.itemID) then
@@ -112,7 +123,10 @@ local function AddRank(tooltip, report)
     end
     local hand = report.offPct and report.offPct > report.mainPct and "off" or nil
     local group = ns.BisGroupOf(report.equipLoc, hand)
-    local score = ns.BisBaseScore(report.itemID, group) or report.score
+    local score = ns.BisBaseScore(report.itemID, group)
+    if not score then
+        if hand == "off" then score = report.offScore else score = report.score end
+    end
     local rank, ratio = ns.BisRank(group, report.itemID, score)
     if not rank then return end
     local quality = ratio >= 0.97 and 5 or ratio > 0.85 and 4 or ratio > 0.5 and 3 or 0
@@ -122,17 +136,11 @@ local function AddRank(tooltip, report)
 end
 
 function ns.AddForeverUpgradeLines(tooltip, link)
-    if ns.UpgradeMode() == "off" then return end
+    if ns.UpgradeMode() == "off" then return EmptySlotOnly(tooltip, link) end
     if AddLearnable(tooltip, link) then return end
     local report = ns.ForeverItemReport(link)
+    if not report then return EmptySlotOnly(tooltip, link) end
     local emptySlot = ns.FillsEmptySlot(link)
-    if not report then
-        if emptySlot then
-            ns.TooltipSection(tooltip)
-            EmptySlotLine(tooltip, emptySlot)
-        end
-        return
-    end
     ns.TooltipSection(tooltip)
     AddSpecLine(tooltip, report.score)
     if report.equipped then

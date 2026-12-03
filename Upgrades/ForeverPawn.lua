@@ -409,7 +409,8 @@ local function GainPercent(gain, replacedWeighted, score)
     return gain / total * 100
 end
 
--- One-hander while dual wielding: percent for main hand and off hand (nil = not that case)
+-- One-hander while dual wielding: percent for main hand and off hand, then the item's off-hand
+-- score (nil = not that case)
 local function Hands(link, mode)
     if not Weights() then return end
     local equipLoc = EquipLoc(link)
@@ -424,7 +425,7 @@ local function Hands(link, mode)
     if not (asMain and asOff and mainScore and offScore) or asMain <= 0 then return end
     -- "damage" mode: both hands against the same total, at least the item's main hand score
     return GainPercent(asMain - mainScore, Weighted(mainScore, mainTiebreak), asMain),
-        GainPercent(asOff - offScore, Weighted(offScore, offTiebreak), asMain)
+        GainPercent(asOff - offScore, Weighted(offScore, offTiebreak), asMain), asOff
 end
 
 local function Percent(link, mode)
@@ -442,7 +443,10 @@ local function Percent(link, mode)
     return GainPercent(score - replaced, replacedWeighted, score)
 end
 
-function ns.ForeverUpgradeHands(link) return Hands(link) end
+function ns.ForeverUpgradeHands(link)
+    local mainPct, offPct = Hands(link)
+    return mainPct, offPct
+end
 function ns.ForeverUpgradePercent(link) return Percent(link) end
 
 -- Weapon the class could use after learning its skill: skill name, then percent (or main, off).
@@ -500,7 +504,8 @@ end)
 -- level (a weapon only learnable at a weapon master goes through ForeverLearnable).
 -- replacedScore and replacedLink stay nil for an equipped item, an empty slot, or when the replaced
 -- item has no score from the active source. gain and pct are set together, or not at all (also when
--- neither the gear nor the item scores above 0).
+-- neither the gear nor the item scores above 0). A one-hander while dual wielding also gets mainPct,
+-- offPct and offScore, its score in the off hand.
 function ns.ForeverItemReport(link)
     if not link or not Weights() then return end
     local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
@@ -520,7 +525,7 @@ function ns.ForeverItemReport(link)
         local pct = GainPercent(score - replaced, replacedWeighted, score)
         if pct then report.gain, report.pct = score - replaced, pct end
     end
-    report.mainPct, report.offPct = Hands(link, "later")
+    report.mainPct, report.offPct, report.offScore = Hands(link, "later")
     return report
 end
 
