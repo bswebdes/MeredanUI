@@ -150,6 +150,14 @@ local function SetPending(id, at, key, value)
     if next(trees) == nil then pending[id] = nil end
 end
 
+local function PendingTree(id, at)
+    return pending[id] and pending[id][at]
+end
+
+local function TintTab(tab)
+    if tab.unsaved then tab.text:SetTextColor(unpack(ns.UI.ACCENT)) end
+end
+
 -- What a field shows: the pending value when there is one, else the saved one
 local function Shown(id, at, key, weights)
     local value = PendingValue(id, at, key)
@@ -242,7 +250,16 @@ local function Refresh()
     SetButtonEnabled(window.discard, unsaved)
     window.note:SetText(unsaved and L["Unsaved changes"] or RATINGS_NOTE)
     window.note:SetTextColor(unpack(unsaved and ns.UI.ACCENT or ns.UI.MUTED))
-    for key, tab in pairs(tabs) do tab:SetActive(key == tree) end
+    -- the note keeps clear of the leftmost footer button
+    window.note:ClearAllPoints()
+    window.note:SetPoint("LEFT", window, "BOTTOMLEFT", PAD, 28)
+    window.note:SetPoint("RIGHT", profile and window.discard or window.copy, "LEFT", -12, 0)
+    -- a tab with pending values has an accent label, so changes on a hidden tree can be found
+    for key, tab in pairs(tabs) do
+        tab:SetActive(key == tree)
+        tab.unsaved = profile ~= nil and PendingTree(profile.id, key) ~= nil
+        TintTab(tab)
+    end
 
     local weights = ShownWeights(profile) or {}
     local editable = profile ~= nil and profile.trees[tree] ~= nil
@@ -446,6 +463,13 @@ local function CreateField(parent, key, index)
         self:HighlightText()
     end)
     box:HookScript("OnEditFocusLost", Commit)
+    -- Save and Discard must take the click that ends the typing, before Enter or focus loss
+    -- has made the text pending
+    box:HookScript("OnTextChanged", function(_, userInput)
+        if not userInput then return end
+        SetButtonEnabled(window.save, true)
+        SetButtonEnabled(window.discard, true)
+    end)
     box:SetScript("OnEnterPressed", box.ClearFocus)
     box:SetScript("OnEscapePressed", function(self)
         self.editProfile = nil -- Esc drops the typed text
@@ -538,6 +562,7 @@ local function CreateWindow()
             tab:SetPoint("TOPLEFT", PAD, -TOP_TABS)
             UI.TabBaseline(window, tab, PAD)
         end
+        tab:HookScript("OnLeave", TintTab) -- SetActive on leave puts the plain colour back
         tabs[key] = tab
         previous = tab
     end
@@ -566,7 +591,6 @@ local function CreateWindow()
     window.copy:SetPoint("BOTTOMRIGHT", -12, 15)
     window.note = UI.Text(window, 12, "LEFT", UI.MUTED)
     window.note:SetPoint("LEFT", window, "BOTTOMLEFT", PAD, 28)
-    window.note:SetWidth(W - 2 * PAD - 380)
     window.note:SetWordWrap(true)
     window.note:SetText(RATINGS_NOTE)
 end
