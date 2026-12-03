@@ -409,20 +409,19 @@ local function CreateStats(parent)
     return frame
 end
 
+local STAT_INSET = 8 -- text inside the tinted group boxes
+
 local function StatRow(frame, i)
     local row = frame.rows[i]
     if row then return row end
     row = CreateFrame("Frame", nil, frame.list.child)
     row:SetPoint("RIGHT", frame.list.child, "RIGHT")
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(13, 13)
+    row.icon:SetPoint("LEFT", STAT_INSET, 0)
     row.label = UI.Text(row, 13, "LEFT")
-    row.label:SetPoint("LEFT")
     row.value = UI.Text(row, 13, "RIGHT")
-    row.value:SetPoint("RIGHT", -2, 0)
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(ns.PixelSize())
-    row.line:SetColorTexture(ns.BRONZE[1], ns.BRONZE[2], ns.BRONZE[3], 0.3)
+    row.value:SetPoint("RIGHT", -STAT_INSET, 0)
     row:SetScript("OnEnter", function(self)
         if not self.tip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -434,30 +433,69 @@ local function StatRow(frame, i)
     return row
 end
 
+-- soft tint behind one stat group (whole box, no edge accent)
+local function StatBox(frame, i, group, top, bottom)
+    frame.boxes = frame.boxes or {}
+    local box = frame.boxes[i]
+    if not box then
+        box = frame.list.child:CreateTexture(nil, "BACKGROUND")
+        frame.boxes[i] = box
+    end
+    local c = group.tint or group.text
+    box:SetColorTexture(c[1], c[2], c[3], 0.075)
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", 0, -top)
+    box:SetPoint("RIGHT", frame.list.child, "RIGHT")
+    box:SetHeight(bottom - top)
+    box:Show()
+end
+
 local function FillStats(frame, unit)
     local y = 0
     local entries = Char.StatRows(unit)
+    local boxes, group, top = 0, nil, 0
+    local function CloseBox()
+        if not group then return end
+        boxes = boxes + 1
+        StatBox(frame, boxes, group, top, y + 2)
+    end
     for i, entry in ipairs(entries) do
         local row = StatRow(frame, i)
         local header = entry.header ~= nil
         local gap = header and i > 1 and 8 or 0
+        if header then
+            CloseBox()
+            group = Char.STAT_GROUPS[entry.group] or Char.STAT_GROUPS.general
+            top = y + gap
+        end
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -(y + gap))
         row:SetPoint("RIGHT", frame.list.child, "RIGHT")
         row:SetHeight(header and 24 or 21)
         row.label:SetText(header and entry.header or entry.label)
         ns.SetFont(row.label, header and 12 or 13, "", header and "display" or nil)
-        row.label:SetTextColor(unpack(header and UI.HEADING or { 0.79, 0.78, 0.75 }))
+        row.label:ClearAllPoints()
+        if header then
+            ns.SetIcon(row.icon, group.icon)
+            row.icon:SetVertexColor(unpack(group.text))
+            row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+            row.label:SetTextColor(unpack(group.text))
+        else
+            row.label:SetPoint("LEFT", STAT_INSET, 0)
+            row.label:SetTextColor(0.79, 0.78, 0.75)
+        end
+        row.icon:SetShown(header)
         row.value:SetText(entry.value or "")
         row.value:SetTextColor(unpack(entry.color or UI.TEXT))
-        row.line:SetShown(header)
         row.tip = entry.tip
         row:EnableMouse(entry.tip ~= nil)
         row:Show()
         y = y + gap + (header and 24 or 21) + 2
     end
+    CloseBox()
     for i = #entries + 1, #frame.rows do frame.rows[i]:Hide() end
-    frame.list:SetContentHeight(y)
+    for i = boxes + 1, #(frame.boxes or {}) do frame.boxes[i]:Hide() end
+    frame.list:SetContentHeight(y + 2)
     for i, data in ipairs(Char.Resistances(unit)) do
         local chip = frame.resist[i]
         chip.name = data.name
