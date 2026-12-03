@@ -694,6 +694,8 @@ local PAGES = {
                 Help(L["Instead of Blizzard's line: gain, faction, a bar in the standing's color, progress and this session's total."], true))
             page:AddCheckbox(L["Speech bubbles in mUI look"], On("chatBubbles"), Setter("chatBubbles"),
                 Help(L["Flat box instead of Blizzard's ornate bubble. In dungeons and raids Blizzard locks the bubbles for addons – only the font changes there."], true))
+            page:AddCheckbox(L["Class colour"], On("chatBubbleClassColor"), Setter("chatBubbleClassColor"),
+                Help(L["Speech bubbles of players get a thin line in their class colour."]))
             page:AddHeader(L["Chat helpers"])
             if ns.IS_FOREVER then
                 page:AddCheckbox(L["Highlight group searches"], On("lfgHighlight"), Setter("lfgHighlight"),
