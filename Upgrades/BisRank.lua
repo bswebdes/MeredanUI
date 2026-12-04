@@ -22,6 +22,8 @@
 -- type of another class) are skipped. Scores are cached per group until ns.BisRankReset: gear, level,
 -- talents and weights (ns.ForeverReset), turned-in quests, a new reputation standing, a new weapon
 -- skill or proficiency.
+-- Every group's pool is built in the background a few seconds after login and after each reset (the
+-- warm-up), so the rank and "/mui bis" are ready on first use. Only while the tooltip shows the rank.
 -- "/mui bis <slot>" prints the best items of a group's pool with their scores, to compare the list
 -- with other addons'.
 local _, ns = ...
@@ -423,6 +425,47 @@ local function Pool(group)
     return complete and pool or nil
 end
 
+-- Warm-up ----------------------------------------------------------------------------------------
+
+local GROUP_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
+    "finger", "trinket", "mainhand", "offhand", "twohand", "ranged", "relic" }
+-- Seconds: after login, after a reset, between groups, between passes; and the most passes. A group
+-- not complete yet (FLBiS still loads its items, no weights before the talents are read) goes to the
+-- next pass. Combat delays the next step by a pass interval.
+local WARM_START, WARM_RESET, WARM_STEP, WARM_RETRY, WARM_PASSES = 5, 2, 0.1, 2, 30
+local warmQueue, warmRetry, warmPasses, warmTimer = {}, {}, 0, nil
+
+local function RankShown()
+    return ns.UpgradeMode() ~= "off" and not (ns.db and ns.db.bisRank == false)
+end
+
+local WarmStep
+local function WarmLater(delay)
+    if warmTimer then warmTimer:Cancel() end
+    warmTimer = C_Timer.NewTimer(delay, WarmStep)
+end
+
+-- One group per step: a timer chain, cancelled and started again by a reset
+WarmStep = function()
+    warmTimer = nil
+    if not RankShown() then return end
+    if InCombatLockdown() then return WarmLater(WARM_RETRY) end
+    local group = table.remove(warmQueue, 1)
+    if group then
+        if not Pool(group) then warmRetry[#warmRetry + 1] = group end
+        return WarmLater(WARM_STEP)
+    end
+    if #warmRetry == 0 or warmPasses >= WARM_PASSES then return end
+    warmQueue, warmRetry, warmPasses = warmRetry, {}, warmPasses + 1
+    WarmLater(WARM_RETRY)
+end
+
+local function StartWarm(delay)
+    warmQueue, warmRetry, warmPasses = {}, {}, 0
+    for i, group in ipairs(GROUP_ORDER) do warmQueue[i] = group end
+    WarmLater(delay)
+end
+
 -- Rank among the pool without the item itself (1 = best), and score / best score, the best of the
 -- pool and the item. nil when the pool is empty or not fully scored yet, or when no score is above 0.
 function ns.BisRank(group, itemID, score)
@@ -491,6 +534,7 @@ function ns.BisRankReset()
     wipe(answers)
     wipe(standings)
     proficiency = Proficiency()
+    StartWarm(WARM_RESET)
 end
 
 local function FactionChanged()
@@ -520,6 +564,7 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     proficiency = Proficiency()
+    StartWarm(WARM_START)
     pcall(ns.On, ns, "QUEST_TURNED_IN", ns.BisRankReset)
     pcall(ns.On, ns, "UPDATE_FACTION", FactionChanged)
     pcall(ns.On, ns, "SKILL_LINES_CHANGED", SkillsChanged)
@@ -528,8 +573,6 @@ end)
 
 -- "/mui bis <slot>" ----------------------------------------------------------------------------------
 
-local GROUP_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
-    "finger", "trinket", "mainhand", "offhand", "twohand", "ranged", "relic" }
 local TOP = 10
 
 local function Decimal(value)
