@@ -1,15 +1,16 @@
 -- Forever item tooltip block, below mUI's divider (ns.AddUpgradeLine in Upgrades.lua calls it):
 --   [bar] [tree icon] Shadow · <weight source>      20.0    rank bar, talent tree and the item's score
 --         ▲ +10.0 (+100.0 %)                vs Old Hat      gain against the item it replaces
---   80 % of best                                  #2 Head   rank among what the character can get now
+--           80 % of best                          #2 Head   rank among what the character can get now
 -- The bar is 48 x 6 px, filled to the percent, and starts the tree line. The status line and the rank
 -- line are indented by the bar and its 4 px gap, so both sit under the tree name. The rank line is
 -- under the gain. The bar, "80 % of best" and "#2 Head" take the quality colour only for a better
--- item, and grey for a worse or an equipped one. Without a rank there is no bar and no indent. The tree name is the short one
--- (ns.ForeverTreeName). An equipped item says "Equipped" instead of the gain. An item for a higher
--- level adds "Usable at level N" and gets no rank: the rank list holds only items usable now
--- (BisRank.lua). A weapon the class still has to learn keeps its grey comparison and gets no rank
--- either. With the upgrade rating off only the "Fills empty slot" line stays, as it has its own option.
+-- item, and grey for a worse or an equipped one. Without a rank there is no bar and no indent. The
+-- tree name is the short one (ns.ForeverTreeName). An equipped item says "Equipped" instead of the
+-- gain. An item for a higher level adds "Usable at level N" and gets no rank: the rank list holds only
+-- items usable now (BisRank.lua). A weapon the class still has to learn keeps its grey comparison and
+-- gets no rank either. With the upgrade rating off only the "Fills empty slot" line stays, as it has
+-- its own option.
 -- A better item (gain above 0, a hand that gains, an empty slot) gets a light green box from the tree
 -- line to the last line (ns.ForeverUpgradeBox), and a positive line gets a bouncing arrow there. The
 -- arrow's height comes from the game clock, so a refresh never restarts the bounce. A tooltip without
@@ -169,7 +170,7 @@ local function Placement(report)
     return ns.BisGroupOf(report.equipLoc, hand), score
 end
 
--- Inline bar for the rank line: the share in the quality colour, the rest grey. One texture per
+-- Inline bar for the rank line: the share in the given colour, the rest grey. One texture per
 -- non-zero width, as a 0-width texture would draw a square.
 local function BarMarkup(percent, color)
     local filled = math.max(0, math.min(BAR_WIDTH, floor(BAR_WIDTH * percent / 100 + 0.5)))
@@ -231,7 +232,8 @@ local function DeactivateArrow(arrow)
     active[arrow] = nil
 end
 
--- A clear hides the box and its arrows; the next pass draws them again
+-- Hides the box and its arrows; the next pass draws them again. Runs on a clear and on a refill
+-- without a clear (a not-better item).
 local function HideBox(state)
     state.fill:Hide()
     for _, border in ipairs(state.borders) do border:Hide() end
@@ -267,8 +269,9 @@ local function NewBox(tooltip)
 end
 
 -- Light green box from box.first to box.last (tooltip line numbers) and an animated arrow on every
--- line of box.arrows, box.indent + 1 px from the left of the line's text, at the clock's height. Drawn under the text, on
--- the lines' own frames, so it follows the tooltip's size. Only called when the box shows.
+-- line of box.arrows, box.indent + 1 px from the left of the line's text, at the clock's height. Drawn
+-- under the text, on the lines' own frames, so it follows the tooltip's size. Only called when the box
+-- shows.
 function ns.ForeverUpgradeBox(tooltip, box)
     local name = tooltip:GetName()
     local first, last = _G[name .. "TextLeft" .. box.first], _G[name .. "TextLeft" .. box.last]
@@ -327,7 +330,7 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     if showRank and not raidOnly then percent, color, rank = RankOf(report, group, score) end
     local better = false
     if report.equipped then
-        better = false
+        better = false -- equipped wins over an empty slot
     elseif emptySlot then
         better = true
     elseif report.mainPct then
