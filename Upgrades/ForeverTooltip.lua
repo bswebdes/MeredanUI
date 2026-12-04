@@ -2,9 +2,10 @@
 --   [bar] [tree icon] Shadow · <weight source>      20.0    rank bar, talent tree and the item's score
 --         ▲ +10.0 (+100.0 %)                vs Old Hat      gain against the item it replaces
 --   80 % of best                                  #2 Head   rank among what the character can get now
--- The bar is 60 x 6 px, filled to the percent in the quality colour, and starts the tree line; "#2
--- Head" has that colour too. The status line is indented by the bar and its 4 px gap, so it sits under
--- the tree name. Without a rank there is no bar and no indent. The tree name is the short one
+-- The bar is 48 x 6 px, filled to the percent, and starts the tree line. The status line and the rank
+-- line are indented by the bar and its 4 px gap, so both sit under the tree name. The rank line is
+-- under the gain. The bar, "80 % of best" and "#2 Head" take the quality colour only for a better
+-- item, and grey for a worse or an equipped one. Without a rank there is no bar and no indent. The tree name is the short one
 -- (ns.ForeverTreeName). An equipped item says "Equipped" instead of the gain. An item for a higher
 -- level adds "Usable at level N" and gets no rank: the rank list holds only items usable now
 -- (BisRank.lua). A weapon the class still has to learn keeps its grey comparison and gets no rank
@@ -24,9 +25,10 @@ local HINT = { 0.56, 0.8, 0.71 }
 local LEVEL = { 1, 0.5, 0 }
 local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t"
 local TREE_ICON = ":14:14:0:0:64:64:5:59:5:59|t" -- crops the icon's border
-local BAR_WIDTH, BAR_HEIGHT = 60, 6
+local BAR_WIDTH, BAR_HEIGHT = 48, 6
 local BAR_EMPTY = { 0.25, 0.25, 0.25 }
 local GAP, SLOT = 4, 14
+local BOX_GREEN = { 49 / 255, 234 / 255, 140 / 255 }
 
 -- One decimal with the client's separator
 local function Decimal(value)
@@ -226,13 +228,13 @@ local function NewArrow(tooltip)
 end
 
 local function NewBox(tooltip)
-    local green = COLORS.green
+    local green = BOX_GREEN
     local fill = tooltip:CreateTexture(nil, "ARTWORK", nil, -8)
-    fill:SetColorTexture(green[1], green[2], green[3], 0.12)
+    fill:SetColorTexture(green[1], green[2], green[3], 0.13)
     local borders = {}
     for i = 1, 4 do
         borders[i] = tooltip:CreateTexture(nil, "ARTWORK", nil, -7)
-        borders[i]:SetColorTexture(green[1], green[2], green[3], 0.8)
+        borders[i]:SetColorTexture(green[1], green[2], green[3], 1)
     end
     local state = { fill = fill, borders = borders, arrows = {} }
     tooltip:HookScript("OnTooltipCleared", function() HideBox(state) end)
@@ -302,33 +304,40 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     local raidOnly = showRank and ns.BisRaidOnly(report.itemID)
     local percent, color, rank
     if showRank and not raidOnly then percent, color, rank = RankOf(report, group, score) end
+    local better = false
+    if report.equipped then
+        better = false
+    elseif emptySlot then
+        better = true
+    elseif report.mainPct then
+        better = report.mainPct > 0 or report.offPct > 0
+    elseif report.gain then
+        better = report.pct > 0
+    end
+    if rank and not better then color = { r = COLORS.grey[1], g = COLORS.grey[2], b = COLORS.grey[3] } end
     local bar = rank and BarMarkup(percent, color)
     local section = ns.TooltipSection(tooltip)
     local ctx = { section = section, animated = animated, arrows = {}, indent = bar and BAR_WIDTH + GAP or 0 }
     local box = { arrows = ctx.arrows, indent = ctx.indent }
-    local better = false
     AddSpecLine(section, score, bar)
     section:Mark(function(_, index) box.first = index end)
     if report.equipped then
         StatusLine(ctx, READY .. Spacer(2), L["Equipped"], COLORS.green)
     elseif emptySlot then
         StatusLine(ctx, Spacer(SLOT), L["Fills empty slot: %s"]:format(emptySlot), HINT)
-        better = true
     elseif report.mainPct then
         ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", FormatPercent(report.mainPct))
         ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", FormatPercent(report.offPct))
-        better = report.mainPct > 0 or report.offPct > 0
     elseif report.gain then
         AddGain(ctx, report)
-        better = report.pct > 0
     end
     if report.reqLevel then
         section:AddLine(L["Usable at level %d"]:format(report.reqLevel), unpack(LEVEL))
     elseif raidOnly then
         section:AddLine(L["Raid items are not counted in the BiS list"], unpack(ns.UI.MUTED))
     elseif rank then
-        section:AddDoubleLine(L["%s of best"]:format(percent .. " %"), "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group],
-            color.r, color.g, color.b, color.r, color.g, color.b)
+        StatusLine(ctx, Spacer(SLOT), L["%s of best"]:format(percent .. " %"), { color.r, color.g, color.b },
+            "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group])
     end
     section:Mark(function(_, index)
         box.last = index
