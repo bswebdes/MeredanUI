@@ -553,7 +553,10 @@ local PAGES = {
             page:AddCheckbox(L["Target"], On("tooltipTarget"), Live("tooltipTarget"))
             page:AddHeader(L["Items"])
             page:AddDropdown(L["Upgrade rating"], UpgradeModeItems, ns.UpgradeMode,
-                Setter("upgrades", function() if ns.RefreshBags then ns.RefreshBags() end end),
+                Setter("upgrades", function()
+                    if ns.RefreshBags then ns.RefreshBags() end
+                    if ns.BisWarmUp then ns.BisWarmUp() end
+                end),
                 Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
                     or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
             page:AddDropdown(L["Position of mUI's lines"], LinesPositionItems,
@@ -574,7 +577,8 @@ local PAGES = {
                 page:AddButton(L["Edit weights"], function()
                     if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads after this file
                 end)
-                page:AddCheckbox(L["Position in the BiS list"], On("bisRank"), Setter("bisRank"),
+                page:AddCheckbox(L["Position in the BiS list"], On("bisRank"),
+                    Setter("bisRank", function() if ns.BisWarmUp then ns.BisWarmUp() end end),
                     Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
                 page:Break() -- so "Item levels" and "Mark items" below stay a pair
                 -- Source, scale and profile also change in the weights window (both can be open) and

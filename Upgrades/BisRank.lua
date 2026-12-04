@@ -466,6 +466,9 @@ local function StartWarm(delay)
     WarmLater(delay)
 end
 
+-- The rank or the upgrade rating was turned on (settings): the warm-up stopped while they were off
+function ns.BisWarmUp() StartWarm(WARM_RESET) end
+
 -- Rank among the pool without the item itself (1 = best), and score / best score, the best of the
 -- pool and the item. nil when the pool is empty or not fully scored yet, or when no score is above 0.
 function ns.BisRank(group, itemID, score)
