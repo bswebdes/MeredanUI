@@ -1,5 +1,10 @@
 # MeredanUI Changelog
 
+## v0.7.9
+- Fixed: items in the bags (hearthstone, potions, food) could stop working on right-click until a reload
+- Selling a profession tool anyway: Shift+right-click it, then right-click it again
+- Fixed: the auction house, merchant and currency display no longer interfere with your bags
+
 ## v0.7.8
 - Character window: stats are grouped by type, each group with its own colour and icon
 - Hover a stat for what it does: regeneration from Spirit, damage reduction from armor, hit, crit, dodge and the rest, in the game's own words. Weapons also show your weapon skill, resistances the expected resist

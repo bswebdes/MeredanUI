@@ -2,6 +2,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.7.9", items = {
+        "Fixed: items in the bags (hearthstone, potions, food) could stop working on right-click until a reload",
+        "Selling a profession tool anyway: Shift+right-click it, then right-click it again",
+        "Fixed: the auction house, merchant and currency display no longer interfere with your bags",
+    } },
     { version = "v0.7.8", items = {
         "Character window: stats are grouped by type, each group with its own colour and icon",
         "Hover a stat for what it does: regeneration from Spirit, damage reduction from armor, hit, crit, dodge and the rest, in the game's own words. Weapons also show your weapon skill, resistances the expected resist",
@@ -49,17 +54,5 @@ ns.CHANGELOG = {
         "Dungeon maps: drop chances from Forever, loot for Kirtonos, more Forever quests and markers for summoned bosses (Valthalak, Kormok, Hel'nurath, Ezra Grimm)",
         "Bags: own sections for poisons, sharpening stones, oils, conjured items, reagents, engineering items and keys",
         "Upgrades: updated stat weights for hunters, tanks and feral druids, mages and warlocks are now rated per talent tree",
-    } },
-    { version = "v0.7.3", items = {
-        "New: optional chat background in four steps (None, Light, Medium, Dark) under Chat > Background. A soft strip sits behind every message, fading in on the left and out to the right, and it fades out together with its message",
-        "New messages fade in while they slide into the chat, and faded messages fade back in smoothly when you hover the chat",
-        "Info bar: the guild and friends fields list who's online on hover, with level, class colour and zone. Battle.net friends playing WoW are counted and listed in the friends field",
-        "Info bar: the spec field shows the talent tree with the most points instead of the class name, the tooltip lists the points per tree",
-        "Info bar: even spacing between all fields, and the tooltips got a cleaner heading",
-        "XP bar in the colour of your unit frames. Class colour, Blizzard's purple, the sage green or a dark grey, depending on the theme",
-        "Bags sit right above the micro menu while the second chat window is on",
-        "Checkboxes in setting grids look like all other checkboxes",
-        "Fixed: stack counts and item levels in the bags were cut off at the bottom",
-        "Fixed: the +20 and +100 buttons in the auction house now step to full amounts (1, 20, 40 …)",
     } },
 }
