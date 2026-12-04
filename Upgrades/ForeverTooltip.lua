@@ -172,6 +172,7 @@ end
 -- non-zero width, as a 0-width texture would draw a square.
 local function BarMarkup(percent, color)
     local filled = math.max(0, math.min(BAR_WIDTH, floor(BAR_WIDTH * percent / 100 + 0.5)))
+    if percent > 0 and filled == 0 then filled = 1 end -- a sliver: the item is in the pool
     local function Segment(width, c)
         return ("|TInterface\\Buttons\\WHITE8X8:%d:%d:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format(BAR_HEIGHT, width,
             floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5))
