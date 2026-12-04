@@ -13,10 +13,12 @@
 -- Scores use the active weight source, as the upgrade arrows do. An item with random suffixes counts
 -- with its best suffix for these weights. FLBiS scores a pool item by its ID (FLBiS's base data), and
 -- an item with random suffixes by a link with each suffix of its set, as an ID gives the base alone.
--- With FLBiS as the source a group has no rank while an item of its pool waits for
--- its item data. An item FLBiS cannot score stays out of the pool, and so does, for the session, an
--- item the game failed to load. The scores FLBiS gave are kept: the next call asks only for the items
--- still waiting, and their load builds the shown tooltip again.
+-- A link costs FLBiS about 0.3 ms, so one build asks for a limited number of links and the next build
+-- goes on; the suffix that won is kept while FLBiS's weights stay the same. With FLBiS as the source a
+-- group has no rank while an item of its pool waits for its item data. An item FLBiS cannot score
+-- stays out of the pool, and so does, for the session, an item the game failed to load. The scores
+-- FLBiS gave are kept: the next call asks only for the items still waiting, and their load builds the
+-- shown tooltip again.
 --
 -- Building a pool reads the slot strings row by row and keeps only itemID -> score: parsed rows would
 -- cost megabytes for the session. Rows this character can never use (other faction or class, armor
@@ -318,10 +320,10 @@ local function RowStats(row)
     return rowStats
 end
 
--- Most score a suffix of the set adds at these random property points: the suffix's stat
+-- The best suffix of the set at these random property points, and the score it adds: the suffix's stat
 -- floor(suffix * rpp / 10000 + 0.5) on top of the item's own. ForeverScoreStats sums stat by stat, so
 -- the base score plus this bonus equals the score of the merged stats, and the best suffix depends
--- only on set and points. memo keeps it per pool (same weights).
+-- only on set and points. memo keeps { bonus, suffixID } per pool (same weights).
 local bonus = {}
 local function SuffixBonus(setID, rpp, weights, kind, memo)
     local bySet = memo[setID]
@@ -330,25 +332,27 @@ local function SuffixBonus(setID, rpp, weights, kind, memo)
         memo[setID] = bySet
     end
     local best = bySet[rpp]
-    if best == nil then
-        best = 0
+    if not best then
+        best = { 0 }
         local set = ns.FOREVER_SUFFIX_SETS and ns.FOREVER_SUFFIX_SETS[setID]
         for i, suffixID in ipairs(set or {}) do
             wipe(bonus)
             for key, value in pairs(SuffixStats(suffixID)) do bonus[key] = floor(value * rpp / 10000 + 0.5) end
             local score = ns.ForeverScoreStats(bonus, weights, kind)
-            if i == 1 or score > best then best = score end
+            if i == 1 or score > best[1] then best[1], best[2] = score, suffixID end
         end
         bySet[rpp] = best
     end
-    return best
+    return best[1], best[2]
 end
 
--- Score from the base; an item with random suffixes counts with its best suffix for these weights
+-- Score from the base; an item with random suffixes counts with its best suffix for these weights,
+-- the second result
 local function RowScore(row, weights, kind, memo)
     local score = ns.ForeverScoreStats(RowStats(row), weights, kind)
-    if row[SUFFIX] then score = score + SuffixBonus(row[SUFFIX], row[RPP] or 0, weights, kind, memo) end
-    return score
+    if not row[SUFFIX] then return score end
+    local add, suffix = SuffixBonus(row[SUFFIX], row[RPP] or 0, weights, kind, memo)
+    return score + add, suffix
 end
 
 -- FLBiS answers of each group not fully scored yet: itemID -> score, false when FLBiS cannot score
@@ -366,30 +370,51 @@ local function SuffixLink(id, suffixID)
     return ("item:%d::::::::%d::::1:%d"):format(id, UnitLevel("player") or 1, suffixID)
 end
 
--- FLBiS score of an item with random suffixes: the best suffix of its set. memo[setID][rpp] keeps the
--- suffix that won: the same set and points give every item the same suffix stats, so a later item
--- asks for that suffix alone. nil, true while the item data loads.
-local function FLBiSSuffixScore(id, setID, rpp, offHand, memo)
-    local bySet = memo[setID]
+-- Links FLBiS scores in one build (about 0.3 ms each); an item already started finishes its set
+local LINK_BUDGET = 20
+local linkBudget, budgetCut = 0, false
+
+-- The suffix that won with FLBiS: [group][setID][rpp] -> suffixID. The same set and points give every
+-- item the same suffix stats, so a later item asks for that suffix alone. Kept across resets (a gear
+-- change) while FLBiS's weights stay the same.
+local won, wonKey = {}, nil
+local function Won(group, setID)
+    local byGroup = won[group]
+    if not byGroup then
+        byGroup = {}
+        won[group] = byGroup
+    end
+    local bySet = byGroup[setID]
     if not bySet then
         bySet = {}
-        memo[setID] = bySet
+        byGroup[setID] = bySet
     end
-    local won = bySet[rpp]
-    if won then return ns.FLBiSScore(SuffixLink(id, won), offHand) end
+    return bySet
+end
+
+-- FLBiS score of an item with random suffixes: its best suffix. nil, true while the item data loads.
+local function FLBiSSuffixScore(group, id, setID, rpp)
+    local offHand, bySet = group == "offhand", Won(group, setID)
+    local suffix = bySet[rpp]
+    if suffix then
+        local score, pending = ns.FLBiSScore(SuffixLink(id, suffix), offHand)
+        if not pending then linkBudget = linkBudget - 1 end
+        return score, pending
+    end
     local best
     for _, suffixID in ipairs(ns.FOREVER_SUFFIX_SETS and ns.FOREVER_SUFFIX_SETS[setID] or {}) do
         local score, pending = ns.FLBiSScore(SuffixLink(id, suffixID), offHand)
         if pending then return nil, true end
-        if score and (not best or score > best) then best, won = score, suffixID end
+        linkBudget = linkBudget - 1
+        if score and (not best or score > best) then best, suffix = score, suffixID end
     end
-    if not won then return ns.FLBiSScore(id, offHand) end -- no suffix scored: the base
-    bySet[rpp] = won
+    if not suffix then return ns.FLBiSScore(id, offHand) end -- no suffix scored: the base
+    bySet[rpp] = suffix
     return best
 end
 
--- FLBiS score of a pool row; nil, true while its item data loads
-local function FLBiSAnswer(group, row, memo)
+-- FLBiS score of a pool row; nil, true while its item data loads or the link budget is spent
+local function FLBiSAnswer(group, row)
     local id = row[ID]
     if failed[id] then return nil end
     local known = answers[group]
@@ -400,7 +425,11 @@ local function FLBiSAnswer(group, row, memo)
     if known[id] == nil then
         local score, pending
         if row[SUFFIX] then
-            score, pending = FLBiSSuffixScore(id, row[SUFFIX], row[RPP] or 0, group == "offhand", memo)
+            if linkBudget <= 0 then
+                budgetCut = true
+                return nil, true
+            end
+            score, pending = FLBiSSuffixScore(group, id, row[SUFFIX], row[RPP] or 0)
         else
             -- by ID: FLBiS scores its own base data, without asking the game for a link's item data
             score, pending = ns.FLBiSScore(id, group == "offhand")
@@ -414,50 +443,64 @@ local function FLBiSAnswer(group, row, memo)
     return known[id] or nil
 end
 
--- itemID -> score of every pool item, and whether all scored. An item whose FLBiS score is pending
--- leaves the pool incomplete; the loop still asks for every item, so the game loads them all at once.
--- An item FLBiS cannot score stays out. The rows are parsed one at a time; only the scores stay.
+-- itemID -> score of every pool item, whether all scored, whether the link budget cut the build short,
+-- and itemID -> suffixID of the items that count with a random suffix. An item whose FLBiS score is
+-- pending leaves the pool incomplete; the loop still asks for every item, so the game loads them all
+-- at once. An item FLBiS cannot score stays out. The rows are parsed one at a time; only the scores
+-- stay.
 local function BuildPool(group)
     local flbis = ns.WeightSource() == "flbis"
     local weights = not flbis and Weights()
     if not flbis and not weights then return end
+    if flbis then
+        local key = ns.FLBiSWeightsKey()
+        if key ~= wonKey then
+            wipe(won)
+            wonKey = key
+        end
+        linkBudget, budgetCut = LINK_BUDGET, false
+    end
     local kind, ctx = SLOT_KIND[group], Context()
-    local suffixMemo = {} -- per set and points: the best bonus (mUI weights) or suffix ID (FLBiS)
-    local pool, complete = {}, true
+    local suffixMemo = {} -- mUI weights: the best suffix per set and points
+    local pool, complete, suffixes = {}, true, {}
     for _, code in ipairs(GROUP_CODES[group]) do
         if group ~= "offhand" or OffHandCode(code) then
             local text = ns.FOREVER_ITEMS and ns.FOREVER_ITEMS[code]
             for line in (text or ""):gmatch("[^;]+") do
                 local row = ParseRow(code, line, ctx.side, ctx.classBit)
                 if row and InPool(code, row, ctx) then
-                    local id, score, pending = row[ID], nil, nil
+                    local id, score, pending, suffix = row[ID], nil, nil, nil
                     if flbis then
-                        score, pending = FLBiSAnswer(group, row, suffixMemo)
+                        score, pending = FLBiSAnswer(group, row)
+                        suffix = row[SUFFIX] and Won(group, row[SUFFIX])[row[RPP] or 0]
                     else
-                        score = RowScore(row, weights, kind, suffixMemo)
+                        score, suffix = RowScore(row, weights, kind, suffixMemo)
                     end
                     if pending then
                         complete = false
                     elseif score and (not pool[id] or score > pool[id]) then
-                        pool[id] = score
+                        pool[id], suffixes[id] = score, suffix
                     end
                 end
             end
         end
     end
-    return pool, complete
+    return pool, complete, flbis and budgetCut, suffixes
 end
 
-local scored = {}
+-- The group's pool (itemID -> score) and the suffix its items count with (itemID -> suffixID). nil
+-- while not fully scored; the third result is true when the link budget cut the build short.
+local scored, scoredSuffixes = {}, {}
 local function Pool(group)
     if not GROUP_CODES[group] then return end
-    if scored[group] then return scored[group] end
-    local pool, complete = BuildPool(group)
+    if scored[group] then return scored[group], scoredSuffixes[group] end
+    local pool, complete, cut, suffixes = BuildPool(group)
     if pool and complete then
-        scored[group] = pool
+        scored[group], scoredSuffixes[group] = pool, suffixes
         answers[group] = nil
+        return pool, suffixes
     end
-    return complete and pool or nil
+    return nil, nil, cut
 end
 
 -- Warm-up ----------------------------------------------------------------------------------------
@@ -465,8 +508,9 @@ end
 local GROUP_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
     "finger", "trinket", "mainhand", "offhand", "twohand", "ranged", "relic" }
 -- Seconds: after login, after a reset, between groups, between passes; and the most passes. A group
--- not complete yet (FLBiS still loads its items, no weights before the talents are read) goes to the
--- next pass. Combat delays the next step by a pass interval.
+-- cut short by the link budget goes on at the next step. A group not complete yet (FLBiS still loads
+-- its items, no weights before the talents are read) goes to the next pass. Combat delays the next
+-- step by a pass interval.
 local WARM_START, WARM_RESET, WARM_STEP, WARM_RETRY, WARM_PASSES = 5, 2, 0.1, 2, 30
 local warmQueue, warmRetry, warmPasses, warmTimer = {}, {}, 0, nil
 
@@ -487,7 +531,12 @@ WarmStep = function()
     if InCombatLockdown() then return WarmLater(WARM_RETRY) end
     local group = table.remove(warmQueue, 1)
     if group then
-        if not Pool(group) then warmRetry[#warmRetry + 1] = group end
+        local pool, _, cut = Pool(group)
+        if cut then
+            table.insert(warmQueue, 1, group)
+        elseif not pool then
+            warmRetry[#warmRetry + 1] = group
+        end
         return WarmLater(WARM_STEP)
     end
     if #warmRetry == 0 or warmPasses >= WARM_PASSES then return end
@@ -537,13 +586,14 @@ function ns.BisBaseScore(itemID, group)
     end
 end
 
--- The count best items of a group's pool, best first (a tie by item ID): { { id, score }, ... }, and
--- the pool's size. nil while the pool is not fully scored or there are no weights.
+-- The count best items of a group's pool, best first (a tie by item ID): { { id, score, suffix }, ... }
+-- (suffix: the random suffix the item counts with), and the pool's size. nil while the pool is not
+-- fully scored or there are no weights.
 function ns.BisTop(group, count)
-    local pool = Pool(group)
+    local pool, suffixes = Pool(group)
     if not pool then return end
     local list = {}
-    for id, score in pairs(pool) do list[#list + 1] = { id = id, score = score } end
+    for id, score in pairs(pool) do list[#list + 1] = { id = id, score = score, suffix = suffixes[id] } end
     table.sort(list, function(a, b)
         if a.score ~= b.score then return a.score > b.score end
         return a.id < b.id
@@ -569,6 +619,7 @@ end
 -- does not come back
 function ns.BisRankReset()
     wipe(scored)
+    wipe(scoredSuffixes)
     wipe(answers)
     wipe(standings)
     proficiency = Proficiency()
@@ -617,6 +668,11 @@ local function Decimal(value)
     return (("%.1f"):format(value):gsub("%.", L["DECIMAL_SEPARATOR"]))
 end
 
+-- An entry of the list as the game takes it: a link with its suffix (the full name), else the ID
+local function EntryItem(entry)
+    return entry.suffix and SuffixLink(entry.id, entry.suffix) or entry.id
+end
+
 -- The TOP best items of the group's pool. Names not in the game's cache yet are requested, and the
 -- list prints a second later; a name still missing then shows as the item ID.
 local function PrintTop(group, late)
@@ -626,7 +682,7 @@ local function PrintTop(group, late)
     if not late then
         local missing = false
         for _, entry in ipairs(list) do
-            if not C_Item.GetItemInfo(entry.id) then
+            if not C_Item.GetItemInfo(EntryItem(entry)) then
                 C_Item.RequestLoadItemDataByID(entry.id)
                 missing = true
             end
@@ -635,7 +691,7 @@ local function PrintTop(group, late)
     end
     ns.Print(L["BiS list, %s (%d items):"], ns.BIS_GROUP_LABEL[group] or group, total)
     for i, entry in ipairs(list) do
-        local link = select(2, C_Item.GetItemInfo(entry.id)) or ("ID " .. entry.id)
+        local link = select(2, C_Item.GetItemInfo(EntryItem(entry))) or ("ID " .. entry.id)
         print(("  #%d  %s  |cff8ecbb4%s|r"):format(i, link, Decimal(entry.score)))
     end
 end

@@ -177,6 +177,18 @@ function ns.FLBiSScore(link, offHand)
     return score
 end
 
+-- FLBiS's weights for the main spec as one string, to tell when the weights FLBiS scores with change.
+-- "" when FLBiS cannot give them.
+function ns.FLBiSWeightsKey()
+    if not FLBiSReady() or type(ForeverLevelingBiS_API.GetWeights) ~= "function" then return "" end
+    local ok, weights = pcall(ForeverLevelingBiS_API.GetWeights)
+    if not ok or type(weights) ~= "table" then return "" end
+    local parts = {}
+    for key, value in pairs(weights) do parts[#parts + 1] = tostring(key) .. "=" .. tostring(value) end
+    table.sort(parts)
+    return table.concat(parts, "/")
+end
+
 -- Line for the tooltip: where the weights come from. nil for the default mUI weights.
 function ns.WeightSourceTag()
     local source = ns.WeightSource()
