@@ -1897,6 +1897,11 @@ L["Position in the BiS list"] = "Position dans la liste BiS"
 L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."] = "Quelles pondérations notent les objets : celles de mUI, une échelle Pawn ou Forever Leveling BiS. Si cet addon est désactivé, mUI utilise son propre profil."
 L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."] = "Indique le rang de l'objet parmi ceux que vous pouvez obtenir à votre niveau, et à quel point il est proche du meilleur. Les objets de raid ne sont pas comptés."
 L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."] = "Compare un objet avec ce que vous portez. Les pondérations de Forever viennent de WoWSims et du Forever Codex."
+L["Best items you can get now for a slot"] = "Meilleurs objets que vous pouvez obtenir maintenant pour un emplacement"
+L["Usage: /mui bis <slot>. Slots: %s"] = "Utilisation : /mui bis <emplacement>. Emplacements : %s"
+L["BiS list, %s (%d items):"] = "Liste BiS, %s (%d objets) :"
+L["The BiS list is still loading. Try again in a moment."] = "La liste BiS est encore en chargement. Réessayez dans un instant."
+L["The BiS list for this slot is empty."] = "La liste BiS de cet emplacement est vide."
 
 -- What's new v0.7.8, stat gains
 L["Stats explained"] = "Caractéristiques expliquées"

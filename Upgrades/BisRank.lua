@@ -22,9 +22,12 @@
 -- type of another class) are skipped. Scores are cached per group until ns.BisRankReset: gear, level,
 -- talents and weights (ns.ForeverReset), turned-in quests, a new reputation standing, a new weapon
 -- skill or proficiency.
+-- "/mui bis <slot>" prints the best items of a group's pool with their scores, to compare the list
+-- with other addons'.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
+local L = ns.L
 local floor = math.floor
 
 local GROUP_OF = {
@@ -453,6 +456,22 @@ function ns.BisBaseScore(itemID, group)
     end
 end
 
+-- The count best items of a group's pool, best first (a tie by item ID): { { id, score }, ... }, and
+-- the pool's size. nil while the pool is not fully scored or there are no weights.
+function ns.BisTop(group, count)
+    local pool = Pool(group)
+    if not pool then return end
+    local list = {}
+    for id, score in pairs(pool) do list[#list + 1] = { id = id, score = score } end
+    table.sort(list, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.id < b.id
+    end)
+    local total = #list
+    for i = total, count + 1, -1 do list[i] = nil end
+    return list, total
+end
+
 -- Item that only drops in raids (any phase): never in a pool
 local raidText, raidOnly
 function ns.BisRaidOnly(itemID)
@@ -505,4 +524,45 @@ ns:On("PLAYER_LOGIN", function()
     pcall(ns.On, ns, "UPDATE_FACTION", FactionChanged)
     pcall(ns.On, ns, "SKILL_LINES_CHANGED", SkillsChanged)
     pcall(ns.On, ns, "GET_ITEM_INFO_RECEIVED", ItemLoaded)
+end)
+
+-- "/mui bis <slot>" ----------------------------------------------------------------------------------
+
+local GROUP_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
+    "finger", "trinket", "mainhand", "offhand", "twohand", "ranged", "relic" }
+local TOP = 10
+
+local function Decimal(value)
+    return (("%.1f"):format(value):gsub("%.", L["DECIMAL_SEPARATOR"]))
+end
+
+-- The TOP best items of the group's pool. Names not in the game's cache yet are requested, and the
+-- list prints a second later; a name still missing then shows as the item ID.
+local function PrintTop(group, late)
+    local list, total = ns.BisTop(group, TOP)
+    if not list then return ns.Print(L["The BiS list is still loading. Try again in a moment."]) end
+    if total == 0 then return ns.Print(L["The BiS list for this slot is empty."]) end
+    if not late then
+        local missing = false
+        for _, entry in ipairs(list) do
+            if not C_Item.GetItemInfo(entry.id) then
+                C_Item.RequestLoadItemDataByID(entry.id)
+                missing = true
+            end
+        end
+        if missing then return C_Timer.After(1, function() PrintTop(group, true) end) end
+    end
+    ns.Print(L["BiS list, %s (%d items):"], ns.BIS_GROUP_LABEL[group] or group, total)
+    for i, entry in ipairs(list) do
+        local link = select(2, C_Item.GetItemInfo(entry.id)) or ("ID " .. entry.id)
+        print(("  #%d  %s  |cff8ecbb4%s|r"):format(i, link, Decimal(entry.score)))
+    end
+end
+
+ns.AddCommand("bis", L["Best items you can get now for a slot"], function(arg)
+    local group = (arg or ""):lower()
+    if not GROUP_CODES[group] then
+        return ns.Print(L["Usage: /mui bis <slot>. Slots: %s"], table.concat(GROUP_ORDER, ", "))
+    end
+    PrintTop(group)
 end)
