@@ -491,14 +491,22 @@ local function HasUnreadInbox()
 end
 
 -- The server often sends a late UPDATE_PENDING_MAIL (after closing, or on the next zone change)
--- with HasNewMail() still true, and Blizzard shows the icon again. So we remember that the inbox
--- was left without unread letters and keep the icon hidden until real new mail arrives:
--- GetLatestThreeSenders() only lists senders of unread new mail.
+-- with HasNewMail() still true, and Blizzard shows the icon again. GetLatestThreeSenders() is just
+-- as stale: it still lists the senders of the letters that were just read. So we keep the icon
+-- hidden after the inbox was seen without unread letters, until the sender list differs from the
+-- one at that moment (= real new mail).
 local inboxCleared = false
+local clearedSenders = ""
+
+local function SenderKey()
+    if not GetLatestThreeSenders then return "" end
+    return table.concat({ GetLatestThreeSenders() }, "\031")
+end
 
 local function HideStaleMailIcon()
     if not inboxCleared or demoActive then return end
-    if not GetLatestThreeSenders or GetLatestThreeSenders() then
+    local key = SenderKey()
+    if key ~= "" and key ~= clearedSenders then
         inboxCleared = false
         return
     end
@@ -509,15 +517,29 @@ local function HideStaleMailIcon()
     if indicators.Layout then indicators:Layout() end
 end
 
+local function CheckInboxSeen()
+    if HasUnreadInbox() then
+        inboxCleared = false
+    else
+        inboxCleared = true
+        clearedSenders = SenderKey()
+        HideStaleMailIcon()
+    end
+end
+
 local mailboxOpen = false
 ns:On("MAIL_SHOW", function() mailboxOpen = true end)
+
+-- While the mailbox is open: hide the icon as soon as the last unread letter is read or emptied
+ns:On("MAIL_INBOX_UPDATE", function()
+    if mailboxOpen then CheckInboxSeen() end
+end)
 
 ns:On("MAIL_CLOSED", function()
     -- MAIL_CLOSED can fire twice; only the first one still sees the inbox
     if not mailboxOpen then return end
     mailboxOpen = false
-    inboxCleared = not HasUnreadInbox()
-    HideStaleMailIcon()
+    CheckInboxSeen()
     C_Timer.After(0.5, HideStaleMailIcon)
     C_Timer.After(3, HideStaleMailIcon)
 end)
