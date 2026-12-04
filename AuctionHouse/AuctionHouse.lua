@@ -1376,9 +1376,19 @@ function AH.UpdateGold()
     if goldText and window and window:IsShown() then goldText:SetText(GetMoneyString(GetMoney(), true)) end
 end
 
--- Release the lock from Blizzard's parked sell frame (its OnHide, which normally does this, never runs)
+-- Release the lock from Blizzard's parked sell frame (its OnHide, which normally does this, never runs).
+-- Only if it really holds an item: ClearPostItem from our code resets Blizzard's edit boxes (SetText)
+-- and item display in tainted execution. Since SetPostItem is routed to us, it normally holds none.
+local function BlizzardHoldsItem(f)
+    for _, key in ipairs({ "ItemSellFrame", "CommoditiesSellFrame", "WoWTokenSellFrame" }) do
+        local sell = f[key]
+        if sell and sell.GetItem and sell:GetItem() then return true end
+    end
+    return false
+end
 function AH.ReleaseBlizzardItem()
-    if AuctionHouseFrame and AuctionHouseFrame.ClearPostItem then AuctionHouseFrame:ClearPostItem() end
+    local f = AuctionHouseFrame
+    if f and f.ClearPostItem and BlizzardHoldsItem(f) then f:ClearPostItem() end
 end
 
 local function Park()
