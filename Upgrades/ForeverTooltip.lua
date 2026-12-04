@@ -206,7 +206,7 @@ local function HideBox(state)
     for _, border in ipairs(state.borders) do border:Hide() end
     for _, arrow in ipairs(state.arrows) do
         arrow.texture:Hide()
-        arrow.group:Stop()
+        arrow.group:Pause() -- a refresh clears and redraws at once: Play resumes the bounce, Stop would restart it
     end
 end
 
