@@ -1,16 +1,18 @@
 -- Forever item tooltip block, below mUI's divider (ns.AddUpgradeLine in Upgrades.lua calls it):
 --   [bar] [tree icon] Shadow · <weight source>      20.0    rank bar, talent tree and the item's score
---         ▲ +10.0 (+100.0 %)                vs Old Hat      gain against the item it replaces
+--         ▲ +10.0 (+100 %)                  vs Old Hat      gain against the item it replaces
 --           80 % of best                          #2 Head   rank among what the character can get now
--- The bar is 48 x 6 px, filled to the percent, and starts the tree line. The status line and the rank
--- line are indented by the bar and its 4 px gap, so both sit under the tree name. The rank line is
--- under the gain. The bar, "80 % of best" and "#2 Head" take the quality colour only for a better
--- item, and grey for a worse or an equipped one. Without a rank there is no bar and no indent. The
--- tree name is the short one (ns.ForeverTreeName). An equipped item says "Equipped" instead of the
--- gain. An item for a higher level adds "Usable at level N" and gets no rank: the rank list holds only
--- items usable now (BisRank.lua). A weapon the class still has to learn keeps its grey comparison and
--- gets no rank either. With the upgrade rating off only the "Fills empty slot" line stays, as it has
--- its own option.
+-- The bar is 48 x 6 px, filled to the percent, and starts the tree line. The lines under it are
+-- indented by the bar and its 4 px gap, so they sit under the tree icon. The tree name takes the class
+-- colour and is the short one (ns.ForeverTreeName). Percents are whole numbers. The gain and
+-- "80 % of best" take their colour (green or red, the quality colour for the rank) only for a better
+-- item, and grey for a worse or an equipped one; "vs Old Hat" and "#2 Head" are always grey. An item
+-- without a rank (a higher level, a raid item) keeps an empty grey bar, so the block stays aligned;
+-- with the rank option off there is no bar and no indent. An equipped item says "Equipped" instead of
+-- the gain. An item for a higher level gets a blue gain, no box and "Usable at level N" in place of the
+-- rank: the rank list holds only items usable now (BisRank.lua). A weapon the class still has to learn
+-- keeps its grey comparison and gets no rank either. With the upgrade rating off only the "Fills empty
+-- slot" line stays, as it has its own option.
 -- A better item (gain above 0, a hand that gains, an empty slot) gets a light green box from the tree
 -- line to the last line (ns.ForeverUpgradeBox), and a positive line gets a bouncing arrow there. The
 -- arrow's height comes from the game clock, so a refresh never restarts the bounce. A tooltip without
@@ -22,9 +24,9 @@ local L = ns.L
 local floor, abs, cos, pi = math.floor, math.abs, math.cos, math.pi
 
 local COLORS = ns.UPGRADE_COLORS
-local FormatPercent = ns.FormatUpgradePercent
 local HINT = { 0.56, 0.8, 0.71 }
 local LEVEL = { 1, 0.5, 0 }
+local LATER = { 0.35, 0.65, 1 } -- gain of an item for a higher level
 local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t"
 local TREE_ICON = ":14:14:0:0:64:64:5:59:5:59|t" -- crops the icon's border
 local BAR_WIDTH, BAR_HEIGHT = 48, 6
@@ -42,19 +44,26 @@ local function FormatGain(value)
     return (value >= 0 and "+" or "−") .. Decimal(abs(value))
 end
 
+-- Whole percent: "+67 %", "−22 %"; below 0.5 % "<1 %"
+local function WholePercent(value)
+    local rounded = floor(abs(value) + 0.5)
+    if rounded == 0 then return "<1 %" end
+    return (value >= 0 and "+" or "−") .. rounded .. " %"
+end
+
 -- Flat triangle prefix: up for better, down for worse
 local function Arrow(value, color)
     return ns.UI.IconMarkup(value > 0 and "Upgrade" or "Downgrade", 11, color, 2)
 end
 
--- "▲ +2.4 %", or with a label as a double line ("▲ Main Hand   +2.4 %"). grey: learnable weapons
+-- "▲ +2 %", or with a label as a double line ("▲ Main Hand   +2 %"). grey: learnable weapons
 local function Line(tooltip, percent, label, grey)
     local color = grey or (percent > 0 and COLORS.green or COLORS.red)
     local icon = Arrow(percent, color)
     if label then
-        tooltip:AddDoubleLine(icon .. " " .. label, FormatPercent(percent), color[1], color[2], color[3], color[1], color[2], color[3])
+        tooltip:AddDoubleLine(icon .. " " .. label, WholePercent(percent), color[1], color[2], color[3], color[1], color[2], color[3])
     else
-        tooltip:AddLine(icon .. " " .. FormatPercent(percent), unpack(color))
+        tooltip:AddLine(icon .. " " .. WholePercent(percent), unpack(color))
     end
 end
 
@@ -100,9 +109,9 @@ local function Spacer(width)
     return "|T" .. ns.MEDIA .. "Icons\\Upgrade:1:" .. width .. ":0:0:128:128:0:1:0:1|t"
 end
 
--- Bar (when the item ranks), tree icon and short name, the weight source unless it is the mUI
--- default, and the item's score (empty while FLBiS still loads it). The icon slot is a spacer while
--- the talent data loads, so the status line below stays aligned.
+-- Bar (with the rank option on), tree icon and short name in the class colour, the weight source
+-- unless it is the mUI default, and the item's score (empty while FLBiS still loads it). The icon slot
+-- is a spacer while the talent data loads, so the status line below stays aligned.
 local function AddSpecLine(tooltip, score, bar)
     local trees = ns.ForeverTalentTrees()
     local key = ns.ForeverActiveTree()
@@ -116,32 +125,36 @@ local function AddSpecLine(tooltip, score, bar)
     if tag then parts[#parts + 1] = "|cff99978f· " .. tag .. "|r" end
     local left = (bar and bar .. Spacer(GAP) or "") .. icon
     if #parts > 0 then left = left .. " " .. table.concat(parts, " ") end
-    local text, accent = ns.UI.TEXT, ns.UI.ACCENT
+    local accent = ns.UI.ACCENT
+    local class = RAID_CLASS_COLORS and RAID_CLASS_COLORS[(select(2, UnitClass("player")))]
+    local text = class and { class.r, class.g, class.b } or ns.UI.TEXT
     tooltip:AddDoubleLine(left, score and Decimal(score) or "", text[1], text[2], text[3],
         accent[1], accent[2], accent[3])
 end
 
--- One status line under the tree name. ctx: section, animated, indent, arrows.
-local function StatusLine(ctx, home, text, color, right)
+-- One status line under the tree icon. ctx: section, animated, indent, arrows. The right text takes
+-- rightColor, or the line's colour.
+local function StatusLine(ctx, home, text, color, right, rightColor)
     local left = (ctx.indent > 0 and Spacer(ctx.indent) or "") .. home .. " " .. text
     if right then
-        ctx.section:AddDoubleLine(left, right, color[1], color[2], color[3], color[1], color[2], color[3])
+        local r = rightColor or color
+        ctx.section:AddDoubleLine(left, right, color[1], color[2], color[3], r[1], r[2], r[3])
     else
         ctx.section:AddLine(left, unpack(color))
     end
 end
 
 -- A positive percent gets the animated arrow's empty slot (the box draws it on this line) or the
--- static icon; a negative one the red icon.
-local function ArrowLine(ctx, percent, text, right)
-    local color = percent > 0 and COLORS.green or COLORS.red
+-- static icon, in ctx.up (green, or blue for a higher level); a negative one the red icon.
+local function ArrowLine(ctx, percent, text, right, rightColor)
+    local color = percent > 0 and ctx.up or COLORS.red
     local home
     if percent > 0 and ctx.animated then
         home = Spacer(SLOT)
     else
         home = Arrow(percent, color) .. Spacer(3)
     end
-    StatusLine(ctx, home, text, color, right)
+    StatusLine(ctx, home, text, color, right, rightColor)
     if percent > 0 and ctx.animated then
         ctx.section:Mark(function(_, index) ctx.arrows[#ctx.arrows + 1] = index end)
     end
@@ -157,8 +170,8 @@ local function AddGain(ctx, report)
         return
     end
     local name = report.replacedLink and C_Item.GetItemInfo(report.replacedLink) -- nil: empty slot
-    ArrowLine(ctx, pct, FormatGain(report.gain) .. " (" .. FormatPercent(pct) .. ")",
-        name and L["vs %s"]:format(name) or "")
+    ArrowLine(ctx, pct, FormatGain(report.gain) .. " (" .. WholePercent(pct) .. ")",
+        name and L["vs %s"]:format(name) or "", COLORS.grey)
 end
 -- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
 -- one-hander ranks in the off hand when it is equipped there, fills the empty off hand or gains more
@@ -170,8 +183,8 @@ local function Placement(report)
     return ns.BisGroupOf(report.equipLoc, hand), score
 end
 
--- Inline bar for the rank line: the share in the given colour, the rest grey. One texture per
--- non-zero width, as a 0-width texture would draw a square.
+-- Inline bar for the tree line: the share in the given colour, the rest grey (all grey at 0, where
+-- color is not read). One texture per non-zero width, as a 0-width texture would draw a square.
 local function BarMarkup(percent, color)
     local filled = math.max(0, math.min(BAR_WIDTH, floor(BAR_WIDTH * percent / 100 + 0.5)))
     if percent > 0 and filled == 0 then filled = 1 end -- a sliver: the item is in the pool
@@ -245,7 +258,6 @@ local function NewArrow(tooltip)
     local texture = tooltip:CreateTexture(nil, "ARTWORK", nil, -7)
     texture:SetTexture(ns.MEDIA .. "Icons\\Upgrade")
     texture:SetVertexColor(green[1], green[2], green[3])
-    texture:SetSize(12, 12)
     -- the clock moves it by fractions of a pixel: no snapping
     if texture.SetSnapToPixelGrid then
         texture:SetSnapToPixelGrid(false)
@@ -263,15 +275,25 @@ local function NewBox(tooltip)
         borders[i] = tooltip:CreateTexture(nil, "ARTWORK", nil, -7)
         borders[i]:SetColorTexture(green[1], green[2], green[3], 1)
     end
-    local state = { fill = fill, borders = borders, arrows = {} }
+    -- measures the lines' inline textures, which draw smaller than anchor units (font scale)
+    local ruler = tooltip:CreateFontString(nil, "ARTWORK", "GameTooltipText")
+    ruler:Hide()
+    local state = { fill = fill, borders = borders, arrows = {}, ruler = ruler }
     tooltip:HookScript("OnTooltipCleared", function() HideBox(state) end)
     return state
 end
 
+-- Anchor units per inline-texture unit on the tooltip's lines; 1 when the ruler measures nothing
+local function MarkupScale(state)
+    state.ruler:SetText(Spacer(100))
+    local width = state.ruler:GetStringWidth()
+    return width > 0 and width / 100 or 1
+end
+
 -- Light green box from box.first to box.last (tooltip line numbers) and an animated arrow on every
--- line of box.arrows, box.indent + 1 px from the left of the line's text, at the clock's height. Drawn
--- under the text, on the lines' own frames, so it follows the tooltip's size. Only called when the box
--- shows.
+-- line of box.arrows, box.indent + 1 inline-texture units from the left of the line's text (under the
+-- tree icon), at the clock's height. The arrow takes the same scale as the line's textures. Drawn under
+-- the text, on the lines' own frames, so it follows the tooltip's size. Only called when the box shows.
 function ns.ForeverUpgradeBox(tooltip, box)
     local name = tooltip:GetName()
     local first, last = _G[name .. "TextLeft" .. box.first], _G[name .. "TextLeft" .. box.last]
@@ -294,6 +316,7 @@ function ns.ForeverUpgradeBox(tooltip, box)
     Stretch(right, tooltip, first, last, { right = true, top = true, bottom = true })
     right:SetWidth(px)
     for _, border in ipairs(state.borders) do border:Show() end
+    local scale = #box.arrows > 0 and MarkupScale(state) or 1
     for i, index in ipairs(box.arrows) do
         local line = _G[name .. "TextLeft" .. index]
         local arrow = state.arrows[i]
@@ -303,7 +326,8 @@ function ns.ForeverUpgradeBox(tooltip, box)
         end
         if line then
             arrow.texture:ClearAllPoints()
-            local x = box.indent + 1
+            arrow.texture:SetSize(12 * scale, 12 * scale)
+            local x = (box.indent + 1) * scale
             arrow.texture:SetPoint("LEFT", line, "LEFT", x, Height(GetTime()))
             arrow.texture:Show()
             active[arrow] = { line = line, x = x }
@@ -324,13 +348,16 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     local emptySlot = ns.FillsEmptySlot(link)
     local group, score = Placement(report)
     -- the rank comes first: its bar starts the tree line
-    local showRank = not report.reqLevel and not (ns.db and ns.db.bisRank == false)
+    local rankOn = not (ns.db and ns.db.bisRank == false)
+    local showRank = rankOn and not report.reqLevel
     local raidOnly = showRank and ns.BisRaidOnly(report.itemID)
     local percent, color, rank
     if showRank and not raidOnly then percent, color, rank = RankOf(report, group, score) end
     local better = false
     if report.equipped then
         better = false -- equipped wins over an empty slot
+    elseif report.reqLevel then
+        better = false -- not usable yet: a blue gain, no box
     elseif emptySlot then
         better = true
     elseif report.mainPct then
@@ -339,9 +366,11 @@ function ns.AddForeverUpgradeLines(tooltip, link)
         better = report.pct > 0
     end
     if rank and not better then color = { r = COLORS.grey[1], g = COLORS.grey[2], b = COLORS.grey[3] } end
-    local bar = rank and BarMarkup(percent, color)
+    -- without a rank the bar stays, empty, so the lines keep their place under the tree icon
+    local bar = rankOn and (rank and BarMarkup(percent, color) or BarMarkup(0))
     local section = ns.TooltipSection(tooltip)
-    local ctx = { section = section, animated = animated, arrows = {}, indent = bar and BAR_WIDTH + GAP or 0 }
+    local ctx = { section = section, animated = animated and better, arrows = {},
+        indent = bar and BAR_WIDTH + GAP or 0, up = report.reqLevel and LATER or COLORS.green }
     local box = { arrows = ctx.arrows, indent = ctx.indent }
     AddSpecLine(section, score, bar)
     section:Mark(function(_, index) box.first = index end)
@@ -350,18 +379,18 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     elseif emptySlot then
         StatusLine(ctx, Spacer(SLOT), L["Fills empty slot: %s"]:format(emptySlot), HINT)
     elseif report.mainPct then
-        ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", FormatPercent(report.mainPct))
-        ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", FormatPercent(report.offPct))
+        ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", WholePercent(report.mainPct))
+        ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", WholePercent(report.offPct))
     elseif report.gain then
         AddGain(ctx, report)
     end
     if report.reqLevel then
-        section:AddLine(L["Usable at level %d"]:format(report.reqLevel), unpack(LEVEL))
+        StatusLine(ctx, Spacer(SLOT), L["Usable at level %d"]:format(report.reqLevel), LEVEL)
     elseif raidOnly then
-        section:AddLine(L["Raid items are not counted in the BiS list"], unpack(ns.UI.MUTED))
+        StatusLine(ctx, Spacer(SLOT), L["Raid items are not counted in the BiS list"], ns.UI.MUTED)
     elseif rank then
         StatusLine(ctx, Spacer(SLOT), L["%s of best"]:format(percent .. " %"), { color.r, color.g, color.b },
-            "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group])
+            "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], COLORS.grey)
     end
     section:Mark(function(_, index)
         box.last = index
