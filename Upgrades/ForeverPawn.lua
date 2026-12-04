@@ -364,8 +364,10 @@ local function EquippedSlot(equipLoc, link)
     end
 end
 
--- What the new item would replace: score, link, score without TIEBREAK (score 0 and no link = empty
--- slot). Nothing when not comparable or the item is the equipped one.
+-- What the new item would replace: score, link (score 0 and no link = empty slot), and the base of the
+-- "item" mode percent: the replaced score without TIEBREAK, for a weapon the main hand's and the off
+-- hand's together (FLBiS divides a weapon's gain by both hands). Nothing when not comparable or the
+-- item is the equipped one.
 local function Replaced(equipLoc, link)
     local slots = SLOTS[equipLoc]
     if slots then
@@ -386,22 +388,22 @@ local function Replaced(equipLoc, link)
     local mainScore, mainTiebreak = Score(main, "main")
     local offScore, offTiebreak = Score(off, "off")
     if not (mainScore and offScore) then return end
-    local mainWeighted, offWeighted = Weighted(mainScore, mainTiebreak), Weighted(offScore, offTiebreak)
-    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off, mainWeighted + offWeighted end
+    local hands = Weighted(mainScore, mainTiebreak) + Weighted(offScore, offTiebreak)
+    if equipLoc == "INVTYPE_2HWEAPON" then return mainScore + offScore, main or off, hands end
     if OFF_HAND[equipLoc] then
         if EquipLoc(main) == "INVTYPE_2HWEAPON" then
             -- the two-hander makes way; an off-hand weapon also needs dual wield (as ns.FillsEmptySlot)
             if equipLoc == "INVTYPE_WEAPONOFFHAND" and not (CanDualWield and CanDualWield()) then return end
-            return mainScore, main, mainWeighted
+            return mainScore, main, hands
         end
-        return offScore, off, offWeighted
+        return offScore, off, hands
     end
-    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main, mainWeighted end
+    if equipLoc == "INVTYPE_WEAPONMAINHAND" then return mainScore, main, hands end
     if equipLoc == "INVTYPE_WEAPON" then
         if off and EquipLoc(main) ~= "INVTYPE_2HWEAPON" and CanDualWield and CanDualWield() and not OFF_HAND[EquipLoc(off)] then
-            if offScore < mainScore then return offScore, off, offWeighted end
+            if offScore < mainScore then return offScore, off, hands end
         end
-        return mainScore, main, mainWeighted
+        return mainScore, main, hands
     end
 end
 
@@ -429,11 +431,11 @@ local function Allowed(link, mode)
     return usable ~= false
 end
 
--- Percent for a gain. "item" mode: relative to the replaced item's score without TIEBREAK.
--- "damage" mode, or that score is not above 0: relative to all equipped gear, at least the item's
--- own score (nil when that is not above 0)
-local function GainPercent(gain, replacedWeighted, score)
-    if ns.UpgradeMode() == "item" and replacedWeighted > 0 then return gain / replacedWeighted * 100 end
+-- Percent for a gain. "item" mode: relative to base, Replaced's third result. "damage" mode, or base
+-- not above 0: relative to all equipped gear, at least the item's own score (nil when that is not
+-- above 0)
+local function GainPercent(gain, base, score)
+    if ns.UpgradeMode() == "item" and base > 0 then return gain / base * 100 end
     local total = math.max(GearScore(), score)
     if total <= 0 then return end
     return gain / total * 100
@@ -453,9 +455,10 @@ local function Hands(link, mode)
     local mainScore, mainTiebreak = Score(main, "main")
     local offScore, offTiebreak = Score(off, "off")
     if not (asMain and asOff and mainScore and offScore) or asMain <= 0 then return end
-    -- "damage" mode: both hands against the same total, at least the item's main hand score
-    return GainPercent(asMain - mainScore, Weighted(mainScore, mainTiebreak), asMain),
-        GainPercent(asOff - offScore, Weighted(offScore, offTiebreak), asMain), asOff
+    -- both hands against the same base: in "item" mode both weapons (as Replaced), in "damage" mode
+    -- the total, at least the item's main hand score
+    local hands = Weighted(mainScore, mainTiebreak) + Weighted(offScore, offTiebreak)
+    return GainPercent(asMain - mainScore, hands, asMain), GainPercent(asOff - offScore, hands, asMain), asOff
 end
 
 local function Percent(link, mode)
@@ -468,9 +471,9 @@ local function Percent(link, mode)
     -- less), best of both hands
     local mainPct, offPct = Hands(link, mode)
     if mainPct then return math.max(mainPct, offPct) end
-    local replaced, _, replacedWeighted = Replaced(equipLoc, link)
+    local replaced, _, base = Replaced(equipLoc, link)
     if not replaced then return end
-    return GainPercent(score - replaced, replacedWeighted, score)
+    return GainPercent(score - replaced, base, score)
 end
 
 function ns.ForeverUpgradePercent(link) return Percent(link) end
@@ -554,10 +557,10 @@ function ns.ForeverItemReport(link)
         end
         return report
     end
-    local replaced, replacedLink, replacedWeighted = Replaced(equipLoc, link)
+    local replaced, replacedLink, base = Replaced(equipLoc, link)
     if replaced then -- also for an empty slot: score 0, no link
         if replacedLink then report.replacedScore, report.replacedLink = replaced, replacedLink end
-        local pct = GainPercent(score - replaced, replacedWeighted, score)
+        local pct = GainPercent(score - replaced, base, score)
         if pct then report.gain, report.pct = score - replaced, pct end
     end
     report.mainPct, report.offPct, report.offScore = Hands(link, "later")
