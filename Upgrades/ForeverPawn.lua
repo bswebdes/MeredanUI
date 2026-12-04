@@ -539,6 +539,8 @@ end)
 -- one-hander while dual wielding also gets mainPct, offPct and offScore, its score in the off hand. A
 -- one-hander equipped in the off hand (and not in the main hand too), or one that fills the empty off
 -- hand while dual wielding, gets hand = "off" and offScore, nil while FLBiS still loads that score.
+-- noPct: "item" mode, and what the item replaces scores 0 (a fishing pole). pct then comes from the
+-- gear total, for the bag arrow; the tooltip shows the gain without it, as FLBiS does.
 function ns.ForeverItemReport(link)
     if not link or not Weights() then return end
     local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
@@ -561,7 +563,10 @@ function ns.ForeverItemReport(link)
     if replaced then -- also for an empty slot: score 0, no link
         if replacedLink then report.replacedScore, report.replacedLink = replaced, replacedLink end
         local pct = GainPercent(score - replaced, base, score)
-        if pct then report.gain, report.pct = score - replaced, pct end
+        if pct then
+            report.gain, report.pct = score - replaced, pct
+            if replacedLink and base <= 0 and ns.UpgradeMode() == "item" then report.noPct = true end
+        end
     end
     report.mainPct, report.offPct, report.offScore = Hands(link, "later")
     local main = Equipped(16)
