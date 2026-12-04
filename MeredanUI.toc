@@ -182,6 +182,7 @@ Chat/Reputation.lua
 Chat/Glyphs.lua
 Chat/RPMode.lua
 Chat/ChatExtras.lua
+Chat/RoleWords.lua
 Collections/Collections.lua
 Collections/Mounts.lua
 Collections/Pets.lua

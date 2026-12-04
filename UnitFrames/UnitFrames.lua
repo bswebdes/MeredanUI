@@ -52,6 +52,16 @@ ns:On("PLAYER_LOGIN", function()
         ns.ApplyBarPortraits()
     end)
 end)
+
+-- 3D models ignore their parents' alpha: when UIParent fades (AFK screen, RP mode) the portraits
+-- would stay visible on their own (#109). Follow UIParent's alpha by hand.
+hooksecurefunc(UIParent, "SetAlpha", function(_, alpha)
+    if issecretvalue(alpha) or type(alpha) ~= "number" then return end
+    for _, key in ipairs({ "player", "target" }) do
+        local frame = ns.frames and ns.frames[key]
+        if frame and frame.Portrait then frame.Portrait:SetAlpha(PORTRAIT_ALPHA * alpha) end
+    end
+end)
 local oUF = ns.oUF
 
 local SIZE = {

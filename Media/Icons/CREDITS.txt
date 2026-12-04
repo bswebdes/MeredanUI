@@ -28,6 +28,9 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Check.tga       mdi:check-bold
   Reset.tga       mdi:restore
   Mail.tga        mdi:email
+  Heart.tga       mdi:heart
+  Bolt.tga        mdi:lightning-bolt
+  Sparkle.tga     mdi:creation
   Crafting.tga    mdi:hammer-wrench
   Tracking.tga    mdi:radar
   Addons.tga      mdi:puzzle

@@ -588,6 +588,11 @@ local PAGES = {
             page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
                 Setter("emptySlots", function() if ns.RefreshBags then ns.RefreshBags() end end),
                 Help(L["Green frame in your bags on items you can wear in a slot that is still empty."]))
+            if ns.IS_FOREVER then
+                page:AddCheckbox(L["Count missing enchants"], On("characterEnchants"),
+                    Setter("characterEnchants", function() if ns.Char then ns.Char.Refresh() end end),
+                    Help(L["Character window: number of items without an enchant. Hover to see them."]))
+            end
         end,
     },
     {
@@ -774,11 +779,15 @@ local PAGES = {
                 Help(L["Instead of Blizzard's line: gain, faction, a bar in the standing's color, progress and this session's total."], true))
             page:AddCheckbox(L["Speech bubbles in mUI look"], On("chatBubbles"), Setter("chatBubbles"),
                 Help(L["Flat box instead of Blizzard's ornate bubble. In dungeons and raids Blizzard locks the bubbles for addons – only the font changes there."], true))
+            page:AddCheckbox(L["Class colour"], On("chatBubbleClassColor"), Setter("chatBubbleClassColor"),
+                Help(L["Speech bubbles of players get a thin line in their class colour."]))
             page:AddHeader(L["Chat helpers"])
             if ns.IS_FOREVER then
                 page:AddCheckbox(L["Highlight group searches"], On("lfgHighlight"), Setter("lfgHighlight"),
                     Help(L["Someone looking for a group for a dungeon or raid that fits your level: the message gets a small marker with the dungeon's name."]))
             end
+            page:AddCheckbox(L["Highlight roles"], On("chatRoleWords"), Setter("chatRoleWords"),
+                Help(L["Tank, heal and DPS in messages get a role icon and colour."]))
             page:AddCheckbox(L["Spam brake"], On("chatSpamFilter"), Setter("chatSpamFilter"),
                 Help(L["In Trade, General and group search the same message from the same player shows only once every 3 minutes."]))
             page:AddCheckbox(L["Sound when someone mentions you"], Getter("chatMentionSound"), Setter("chatMentionSound"),
