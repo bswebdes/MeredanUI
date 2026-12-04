@@ -11,13 +11,14 @@
 -- (BisRank.lua). A weapon the class still has to learn keeps its grey comparison and gets no rank
 -- either. With the upgrade rating off only the "Fills empty slot" line stays, as it has its own option.
 -- A better item (gain above 0, a hand that gains, an empty slot) gets a light green box from the tree
--- line to the last line (ns.ForeverUpgradeBox), and a positive line gets a bouncing arrow there. A
--- tooltip without a global name cannot anchor the box and shows a static arrow instead.
+-- line to the last line (ns.ForeverUpgradeBox), and a positive line gets a bouncing arrow there. The
+-- arrow's height comes from the game clock, so a refresh never restarts the bounce. A tooltip without
+-- a global name cannot anchor the box and shows a static arrow instead.
 local _, ns = ...
 if not ns.IS_FOREVER then return end
 
 local L = ns.L
-local floor, abs = math.floor, math.abs
+local floor, abs, cos, pi = math.floor, math.abs, math.cos, math.pi
 
 local COLORS = ns.UPGRADE_COLORS
 local FormatPercent = ns.FormatUpgradePercent
@@ -204,13 +205,36 @@ local function Stretch(texture, tooltip, first, last, sides)
     if sides.bottom then texture:SetPoint("BOTTOM", last, "BOTTOM", 0, -3) end
 end
 
+-- Bounce: 3 px up and down over 1.2 s, from the game clock. Every arrow of every tooltip moves
+-- together, and a refresh that clears and redraws the tooltip lands on the same height.
+local function Height(time)
+    return 3 * (1 - cos(2 * pi * time / 1.2)) / 2
+end
+
+local active = {} -- arrow -> { line, x }: the arrows the clock moves
+local clock = CreateFrame("Frame")
+clock:Hide()
+clock:SetScript("OnUpdate", function(self)
+    local y, moving = Height(GetTime()), false
+    for arrow, place in pairs(active) do
+        if arrow.texture:IsVisible() then
+            moving = true
+            arrow.texture:SetPoint("LEFT", place.line, "LEFT", place.x, y)
+        end
+    end
+    if not moving then self:Hide() end
+end)
+
+local function DeactivateArrow(arrow)
+    arrow.texture:Hide()
+    active[arrow] = nil
+end
+
+-- A clear hides the box and its arrows; the next pass draws them again
 local function HideBox(state)
     state.fill:Hide()
     for _, border in ipairs(state.borders) do border:Hide() end
-    for _, arrow in ipairs(state.arrows) do
-        arrow.texture:Hide()
-        arrow.group:Pause() -- a refresh clears and redraws at once: Play resumes the bounce, Stop would restart it
-    end
+    for _, arrow in ipairs(state.arrows) do DeactivateArrow(arrow) end
 end
 
 local function NewArrow(tooltip)
@@ -219,13 +243,12 @@ local function NewArrow(tooltip)
     texture:SetTexture(ns.MEDIA .. "Icons\\Upgrade")
     texture:SetVertexColor(green[1], green[2], green[3])
     texture:SetSize(12, 12)
-    local group = texture:CreateAnimationGroup()
-    group:SetLooping("BOUNCE")
-    local move = group:CreateAnimation("Translation")
-    move:SetOffset(0, 3)
-    move:SetDuration(0.6)
-    move:SetSmoothing("IN_OUT")
-    return { texture = texture, group = group }
+    -- the clock moves it by fractions of a pixel: no snapping
+    if texture.SetSnapToPixelGrid then
+        texture:SetSnapToPixelGrid(false)
+        texture:SetTexelSnappingBias(0)
+    end
+    return { texture = texture }
 end
 
 local function NewBox(tooltip)
@@ -243,7 +266,7 @@ local function NewBox(tooltip)
 end
 
 -- Light green box from box.first to box.last (tooltip line numbers) and an animated arrow on every
--- line of box.arrows, box.indent + 1 px from the left of the line's text. Drawn under the text, on
+-- line of box.arrows, box.indent + 1 px from the left of the line's text, at the clock's height. Drawn under the text, on
 -- the lines' own frames, so it follows the tooltip's size. Only called when the box shows.
 function ns.ForeverUpgradeBox(tooltip, box)
     local name = tooltip:GetName()
@@ -267,11 +290,6 @@ function ns.ForeverUpgradeBox(tooltip, box)
     Stretch(right, tooltip, first, last, { right = true, top = true, bottom = true })
     right:SetWidth(px)
     for _, border in ipairs(state.borders) do border:Show() end
-    -- a new arrow count restarts every bounce together; the same count is a refresh and resumes
-    if state.count ~= #box.arrows then
-        for _, arrow in ipairs(state.arrows) do arrow.group:Stop() end
-        state.count = #box.arrows
-    end
     for i, index in ipairs(box.arrows) do
         local line = _G[name .. "TextLeft" .. index]
         local arrow = state.arrows[i]
@@ -281,15 +299,16 @@ function ns.ForeverUpgradeBox(tooltip, box)
         end
         if line then
             arrow.texture:ClearAllPoints()
-            arrow.texture:SetPoint("LEFT", line, "LEFT", box.indent + 1, 0)
+            local x = box.indent + 1
+            arrow.texture:SetPoint("LEFT", line, "LEFT", x, Height(GetTime()))
             arrow.texture:Show()
-            arrow.group:Play()
+            active[arrow] = { line = line, x = x }
+            clock:Show()
+        else
+            DeactivateArrow(arrow)
         end
     end
-    for i = #box.arrows + 1, #state.arrows do
-        state.arrows[i].texture:Hide()
-        state.arrows[i].group:Stop()
-    end
+    for i = #box.arrows + 1, #state.arrows do DeactivateArrow(state.arrows[i]) end
 end
 
 function ns.AddForeverUpgradeLines(tooltip, link)
