@@ -1,11 +1,11 @@
 -- Forever item tooltip block, below mUI's divider (ns.AddUpgradeLine in Upgrades.lua calls it):
 --   [bar] [tree icon] Shadow · <weight source>      20.0    rank bar, talent tree and the item's score
---         ▲ +10.0 (+100 %)                  vs Old Hat      gain against the item it replaces
---           80 % of best                          #2 Head   rank among what the character can get now
+--         ▲ +10.0 (+100%)                   vs Old Hat      gain against the item it replaces
+--           80% of best                           #2 Head   rank among what the character can get now
 -- The bar is 48 x 6 px, filled to the percent, and starts the tree line. The lines under it are
 -- indented by the bar and its 4 px gap, so they sit under the tree icon. The tree name takes the class
 -- colour and is the short one (ns.ForeverTreeName). Percents are whole numbers. The gain and
--- "80 % of best" take their colour (green or red, the quality colour for the rank) only for a better
+-- "80% of best" take their colour (green or red, the quality colour for the rank) only for a better
 -- item, and grey for a worse or an equipped one; "vs Old Hat" and "#2 Head" are always grey. An item
 -- without a rank (a higher level, a raid item) keeps an empty grey bar, so the block stays aligned;
 -- with the rank option off there is no bar and no indent. An equipped item says "Equipped" instead of
@@ -44,11 +44,11 @@ local function FormatGain(value)
     return (value >= 0 and "+" or "−") .. Decimal(abs(value))
 end
 
--- Whole percent: "+67 %", "−22 %"; below 0.5 % "<1 %"
+-- Whole percent, no space before the sign (as FLBiS): "+67%", "−22%"; below 0.5 % "<1%"
 local function WholePercent(value)
     local rounded = floor(abs(value) + 0.5)
-    if rounded == 0 then return "<1 %" end
-    return (value >= 0 and "+" or "−") .. rounded .. " %"
+    if rounded == 0 then return "<1%" end
+    return (value >= 0 and "+" or "−") .. rounded .. "%"
 end
 
 -- Flat triangle prefix: up for better, down for worse
@@ -56,7 +56,7 @@ local function Arrow(value, color)
     return ns.UI.IconMarkup(value > 0 and "Upgrade" or "Downgrade", 11, color, 2)
 end
 
--- "▲ +2 %", or with a label as a double line ("▲ Main Hand   +2 %"). grey: learnable weapons
+-- "▲ +2%", or with a label as a double line ("▲ Main Hand   +2%"). grey: learnable weapons
 local function Line(tooltip, percent, label, grey)
     local color = grey or (percent > 0 and COLORS.green or COLORS.red)
     local icon = Arrow(percent, color)
@@ -389,7 +389,7 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     elseif raidOnly then
         StatusLine(ctx, Spacer(SLOT), L["Raid items are not counted in the BiS list"], ns.UI.MUTED)
     elseif rank then
-        StatusLine(ctx, Spacer(SLOT), L["%s of best"]:format(percent .. " %"), { color.r, color.g, color.b },
+        StatusLine(ctx, Spacer(SLOT), L["%s of best"]:format(percent .. "%"), { color.r, color.g, color.b },
             "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], COLORS.grey)
     end
     section:Mark(function(_, index)
