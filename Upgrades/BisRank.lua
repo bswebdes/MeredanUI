@@ -11,8 +11,9 @@
 --     reached, a quest still open for this character, or the item is already owned.
 -- Items that only drop in raids are not in ns.FOREVER_ITEMS; ns.BisRaidOnly tells the tooltip.
 -- Scores use the active weight source, as the upgrade arrows do. An item with random suffixes counts
--- with its best suffix for these weights. FLBiS scores a pool item by its ID (FLBiS's base data,
--- without a suffix). With FLBiS as the source a group has no rank while an item of its pool waits for
+-- with its best suffix for these weights. FLBiS scores a pool item by its ID (FLBiS's base data), and
+-- an item with random suffixes by a link with each suffix of its set, as an ID gives the base alone.
+-- With FLBiS as the source a group has no rank while an item of its pool waits for
 -- its item data. An item FLBiS cannot score stays out of the pool, and so does, for the session, an
 -- item the game failed to load. The scores FLBiS gave are kept: the next call asks only for the items
 -- still waiting, and their load builds the shown tooltip again.
@@ -359,8 +360,37 @@ local waiting = {}
 -- stay out of every pool for the session; ns.BisRankReset keeps them.
 local failed = {}
 
--- FLBiS score of a pool item; nil, true while its item data loads
-local function FLBiSAnswer(group, id)
+-- Link of an item with one random suffix, laid out as the game writes it: the player's level as the
+-- link level, and the suffix as the item's one bonus ID
+local function SuffixLink(id, suffixID)
+    return ("item:%d::::::::%d::::1:%d"):format(id, UnitLevel("player") or 1, suffixID)
+end
+
+-- FLBiS score of an item with random suffixes: the best suffix of its set. memo[setID][rpp] keeps the
+-- suffix that won: the same set and points give every item the same suffix stats, so a later item
+-- asks for that suffix alone. nil, true while the item data loads.
+local function FLBiSSuffixScore(id, setID, rpp, offHand, memo)
+    local bySet = memo[setID]
+    if not bySet then
+        bySet = {}
+        memo[setID] = bySet
+    end
+    local won = bySet[rpp]
+    if won then return ns.FLBiSScore(SuffixLink(id, won), offHand) end
+    local best
+    for _, suffixID in ipairs(ns.FOREVER_SUFFIX_SETS and ns.FOREVER_SUFFIX_SETS[setID] or {}) do
+        local score, pending = ns.FLBiSScore(SuffixLink(id, suffixID), offHand)
+        if pending then return nil, true end
+        if score and (not best or score > best) then best, won = score, suffixID end
+    end
+    if not won then return ns.FLBiSScore(id, offHand) end -- no suffix scored: the base
+    bySet[rpp] = won
+    return best
+end
+
+-- FLBiS score of a pool row; nil, true while its item data loads
+local function FLBiSAnswer(group, row, memo)
+    local id = row[ID]
     if failed[id] then return nil end
     local known = answers[group]
     if not known then
@@ -368,8 +398,13 @@ local function FLBiSAnswer(group, id)
         answers[group] = known
     end
     if known[id] == nil then
-        -- by ID: FLBiS scores its own base data, without asking the game for a link's item data
-        local score, pending = ns.FLBiSScore(id, group == "offhand")
+        local score, pending
+        if row[SUFFIX] then
+            score, pending = FLBiSSuffixScore(id, row[SUFFIX], row[RPP] or 0, group == "offhand", memo)
+        else
+            -- by ID: FLBiS scores its own base data, without asking the game for a link's item data
+            score, pending = ns.FLBiSScore(id, group == "offhand")
+        end
         if pending then
             waiting[id] = true
             return nil, true
@@ -387,7 +422,7 @@ local function BuildPool(group)
     local weights = not flbis and Weights()
     if not flbis and not weights then return end
     local kind, ctx = SLOT_KIND[group], Context()
-    local suffixMemo = {}
+    local suffixMemo = {} -- per set and points: the best bonus (mUI weights) or suffix ID (FLBiS)
     local pool, complete = {}, true
     for _, code in ipairs(GROUP_CODES[group]) do
         if group ~= "offhand" or OffHandCode(code) then
@@ -397,7 +432,7 @@ local function BuildPool(group)
                 if row and InPool(code, row, ctx) then
                     local id, score, pending = row[ID], nil, nil
                     if flbis then
-                        score, pending = FLBiSAnswer(group, id)
+                        score, pending = FLBiSAnswer(group, row, suffixMemo)
                     else
                         score = RowScore(row, weights, kind, suffixMemo)
                     end
