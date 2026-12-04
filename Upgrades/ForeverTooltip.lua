@@ -117,9 +117,7 @@ local function AddSpecLine(tooltip, score, bar)
         accent[1], accent[2], accent[3])
 end
 
--- One status line under the tree name. ctx: section, animated, indent, arrows. A positive percent
--- gets the animated arrow's empty slot (the box draws it on this line) or the static icon; a
--- negative one the red icon.
+-- One status line under the tree name. ctx: section, animated, indent, arrows.
 local function StatusLine(ctx, home, text, color, right)
     local left = (ctx.indent > 0 and Spacer(ctx.indent) or "") .. home .. " " .. text
     if right then
@@ -129,6 +127,8 @@ local function StatusLine(ctx, home, text, color, right)
     end
 end
 
+-- A positive percent gets the animated arrow's empty slot (the box draws it on this line) or the
+-- static icon; a negative one the red icon.
 local function ArrowLine(ctx, percent, text, right)
     local color = percent > 0 and COLORS.green or COLORS.red
     local home
@@ -264,6 +264,11 @@ function ns.ForeverUpgradeBox(tooltip, box)
     Stretch(right, tooltip, first, last, { right = true, top = true, bottom = true })
     right:SetWidth(px)
     for _, border in ipairs(state.borders) do border:Show() end
+    -- a new arrow count restarts every bounce together; the same count is a refresh and resumes
+    if state.count ~= #box.arrows then
+        for _, arrow in ipairs(state.arrows) do arrow.group:Stop() end
+        state.count = #box.arrows
+    end
     for i, index in ipairs(box.arrows) do
         local line = _G[name .. "TextLeft" .. index]
         local arrow = state.arrows[i]
@@ -327,6 +332,10 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     end
     section:Mark(function(_, index)
         box.last = index
-        if better and animated then ns.ForeverUpgradeBox(tooltip, box) end
+        if better and animated then
+            ns.ForeverUpgradeBox(tooltip, box)
+        elseif boxes[tooltip] then
+            HideBox(boxes[tooltip]) -- a refill without a clear can leave the last pass's box
+        end
     end)
 end
