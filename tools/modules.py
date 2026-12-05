@@ -51,7 +51,7 @@ FILE_MAP = {
     "NPC/CraftData.lua": "MeredanUI_CraftQueue",
     "NPC/CraftQueue.lua": "MeredanUI_CraftQueue",
     "NPC/AutoQuest.lua": "MeredanUI_Quests",
-    "Character/Wishlist.lua": "MeredanUI_Map",  # dungeon wishlist; its character window tab needs Character (OptionalDeps)
+    "Character/Wishlist.lua": "MeredanUI_Character",  # a character window tab; the map's loot list stars ask for it
     "Skins/Kit.lua": BASE,
     "Tooltip/Section.lua": BASE,
     "Core/Test.lua": "MeredanUI_UnitFrames",  # unit frame test mode (preview of frames, group, threat)  # tooltip section helper used by many modules
@@ -63,10 +63,29 @@ FILE_MAP = {
 DEPS = {
     "MeredanUI_CraftQueue": {"MeredanUI_Professions"},
 }
-# module -> modules that must load first when present (TOC OptionalDeps), for code at file load
-OPTIONAL_DEPS = {
-    "MeredanUI_Map": {"MeredanUI_Character"},  # wishlist tab in the character window
-}
+# Load order of the modules = the order their files had in the single addon's TOC (before the split).
+# Each module lists every module before it as OptionalDeps, so login handlers keep running in the same
+# order as before (WoW otherwise loads them alphabetically). A hard dependency (DEPS) wins: no cycles.
+ORDER = [
+    "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars", "MeredanUI_Bags",
+    "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_AddonSkins", "MeredanUI_NPC", "MeredanUI_Spellbook",
+    "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue", "MeredanUI_Map", "MeredanUI_Chat",
+    "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades", "MeredanUI_Tooltip",
+    "MeredanUI_Nameplates", "MeredanUI_Toasts", "MeredanUI_Combat",
+]
+
+
+def _optional_deps():
+    result = {}
+    for i, mod in enumerate(ORDER):
+        earlier = set(ORDER[:i])
+        # no cycle: skip modules that (directly) need this one
+        earlier -= {other for other, needs in DEPS.items() if mod in needs}
+        earlier -= DEPS.get(mod, set())  # already a hard dependency
+        result[mod] = earlier
+    return result
+OPTIONAL_DEPS = _optional_deps()
+
 SKIP_DIRS = {"libs", "Libs", "tools", "Media", "docs", ".git", ".github"}
 
 DEF_RE = re.compile(r"^\s*(?:function\s+ns[.:](\w+)|ns\.(\w+)\s*=(?!=))", re.M)

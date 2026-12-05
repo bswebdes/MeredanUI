@@ -1,0 +1,360 @@
+-- Trainer knowledge for the player's class (WoW Forever), from Data/TrainerData.lua: which trainer
+-- spells are waiting, leveling advice per spell rank (recommended / optional / skip) and the class
+-- quest chains still open. Used by the spellbook's trainer tab, the level-up display and the
+-- trainer window. Advice marks follow the setting "trainerAdvice".
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
+if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+local L = ns.L
+
+local T = {}
+ns.TrainerInfo = T
+
+local data, byID
+
+local function Allowed(entry, race, faction)
+    if entry.fa and entry.fa ~= faction then return false end
+    if entry.ra then
+        for _, id in ipairs(entry.ra) do
+            if id == race then return true end
+        end
+        return false
+    end
+    return true
+end
+
+-- Class quests other than ability chains: quest givers in the other faction's zones aren't for us
+-- (race lists there often just name every race; the starting-zone quests are open to every race of
+-- the faction)
+local FACTION_ZONES = {
+    ["Stormwind City"] = "Alliance", ["Ironforge"] = "Alliance", ["Darnassus"] = "Alliance", ["Elwynn Forest"] = "Alliance",
+    ["Dun Morogh"] = "Alliance", ["Teldrassil"] = "Alliance", ["Darkshore"] = "Alliance", ["Loch Modan"] = "Alliance",
+    ["Redridge Mountains"] = "Alliance", ["Orgrimmar"] = "Horde", ["Thunder Bluff"] = "Horde", ["Undercity"] = "Horde",
+    ["Durotar"] = "Horde", ["Mulgore"] = "Horde", ["Tirisfal Glades"] = "Horde", ["The Barrens"] = "Horde",
+}
+local function QuestFits(chain, _, faction)
+    if chain.cat == "ability" then return true end
+    local home = chain.st and FACTION_ZONES[chain.st.z]
+    return not home or home == faction
+end
+
+-- the player's class table, filtered to what this character can learn (built once)
+local function Data()
+    if data ~= nil then return data or nil end
+    local _, class = UnitClass("player")
+    local make = ns.IS_FOREVER and ns.TrainerData and ns.TrainerData[class]
+    data = make and make() or false
+    ns.TrainerData = nil -- the other classes' functions can go
+    if not data then return nil end
+    local _, _, race = UnitRace("player")
+    local faction = UnitFactionGroup("player")
+    local spells = {}
+    byID = {}
+    for _, spell in ipairs(data.spells) do
+        if Allowed(spell, race, faction) then
+            spells[#spells + 1] = spell
+            byID[spell.id] = spell
+        end
+    end
+    data.spells = spells
+    local quests = {}
+    for _, chain in ipairs(data.quests) do
+        if Allowed(chain, race, faction) then
+            -- race-specific start: the one for this race
+            for _, s in ipairs(chain.sts or {}) do
+                if Allowed(s, race, faction) then
+                    chain.st, chain.lv = s.st or chain.st, s.lv or chain.lv
+                    break
+                end
+            end
+            if QuestFits(chain, race, faction) then quests[#quests + 1] = chain end
+        end
+    end
+    data.quests = quests
+    return data
+end
+
+function T.Has() return Data() ~= nil end
+
+function T.AdviceOn() return ns.db and ns.db.trainerAdvice ~= false end
+
+-- Learned, or replaced by a higher rank: Forever reports a lower rank as not known once a higher one
+-- is learned, so walk each known rank's chain (req = previous rank) down. Rebuilt per Waiting() call.
+local superseded = {}
+local function Known(id) return superseded[id] or C_SpellBook.IsSpellKnown(id) end
+
+local function MarkSuperseded()
+    wipe(superseded)
+    for _, spell in ipairs(data.spells) do
+        if C_SpellBook.IsSpellKnown(spell.id) then
+            local todo = { spell }
+            while #todo > 0 do
+                local current = table.remove(todo)
+                for _, id in ipairs(current.req or {}) do
+                    if not superseded[id] then
+                        superseded[id] = true
+                        if byID[id] then todo[#todo + 1] = byID[id] end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function AnyKnown(list)
+    for _, id in ipairs(list) do
+        if Known(id) then return true end
+    end
+    return false
+end
+
+local GERMAN = ns.LOCALE == "deDE"
+
+-- advice for a spell rank: code ("r" recommended, "o" optional, "s" skip), reason in the client language
+function T.Advice(spellID)
+    if not (T.AdviceOn() and spellID and Data()) then return end
+    local spell = byID[spellID]
+    if not (spell and spell.a) then return end
+    return spell.a, GERMAN and spell.de or spell.en
+end
+
+local LABELS = {
+    r = { "Recommended", { 0.557, 0.796, 0.706 } },
+    o = { "Optional", { 0.788, 0.671, 0.447 } },
+    s = { "You can skip it", { 0.64, 0.6, 0.53 } },
+}
+function T.AdviceLabel(code)
+    local label = LABELS[code]
+    if label then return L[label[1]], label[2] end
+end
+
+-- Spells waiting at the trainer: not known yet, previous rank known (or waiting too), talent known
+-- for talent ranks. ready = level reached. Upcoming ones up to `ahead` levels above the current.
+function T.Waiting(level, ahead)
+    local d = Data()
+    if not d then return {} end
+    local list, waiting = {}, {}
+    MarkSuperseded()
+    for _, spell in ipairs(d.spells) do
+        if spell.f ~= "pettrainer" and spell.lv <= level + (ahead or 0) and not Known(spell.id) then
+            local ok = true
+            if spell.req and not AnyKnown(spell.req) then
+                ok = false
+                for _, id in ipairs(spell.req) do
+                    if waiting[id] then ok = true break end
+                end
+            end
+            if ok and spell.t and not AnyKnown(spell.t) then ok = false end
+            if ok then
+                waiting[spell.id] = true
+                local name = C_Spell.GetSpellName(spell.id)
+                if name then
+                    list[#list + 1] = {
+                        id = spell.id, name = name, icon = C_Spell.GetSpellTexture(spell.id),
+                        rank = spell.rk and ((RANK or "Rank") .. " " .. spell.rk) or nil,
+                        level = spell.lv, cost = spell.c or 0, quest = spell.f == "quest",
+                        ready = spell.lv <= level, advice = T.AdviceOn() and spell.a or nil,
+                    }
+                end
+            end
+        end
+    end
+    return list
+end
+
+local function Done(chain)
+    for _, id in ipairs(chain.fin or chain.qs) do
+        if C_QuestLog.IsQuestFlaggedCompleted(id) then return true end
+    end
+    return false
+end
+
+local function InLog(chain)
+    for _, id in ipairs(chain.qs) do
+        if C_QuestLog.GetLogIndexForQuestID(id) then return true end
+    end
+    return false
+end
+
+local function Where(st)
+    if not st then return end
+    local npc = GERMAN and st.de or st.en
+    local zone = st.m and C_Map.GetMapInfo(st.m)
+    zone = zone and zone.name or st.z
+    if npc and zone then return npc .. ", " .. zone end
+    return npc or zone
+end
+
+-- Map pin with the on-screen arrow on the quest giver, and the map opened there
+function T.SetPin(entry)
+    local st = entry and entry.start
+    if not (st and st.m and C_Map.CanSetUserWaypointOnMap(st.m)) then return end
+    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(st.m, st.x / 100, st.y / 100))
+    C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+    ns.Print(L["Map pin set: %s"], entry.where or entry.name)
+    if ns.OpenWorldMap and not InCombatLockdown() then ns.OpenWorldMap(st.m) end
+end
+
+-- the starting zone of each race: which of several alternative starts to show first
+local HOME_ZONES = {
+    [1] = "Elwynn Forest", [3] = "Dun Morogh", [7] = "Dun Morogh", [4] = "Teldrassil", [2] = "Durotar",
+    [8] = "Durotar", [5] = "Tirisfal Glades", [6] = "Mulgore", [95] = "Zephras Isle", [96] = "Zephras Isle",
+}
+
+local function AllDone(list)
+    for _, id in ipairs(list) do
+        if not C_QuestLog.IsQuestFlaggedCompleted(id) then return false end
+    end
+    return true
+end
+
+local function AnyDone(list)
+    for _, id in ipairs(list) do
+        if C_QuestLog.IsQuestFlaggedCompleted(id) then return true end
+    end
+    return false
+end
+
+-- One entry per chain: state "done", "active" (in the quest log), "open" (level reached) or "later".
+-- Alternative starts (Questie's exclusiveTo: only one of them can be done) form one entry: the one
+-- done or started, else the one from the race's starting zone; the others go to entry.alternatives.
+-- Chains behind a pre-quest that can't be done anymore (its alternative was taken) drop out.
+local STATE_ORDER = { done = 4, active = 3, open = 2, later = 1 }
+function T.ClassQuests(level)
+    local d = Data()
+    if not d then return {} end
+    local _, _, race = UnitRace("player")
+    local home = HOME_ZONES[race]
+    local entries, byFirst = {}, {}
+    for _, chain in ipairs(d.quests) do
+        local state = Done(chain) and "done" or InLog(chain) and "active" or chain.lv <= level and "open" or "later"
+        local reward = chain.sp and chain.sp[1]
+        local entry = {
+            id = chain.id, level = chain.lv, ability = chain.cat == "ability", state = state, chain = chain,
+            name = GERMAN and chain.nde or chain.n, reward = reward,
+            rewardName = reward and C_Spell.GetSpellName(reward), icon = reward and C_Spell.GetSpellTexture(reward),
+            start = chain.st, where = Where(chain.st),
+        }
+        entries[#entries + 1] = entry
+        byFirst[chain.id] = entry
+    end
+    -- groups of alternative starts
+    local group = {}
+    for _, entry in ipairs(entries) do
+        if not group[entry] then
+            local members, queue = {}, { entry }
+            group[entry] = members
+            while #queue > 0 do
+                local e = table.remove(queue)
+                members[#members + 1] = e
+                for _, id in ipairs(e.chain.ex or {}) do
+                    local other = byFirst[id]
+                    if other and not group[other] then
+                        group[other] = members
+                        queue[#queue + 1] = other
+                    end
+                end
+            end
+        end
+    end
+    -- quests that can't be done anymore: the other alternatives of a taken one
+    local closed = {}
+    for _, entry in ipairs(entries) do
+        local members = group[entry]
+        if #members > 1 and not members.picked then
+            local pick
+            for _, e in ipairs(members) do
+                if not pick or STATE_ORDER[e.state] > STATE_ORDER[pick.state]
+                    or (e.state == pick.state and home and e.chain.st and e.chain.st.z == home and not (pick.chain.st and pick.chain.st.z == home)) then
+                    pick = e
+                end
+            end
+            members.picked = pick
+            pick.alternatives = {}
+            for _, e in ipairs(members) do
+                if e ~= pick then
+                    pick.alternatives[#pick.alternatives + 1] = e
+                    e.hidden = true
+                    if pick.state == "done" or pick.state == "active" then
+                        for _, id in ipairs(e.chain.qs) do closed[id] = true end
+                    end
+                end
+            end
+        end
+    end
+    local function AllClosed(list)
+        for _, id in ipairs(list) do
+            if not closed[id] then return false end
+        end
+        return true
+    end
+    -- pre-quests: one of `pre`, all of `preg`
+    for _, entry in ipairs(entries) do
+        local chain = entry.chain
+        if not entry.hidden and entry.state ~= "done" and entry.state ~= "active" then
+            if chain.pre and not AnyDone(chain.pre) then
+                if AllClosed(chain.pre) then entry.hidden = true else entry.state = "later" end
+            end
+            if chain.preg and not AllDone(chain.preg) then
+                local blocked = false
+                for _, id in ipairs(chain.preg) do if closed[id] then blocked = true end end
+                if blocked then entry.hidden = true else entry.state = "later" end
+            end
+        end
+    end
+    -- variants without exclusiveTo (several starts of one ability, same quest for both factions) count once
+    local list, seen = {}, {}
+    for _, entry in ipairs(entries) do
+        if not entry.hidden then
+            local key = entry.ability and (entry.reward or entry.name) or (entry.name .. "|" .. entry.level)
+            if key and seen[key] then
+                if STATE_ORDER[entry.state] > STATE_ORDER[seen[key].state] then
+                    seen[key].hidden = true
+                    seen[key] = entry
+                    list[#list + 1] = entry
+                end
+            else
+                if key then seen[key] = entry end
+                list[#list + 1] = entry
+            end
+        end
+    end
+    local out = {}
+    for _, entry in ipairs(list) do if not entry.hidden then out[#out + 1] = entry end end
+    table.sort(out, function(a, b)
+        if a.ability ~= b.ability then return a.ability end
+        if a.level ~= b.level then return a.level < b.level end
+        return (a.rewardName or a.name) < (b.rewardName or b.name)
+    end)
+    return out
+end
+
+-- Class quests to mention on level-up: ability chains open by now (not done, not in the quest log),
+-- other class quests only when they start exactly at this level
+function T.OpenQuests(level)
+    local list = {}
+    for _, entry in ipairs(T.ClassQuests(level)) do
+        if entry.state == "open" and (entry.ability or entry.level == level) then list[#list + 1] = entry end
+    end
+    table.sort(list, function(a, b) return a.level > b.level end)
+    return list
+end
+
+-- Advice lines below the tooltip of a spellbook card / trainer row (the owner carries muiAdviceID),
+-- under the gem divider. As a tooltip postcall: the game rebuilds spell tooltips once their data has
+-- loaded, lines added after SetSpellByID would be lost.
+local function AddAdviceLines(tooltip)
+    if tooltip ~= GameTooltip then return end
+    local owner = tooltip:GetOwner()
+    local spellID = owner and owner.muiAdviceID
+    if not spellID then return end
+    local code, reason = T.Advice(spellID)
+    if not code then return end
+    local label, color = T.AdviceLabel(code)
+    tooltip = ns.TooltipSection(tooltip)
+    tooltip:AddLine(label, color[1], color[2], color[3])
+    if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
+end
+
+ns:On("PLAYER_LOGIN", function()
+    if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
+end)

@@ -1,0 +1,25 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eUnit frames|r
+## Notes: mUI module: Unit frames. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Extras
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+UnitFrames/UnitFrames.lua
+UnitFrames/GroupFrames.lua
+UnitFrames/GroupHelpers.lua
+UnitFrames/GroupManager.lua
+UnitFrames/ThreatBar.lua
+UnitFrames/SwingTimer.lua
+UnitFrames/ClassReagents.lua
+UnitFrames/PetHelper.lua
+UnitFrames/BuffHelper.lua
+UnitFrames/AspectIndicator.lua
+UnitFrames/MirrorTimers.lua
+Core/Test.lua
+Auras/PlayerAuras.lua

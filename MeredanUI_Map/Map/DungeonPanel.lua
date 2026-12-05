@@ -191,11 +191,11 @@ local function LootRow(i)
     row.star.icon = UI.Icon(row.star, "Star", 14, GOLD)
     row.star.icon:SetPoint("CENTER")
     row.star:SetScript("OnClick", function()
-        ns.Wishlist.Toggle(row.itemID, ns.DungeonMapView.instance, selected)
+        if ns.Wishlist then ns.Wishlist.Toggle(row.itemID, ns.DungeonMapView.instance, selected) end -- Character module
     end)
     row.star:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(ns.Wishlist.Has(row.itemID) and L["Remove from wishlist"] or L["Add to wishlist"], 1, 1, 1)
+        GameTooltip:SetText(ns.Wishlist and ns.Wishlist.Has(row.itemID) and L["Remove from wishlist"] or L["Add to wishlist"], 1, 1, 1)
         GameTooltip:Show()
     end)
     row.star:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -235,7 +235,9 @@ local function FillLoot(row, entry)
     row.icon:SetTexture(C_Item.GetItemIconByID(id))
     row.kind:SetText(KindText(id, entry[2]))
     row.name:SetText("")
-    row.star.icon:SetAlpha(ns.Wishlist.Has(id) and 1 or 0.3)
+    -- wishlist star only with the Character module (the wishlist lives in the character window)
+    row.star:SetShown(ns.Wishlist ~= nil)
+    row.star.icon:SetAlpha(ns.Wishlist and ns.Wishlist.Has(id) and 1 or 0.3)
     local item = Item:CreateFromItemID(id)
     item:ContinueOnItemLoad(function()
         if row.itemID ~= id then return end
@@ -484,8 +486,9 @@ local function QuestLayout(instance)
 end
 
 local function UpdateHeader()
-    wishButton.text:SetText(ns.Wishlist.Count())
-    local open = ns.Wishlist.IsWindowShown()
+    wishButton:SetShown(ns.Wishlist ~= nil) -- Character module
+    wishButton.text:SetText(ns.Wishlist and ns.Wishlist.Count() or "")
+    local open = ns.Wishlist and ns.Wishlist.IsWindowShown()
     for _, e in ipairs(wishButton.edges) do e:SetVertexColor(unpack(open and GOLD or BLACK)) end
     TabStyle(bossTab, current == "bosses")
     TabStyle(questTab, current == "quests")
@@ -564,7 +567,7 @@ function P.Attach(parent, topLeft, bottomRight, hide)
     local star = UI.Icon(wishButton, "Star", 14, GOLD)
     star:SetPoint("RIGHT", wishButton, "CENTER", -4, 0)
     wishButton:SetScript("OnClick", function()
-        ns.Wishlist.ToggleWindow()
+        if ns.Wishlist then ns.Wishlist.ToggleWindow() end
         UpdateHeader()
     end)
     wishButton:SetScript("OnEnter", function(self)
@@ -606,8 +609,10 @@ function P.Attach(parent, topLeft, bottomRight, hide)
         end
     end)
 
-    ns.Wishlist.AddListener(function()
-        if frame:IsShown() then P.Refresh() end
-    end)
-    parent:HookScript("OnHide", function() ns.Wishlist.HideWindow() end)
+    if ns.Wishlist then
+        ns.Wishlist.AddListener(function()
+            if frame:IsShown() then P.Refresh() end
+        end)
+    end
+    parent:HookScript("OnHide", function() if ns.Wishlist then ns.Wishlist.HideWindow() end end)
 end

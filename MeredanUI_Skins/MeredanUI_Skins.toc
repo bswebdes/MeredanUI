@@ -7,6 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Loot
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Skins/Dialogs.lua

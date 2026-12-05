@@ -7,6 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Extras, MeredanUI_UnitFrames
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Minimap/Minimap.lua
