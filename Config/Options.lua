@@ -259,7 +259,7 @@ local function BarRows(page, keys) -- mui:needs ActionBars
     for _, key in ipairs(keys) do
         -- visibility on the left, button text checkboxes on the right
         local function Shown(what) return not ns.ActionBarTextShown or ns.ActionBarTextShown(key, what) end
-        page:AddDualDropdown(L["MOVER_" .. key], BarVisibilityItems,
+        local barRow = page:AddDualDropdown(L["MOVER_" .. key], BarVisibilityItems,
             function() return ns.ActionBarMode and ns.ActionBarMode(key) or ns.VisibilityMode(ns.db.actionBars[key]) end,
             function(value)
                 ns.db.actionBars[key] = value
@@ -283,12 +283,23 @@ local function BarRows(page, keys) -- mui:needs ActionBars
                 if macro then return L["Macro"] end
                 return L["No texts"]
             end)
+        local lastRow = barRow
         if key == "bar2" or key == "bar3" or key == "bar7" or key == "bar8" then
             page.wideRows = true -- full-width section: slider starts in the middle, under the fields
-            page:AddSlider(L["Buttons"], 2, 12, 2, Getter(key .. "Buttons"),
-                Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12).muiWide = true
+            lastRow = page:AddSlider(L["Buttons"], 2, 12, 2, Getter(key .. "Buttons"),
+                Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12)
+            lastRow.muiWide = true
             page.wideRows = nil
         end
+        -- one bar = one block: a soft background behind its rows (visibility + button count)
+        local block = CreateFrame("Frame", nil, page)
+        block:SetFrameLevel(page:GetFrameLevel())
+        block:SetPoint("TOPLEFT", barRow, "TOPLEFT", -4, 5)
+        block:SetPoint("BOTTOMRIGHT", lastRow, "BOTTOMRIGHT", 4, -5)
+        local shade = block:CreateTexture(nil, "BACKGROUND")
+        shade:SetAllPoints()
+        shade:SetColorTexture(1, 1, 1, 0.035)
+        page.y = page.y + 8 -- air between the blocks
     end
 end
 
