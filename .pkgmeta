@@ -2,6 +2,11 @@ package-as: MeredanUI
 
 # Modules: own addon folders next to the base in the zip
 move-folders:
+  MeredanUI/MeredanUI_CraftQueue: MeredanUI_CraftQueue
+  MeredanUI/MeredanUI_Professions: MeredanUI_Professions
+  MeredanUI/MeredanUI_NPC: MeredanUI_NPC
+  MeredanUI/MeredanUI_Bags: MeredanUI_Bags
+  MeredanUI/MeredanUI_Map: MeredanUI_Map
   MeredanUI/MeredanUI_Quests: MeredanUI_Quests
   MeredanUI/MeredanUI_Chat: MeredanUI_Chat
   MeredanUI/MeredanUI_Minimap: MeredanUI_Minimap

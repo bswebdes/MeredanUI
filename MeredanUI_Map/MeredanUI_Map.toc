@@ -1,0 +1,26 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eMap|r
+## Notes: mUI module: Map. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Character
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Map/MapRevealData.lua
+Map/DungeonApproaches.lua
+Map/MapExtras.lua
+Map/WeaponMasters.lua
+Map/DungeonMapData.lua
+Map/DungeonMapDataForever.lua
+Map/DungeonMap.lua
+Map/DungeonPinData.lua
+Map/DungeonPins.lua
+Map/DungeonLoot.lua
+Map/DungeonPanel.lua
+Map/WorldMap.lua
+Map/FlightMap.lua
+Character/Wishlist.lua

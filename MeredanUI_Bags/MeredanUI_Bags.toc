@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eBags & bank|r
+## Notes: mUI module: Bags & bank. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Bags/BagsData.lua
+Bags/Bags.lua
+Bags/BagnonSkin.lua
+Bags/Bank.lua
+Bags/GuildBank.lua
+Bags/AutoBuy.lua
+Bags/ToolGuard.lua
+Bags/TaintCheck.lua

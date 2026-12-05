@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eNPC windows|r
+## Notes: mUI module: NPC windows. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+NPC/Merchant.lua
+NPC/Trainer.lua
+NPC/Gossip.lua
+NPC/Quest.lua
+NPC/ItemText.lua
+NPC/Mail.lua
+NPC/Trade.lua
