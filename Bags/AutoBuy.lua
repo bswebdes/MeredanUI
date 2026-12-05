@@ -20,7 +20,7 @@ function ns.AutoBuyAmount(key, default)
     return amount
 end
 
-local function WantedAmmoClass() return ns.WantedAmmoClass() end -- UnitFrames/ClassReagents.lua
+local function WantedAmmoClass() return ns.WantedAmmoClass() end -- Core/Shared.lua
 
 local function MinLevel(itemID)
     local _, _, _, itemLevel, minLevel = C_Item.GetItemInfo(itemID)
