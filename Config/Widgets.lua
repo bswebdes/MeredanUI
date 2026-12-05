@@ -944,7 +944,9 @@ function UI.Page(parent)
         slider:SetMinMaxValues(minValue, maxValue)
         slider:SetValueStep(step)
         slider:SetObeyStepOnDrag(true)
-        slider:EnableMouseWheel(true)
+        -- no mouse wheel: scrolling the settings page over a slider turned it instead of the page
+        -- (bar 8 went from 8 to 2 buttons "by itself", #121). The wheel now always scrolls the page.
+        slider:EnableMouseWheel(false)
         slider:SetHitRectInsets(0, 0, -4, -4)
 
         -- Bar as textures below the thumb (a separate frame would sit on top)
@@ -994,9 +996,6 @@ function UI.Page(parent)
             v = Round(v)
             Show(v)
             if not updating then set(v) end
-        end)
-        slider:SetScript("OnMouseWheel", function(_, delta)
-            Apply(slider:GetValue() + delta * step)
         end)
 
         value:SetScript("OnEnterPressed", function()
