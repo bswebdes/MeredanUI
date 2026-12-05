@@ -32,6 +32,30 @@ function ns.ModuleAddon(area)
     local name = ADDON_NAME .. "_" .. area
     return C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist(name) and name or nil
 end
+-- mUI's modules in the order of the settings page, with their names (Config/Options.lua > Modules)
+ns.MODULE_AREAS = {
+    { "UnitFrames", "Unit frames" }, { "Nameplates", "Nameplates" }, { "ActionBars", "Action bars" },
+    { "Combat", "Combat" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
+    { "Tooltip", "Tooltip" }, { "Bags", "Bags & bank" }, { "Loot", "Loot" }, { "Upgrades", "Upgrades" },
+    { "Map", "Map" }, { "Quests", "Quests" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
+    { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
+    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "AddonSkins", "Addon skins" },
+    { "Themes", "Themes" }, { "Extras", "Extras" },
+}
+-- Module addon switched on for this character (true while the area still lives in the base)
+function ns.ModuleEnabled(area)
+    local name = ns.ModuleAddon(area)
+    if not name then return true end
+    return C_AddOns.GetAddOnEnableState(name, UnitGUID("player")) > Enum.AddOnEnableState.None
+end
+-- Switch a module addon for this character, like its checkbox in the addon list (takes effect after
+-- a reload)
+function ns.SetModuleEnabled(area, on)
+    local name = ns.ModuleAddon(area)
+    if not name then return end
+    if on then C_AddOns.EnableAddOn(name, UnitGUID("player")) else C_AddOns.DisableAddOn(name, UnitGUID("player")) end
+end
+
 -- Half-finished update (old module folders next to a new base or the other way round): the parts
 -- don't fit together, errors would follow. One warning per login names the modules (ElvUI does
 -- the same for its folders).

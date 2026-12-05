@@ -1169,6 +1169,21 @@ local PAGES = {
                     get = function() return ns.db.upgrades ~= "off" end,
                     set = function(value) ns.db.upgrades = value and "damage" or "off" end },
             }, 2)
+            -- mUI's module addons (own folders, like their checkboxes in the addon list); only the
+            -- modules that already are own folders
+            local moduleEntries = {}
+            for _, m in ipairs(ns.MODULE_AREAS) do
+                local area = m[1]
+                if ns.ModuleAddon(area) then
+                    moduleEntries[#moduleEntries + 1] = { label = L[m[2]],
+                        get = function() return ns.ModuleEnabled(area) end,
+                        set = function(value) ns.SetModuleEnabled(area, value) end, opts = RELOAD }
+                end
+            end
+            if #moduleEntries > 0 then
+                page:AddHeader(L["mUI modules"])
+                page:AddCheckboxGrid(moduleEntries, 2)
+            end
             -- mUI's own windows (Forever): each replaces Blizzard's window with its own
             if ns.IS_FOREVER then
                 for _, group in ipairs(WINDOW_GROUPS) do
