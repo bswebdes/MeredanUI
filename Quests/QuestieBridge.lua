@@ -154,8 +154,20 @@ local function MoveProvider()
             -- our pin frame: wrap OnAcquired to hook each Questie icon it carries (once per icon)
             local acquired = frame.OnAcquired
             frame.OnAcquired = function(pin, icon, ...)
+                pin.muiScale = nil -- a reused pin lays out again
                 acquired(pin, icon, ...)
                 HookIcon(icon)
+            end
+            -- Zoom: the canvas re-scales and re-places every pin on each zoom step. Questie's icons
+            -- have no scaling limits, so their scale only follows the global pin scale and their spot
+            -- on the canvas never moves: redoing both for hundreds of icons cost ~29 ms per zoom step
+            -- (measured, #128). Only when that scale really changed.
+            frame.OnCanvasScaleChanged = function(pin)
+                local scale = pin:GetMap():GetGlobalPinScale()
+                if pin.muiScale == scale and not pin.startScale then return end
+                pin.muiScale = scale
+                pin:ApplyCurrentScale()
+                pin:ApplyCurrentAlpha()
             end
             return frame
         end
