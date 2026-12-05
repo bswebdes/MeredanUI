@@ -469,7 +469,8 @@ local function BuildPool(group)
             for line in (text or ""):gmatch("[^;]+") do
                 local row = ParseRow(code, line, ctx.side, ctx.classBit)
                 if row and InPool(code, row, ctx) then
-                    local id, score, pending, suffix = row[ID], nil, nil, nil
+                    local id = row[ID]
+                    local score, pending, suffix
                     if flbis then
                         score, pending = FLBiSAnswer(group, row)
                         suffix = row[SUFFIX] and Won(group, row[SUFFIX])[row[RPP] or 0]
@@ -553,16 +554,36 @@ end
 -- The rank or the upgrade rating was turned on (settings): the warm-up stopped while they were off
 function ns.BisWarmUp() StartWarm(WARM_RESET) end
 
+-- A tooltip asked for a group that isn't scored yet: score it next, in the background
+local function WarmFirst(group)
+    for i, queued in ipairs(warmQueue) do
+        if queued == group then table.remove(warmQueue, i) break end
+    end
+    table.insert(warmQueue, 1, group)
+    if not warmTimer then WarmLater(WARM_STEP) end
+end
+
 -- Rank among the pool without the item itself (1 = best), and score / best score, the best of the
 -- pool and the item. nil when the pool is empty or not fully scored yet, or when no score is above 0.
+-- Reads only finished pools: building one parses up to ~40 KB of rows and must never run inside the
+-- tooltip pass (that froze hovering after every gear change); a missing pool is queued instead.
 function ns.BisRank(group, itemID, score)
     if type(score) ~= "number" then return end
-    local pool = Pool(group)
+    if not GROUP_CODES[group] then return end
+    local pool = scored[group]
+    if not pool then
+        if RankShown() then WarmFirst(group) end
+        return
+    end
     if not pool or next(pool) == nil then return end
     local above, best = 0, score
+    -- the item's own pool entry is left out of both: it may hold a better random suffix than the
+    -- hovered one, which showed "#1" next to "80% of best"
     for id, s in pairs(pool) do
-        if id ~= itemID and s > score + TIE then above = above + 1 end
-        if s > best then best = s end
+        if id ~= itemID then
+            if s > score + TIE then above = above + 1 end
+            if s > best then best = s end
+        end
     end
     if best <= 0 then return end
     return 1 + above, score / best
@@ -641,13 +662,11 @@ local function SkillsChanged()
     if Proficiency() ~= proficiency then ns.ForeverReset() end
 end
 
--- A failed load (no such item) leaves the item out; the refresh then shows the rank of the rest
-local refreshSoon = ns.Debounce(ns.RefreshItemTooltip)
+-- A failed load (no such item) leaves the item out; the next tooltip refresh shows the rank of the rest
 local function ItemLoaded(_, itemID, success)
     if waiting[itemID] then
         waiting[itemID] = nil
         if success == false then failed[itemID] = true end
-        refreshSoon()
     end
 end
 

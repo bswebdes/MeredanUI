@@ -490,14 +490,29 @@ function ns.ForeverLearnable(link)
     if percent then return skill, percent end
 end
 
--- Gear, level, talents or weights changed -> recompute
-local function Reset()
+-- Gear, level, talents or weights changed -> recompute. keepPools: a gear change alone doesn't change
+-- which items are in the BiS pools or how they score, so their (costly) rebuild is skipped.
+local function Reset(keepPools)
     wipe(itemCache)
     itemCount = 0
     weights, source, gearTotal = nil, nil, nil
     activeTree, activeBear, talentTrees = nil, nil, nil
-    if ns.BisRankReset then ns.BisRankReset() end
+    if not keepPools and ns.BisRankReset then ns.BisRankReset() end
     if ns.RefreshBags then ns.RefreshBags() end
+end
+
+-- One reset per burst (equipping a set fires PLAYER_EQUIPMENT_CHANGED for every piece)
+local resetPending, resetPools = false, false
+local function ResetSoon(keepPools)
+    if not keepPools then resetPools = true end
+    if resetPending then return end
+    resetPending = true
+    C_Timer.After(0.3, function()
+        resetPending = false
+        local pools = resetPools
+        resetPools = false
+        Reset(not pools)
+    end)
 end
 -- Druid: remember whether the last shapeshift was bear or cat (power type rage / energy); caster and
 -- travel forms keep the last choice, so a bear tank stays scored as a tank between pulls
@@ -526,7 +541,8 @@ ns:On("PLAYER_LOGIN", function()
     end
     for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED",
         "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, function() C_Timer.After(0.3, Reset) end)
+        local keepPools = event == "PLAYER_EQUIPMENT_CHANGED"
+        pcall(ns.On, ns, event, function() ResetSoon(keepPools) end)
     end
 end)
 

@@ -33,19 +33,25 @@ function ns.TooltipSection(tooltip)
     return section
 end
 
--- Is every recorded left text already in the tooltip? Text that cannot be read counts as absent.
+-- Is every recorded line already in the tooltip, left and right text? Text that cannot be read counts
+-- as absent. The right text counts too: a score that changed (e.g. FLBiS finished loading) must be
+-- written again even when its label stayed the same.
 local function AllWritten(tooltip, section)
     local name = tooltip:GetName()
     if not name then return false end
     local present = {}
     for i = 1, tooltip:NumLines() do
-        local line = _G[name .. "TextLeft" .. i]
-        local text = line and line:GetText()
-        if ns.Readable(text) then present[text] = true end
+        local left, right = _G[name .. "TextLeft" .. i], _G[name .. "TextRight" .. i]
+        local l = left and left:GetText()
+        local r = right and right:IsShown() and right:GetText() or ""
+        if ns.Readable(l) and ns.Readable(r) then present[l .. "\031" .. r] = true end
     end
     for i = 1, #section do
         local c = section[i]
-        if c[1] ~= "mark" and not present[c[2]] then return false end
+        if c[1] ~= "mark" then
+            local right = c[1] == true and (c[3] or "") or ""
+            if not present[c[2] .. "\031" .. right] then return false end
+        end
     end
     return true
 end

@@ -207,8 +207,7 @@ end
 function ns.WeightsChanged()
     ns.WEIGHTS_VERSION = ns.WEIGHTS_VERSION + 1
     pawnCache, pawnCacheKey, pawnCached = nil, nil, nil
-    if ns.ForeverReset then ns.ForeverReset() end
-    if ns.BisRankReset then ns.BisRankReset() end
+    if ns.ForeverReset then ns.ForeverReset() end -- reaches ns.BisRankReset as well
 end
 
 -- A function that runs fn once, 0.2 s after the first call of a burst
@@ -224,12 +223,10 @@ function ns.Debounce(fn)
     end
 end
 
--- Build the shown item tooltip again, so it reads the new scores
-function ns.RefreshItemTooltip()
-    if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
-        GameTooltip:RefreshData()
-    end
-end
+-- No forced tooltip rebuild here: GameTooltip:RefreshData() from addon code rebuilds Blizzard's
+-- tooltip in our tainted execution (infoList, shouldRefreshData ...), also for unit tooltips in
+-- combat. New scores show on the next refresh: item owners refresh their tooltip themselves
+-- (UpdateTooltip every 0.2 s), others on the next hover.
 
 -- Pawn and FLBiS announce their own changes. Collapse bursts to one reset per 0.2 s. Checked against
 -- the wanted source: a change that makes the addon unusable (scale deleted, API gone) moves the
@@ -247,6 +244,6 @@ ns:On("PLAYER_LOGIN", function()
         hooksecurefunc("PawnResetTooltips", Watcher("pawn"))
     end
     if FLBiSReady() and ForeverLevelingBiS_API.OnChanged then
-        pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis", ns.RefreshItemTooltip))
+        pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis"))
     end
 end)
