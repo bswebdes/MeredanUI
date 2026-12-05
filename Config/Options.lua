@@ -1179,7 +1179,12 @@ local PAGES = {
             for _, m in ipairs(ns.MODULE_AREAS) do
                 local area = m[1]
                 if ns.ModuleAddon(area) then
-                    moduleEntries[#moduleEntries + 1] = { label = L[m[2]],
+                    local label = L[m[2]]
+                    -- switched on but not running (failed to load, or switched on since the last reload)
+                    if ns.ModuleEnabled(area) and not ns.ModuleLoaded(area) then
+                        label = label .. "  |cffd9b25b" .. L["(not active)"] .. "|r"
+                    end
+                    moduleEntries[#moduleEntries + 1] = { label = label,
                         get = function() return ns.ModuleEnabled(area) end,
                         set = function(value) ns.SetModuleEnabled(area, value) end, opts = RELOAD }
                 end
