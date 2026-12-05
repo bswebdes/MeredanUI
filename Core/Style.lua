@@ -405,6 +405,8 @@ ns.MATERIAL_ORDER = { { "iron", L["Iron"] } }
 function ns.RegisterFrameMaterial(key, label, def)
     if not ns.FRAME_MATERIALS[key] then ns.MATERIAL_ORDER[#ns.MATERIAL_ORDER + 1] = { key, label } end
     ns.FRAME_MATERIALS[key] = def
+    -- like RegisterTheme: the profile was applied with iron before modules loaded
+    if ns.db and ns.db.frameMaterial == key and ns.ApplySettings then ns.ApplySettings() end
 end
 
 function ns.Material()

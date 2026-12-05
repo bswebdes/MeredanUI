@@ -291,7 +291,9 @@ local PAGES = {
                 ns.db.panelOpacity = value
                 ns.RefreshStyle()
             end, RELOAD)
-            page:AddDropdown(L["Theme"], ThemeItems, Getter("theme"), Setter("theme", ns.RefreshStyle))
+            -- a saved theme/material whose module is off shows what is really in use (class colour / iron)
+            page:AddDropdown(L["Theme"], ThemeItems, function() return ns.THEMES[ns.db.theme] and ns.db.theme or "class" end,
+                Setter("theme", ns.RefreshStyle))
             page:AddDropdown(L["Icons"], function() return { { value = "3d", label = "3D" }, { value = "flat", label = L["Flat"] } } end,
                 function() return ns.db.iconStyle == "flat" and "flat" or "3d" end, Setter("iconStyle", ns.ApplyIconStyle),
                 Help(L["Status and role icons on the unit and group frames."]))
@@ -300,7 +302,8 @@ local PAGES = {
                 for _, m in ipairs(ns.MATERIAL_ORDER) do items[#items + 1] = { value = m[1], label = m[2] } end
                 return items
             end,
-                Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
+                function() return ns.FRAME_MATERIALS[ns.db.frameMaterial] and ns.db.frameMaterial or "iron" end,
+                Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
                 return {
                     { value = "none", label = L["None"] },
@@ -618,10 +621,7 @@ local PAGES = {
                     end,
                         Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
                     ratingRows[#ratingRows + 1] = rankRow
-                    -- the rank belongs to the advanced display
-                    hooksecurefunc(rankRow, "Refresh", function(self)
-                        if ns.db.upgradeDisplay == "simple" then self:SetAlpha(0.35) end
-                    end)
+                    ratingRows.rank = rankRow -- greys out in the simple display too (loop below)
                     -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
                     ratingRows[#ratingRows + 1] = page:AddDropdown(L["Weights from"], SourceItems, ns.WantedWeightSource,
                         ns.SetWeightSource,
@@ -667,7 +667,10 @@ local PAGES = {
                 end
                 -- rating off: the rows below it don't apply, so they grey out
                 for _, row in ipairs(ratingRows) do
-                    hooksecurefunc(row, "Refresh", function(self) self:SetAlpha(ns.UpgradeMode() == "off" and 0.35 or 1) end)
+                    hooksecurefunc(row, "Refresh", function(self)
+                        local off = ns.UpgradeMode() == "off" or (self == ratingRows.rank and ns.UpgradeSimple())
+                        self:SetAlpha(off and 0.35 or 1)
+                    end)
                 end
             end -- Upgrades module
             page:AddHeader(L["Items"])

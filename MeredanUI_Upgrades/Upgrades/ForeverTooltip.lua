@@ -345,6 +345,7 @@ end
 -- Simple display: only the arrow with the percent, like the rating before the BiS rank. No score line,
 -- no rank, no box; an item for a higher level still says so.
 local function AddSimpleLines(tooltip, report, emptySlot)
+    if boxes[tooltip] then HideBox(boxes[tooltip]) end -- no box in the simple display
     local gain = report.gain and report.pct ~= 0
     if report.equipped or not (emptySlot or report.mainPct or gain or report.reqLevel) then return end
     local ctx = { section = ns.TooltipSection(tooltip), animated = false, arrows = {}, indent = 0,
@@ -359,7 +360,6 @@ local function AddSimpleLines(tooltip, report, emptySlot)
         ArrowLine(ctx, pct, abs(pct) < 0.05 and (pct > 0 and L["Slightly better"] or L["Slightly worse"]) or SimplePercent(pct))
     end
     if report.reqLevel then StatusLine(ctx, Spacer(SLOT), L["Usable at level %d"]:format(report.reqLevel), LEVEL) end
-    if boxes[tooltip] then HideBox(boxes[tooltip]) end
 end
 
 function ns.AddForeverUpgradeLines(tooltip, link)
