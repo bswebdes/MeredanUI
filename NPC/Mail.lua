@@ -56,25 +56,9 @@ local function Header(i)
         gm = isGM }
 end
 
--- Count attachments in the whole inbox (summary reports only what was actually taken)
-local function CountAttachments()
-    local total = 0
-    for i = 1, GetInboxNumItems() do
-        for a = 1, MAX_RECEIVE do
-            if GetInboxItem(i, a) then total = total + 1 end
-        end
-    end
-    return total
-end
-
 local function StopOpening(reason)
     if not opening then return end
-    opening.items = math.max((opening.startItems or 0) - CountAttachments(), 0)
-    local earned = GetMoney() - opening.startMoney
-    local parts = {}
-    if earned > 0 then parts[#parts + 1] = GetMoneyString(earned, true) end
-    if opening.items > 0 then parts[#parts + 1] = L["%d items"]:format(opening.items) end
-    if #parts > 0 then ns.Print(L["Mail: %s."]:format(table.concat(parts, " " .. L["and"] .. " "))) end
+    -- no summary of our own: the game already prints every gold and item taken (#120)
     if reason then ns.Print(reason) end
     opening = nil
     wipe(selected)
@@ -117,8 +101,8 @@ end
 
 local function StartOpening(mode, only)
     if opening then return end
-    opening = { mode = mode, only = only, index = (GetInboxNumItems()), startMoney = GetMoney(), items = 0, steps = 0,
-        tries = {}, startItems = CountAttachments() }
+    opening = { mode = mode, only = only, index = (GetInboxNumItems()), steps = 0,
+        tries = {} }
     Step()
 end
 
