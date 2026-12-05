@@ -51,6 +51,11 @@ local function WholePercent(value)
     if rounded == 0 then return "<1%" end
     return (value >= 0 and "+" or "−") .. rounded .. "%"
 end
+-- Simple display: below 1 % one decimal ("+0.5%") instead of "<1%", above whole numbers
+local function SimplePercent(value)
+    if abs(value) >= 0.95 then return WholePercent(value) end
+    return (value >= 0 and "+" or "−") .. Decimal(abs(value)) .. "%"
+end
 
 -- Flat triangle prefix: up for better, down for worse
 local function Arrow(value, color)
@@ -167,7 +172,8 @@ local function AddGain(ctx, report)
     end
     -- no "vs <item name>": the gain is always against what is worn (Benny)
     local text = FormatGain(report.gain)
-    if not report.noPct then text = text .. " (" .. WholePercent(pct) .. ")" end -- noPct: vs a score of 0
+    -- noPct: vs a score of 0; below 1 % the percent says nothing the gain doesn't (Benny)
+    if not report.noPct and floor(abs(pct) + 0.5) > 0 then text = text .. " (" .. WholePercent(pct) .. ")" end
     ArrowLine(ctx, pct, text)
 end
 -- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
@@ -346,11 +352,11 @@ local function AddSimpleLines(tooltip, report, emptySlot)
     if emptySlot then
         StatusLine(ctx, Spacer(SLOT), L["Fills empty slot: %s"]:format(emptySlot), HINT)
     elseif report.mainPct then
-        ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", WholePercent(report.mainPct))
-        ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", WholePercent(report.offPct))
+        ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", SimplePercent(report.mainPct))
+        ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", SimplePercent(report.offPct))
     elseif gain then
         local pct = report.pct
-        ArrowLine(ctx, pct, abs(pct) < 0.05 and (pct > 0 and L["Slightly better"] or L["Slightly worse"]) or WholePercent(pct))
+        ArrowLine(ctx, pct, abs(pct) < 0.05 and (pct > 0 and L["Slightly better"] or L["Slightly worse"]) or SimplePercent(pct))
     end
     if report.reqLevel then StatusLine(ctx, Spacer(SLOT), L["Usable at level %d"]:format(report.reqLevel), LEVEL) end
     if boxes[tooltip] then HideBox(boxes[tooltip]) end
