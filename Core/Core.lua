@@ -418,8 +418,9 @@ local DEFAULTS = {
     upgradeDisplay = "advanced", -- Forever item tooltip: "simple" = arrow + percent only, "advanced" = score, gain, rank
     tooltipLinesPosition = "top", -- item tooltip: mUI's lines "top" (right after the item's own lines) or "bottom" (below other addons)
     -- own buffs/debuffs left of the minimap (apply after reload)
-    auraSize = "medium",    -- buff/debuff size: "small", "medium", "large"
-    auraTime = "below",     -- time left "below" (under the icon) or "inside" (in the icon)
+    auraBuffSize = "small",    -- own buffs: "small", "medium", "large" (small = the old medium)
+    auraDebuffSize = "medium", -- own debuffs: "small", "medium", "large"
+    auraTime = "below",        -- time left "below" (under the icon) or "inside" (in the icon)
     microMenu = "always", -- micro menu bottom right: "always", "mouseover", "hidden"
     addonBar = "mouseover", -- other addons' minimap buttons as a bar above the micro menu
     addonBarHidden = {},    -- [key] = true: hide addon from the bar
@@ -551,7 +552,17 @@ local function MigrateSettings(db)
     if version < 3 then db.actionBarArt = true end
     -- v4: end caps became a choice (none / Blizzard / class animals)
     if version < 4 then db.actionBarArt = db.actionBarArt == false and "none" or "class" end
-    db.settingsVersion = 4
+    -- v5: buffs and debuffs got their own size (the old one size for both goes); the time bar is gone
+    if version < 5 then
+        local old = db.auraSize
+        if old then
+            db.auraBuffSize = db.auraBuffSize or (old == "large" and "medium" or "small")
+            db.auraDebuffSize = db.auraDebuffSize or old
+            db.auraSize = nil
+        end
+        if db.auraTime == "bar" then db.auraTime = "below" end
+    end
+    db.settingsVersion = 5
 end
 
 -- Short realm name: Forever's "CAMWOW EU5 Realm 10 RP" -> short "RP", long "EU5-10 RP".

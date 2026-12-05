@@ -142,8 +142,7 @@ local function ProfileItems() -- mui:needs Upgrades
 end
 
 local function AuraTimeItems()
-    return { { value = "below", label = L["Below the icon"] }, { value = "inside", label = L["Inside the icon"] },
-        { value = "bar", label = L["Bar below the icon"] } }
+    return { { value = "below", label = L["Below the icon"] }, { value = "inside", label = L["Inside the icon"] } }
 end
 
 local function QuestXPItems()
@@ -546,7 +545,8 @@ local PAGES = {
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
             page:AddTitle(L["Buffs & debuffs"], L["Your buffs and debuffs left of the minimap. The preview shows changes right away."])
-            page:AddDropdown(L["Size"], StageItems, Getter("auraSize"), Live("auraSize"), RELOAD)
+            page:AddDropdown(L["Buff size"], StageItems, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
+            page:AddDropdown(L["Debuff size"], StageItems, Getter("auraDebuffSize"), Live("auraDebuffSize"), RELOAD)
             page:AddDropdown(L["Time remaining"], AuraTimeItems, Getter("auraTime"), Live("auraTime"), RELOAD)
         end,
     },

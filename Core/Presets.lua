@@ -15,7 +15,7 @@ local COMMON = {
     frameSize = "medium", bossSize = "medium",
     groupFrames = true, groupSolo = false, autoInvite = false,
     nameplates = true, plateClassification = true,
-    auraSize = "medium",
+    auraBuffSize = "small", auraDebuffSize = "medium",
     tooltipAnchor = "corner", tooltipHideInCombat = false, tooltipIDs = false, tooltipTarget = true,
     ["actionBars.bar1"] = "always", ["actionBars.bar2"] = "always", ["actionBars.bar3"] = "always",
     ["actionBars.bar4"] = "always", ["actionBars.bar5"] = "always", ["actionBars.petbar"] = "always",
@@ -48,7 +48,7 @@ local STYLE_VALUES = {
         autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
     },
     comfort = {
-        theme = "class", afkScreen = true, auraTime = "bar",
+        theme = "class", afkScreen = true, auraTime = "inside",
         castbar = "full", executeLine = true, ammoCounter = true, swingTimer = true, petHelper = true, buffHelper = true, aspectIndicator = true, attackWithAbilities = true, autoSpellRanks = true, autoPlaceSpells = true,
         threatBar = "group",
         autoRole = true, readyCheckReminder = true,

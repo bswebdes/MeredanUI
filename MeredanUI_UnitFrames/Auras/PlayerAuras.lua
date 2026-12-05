@@ -27,54 +27,22 @@ hidden:Hide()
 local styleElement = { __owner = { colors = ns.oUF.colors } }
 
 local function TimeInside() return ns.db.auraTime == "inside" end
--- "Bar" mode: a thin draining bar below the icon instead of a number; color goes from
--- accent via yellow to red as time runs out
-local function TimeBar() return ns.db.auraTime == "bar" end
-local BAR_HEIGHT, BAR_GAP = 5, 4
-local SAGE, YELLOW, RED = { 0.557, 0.796, 0.706 }, { 0.93, 0.79, 0.36 }, { 0.88, 0.36, 0.32 }
-local barCurve
-if C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor then
-    barCurve = C_CurveUtil.CreateColorCurve()
-    barCurve:AddPoint(0, CreateColor(RED[1], RED[2], RED[3]))
-    barCurve:AddPoint(0.15, CreateColor(RED[1], RED[2], RED[3]))
-    barCurve:AddPoint(0.35, CreateColor(YELLOW[1], YELLOW[2], YELLOW[3]))
-    barCurve:AddPoint(0.6, CreateColor(SAGE[1], SAGE[2], SAGE[3]))
-    barCurve:AddPoint(1, CreateColor(SAGE[1], SAGE[2], SAGE[3]))
-end
-local timeBars = {} -- [bar] = aura button
-local function ColorBar(bar, color) bar:SetStatusBarColor(color:GetRGB()) end -- reused: no closure per tick
--- Recolor every 0.2s from Blizzard's duration object (values may be secret: pass through only)
-C_Timer.NewTicker(0.2, function()
-    if not barCurve then return end
-    for bar, button in pairs(timeBars) do
-        -- Aura button visibility is secret - don't check it, just color all
-        if button.GetAuraDuration then
-            local ok, duration = pcall(button.GetAuraDuration, button)
-            if ok and duration and duration.EvaluateRemainingPercent then
-                local okColor, color = pcall(duration.EvaluateRemainingPercent, duration, barCurve)
-                -- Color may be secret: pass through only, swallow errors (bar stays accent-colored)
-                if okColor and color then pcall(ColorBar, bar, color) end
-            end
-        end
-    end
-end)
-
 -- Container metrics - shared by the real containers and the demo
 local function Metrics(size, perRow, rows)
     local iconSize, spacing = ns.Snap(size), ns.Snap(SPACING)
-    local timeBelow = TimeBar() and ns.Snap(BAR_HEIGHT + BAR_GAP + 1) or (not TimeInside() and ns.Snap(TIME_HEIGHT) or 0)
+    local timeBelow = not TimeInside() and ns.Snap(TIME_HEIGHT) or 0
     local lineSpacing = spacing + timeBelow
     local width = perRow * iconSize + (perRow - 1) * spacing
     local height = rows * iconSize + (rows - 1) * lineSpacing + timeBelow
     return iconSize, spacing, lineSpacing, width, height
 end
 
--- Size as a step for both (buff, debuff); fixed count per row
-local AURA_SIZES = { small = { 30, 34 }, medium = { 36, 40 }, large = { 42, 46 } }
+-- Own size step for buffs and debuffs (Benny 05.12.2026: today's buffs are "small"); fixed count per row
+local BUFF_SIZES = { small = 36, medium = 42, large = 48 }
+local DEBUFF_SIZES = { small = 34, medium = 40, large = 46 }
 local BUFFS_PER_ROW, DEBUFFS_PER_ROW = 12, 10
-local function Sizes() return AURA_SIZES[ns.db.auraSize] or AURA_SIZES.medium end
-local function BuffMetrics() return Metrics(Sizes()[1], BUFFS_PER_ROW, BUFF_ROWS) end
-local function DebuffMetrics() return Metrics(Sizes()[2], DEBUFFS_PER_ROW, DEBUFF_ROWS) end
+local function BuffMetrics() return Metrics(BUFF_SIZES[ns.db.auraBuffSize] or BUFF_SIZES.small, BUFFS_PER_ROW, BUFF_ROWS) end
+local function DebuffMetrics() return Metrics(DEBUFF_SIZES[ns.db.auraDebuffSize] or DEBUFF_SIZES.medium, DEBUFFS_PER_ROW, DEBUFF_ROWS) end
 
 -- Duration below or inside the icon, stacks bottom right
 local function PlaceTexts(button, time, count)
@@ -118,28 +86,7 @@ local function InitButton(button, size, harmful)
 
     local time = texts:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     button.Time = time
-    if TimeBar() then
-        -- Bar instead of number: Blizzard drains it itself (SetTimerDuration). Child of the duration
-        -- cooldown: Blizzard clears (hides) that for auras without a duration, so the bar goes with it
-        local bar = CreateFrame("StatusBar", nil, cooldown)
-        -- Inset by the border width: the border sits outside and then lines up with the icon
-        local inset = ns.BORDER_PIXELS * ns.PixelSize()
-        bar:SetPoint("TOPLEFT", button, "BOTTOMLEFT", inset, -ns.Snap(BAR_GAP))
-        bar:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", -inset, -ns.Snap(BAR_GAP))
-        bar:SetHeight(ns.Snap(BAR_HEIGHT))
-        bar:SetReverseFill(true) -- drains left to right
-        bar:SetStatusBarTexture(ns.STYLE.barTexture or "Interface\\Buttons\\WHITE8X8")
-        bar:SetStatusBarColor(unpack(SAGE))
-        local bg = bar:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0.05, 0.06, 0.06, 0.9)
-        ns.AddBorder(bar)
-        button:SetDurationBar(bar, { direction = Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime })
-        timeBars[bar] = button
-        time:Hide()
-    else
-        button:SetDurationText(time, { textFormatter = ns.DurationFormatter })
-    end
+    button:SetDurationText(time, { textFormatter = ns.DurationFormatter })
 
     -- MUI look like the unit frames (border, dispel color for debuffs, swipe, font)
     ns.StyleAuraButton(styleElement, button, { dispelBand = harmful and "harmful" or nil })
@@ -323,26 +270,6 @@ local function DemoIcon(parent, spellID, size, harmful, index)
     end
     local time = ns.CreateText(button, ns.STYLE.fontSize + 1, "CENTER", "OUTLINE")
     time:SetText(DEMO_TIMES[(index - 1) % #DEMO_TIMES + 1])
-    if TimeBar() then
-        time:SetText("")
-        local bar = CreateFrame("StatusBar", nil, button)
-        -- Inset by the border width: the border sits outside and then lines up with the icon
-        local inset = ns.BORDER_PIXELS * ns.PixelSize()
-        bar:SetPoint("TOPLEFT", button, "BOTTOMLEFT", inset, -ns.Snap(BAR_GAP))
-        bar:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", -inset, -ns.Snap(BAR_GAP))
-        bar:SetHeight(ns.Snap(BAR_HEIGHT))
-        bar:SetReverseFill(true) -- drains left to right
-        bar:SetStatusBarTexture(ns.STYLE.barTexture or "Interface\\Buttons\\WHITE8X8")
-        bar:SetMinMaxValues(0, 1)
-        local fill = ({ 0.9, 0.55, 0.3, 0.1 })[(index - 1) % 4 + 1]
-        bar:SetValue(fill)
-        local c = fill > 0.6 and SAGE or fill > 0.25 and YELLOW or RED
-        bar:SetStatusBarColor(unpack(c))
-        local bg = bar:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0.05, 0.06, 0.06, 0.9)
-        ns.AddBorder(bar)
-    end
     local count = ns.CreateText(button, ns.STYLE.fontSize - 2, "RIGHT", "OUTLINE")
     count:SetText(index % 4 == 0 and "3" or "")
     PlaceTexts(button, time, count)
