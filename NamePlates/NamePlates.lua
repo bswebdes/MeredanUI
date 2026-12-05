@@ -691,9 +691,9 @@ end
 PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
 ns.PlateTargetName = PlateTargetName
 
--- ">>> name". Without the arrows when the client refuses to format a secret name.
+-- ">> name <<". Without the arrows when the client refuses to format a secret name.
 local function SetPlateTargetText(text, name)
-    if not pcall(text.SetFormattedText, text, ">>> %s", name) then text:SetText(name) end
+    if not pcall(text.SetFormattedText, text, ">> %s <<", name) then text:SetText(name) end
 end
 ns.SetPlateTargetText = SetPlateTargetText
 
