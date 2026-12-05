@@ -204,6 +204,12 @@ local function Spells(tabEntries, query)
                 local future = info.itemType == Enum.SpellBookItemType.FutureSpell
                 local keep = (view.passives or not info.isPassive) and (view.lowRanks or not lowRank)
                     and (query == "" or info.name:lower():find(query, 1, true))
+                -- "not on a bar" (#101): castable spells no action slot holds (that rank). Pet spells
+                -- live on the pet bar, not in action slots, so the filter leaves them alone.
+                if keep and view.notOnBar and not tab.pet then
+                    keep = not future and not info.isPassive and info.spellID ~= nil
+                        and #(C_ActionBar.FindSpellActionButtons(info.spellID) or {}) == 0
+                end
                 if keep then
                     local entry = { slot = slot, bank = tab.bank, info = info, future = future, pet = tab.pet, lowRank = lowRank }
                     if future then
@@ -479,14 +485,15 @@ end
 local function CreateOptions()
     local UI = ns.UI
     options = CreateFrame("Frame", nil, window)
-    options:SetSize(230, 2 * 28 + 12)
+    options:SetSize(260, 3 * 28 + 12)
     options:SetPoint("TOPRIGHT", optionsButton, "BOTTOMRIGHT", 0, -4)
     options:SetFrameLevel(window:GetFrameLevel() + 60)
     options:SetFrameStrata("DIALOG")
     UI.Box(options, ns.STYLE.panelColor, true)
     ns.RuneFrame(options, { small = true })
     options:Hide()
-    for i, entry in ipairs({ { key = "passives", label = L["Show passives"] }, { key = "lowRanks", label = L["Show lower ranks"] } }) do
+    for i, entry in ipairs({ { key = "passives", label = L["Show passives"] }, { key = "lowRanks", label = L["Show lower ranks"] },
+        { key = "notOnBar", label = L["Only spells not on a bar"] } }) do
         local row = CreateFrame("Button", nil, options)
         row:SetHeight(28)
         row:SetPoint("TOPLEFT", 0, -6 - (i - 1) * 28)
@@ -648,6 +655,10 @@ ns:On("PLAYER_LOGIN", function()
         ns:On(event, function() if window:IsShown() then Refresh() end end)
     end
     ns:On("PLAYER_REGEN_DISABLED", function() if window:IsShown() then Refresh() end end)
+    -- a spell dragged onto a bar drops out of the "not on a bar" list right away
+    ns:On("ACTIONBAR_SLOT_CHANGED", function()
+        if window:IsShown() and Settings().notOnBar then Refresh() end
+    end)
     local function OnTrainer()
         C_Timer.After(0, function()
             if C_Trainer.GetTrainerType() == Enum.TrainerType.Pet then
