@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eChat|r
+## Notes: mUI module: Chat. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Social/Friends.lua
+Chat/Chat.lua
+Chat/ChatStyle.lua
+Chat/SecondChat.lua
+Chat/ClassIcons.lua
+Chat/EmoteBar.lua
+Chat/ChatBubbles.lua
+Chat/LFGHighlight.lua
+Chat/Reputation.lua
+Chat/Glyphs.lua
+Chat/RPMode.lua
+Chat/ChatExtras.lua
+Chat/RoleWords.lua

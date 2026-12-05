@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eQuests|r
+## Notes: mUI module: Quests. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+NPC/AutoQuest.lua
+Quests/DungeonBosses.lua
+Quests/DungeonQuests.lua
+Quests/QuestieBridge.lua
+Quests/Tracker.lua
+Quests/QuestTracker.lua
+Quests/ClassQuests.lua
+Quests/ClassQuestReminder.lua
+Quests/MythicPlus.lua

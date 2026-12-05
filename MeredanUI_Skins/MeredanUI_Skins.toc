@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eSkins|r
+## Notes: mUI module: Skins. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Skins/Dialogs.lua
+Skins/Communities.lua
+Skins/ReadyCheck.lua
+Skins/LossOfControl.lua
+Skins/DressUp.lua
+Skins/GroupFinder.lua
+Skins/Macros.lua
+Skins/MacroTemplatesData.lua
+Skins/MacroTemplates.lua
+Skins/Calendar.lua
+Skins/Stable.lua
+Skins/Scoreboard.lua
+Skins/Misc.lua

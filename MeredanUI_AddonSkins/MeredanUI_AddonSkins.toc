@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eAddon skins|r
+## Notes: mUI module: Addon skins. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Skins/Immersion.lua
+Toasts/RareScanner.lua
