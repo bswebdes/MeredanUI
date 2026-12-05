@@ -144,20 +144,11 @@ local function StatusLine(ctx, home, text, color, right, rightColor)
     end
 end
 
--- A positive percent gets the animated arrow's empty slot (the box draws it on this line) or the
--- static icon, in ctx.up (green, or blue for a higher level); a negative one the red icon.
+-- A static arrow icon: ctx.up (green, or blue for a higher level) for a positive percent, red for a
+-- negative one. No bouncing arrow (Benny: the animation goes), the box alone marks a better item.
 local function ArrowLine(ctx, percent, text, right, rightColor)
     local color = percent > 0 and ctx.up or COLORS.red
-    local home
-    if percent > 0 and ctx.animated then
-        home = Spacer(SLOT)
-    else
-        home = Arrow(percent, color) .. Spacer(3)
-    end
-    StatusLine(ctx, home, text, color, right, rightColor)
-    if percent > 0 and ctx.animated then
-        ctx.section:Mark(function(_, index) ctx.arrows[#ctx.arrows + 1] = index end)
-    end
+    StatusLine(ctx, Arrow(percent, color) .. Spacer(3), text, color, right, rightColor)
 end
 
 -- Gain against the replaced item in score and percent. No line for the same score; a tiny percent
