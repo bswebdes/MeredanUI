@@ -40,7 +40,6 @@ UI.HOVER = { 0.16, 0.13, 0.085, 1 }
 UI.TAG = { 0.85, 0.64, 0.25 }  -- "Reload" badge (gold)
 
 local ROW_GAP = 12
-local L = ns.L
 
 -- Set by the window: tracks changes that need a reload (bar at the bottom)
 UI.MarkReload = function(_) end
