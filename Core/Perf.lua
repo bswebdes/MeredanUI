@@ -12,6 +12,9 @@ local L = ns.L
 local active = false
 local startTime, startGarbage, startOver5, startOver10
 local events, probes = {}, {}
+-- A running measurement survives /reload: its numbers live in ns.root.perfRun (saved variables) and
+-- what this session adds is folded in at logout. After the reload it simply goes on.
+local run
 
 local function Record(store, name, ms)
     local entry = store[name]
@@ -47,9 +50,9 @@ local function AddonMetric(metric)
     return ok and value or nil
 end
 
-local function Start()
-    wipe(events)
-    wipe(probes)
+-- This session's part starts now (a new measurement or one resumed after a reload)
+local function BeginSession()
+    events, probes = run.events, run.probes
     active = true
     startTime = GetTime()
     collectgarbage("collect")
@@ -57,8 +60,31 @@ local function Start()
     startOver5 = Metric and AddonMetric(Metric.CountTimeOver5Ms) or 0
     startOver10 = Metric and AddonMetric(Metric.CountTimeOver10Ms) or 0
     ns.SetEventSink(EventSink)
+end
+
+local function Start()
+    run = { events = {}, probes = {}, seconds = 0, over5 = 0, over10 = 0, garbage = 0 }
+    ns.root.perfRun = run
+    BeginSession()
     ns.Print(L["Performance measurement started. Play normally, then /mui perf again to stop and show the results."])
 end
+
+-- this session's numbers into the saved run (logout/reload)
+local function FoldSession()
+    if not (active and run) then return end
+    run.seconds = run.seconds + (GetTime() - startTime)
+    run.over5 = run.over5 + ((Metric and AddonMetric(Metric.CountTimeOver5Ms) or 0) - startOver5)
+    run.over10 = run.over10 + ((Metric and AddonMetric(Metric.CountTimeOver10Ms) or 0) - startOver10)
+    run.garbage = run.garbage + math.max(collectgarbage("count") - startGarbage, 0)
+end
+ns:On("PLAYER_LOGOUT", FoldSession)
+ns:On("PLAYER_LOGIN", function()
+    run = ns.root and ns.root.perfRun
+    if not run then return end
+    BeginSession()
+    ns.Print(L["Performance measurement goes on (%d min so far). /mui perf stops it and shows the results."]
+        :format(math.floor(run.seconds / 60)))
+end)
 
 local function Top(store, count)
     local list = {}
@@ -71,9 +97,11 @@ end
 
 local function Report()
     if not active then return ns.Print(L["No measurement running. Start with /mui perf start."]) end
+    FoldSession()
     active = false
     ns.SetEventSink(nil)
-    local seconds = math.max(GetTime() - startTime, 0.001)
+    ns.root.perfRun = nil
+    local seconds = math.max(run.seconds, 0.001)
     -- also kept in the saved variables (last 3 runs): the DevLog only holds two sessions
     local lines = {}
     local function P(text, ...)
@@ -94,7 +122,7 @@ local function Report()
             L["Boss fight"], AddonMetric(Metric.EncounterAverageTime) or 0,
             L["Peak"], AddonMetric(Metric.PeakTime) or 0)
         P("  " .. L["Ticks over 5 ms: %d, over 10 ms: %d (during the measurement)"],
-            (AddonMetric(Metric.CountTimeOver5Ms) or 0) - startOver5, (AddonMetric(Metric.CountTimeOver10Ms) or 0) - startOver10)
+            run.over5, run.over10)
         if Profiler.GetTopKAddOnsForMetric then
             local ok, top = pcall(Profiler.GetTopKAddOnsForMetric, Metric.RecentAverageTime, 5)
             if ok and type(top) == "table" then
@@ -126,7 +154,7 @@ local function Report()
     -- Memory
     UpdateAddOnMemoryUsage()
     local memory = GetAddOnMemoryUsage(ADDON_NAME) or 0
-    local garbage = (collectgarbage("count") - startGarbage) / (seconds / 60)
+    local garbage = run.garbage / (seconds / 60)
     P(L["Memory: %.1f MB  ·  garbage (all addons): %.0f KB per minute"], memory / 1024, garbage)
 end
 
