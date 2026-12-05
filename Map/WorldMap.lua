@@ -44,12 +44,26 @@ end
 
 -- Map canvas ---------------------------------------------------------------------------------------
 
+-- Zoom measurement (#128): every zoom step re-lays all layers. Each layer's scale/pan/size handler
+-- and the scroll container's own update are timed while /mui perf runs, named after the layer.
+local function ProbeLayer(provider, name)
+    for _, method in ipairs({ "OnCanvasScaleChanged", "OnCanvasPanChanged", "OnCanvasSizeChanged" }) do
+        if type(provider[method]) == "function" then
+            provider[method] = ns.PerfProbe("Zoom: " .. name .. " " .. method:gsub("OnCanvas", ""):gsub("Changed", ""),
+                provider[method])
+        end
+    end
+end
+
 local function AddProviders(map)
     local function Add(mixin, setup)
         if not mixin then return end
         local provider = CreateFromMixins(mixin)
         if setup then setup(provider) end
         map:AddDataProvider(provider)
+        for name, value in pairs(_G) do -- the layer's name for the measurement (once per layer)
+            if value == mixin and type(name) == "string" then ProbeLayer(provider, (name:gsub("DataProviderMixin$", ""))) break end
+        end
         return provider
     end
     Add(MapExplorationDataProviderMixin)
@@ -183,6 +197,11 @@ local function CreateCanvas(parent)
     end
     map:SetScript("OnEvent", ns.PerfProbe("Map: canvas events", function(self, event, ...) MapCanvasMixin.OnEvent(self, event, ...) end))
     map:SetScript("OnUpdate", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
+    -- zoom runs in the scroll container (interpolates the scale every frame) and in the canvas'
+    -- scale handler (all pins and layers): both timed while /mui perf runs (#128)
+    local scrollUpdate = map.ScrollContainer:GetScript("OnUpdate")
+    if scrollUpdate then map.ScrollContainer:SetScript("OnUpdate", ns.PerfProbe("Zoom: scroll container", scrollUpdate)) end
+    map.OnCanvasScaleChanged = ns.PerfProbe("Zoom: canvas scale (all pins)", MapCanvasMixin.OnCanvasScaleChanged)
     map:SetScript("OnShow", function(self)
         local wanted = self.wantedMap
         self.wantedMap = nil

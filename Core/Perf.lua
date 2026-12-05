@@ -145,7 +145,7 @@ local function Report()
     -- Probes
     if next(probes) then
         P(L["Functions (total ms, calls, peak ms):"])
-        for _, item in ipairs(Top(probes, 12)) do
+        for _, item in ipairs(Top(probes, 25)) do
             local e = item.entry
             P("  %s  %.1f  ·  %dx  ·  %.2f", item.name, e.total, e.count, e.peak)
         end
