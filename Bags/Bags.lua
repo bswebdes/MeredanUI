@@ -990,16 +990,66 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     fishing:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    local function UpdateFishingButton()
+    -- Disenchant (#100): for enchanters. Click it, then the item. The visible button is ours; the
+    -- click lands on a secure overlay (casting is protected) parented to UIParent, so the window
+    -- never becomes protected, placed by coordinates and shown out of combat only (like the
+    -- fishing bag's overlays). Picking the item afterwards is Blizzard's own targeting click.
+    local DISENCHANT = 13262
+    local disenchant = UI.IconButton(window, "RollDisenchant", nil, 22)
+    disenchant:EnableMouse(false) -- the overlay takes the clicks
+    local overlay = CreateFrame("Button", "MeredanUIDisenchantButton", UIParent, "SecureActionButtonTemplate")
+    overlay:SetFrameStrata("DIALOG")
+    overlay:RegisterForClicks("AnyUp", "AnyDown")
+    overlay:SetAttribute("type", "spell")
+    overlay:SetAttribute("spell", DISENCHANT)
+    overlay:Hide()
+    overlay:SetScript("OnEnter", function(self)
+        disenchant.icon:SetVertexColor(unpack(UI.ACCENT))
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(C_Spell.GetSpellName(DISENCHANT) or L["Disenchant"], 1, 1, 1)
+        GameTooltip:AddLine(L["Click, then click the item to disenchant."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    overlay:SetScript("OnLeave", function()
+        disenchant.icon:SetVertexColor(unpack(UI.TEXT))
+        GameTooltip:Hide()
+    end)
+    local function SyncDisenchant()
+        if InCombatLockdown() then return end
+        local want = window:IsVisible() and disenchant:IsShown() and disenchant:GetLeft() ~= nil
+        if want then
+            local k = disenchant:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            overlay:ClearAllPoints()
+            overlay:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", disenchant:GetLeft() * k, disenchant:GetTop() * k)
+            overlay:SetSize(disenchant:GetWidth() * k, disenchant:GetHeight() * k)
+        end
+        overlay:SetShown(want)
+    end
+    -- header row right to left: close, sort, bag slots, fishing (pole equipped), disenchant (known)
+    local function UpdateHeaderButtons()
         local F = ns.Fishing
         local on = F and F.Enabled() and F.PoleEquipped() or false
         fishing:SetShown(on)
+        local left = on and fishing or slotsToggle
+        local known = C_SpellBook.IsSpellKnown(DISENCHANT)
+        disenchant:SetShown(known)
+        if known then
+            disenchant:ClearAllPoints()
+            disenchant:SetPoint("RIGHT", left, "LEFT", -4, 0)
+            left = disenchant
+        end
         freeText:ClearAllPoints()
-        freeText:SetPoint("RIGHT", on and fishing or slotsToggle, "LEFT", -8, 0)
+        freeText:SetPoint("RIGHT", left, "LEFT", -8, 0)
+        C_Timer.After(0, SyncDisenchant) -- after the layout pass, so the button has its place
     end
-    UpdateFishingButton()
-    window:HookScript("OnShow", UpdateFishingButton)
-    ns:On("PLAYER_EQUIPMENT_CHANGED", function() if window:IsShown() then UpdateFishingButton() end end)
+    UpdateHeaderButtons()
+    window:HookScript("OnShow", UpdateHeaderButtons)
+    window:HookScript("OnHide", function() if not InCombatLockdown() then overlay:Hide() end end)
+    window:HookScript("OnSizeChanged", function() C_Timer.After(0, SyncDisenchant) end)
+    ns:On("PLAYER_EQUIPMENT_CHANGED", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("SPELLS_CHANGED", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("PLAYER_REGEN_DISABLED", function() overlay:Hide() end) -- protected: not movable in combat
+    ns:On("PLAYER_REGEN_ENABLED", SyncDisenchant)
     -- tooltip over the display (FontStrings don't take mouse input)
     local freeHover = CreateFrame("Frame", nil, window)
     freeHover:SetAllPoints(freeText)
