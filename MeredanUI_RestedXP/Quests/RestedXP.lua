@@ -63,13 +63,22 @@ local function HideWindow(on)
     if on then
         frame:SetAlpha(0)
         frame:SetScale(0.001)
-        if arrow then arrow:SetAlpha(0) arrow:EnableMouse(false) end
+        -- the arrow frame's own alpha is RestedXP's (it fades it every frame): hide its parts instead
+        if arrow then
+            if arrow.texture then arrow.texture:SetAlpha(0) end
+            if arrow.text then arrow.text:SetAlpha(0) end
+            arrow:EnableMouse(false)
+        end
         hidden = true
         FadeBars(true)
     elseif hidden then
         hidden = false
         frame:SetAlpha(1)
-        if arrow then arrow:SetAlpha(1) arrow:EnableMouse(true) end
+        if arrow then
+            if arrow.texture then arrow.texture:SetAlpha(1) end
+            if arrow.text then arrow.text:SetAlpha(1) end
+            arrow:EnableMouse(true)
+        end
         FadeBars(false)
         local settings = addon.settings
         if settings and type(settings.LoadScales) == "function" then pcall(settings.LoadScales, settings)

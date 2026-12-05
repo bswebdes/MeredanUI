@@ -58,6 +58,17 @@ function ns.AttachHBDPins(map)
     Move()
     if not map.muiHBDHooked then
         map.muiHBDHooked = true
-        map:HookScript("OnShow", Move)
+        map:HookScript("OnShow", function()
+            Move()
+            -- developer log only (DevLog is never in a release): is the provider here, how many icons?
+            if DevLog then
+                local pins = Pins()
+                local count = 0
+                for _ in pairs(pins and pins.worldmapPins or {}) do count = count + 1 end
+                DevLog("MeredanUI", ("HBD map: provider on mUI map %s, icons %d, minimap %d"):format(
+                    tostring(pins and pins.worldmapProvider and pins.worldmapProvider:GetMap() == canvas), count,
+                    (function() local n = 0 for _ in pairs(pins and pins.minimapPins or {}) do n = n + 1 end return n end)()))
+            end
+        end)
     end
 end
