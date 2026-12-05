@@ -224,7 +224,14 @@ local function CreateCanvas(parent)
             return MapCanvasMixin.CallMethodOnPinsAndDataProviders(self, methodName, ...)
         end
         self:CallMethodOnDataProviders(methodName, ...)
-        for key, pool in pairs(self.pinPools) do pcall(Runner(key), pool, methodName, ...) end
+        for key, pool in pairs(self.pinPools) do
+            -- Questie's icons: fixed size, anchored on the canvas, so zooming moves and scales them
+            -- along by itself. Blizzard's per-pin re-scale on every zoom step cost ~100 ms per step
+            -- with Questie's many icons (measured, #128); they get their scale when they appear.
+            if not (type(key) == "string" and key:find("Questie", 1, true)) then
+                pcall(Runner(key), pool, methodName, ...)
+            end
+        end
     end
     map:HookScript("OnHide", function()
         if not DevLog then return end
