@@ -4,6 +4,8 @@
 --
 --   local mUI = MeredanUI_API
 --   mUI.RegisterPlugin({ name = "MyPlugin", title = "My plugin", apiVersion = 1,
+--       kind = "module",                        -- "module", "integration", "skin" or "theme"
+--       addon = "MyPlugin",                     -- your addon folder: author and version come from its TOC
 --       defaults = { enabled = true },          -- per mUI profile, see GetSettings
 --       init = function(api) ... end,           -- after login and mUI's modules, out of combat
 --       build = function(page, api) ... end })  -- own page under "Plugins" in /mui
@@ -18,8 +20,17 @@ _G.MeredanUI_API = API
 local plugins, order = {}, {}
 local loggedIn = false
 
+local KINDS = { module = true, integration = true, skin = true, theme = true }
+
 local function Report(name, err)
-    ns.Print(L["Plugin %s: %s"], name, tostring(err))
+    local plugin = plugins[name]
+    local label = plugin and plugin.version and (name .. " " .. plugin.version) or name -- version helps bug reports
+    ns.Print(L["Plugin %s: %s"], label, tostring(err))
+end
+
+-- Skins only switch a look: a checkbox on mUI's Skins page (per profile), off = init never runs
+local function SkinEnabled(plugin)
+    return not (ns.db and ns.db.pluginSkins and ns.db.pluginSkins[plugin.name] == false)
 end
 
 -- Settings of a plugin in the active mUI profile, defaults filled in (deep copies). Read them from init
@@ -76,6 +87,7 @@ end
 -- one frame after login: mUI's modules build their frames at login too (after the base)
 local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
+    if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
     C_Timer.After(0, function()
         ns.AfterCombat(function()
@@ -97,12 +109,39 @@ function API.RegisterPlugin(def)
         Report(def.name, L["needs a newer mUI, please update mUI."])
         return
     end
+    local addon = type(def.addon) == "string" and def.addon or def.name
+    local function Meta(field)
+        local ok, value = pcall(C_AddOns.GetAddOnMetadata, addon, field)
+        return ok and value ~= "" and value or nil
+    end
     local plugin = { name = def.name, title = def.title or def.name, defaults = def.defaults,
+        kind = KINDS[def.kind] and def.kind or "module",
+        author = type(def.author) == "string" and def.author or Meta("Author"),
+        version = type(def.version) == "string" and def.version or Meta("Version"),
         init = type(def.init) == "function" and def.init or nil,
         build = type(def.build) == "function" and def.build or nil }
+    if plugin.kind == "skin" then plugin.build = nil end -- skins: only the checkbox on the Skins page
     plugins[def.name] = plugin
     order[#order + 1] = plugin
     if loggedIn then RunInit(plugin) end -- registered late (load on demand): start right away
+end
+
+-- All registered plugins for the settings window (Modules overview, Skins page)
+function ns.PluginList()
+    local list = {}
+    for _, plugin in ipairs(order) do
+        list[#list + 1] = { name = plugin.name, title = plugin.title, kind = plugin.kind,
+            author = plugin.author, version = plugin.version }
+    end
+    return list
+end
+function ns.PluginSkinEnabled(name)
+    local plugin = plugins[name]
+    return plugin and SkinEnabled(plugin) or false
+end
+function ns.SetPluginSkinEnabled(name, on)
+    ns.db.pluginSkins = ns.db.pluginSkins or {}
+    ns.db.pluginSkins[name] = (not on) and false or nil
 end
 
 -- Settings pages of the plugins for Config/Options.lua (built when the window is created; a plugin

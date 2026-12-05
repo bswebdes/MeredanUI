@@ -1221,6 +1221,47 @@ local PAGES = {
                 page:AddHeader(L["mUI modules"])
                 page:AddCheckboxGrid(moduleEntries, 2)
             end
+            -- installed plugins: count per kind and a list (name, kind, author, version)
+            local plugins = ns.PluginList()
+            if #plugins > 0 then
+                local KIND_LABEL = { module = L["Plugin module"], integration = L["Plugin integration"],
+                    skin = L["Plugin skin"], theme = L["Plugin theme"] }
+                local counts = {}
+                for _, plugin in ipairs(plugins) do counts[plugin.kind] = (counts[plugin.kind] or 0) + 1 end
+                page:AddHeader(L["Plugins"])
+                local summary = {}
+                for _, kind in ipairs({ "module", "integration", "skin", "theme" }) do
+                    if counts[kind] then summary[#summary + 1] = ("%d %s"):format(counts[kind], KIND_LABEL[kind]) end
+                end
+                page:AddNote(table.concat(summary, "  ·  "))
+                local COLUMNS = { 0, 0.4, 0.65, 0.88 } -- name, kind, author, version (fractions of the row)
+                local function TableRow(texts, color)
+                    local row = page:Row(18)
+                    local cells = {}
+                    for i, text in ipairs(texts) do
+                        local cell = UI.Text(row, 12, "LEFT", color)
+                        cell:SetText(text)
+                        cell:SetWordWrap(false)
+                        cells[i] = cell
+                    end
+                    row:HookScript("OnSizeChanged", function(_, width)
+                        for i, cell in ipairs(cells) do
+                            cell:ClearAllPoints()
+                            cell:SetPoint("LEFT", row, "LEFT", width * COLUMNS[i], 0)
+                            cell:SetWidth(width * ((COLUMNS[i + 1] or 1) - COLUMNS[i]) - 8)
+                        end
+                    end)
+                    if row:GetWidth() and row:GetWidth() > 0 then -- already sized: lay out now
+                        row:GetScript("OnSizeChanged")(row, row:GetWidth(), row:GetHeight())
+                    end
+                    return row
+                end
+                TableRow({ L["Name"], L["Kind"], L["Author"], L["Version"] }, UI.MUTED)
+                for _, plugin in ipairs(plugins) do
+                    page:Indexed(plugin.title, TableRow({ plugin.title, KIND_LABEL[plugin.kind], plugin.author or "–",
+                        plugin.version or "–" }))
+                end
+            end
             -- mUI's own windows (Forever): each replaces Blizzard's window with its own
             if ns.IS_FOREVER then
                 for _, group in ipairs(WINDOW_GROUPS) do
@@ -1310,6 +1351,20 @@ local PAGES = {
             if #others > 0 then
                 page:AddHeader(L["Other addons"])
                 for _, add in ipairs(others) do add() end
+            end
+            -- skins from plugins (Core/Plugins.lua): on/off only, author in grey
+            local skinEntries = {}
+            for _, plugin in ipairs(ns.PluginList()) do
+                if plugin.kind == "skin" then
+                    local label = plugin.title .. (plugin.author and ("  |cff8a918e" .. L["by %s"]:format(plugin.author) .. "|r") or "")
+                    skinEntries[#skinEntries + 1] = { label = label,
+                        get = function() return ns.PluginSkinEnabled(plugin.name) end,
+                        set = function(value) ns.SetPluginSkinEnabled(plugin.name, value) end, opts = RELOAD }
+                end
+            end
+            if #skinEntries > 0 then
+                page:AddHeader(L["Plugin skins"])
+                page:AddCheckboxGrid(skinEntries, 2)
             end
         end,
     },

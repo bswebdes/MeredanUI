@@ -17,6 +17,8 @@ mUI.RegisterPlugin({
     name = NAME,
     title = "Example",
     apiVersion = 1,
+    kind = "module", -- author and version come from mUI_Example.toc
+    addon = NAME,
     -- stored per mUI profile, filled in on first use
     defaults = { enabled = true, greeting = "Hello from my plugin" },
 

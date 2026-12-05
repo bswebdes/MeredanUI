@@ -34,11 +34,26 @@ mUI.RegisterPlugin({
     name = "MyPlugin",            -- unique, your folder name is a good choice
     title = "My plugin",          -- shown in the settings
     apiVersion = 1,               -- the API version you wrote against
+    kind = "module",              -- "module", "integration", "skin" or "theme"
+    addon = "MyPlugin",           -- your addon folder, author and version are read from its TOC
     defaults = { enabled = true },
     init = function(api) end,     -- after login and mUI's modules, out of combat
     build = function(page, api) end, -- your settings page
 })
 ```
+
+## Kinds
+
+`kind` tells mUI what your plugin is. It decides where it shows up in the settings window.
+
+| Kind | What it is | In the settings |
+|---|---|---|
+| `module` (default) | a feature of its own | own page under Plugins |
+| `integration` | connects another addon to mUI | own page under Plugins |
+| `skin` | only changes how something looks | a checkbox on mUI's Skins page, no page of its own |
+| `theme` | colours and materials for mUI | own page under Plugins |
+
+A `skin` that the player switched off is not started: mUI skips its `init` (the change takes effect after a reload). Every plugin is listed under Modules › Overview with its kind, author and version. Author and version come from the `## Author` and `## Version` lines of your TOC; `author` and `version` in the table override them.
 
 Register while your files load, as in the example. A plugin that registers after the settings window was opened still starts, but its page appears after the next reload.
 
