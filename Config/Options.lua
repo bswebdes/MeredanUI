@@ -1058,11 +1058,7 @@ local PAGES = {
         end,
     },
     {
-<<<<<<< HEAD
-        key = "professions", label = L["Professions"], group = L["Windows"], module = "Professions",
-=======
-        key = "professions", label = L["Professions"],
->>>>>>> dev
+        key = "professions", label = L["Professions"], module = "Professions",
         build = function(page)
             page:AddTitle(L["Professions"], L["The mUI profession window."])
             page:AddCheckbox(ModuleLabel(L["mUI profession window"], "professionWindow"), On("professionWindow"), Setter("professionWindow"), RELOAD)
