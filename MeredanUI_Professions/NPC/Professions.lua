@@ -1664,7 +1664,7 @@ local function Layout()
     if not (window and window:IsShown()) then return end
     recipe.frame:SetShown(mode == "recipes")
     overview.frame:SetShown(mode == "overview")
-    recipe.queue:SetShown(mode == "queue")
+    if recipe.queue then recipe.queue:SetShown(mode == "queue") end -- queue page: CraftQueue module
     local current = (mode == "recipes" or mode == "queue") and CurrentProfession()
     LayoutTabs(current and current.name)
     if mode == "queue" and not LayoutQueue() then return Layout() end
