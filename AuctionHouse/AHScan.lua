@@ -119,7 +119,10 @@ function AH.StartScan()
         if not scan.waiting then return end
         scan.waiting, scan.running = false, false
         ShowProgress(nil)
-        AH.SetFooter(L["The auction house didn't answer. Try again in a moment."])
+        -- the server answers a full scan once per 15 minutes and stays silent otherwise (also when
+        -- another addon or character scanned): the button waits out that time (#130)
+        ns.root.ahScanLast = time()
+        AH.SetFooter(L["The auction house didn't answer. A full scan works once every 15 minutes, try again later."])
         UpdateButton()
     end)
 end

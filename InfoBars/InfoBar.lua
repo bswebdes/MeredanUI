@@ -19,9 +19,10 @@ end)
 
 -- Helpers ------------------------------------------------------------------------------------
 
--- Money as gold/silver/copper with colored suffixes ("1.234g 56s 78k"). Leading zero units are
--- dropped, inner ones kept (2g 0s 5k).
-local COIN = { "|cffe6c35ag|r", "|cffc7cdd6s|r", "|cffd08a55k|r" }
+-- Money as gold/silver/copper with colored suffixes ("1.234g 56s 78c"). Leading zero units are
+-- dropped, inner ones kept (2g 0s 5c). Suffixes are the game's own, in the client's language (#129).
+local COIN = { "|cffe6c35a" .. (GOLD_AMOUNT_SYMBOL or "g") .. "|r", "|cffc7cdd6" .. (SILVER_AMOUNT_SYMBOL or "s") .. "|r",
+    "|cffd08a55" .. (COPPER_AMOUNT_SYMBOL or "c") .. "|r" }
 local function Gold(copper)
     copper = math.max(math.floor(copper or 0), 0)
     local g, s, k = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
