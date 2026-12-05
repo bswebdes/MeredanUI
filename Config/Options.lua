@@ -533,6 +533,7 @@ local PAGES = {
             end)
             page:AddCheckbox(L["Title below NPC names"], On("npNpcTitle"), Setter("npNpcTitle", ns.RefreshNamePlates))
             page:AddCheckbox(L["Owner below companions"], On("npPetOwner"), Setter("npPetOwner", ns.RefreshNamePlates))
+            page:AddCheckbox(L["Target below enemy plates"], On("npTargetName"), Setter("npTargetName", ns.RefreshNamePlates))
             LockForOther(page, "nameplates", namesFirst)
         end,
     },

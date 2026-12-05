@@ -309,6 +309,7 @@ local DEFAULTS = {
     npNameSize = "medium",       -- name size on friendly name plates: small 12, medium 14, large 16
     npNpcTitle = true,           -- title under NPC names ("Mining Trainer")
     npPetOwner = true,           -- owner under pets ("Koratal's Pet")
+    npTargetName = true,         -- name of whoever the enemy attacks, below enemy plates
     plateClassification = true,  -- rare/elite icon before the name on nameplates
     autoInvite = false,          -- accept invites from friends/guild (off by default)
     questAutoAccept = false,     -- Comfort: accept available quests (NPC/AutoQuest.lua, Shift pauses)

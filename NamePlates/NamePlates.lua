@@ -33,6 +33,8 @@ local PLATE_W, PLATE_H = WIDTH + 24, HEALTH + CAST + 14 -- health bar + castbar 
 local NAME_WIDTH = WIDTH - 40 -- remainder is kept for "100%"
 local DIM_ALPHA = 0.5      -- plates that are not your target (while you have one)
 local TARGET_SCALE = 1.15  -- target plate slightly larger
+local NAME_ROW = 12        -- line below the castbar's place: name of whoever the enemy attacks
+local FORCES_SPACE = 44    -- kept free on each side of that line while the M+ forces text shows
 
 local C = {
     -- Threat
@@ -552,6 +554,13 @@ local function Style(self, unit)
     forces:SetTextColor(1, 0.85, 0)
     self.ForcesText = forces
 
+    -- Who the enemy is attacking: a fixed line below the castbar's place, so a cast never moves it
+    local targetName = ns.CreateText(self, 10, "CENTER", "OUTLINE")
+    targetName:SetPoint("TOP", health, "BOTTOM", 0, -(GAP + 6 * px + cast + 2))
+    targetName:SetWidth(WIDTH)
+    targetName:Hide()
+    self.TargetName = targetName
+
     -- Quest mobs: yellow "!" with progress inside the bar right before the name (the name shifts
     -- right and gets shorter accordingly, see UpdateNamePrefix)
     local quest = CreateFrame("Frame", nil, health)
@@ -682,6 +691,17 @@ end
 PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
 ns.PlateTargetName = PlateTargetName
 
+local function UpdateTargetName(frame)
+    local unit = UnitOf(frame)
+    local show, name, r, g, b = false
+    if unit and not frame.isFriendly then show, name, r, g, b = PlateTargetName(unit) end
+    if show then
+        frame.TargetName:SetText(name)
+        frame.TargetName:SetTextColor(r, g, b)
+    end
+    frame.TargetName:SetShown(show)
+end
+
 local function UpdateNamePrefix(frame)
     local unit = UnitOf(frame)
     local enemy = unit and not frame.isFriendly
@@ -739,6 +759,7 @@ local function UpdateForces(frame)
     else
         frame.ForcesText:Hide()
     end
+    frame.TargetName:SetWidth(frame.ForcesText:IsShown() and WIDTH - 2 * FORCES_SPACE or WIDTH)
 end
 
 local hiddenParent = CreateFrame("Frame")
@@ -778,9 +799,10 @@ local function SetHitBox(frame)
     nameplate:SetAllHitTestPoints(frame.HitBox)
 end
 
--- Stacking: Blizzard pushes plates apart by this area - health bar plus castbar, otherwise the
--- castbar overlaps the plate below. Like Plater (Midnight): the area is centered on our plate frame
--- and re-registered on every show. /mui stack shows it in green.
+-- Stacking: Blizzard pushes plates apart by this area - health bar plus castbar (plus the line with
+-- the enemy's target while that setting is on), otherwise they overlap the plate below. Like Plater
+-- (Midnight): the area is centered on our plate frame and re-registered on every show. /mui stack
+-- shows it in green.
 local STACK_H = HEALTH + GAP + CAST + 10
 local showStackBoxes = false
 local function SetStackBox(frame)
@@ -793,9 +815,10 @@ local function SetStackBox(frame)
     end
     local box = frame.StackBox
     box:ClearAllPoints()
-    -- Health bar is centered, castbar below: center the area on both
-    box:SetPoint("CENTER", frame, "CENTER", 0, -(GAP + CAST) / 2)
-    box:SetSize(WIDTH + 10, STACK_H)
+    -- Health bar is centered, castbar (and the target's name) below: center the area on all of them
+    local nameRow = ns.db.npTargetName ~= false and NAME_ROW or 0
+    box:SetPoint("CENTER", frame, "CENTER", 0, -(GAP + CAST + nameRow) / 2)
+    box:SetSize(WIDTH + 10, STACK_H + nameRow)
     -- Blizzard only counts an area with a drawn texture: keep the texture on, invisible otherwise
     -- (same as Plater; without it nothing stacks)
     box.debug:SetColorTexture(0.1, 0.8, 0.1, showStackBoxes and 0.35 or 0)
@@ -950,6 +973,7 @@ local function ApplyFriendly(frame, unit)
         frame.NameText:SetTextColor(1, 1, 1)
         frame.PercentText:Show()
     end
+    UpdateTargetName(frame)
 end
 ApplyFriendly = ns.PerfProbe("Plates: friendly", ApplyFriendly)
 
@@ -1054,12 +1078,13 @@ ns:On("PLAYER_ENTERING_WORLD", function()
     if ns.db and ns.db.npMuiNames ~= false and ns.ModuleOn("nameplates") then ns.SetMuiNames(true) end
 end)
 
--- Settings changed (name size, title, owner): rebuild all visible plates
+-- Settings changed (name size, title, owner, target's name): rebuild all visible plates
 function ns.RefreshNamePlates()
     for frame in pairs(plates) do
         local unit = UnitOf(frame)
         if unit and frame:IsShown() then
             ApplyFriendly(frame, unit)
+            SetStackBox(frame)
             UpdateNamePrefix(frame)
         end
     end
@@ -1086,6 +1111,12 @@ ns:On("UNIT_LEVEL", function(_, unit)
     if type(unit) ~= "string" or not unit:find("^nameplate") then return end
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateNamePrefix(plate.unitFrame) end
+end)
+-- an enemy switched targets: refresh the name below its plate
+ns:On("UNIT_TARGET", function(_, unit)
+    if issecretvalue(unit) or type(unit) ~= "string" or not unit:find("^nameplate") then return end
+    local plate = C_NamePlate.GetNamePlateForUnit(unit)
+    if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateTargetName(plate.unitFrame) end
 end)
 ns:On("QUEST_LOG_CRITERIA_UPDATE", QueueQuestUpdate)
 ns:On("UNIT_QUEST_LOG_CHANGED", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
