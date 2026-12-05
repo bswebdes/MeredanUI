@@ -60,3 +60,4 @@ Config/Setup.lua
 Config/WhatsNew.lua
 Config/GameMenu.lua
 Config/Settings.lua
+Core/Plugins.lua

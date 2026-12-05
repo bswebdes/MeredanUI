@@ -1644,6 +1644,14 @@ local function CreateWindow()
     end, 90)
     later:SetPoint("RIGHT", reloadNow, "LEFT", -6, 0)
 
+    -- Plugins (other addons through MeredanUI_API, Core/Plugins.lua): own pages after mUI's, under
+    -- their own heading; extras and profiles stay at the bottom
+    local insertAt = #PAGES + 1
+    for i, entry in ipairs(PAGES) do if entry.extra or entry.bottom then insertAt = i break end end
+    for _, entry in ipairs(ns.PluginPages and ns.PluginPages() or {}) do
+        table.insert(PAGES, insertAt, entry)
+        insertAt = insertAt + 1
+    end
     -- Pages of a module that is switched off (or missing) are left out; a group heading moves on
     -- to the next page of the same group
     local carryGroup

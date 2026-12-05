@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: mUI Example
+## Notes: Example plugin for MeredanUI.
+## Author: You
+## Version: 1.0.0
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## Group: MeredanUI
+
+mUI_Example.lua
