@@ -174,15 +174,22 @@ end
 -- Take over an addon's minimap button: hide the original, create our own
 ---@param name string
 ---@param minimapButton Frame?
+-- Names of every minimap-button addon, registered name and label alike: a compartment entry may
+-- carry either (LibDBIcon adds its own under the registered name, an addon's TOC entry under its
+-- title - RareScanner registers "RareScannerMinimapIcon" with the label "RareScanner")
+local brokerNames = {}
 local function AdoptBroker(name, minimapButton)
     if minimapButton then minimapButton:SetParent(hidden) end
     local object = minimapButton and minimapButton.dataObject or DataObject(name)
-    -- keyed by the addon's label: matches its compartment entry, so it isn't listed twice
-    local key = Plain(object and (object.label or object.text) or name)
+    local key = Plain(name) -- the key the hide settings use
+    local labelKey = Plain(object and (object.label or object.text) or name)
+    brokerNames[key], brokerNames[labelKey] = true, true
     -- Already added from the compartment: replace with the minimap button version
-    if buttons[key] and buttons[key].fromCompartment then
-        buttons[key]:Hide()
-        buttons[key] = nil
+    for _, k in ipairs({ key, labelKey }) do
+        if buttons[k] and buttons[k].fromCompartment then
+            buttons[k]:Hide()
+            buttons[k] = nil
+        end
     end
     if not buttons[key] then
         buttons[key] = CreateButton(BrokerSource(name, object))
@@ -196,7 +203,7 @@ local function AdoptCompartment()
     if not (compartment and compartment.registeredAddons) then return end
     for _, data in ipairs(compartment.registeredAddons) do
         local key = Plain(data.text)
-        if key ~= "" and not buttons[key] then
+        if key ~= "" and not buttons[key] and not brokerNames[key] then
             local button = CreateButton(CompartmentSource(data))
             button.key = key
             button.fromCompartment = true
