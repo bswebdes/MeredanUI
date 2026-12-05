@@ -1,8 +1,8 @@
 # Write your own mUI module
 
-MeredanUI is a small base addon plus modules. Each module is its own addon folder with its own checkbox in the addon list. If you'd like a feature that mUI doesn't have, you can build it as a plugin of your own. It gets its own page in the mUI settings and uses the mUI look.
+MeredanUI is a small base addon plus modules. Each module is its own addon folder with its own checkbox in the addon list. A plugin gets its own page in the mUI settings and uses the mUI look.
 
-I don't take feature requests into mUI itself anymore. A plugin is the way to add what you need, and you can publish it on CurseForge or Wago as your own addon.
+If you'd like a feature that mUI doesn't have, you don't have to wait for me. You can build it as a plugin of your own and publish it on CurseForge or Wago.
 
 ## The quick start
 
