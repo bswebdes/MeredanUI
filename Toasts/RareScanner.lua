@@ -25,19 +25,20 @@ local function UpdateReserve()
     ns.SetToastReserve("rarescanner", (button:IsShown() and Enabled()) and ReserveHeight() or 0)
 end
 
--- Toast width, and below the queue entry and the buff button. RareScanner ignores the UI scale and
--- keeps its own (its "scale" setting), so pixels are converted with both scales.
+-- Toast size, and below the queue entry and the buff button. RareScanner ignores the UI scale and
+-- keeps its own (its "scale" setting), so sizes and offsets are converted with both scales.
 local function Place()
     if not button or not Enabled() or InCombatLockdown() then return end
     local holder = ns.ToastHolder
     if not (holder and holder:GetLeft()) then return end
     local own, ui = button:GetEffectiveScale(), UIParent:GetEffectiveScale()
-    button:SetWidth(ns.Snap(ns.TOAST_WIDTH) * ui / own)
+    button:SetSize(ns.Snap(ns.TOAST_WIDTH) * ui / own, ns.Snap(ns.TOAST_HEIGHT) * ui / own)
     local above = (ns.ToastReserveOf("queue") or 0) + (ns.ToastReserveOf("buff") or 0)
     local hs = holder:GetEffectiveScale()
+    local x, y = holder:GetLeft() * hs / own, (holder:GetTop() - above) * hs / own
     button:ClearAllPoints()
-    button:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", holder:GetLeft() * hs / own,
-        (holder:GetTop() - above) * hs / own)
+    button:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    if DevLog then DevLog("RareScanner place", x, y, own, hs) end
     -- the 3D miniature sat above the button (off screen at the top of the column): beside it now
     if button.ModelView then
         button.ModelView:ClearAllPoints()
@@ -45,8 +46,24 @@ local function Place()
     end
 end
 
+-- Kind of find (rare, treasure, event) as the toast's icon: RareScanner's own vignette atlas
+local function UpdateIcon()
+    local icon = button.muiIcon
+    if not icon then return end
+    local atlas = button.atlasName
+    if type(atlas) == "string" and C_Texture.GetAtlasInfo(atlas) then
+        icon.tex:SetAtlas(atlas)
+    else
+        icon.tex:SetAtlas("VignetteKill")
+    end
+end
+
+-- Built like a toast (Toasts/Toasts.lua): icon left, title in Cinzel at the top, the text below it,
+-- the close X top right. Sizes are in the button's own units (its scale isn't the UI's).
 local function Style()
     local UI = ns.UI
+    local own = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local function U(px) return ns.Snap(px) / own end
     local normal = button:GetNormalTexture()
     if normal then normal:SetAlpha(0) end -- parchment
     for _, key in ipairs(BACKDROP) do
@@ -55,21 +72,60 @@ local function Style()
     for _, region in ipairs({ button:GetRegions() }) do
         if region:IsObjectType("Texture") and region:GetDrawLayer() == "BORDER" then
             region:SetAlpha(0) -- title band
-        elseif region:IsObjectType("FontString") and region ~= button.Title then
-            region:SetFont(ns.STYLE.font, ns.FontPx(region == button.Description_text and 11 or 9), "")
-            region:SetShadowOffset(1, -1)
-            region:SetShadowColor(0, 0, 0, 1)
+        elseif region:IsObjectType("FontString") and region ~= button.Title and region ~= button.Description_text then
+            region:SetAlpha(0) -- RareScanner's tiny extra line under the band
         end
     end
     local bg = button:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
     ns.RuneFrame(button, { small = true })
-    if button.Title then
-        button.Title:SetFont(ns.FontFor and ns.FontFor("display") or ns.STYLE.font, ns.FontPx(12), "")
-        button.Title:SetTextColor(unpack(UI.HEADING))
+
+    local size = ns.Snap(ns.TOAST_HEIGHT - 8)
+    local icon = CreateFrame("Frame", nil, button)
+    icon:SetSize(U(size), U(size))
+    icon:SetPoint("TOPLEFT", U(4), -U(4))
+    ns.AddSlotBackground(icon)
+    ns.AddItemFrame(icon, nil, 2)
+    icon.tex = icon:CreateTexture(nil, "ARTWORK")
+    icon.tex:SetPoint("TOPLEFT", U(4), -U(4))
+    icon.tex:SetPoint("BOTTOMRIGHT", -U(4), U(4))
+    button.muiIcon = icon
+
+    if button.CloseButton then
+        if ns.SkinKit then ns.SkinKit.IconButton(button.CloseButton, "Close", 16) end
+        button.CloseButton:ClearAllPoints()
+        button.CloseButton:SetSize(U(18), U(18))
+        button.CloseButton:SetPoint("TOPRIGHT", -U(4), -U(4))
     end
-    if button.CloseButton and ns.SkinKit then ns.SkinKit.IconButton(button.CloseButton, "Close", 16) end
+    -- filter / unfilter (stop icon): left of the X instead of on the icon
+    for _, key in ipairs({ "FilterEntityButton", "UnFilterEntityButton" }) do
+        local b = button[key]
+        if b then
+            b:ClearAllPoints()
+            b:SetPoint("RIGHT", button.CloseButton or button, "LEFT", -U(2), 0)
+        end
+    end
+
+    local title = button.Title
+    if title then
+        title:SetFont(ns.FontFor("display"), ns.FontPx(10), "")
+        title:SetTextColor(unpack(UI.HEADING))
+        title:SetJustifyH("LEFT")
+        title:SetNonSpaceWrap(false)
+        title:SetWordWrap(false)
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", icon, "TOPRIGHT", U(8), -1)
+        title:SetPoint("RIGHT", button, "RIGHT", -U(44), 0)
+    end
+    local text = button.Description_text
+    if text then
+        ns.StyleToastText(text)
+        text:SetMaxLines(1)
+        text:ClearAllPoints()
+        text:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", U(8), 1)
+        text:SetPoint("RIGHT", button, "RIGHT", -U(8), 0)
+    end
 end
 
 local function Setup()
@@ -78,7 +134,11 @@ local function Setup()
     if InCombatLockdown() then return ns.AfterCombat(Setup) end
     button.muiToast = true
     Style()
-    button:HookScript("OnShow", UpdateReserve)
+    button:HookScript("OnShow", function()
+        UpdateIcon()
+        Place() -- RareScanner may have set its own place again (out of combat only)
+        UpdateReserve()
+    end)
     button:HookScript("OnHide", UpdateReserve)
     -- RareScanner restores its saved place at PLAYER_LOGIN; ours comes after it
     C_Timer.After(1, Place)
