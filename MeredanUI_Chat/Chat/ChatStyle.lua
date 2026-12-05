@@ -535,12 +535,14 @@ end
 -- Own updater: Blizzard switches a chat frame's OnUpdate off while nothing fades, hooks on it
 -- freeze. Reads the setting itself (the chat is styled before the profile is resolved).
 local chatDriver = CreateFrame("Frame")
-chatDriver:SetScript("OnUpdate", function()
+chatDriver:SetScript("OnUpdate", ns.PerfProbe("Chat: per frame", function()
     local strength, now = BackgroundStrength(), GetTime()
-    for _, frame in ipairs(ChatFrames()) do
-        if frame.muiStyled then UpdateChatFrame(frame, strength, now) end
+    -- CHAT_FRAMES directly: no new table every frame (ChatFrames() would make garbage at 100 FPS)
+    for _, name in ipairs(CHAT_FRAMES or {}) do
+        local frame = _G[name]
+        if frame and frame.muiStyled then UpdateChatFrame(frame, strength, now) end
     end
-end)
+end))
 
 -- New message: fade the newest line in while it slides up (picked up in LayoutLines)
 local function FadeInLine(line)

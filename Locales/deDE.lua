@@ -2118,3 +2118,4 @@ L["Loot window, roll windows and fast loot."] = "Beutefenster, Würfelfenster un
 L["Rates items against what you wear."] = "Bewertet Gegenstände im Vergleich zu deiner Ausrüstung."
 L["Preview: %s"] = "Vorschau: %s"
 L["Solo"] = "Solo"
+L["Slow ticks per addon (over 5 / over 10 ms): %s"] = "Langsame Ticks pro Addon (über 5 / über 10 ms): %s"

@@ -67,6 +67,14 @@ local function AddonMetric(metric)
     return any and total or nil
 end
 
+-- Per addon: ticks over 5/10 ms, to see which module causes the hitches
+local startPer = {}
+local function PerAddon(metric, name)
+    if not (Profiler and Profiler.GetAddOnMetric and Metric) then return 0 end
+    local ok, value = pcall(Profiler.GetAddOnMetric, name, metric)
+    return ok and type(value) == "number" and value or 0
+end
+
 -- This session's part starts now (a new measurement or one resumed after a reload)
 local function BeginSession()
     events, probes = run.events, run.probes
@@ -76,6 +84,12 @@ local function BeginSession()
     startGarbage = collectgarbage("count")
     startOver5 = Metric and AddonMetric(Metric.CountTimeOver5Ms) or 0
     startOver10 = Metric and AddonMetric(Metric.CountTimeOver10Ms) or 0
+    wipe(startPer)
+    if Metric then
+        for _, name in ipairs(MuiAddons()) do
+            startPer[name] = { PerAddon(Metric.CountTimeOver5Ms, name), PerAddon(Metric.CountTimeOver10Ms, name) }
+        end
+    end
     ns.SetEventSink(EventSink)
 end
 
@@ -93,6 +107,15 @@ local function FoldSession()
     run.over5 = run.over5 + ((Metric and AddonMetric(Metric.CountTimeOver5Ms) or 0) - startOver5)
     run.over10 = run.over10 + ((Metric and AddonMetric(Metric.CountTimeOver10Ms) or 0) - startOver10)
     run.garbage = run.garbage + math.max(collectgarbage("count") - startGarbage, 0)
+    run.perAddon = run.perAddon or {}
+    if Metric then
+        for name, start in pairs(startPer) do
+            local entry = run.perAddon[name] or { 0, 0 }
+            entry[1] = entry[1] + PerAddon(Metric.CountTimeOver5Ms, name) - start[1]
+            entry[2] = entry[2] + PerAddon(Metric.CountTimeOver10Ms, name) - start[2]
+            run.perAddon[name] = entry
+        end
+    end
 end
 ns:On("PLAYER_LOGOUT", FoldSession)
 ns:On("PLAYER_LOGIN", function()
@@ -140,6 +163,19 @@ local function Report()
             L["Peak"], AddonMetric(Metric.PeakTime) or 0)
         P("  " .. L["Ticks over 5 ms: %d, over 10 ms: %d (during the measurement)"],
             run.over5, run.over10)
+        -- which mUI addon the slow ticks belong to (only those with any)
+        local slow = {}
+        for name, entry in pairs(run.perAddon or {}) do
+            if entry[1] > 0 then slow[#slow + 1] = { name = name, over5 = entry[1], over10 = entry[2] } end
+        end
+        table.sort(slow, function(a, b) return a.over5 > b.over5 end)
+        if #slow > 0 then
+            local parts = {}
+            for _, item in ipairs(slow) do
+                parts[#parts + 1] = ("%s %d/%d"):format(item.name:gsub("^MeredanUI_", ""), item.over5, item.over10)
+            end
+            P("  " .. L["Slow ticks per addon (over 5 / over 10 ms): %s"], table.concat(parts, ", "))
+        end
         if Profiler.GetTopKAddOnsForMetric then
             local ok, top = pcall(Profiler.GetTopKAddOnsForMetric, Metric.RecentAverageTime, 5)
             if ok and type(top) == "table" then
