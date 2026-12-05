@@ -255,7 +255,7 @@ end
 -- bottom = bottom of the navigation. Preview: one button top right for everything (Core/Preview.lua).
 
 -- One row per action bar: visibility on the left, button texts on the right (+ button count)
-local function BarRows(page, keys)
+local function BarRows(page, keys) -- mui:needs ActionBars
     for _, key in ipairs(keys) do
         -- visibility on the left, button text checkboxes on the right
         local function Shown(what) return not ns.ActionBarTextShown or ns.ActionBarTextShown(key, what) end
