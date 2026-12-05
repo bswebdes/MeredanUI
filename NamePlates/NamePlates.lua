@@ -680,10 +680,8 @@ local function SameUnit(a, b)
     return Readable(same) and same
 end
 
--- Owner of your pet or a group member's pet ("player", "party2", "raid7"); nil for any other unit
+-- Owner of a pet that is yours or a group member's ("player", "party2", "raid7"); nil for any other pet
 local function PetOwner(unit)
-    local controlled = UnitPlayerControlled(unit)
-    if not (Readable(controlled) and controlled) then return end
     if SameUnit(unit, "pet") then return "player" end
     local group = IsInRaid() and "raid" or "party"
     for i = 1, GetNumGroupMembers() do
@@ -691,37 +689,52 @@ local function PetOwner(unit)
     end
 end
 
--- Who an enemy is attacking, for the line below its plate: show, name, r, g, b.
+-- Who an enemy is attacking, for the line below its plate: show, name, r, g, b, pet.
 -- The name may be secret (instances): it is only handed on to SetText, never tested or measured.
 -- Players in their class colour, your pet and your group's pets in their owner's. Everyone else, and
--- a unit the game keeps secret, white.
+-- a unit the game keeps secret, white. pet: a unit a player controls that is not a player.
 local function PlateTargetName(unit)
     if ns.db.npTargetName == false then return false end
     local target = unit .. "target"
     local name = UnitName(target)
     if not issecretvalue(name) and name == nil then return false end
-    local isPlayer, owner = UnitIsPlayer(target), nil
-    if Readable(isPlayer) then owner = isPlayer and target or PetOwner(target) end
+    local isPlayer, owner, pet = UnitIsPlayer(target), nil, false
+    if Readable(isPlayer) then
+        if isPlayer then
+            owner = target
+        else
+            local controlled = UnitPlayerControlled(target)
+            pet = Readable(controlled) and controlled == true
+            owner = pet and PetOwner(target)
+        end
+    end
     local class = owner and select(2, UnitClass(owner))
     local color = Readable(class) and class and RAID_CLASS_COLORS[class]
-    if color then return true, name, color.r, color.g, color.b end
-    return true, name, 1, 1, 1
+    if color then return true, name, color.r, color.g, color.b, pet end
+    return true, name, 1, 1, 1, pet
 end
 PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
 ns.PlateTargetName = PlateTargetName
 
--- ">> name <<". Without the arrows when the client refuses to format a secret name.
-local function SetPlateTargetText(text, name)
-    if not pcall(text.SetFormattedText, text, ">> %s <<", name) then text:SetText(name) end
+-- ">> name <<", or ">> name (Pet) <<" with the game's word for a pet. The name alone when the client
+-- refuses to format a secret name.
+local function SetPlateTargetText(text, name, pet)
+    local ok
+    if pet then
+        ok = pcall(text.SetFormattedText, text, ">> %s (%s) <<", name, PET or "Pet")
+    else
+        ok = pcall(text.SetFormattedText, text, ">> %s <<", name)
+    end
+    if not ok then text:SetText(name) end
 end
 ns.SetPlateTargetText = SetPlateTargetText
 
 local function UpdateTargetName(frame)
     local unit = UnitOf(frame)
-    local show, name, r, g, b = false
-    if unit and not frame.isFriendly then show, name, r, g, b = PlateTargetName(unit) end
+    local show, name, r, g, b, pet = false
+    if unit and not frame.isFriendly then show, name, r, g, b, pet = PlateTargetName(unit) end
     if show then
-        SetPlateTargetText(frame.TargetName, name)
+        SetPlateTargetText(frame.TargetName, name, pet)
         frame.TargetName:SetTextColor(r, g, b)
     end
     frame.TargetName:SetShown(show)
