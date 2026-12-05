@@ -1418,11 +1418,16 @@ local PAGES = {
                 return items
             end, function() return toDelete or "" end, function(name) toDelete = name end)
             page:AddButton(L["Delete"], function()
-                if toDelete and Profiles.Delete(toDelete) then
-                    ns.Print(L["Profile \"%s\" deleted."], toDelete)
-                    toDelete = nil
-                    page:Refresh()
-                end
+                if not toDelete then return end
+                local name = toDelete
+                -- ask first, in the red bar at the bottom of the window (Benny)
+                UI.Confirm(L["Really delete the profile \"%s\"? This can't be undone."]:format(name), L["Delete"], function()
+                    if Profiles.Delete(name) then
+                        ns.Print(L["Profile \"%s\" deleted."], name)
+                        toDelete = nil
+                        page:Refresh()
+                    end
+                end)
             end)
 
             -- Automatic per specialization (default off)
@@ -1867,6 +1872,46 @@ local function CreateWindow()
         ShowReloadBar(false)
     end, 90)
     later:SetPoint("RIGHT", reloadNow, "LEFT", -6, 0)
+
+    -- "Really?" bar in red at the same place (deleting a profile …): replaces the reload bar while
+    -- it asks, the reload bar comes back afterwards
+    local confirmBar = CreateFrame("Frame", nil, window)
+    confirmBar:SetHeight(32)
+    confirmBar:SetPoint("BOTTOMLEFT", 10, 10)
+    confirmBar:SetPoint("BOTTOMRIGHT", -10, 10)
+    confirmBar:SetFrameLevel(reloadBar:GetFrameLevel() + 5)
+    UI.Box(confirmBar, { 0.16, 0.05, 0.05, 1 })
+    for _, edge in ipairs(ns.AddBorder(confirmBar, true)) do edge:SetVertexColor(0.85, 0.3, 0.28, 1) end
+    local confirmText = UI.Text(confirmBar, 12, "LEFT")
+    confirmText:SetPoint("LEFT", 10, 0)
+    confirmText:SetPoint("RIGHT", -230, 0)
+    confirmText:SetWordWrap(false)
+    local confirmAction
+    local function CloseConfirm()
+        confirmAction = nil
+        confirmBar:Hide()
+        reloadBar:SetShown(window.reloadShown and true or false)
+    end
+    local confirmCancel = UI.Button(confirmBar, CANCEL, CloseConfirm, 100)
+    confirmCancel:SetPoint("RIGHT", -6, 0)
+    local confirmOk = UI.Button(confirmBar, "", function()
+        local action = confirmAction
+        CloseConfirm()
+        if action then action() end
+    end, 110)
+    confirmOk:SetPoint("RIGHT", confirmCancel, "LEFT", -6, 0)
+    confirmOk.Text:SetTextColor(1, 0.45, 0.42)
+    confirmBar:Hide()
+    -- UI.Confirm(text, buttonLabel, onConfirm): asks in the bar; nothing happens until confirmed
+    UI.Confirm = function(text, buttonLabel, onConfirm)
+        confirmText:SetText(text)
+        confirmOk.Text:SetText(buttonLabel)
+        confirmAction = onConfirm
+        reloadBar:Hide()
+        confirmBar:Show()
+        if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, 52) end
+    end
+    window:HookScript("OnHide", CloseConfirm)
 
     -- Pages: plugins (Core/Plugins.lua) into their own area; pages of a module that is off left out
     EXTENSIONS[3].tabs = {}
