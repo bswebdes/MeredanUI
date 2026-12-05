@@ -10,4 +10,5 @@
 ## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Questie, MeredanUI_Quests
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
+NPC/CraftData.lua
 NPC/Professions.lua

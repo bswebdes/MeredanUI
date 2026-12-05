@@ -11,5 +11,4 @@
 ## DefaultState: disabled
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
-NPC/CraftData.lua
 NPC/CraftQueue.lua

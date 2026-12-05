@@ -49,7 +49,7 @@ FILE_MAP = {
     "Core/Quiet.lua": "MeredanUI_Extras",
     "Config/WeightsEditor.lua": "MeredanUI_Upgrades",
     "NPC/Professions.lua": "MeredanUI_Professions",
-    "NPC/CraftData.lua": "MeredanUI_CraftQueue",
+    "NPC/CraftData.lua": "MeredanUI_Professions",
     "NPC/CraftQueue.lua": "MeredanUI_CraftQueue",
     "NPC/AutoQuest.lua": "MeredanUI_Quests",
     "Character/Wishlist.lua": "MeredanUI_Character",  # a character window tab; the map's loot list stars ask for it

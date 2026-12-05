@@ -1108,6 +1108,7 @@ local PAGES = {
             page:AddCheckbox(L["Status, sources and profit"], On("professionCraftInfo"),
                 Setter("professionCraftInfo", function() if ns.RefreshProfessions then ns.RefreshProfessions() end end),
                 Help(L["Which reagents you can craft, buy or get from an alt, where missing ones come from, and the profit per recipe from your auction scan."]))
+            if not ns.ModuleLoaded("CraftQueue") then return end -- queue switch only with its module on
             page:AddCheckbox(L["Crafting queue"], On("professionQueue"),
                 Setter("professionQueue", function() if ns.RefreshProfessions then ns.RefreshProfessions() end end),
                 Help(L["Queue recipes with their intermediates and work through them one click per step. Merchants offer the reagents the queue still needs."]))
