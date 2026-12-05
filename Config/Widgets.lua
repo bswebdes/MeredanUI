@@ -888,9 +888,9 @@ function UI.Page(parent)
     -- Many short checkboxes side by side (e.g. emotes): `columns` per row, equal-width columns.
     -- entries = { { label = ..., get = fn, set = fn, disabled = fn? }, ... }; disabled() greys an
     -- entry out and ignores clicks (e.g. a limit is reached)
-    function page:AddCheckboxGrid(entries, columns)
+    function page:AddCheckboxGrid(entries, columns, inColumn)
         columns = columns or 3
-        local wide = self.columns and #entries > 8
+        local wide = self.columns and not inColumn and #entries > 8
         if self.columns and not wide and columns < 3 then columns = 1 end -- 3 short ones still fit a column
         for first = 1, #entries, columns do
             local row = self:Row(20)
@@ -1202,7 +1202,7 @@ function UI.Page(parent)
                 top = row.muiY + row:GetHeight() + ROW_GAP
             else
                 if row.muiHeader or not current then
-                    current = { rows = {}, top = row.muiY, bottom = row.muiY, wide = false }
+                    current = { rows = {}, top = row.muiY, bottom = row.muiY, wide = false, column = row.muiColumn }
                     sections[#sections + 1] = current
                 end
                 current.rows[#current.rows + 1] = row
@@ -1242,7 +1242,7 @@ function UI.Page(parent)
                 Place(section, 0, y)
                 columnY[1], columnY[2] = y + height, y + height
             else
-                local column = columnY[1] <= columnY[2] and 1 or 2
+                local column = section.column or (columnY[1] <= columnY[2] and 1 or 2)
                 Place(section, column, columnY[column])
                 columnY[column] = columnY[column] + height
             end

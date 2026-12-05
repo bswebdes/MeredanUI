@@ -622,8 +622,10 @@ local PAGES = {
         key = "actionbars", label = L["Action bars"], module = "ActionBars",
         build = function(page)
             page:AddTitle(L["Action bars"], L["Arrangement and helpers for all bars."])
-            local first = #page.items + 1
             page:AddHeader(L["Arrangement"])
+            -- the module switch itself (was on the Modules page): off = Blizzard's or another addon's bars
+            page:AddCheckbox(ModuleLabel(L["mUI action bars"], "actionBarModule"), On("actionBarModule"), Setter("actionBarModule"), RELOAD)
+            local first = #page.items + 1
             page:AddDropdown(L["Arrangement"], function()
                 return {
                     { value = "center", label = L["Centre (2 × 6)"] },
@@ -1212,77 +1214,94 @@ local PAGES = {
     {
         key = "modules", label = L["Modules"], extra = true,
         build = function(page)
+            -- like the design: counters on top, left mUI's modules and its integrations, right the plugins
             page:AddTitle(L["Modules"], L["mUI's own building blocks. Turned off, Blizzard or another addon takes over. Takes effect after a reload."])
-            page:AddNote(L["Always on: unit frames, minimap and chat."])
-            local function Module(key, label, comfort)
-                local other = ns.OtherAddonFor(key)
-                if other then label = label .. "  |cff8a918e" .. L["%s active"]:format(ns.OtherAddonTitle(other)) .. "|r" end
-                return { label = comfort and (label .. "  |cff8a918e" .. L["Comfort"] .. "|r") or label,
-                    get = function() return ns.db[key] ~= false end, set = Setter(key), opts = RELOAD }
-            end
-            page:AddHeader(L["Frames"])
-            page:AddCheckboxGrid({
-                Module("groupFrames", L["Group & raid frames"]),
-                Module("groupManager", L["Group tools"]),
-                Module("nameplates", L["Nameplates"]),
-                Module("bossMods", L["Boss timers"]),
-            }, 2)
-            page:AddHeader(L["Screen"])
-            page:AddCheckboxGrid({
-                Module("actionBarModule", L["Action bars"]),
-                Module("toasts", L["Alerts"]),
-                Module("damageMeter", L["Damage meter"]),
-            }, 2)
-            page:AddHeader(L["Bags & loot"])
-            page:AddCheckboxGrid({
-                Module("bags", L["Bags & bank"]),
-                Module("lootWindow", L["Loot window"]),
-                Module("lootRolls", L["Roll windows"]),
-                { label = L["Upgrade arrows"] .. "  |cff8a918e" .. L["Comfort"] .. "|r",
-                    get = function() return ns.db.upgrades ~= "off" end,
-                    set = function(value) ns.db.upgrades = value and "damage" or "off" end },
-            }, 2)
-            -- mUI's module addons (own folders, like their checkboxes in the addon list); only the
-            -- modules that already are own folders
-            local moduleEntries = {}
+            local own, integrations = {}, {}
+            local ownOn = 0
             for _, m in ipairs(ns.MODULE_AREAS) do
-                local area = m[1]
-                -- integration modules (Questie, Bagnon …) only when their addon is installed
-                local needs = m[3]
+                local area, needs = m[1], m[3]
                 if ns.ModuleAddon(area) and (not needs or C_AddOns.DoesAddOnExist(needs)) then
                     local label = L[m[2]]
                     -- switched on but not running (failed to load, or switched on since the last reload)
                     if ns.ModuleEnabled(area) and not ns.ModuleLoaded(area) then
                         label = label .. "  |cffd9b25b" .. L["(not active)"] .. "|r"
                     end
-                    moduleEntries[#moduleEntries + 1] = { label = label,
-                        get = function() return ns.ModuleEnabled(area) end,
+                    local entry = { label = label, get = function() return ns.ModuleEnabled(area) end,
                         set = function(value) ns.SetModuleEnabled(area, value) end, opts = RELOAD }
+                    if needs then integrations[#integrations + 1] = entry else
+                        own[#own + 1] = entry
+                        if ns.ModuleEnabled(area) then ownOn = ownOn + 1 end
+                    end
                 end
             end
-            if #moduleEntries > 0 then
-                page:AddHeader(L["mUI modules"])
-                page:AddCheckboxGrid(moduleEntries, 2)
-            end
-            -- installed plugins: count per kind and a list (name, kind, author, version)
             local plugins = ns.PluginList()
-            if #plugins > 0 then
-                local KIND_LABEL = { module = L["Plugin module"], integration = L["Plugin integration"],
-                    skin = L["Plugin skin"], theme = L["Plugin theme"] }
-                local counts = {}
-                for _, plugin in ipairs(plugins) do counts[plugin.kind] = (counts[plugin.kind] or 0) + 1 end
-                page:AddHeader(L["Plugins"])
-                local summary = {}
-                for _, kind in ipairs({ "module", "integration", "skin", "theme" }) do
-                    if counts[kind] then summary[#summary + 1] = ("%d %s"):format(counts[kind], KIND_LABEL[kind]) end
+            local counts = {}
+            for _, plugin in ipairs(plugins) do counts[plugin.kind] = (counts[plugin.kind] or 0) + 1 end
+            -- five counters in one row
+            local tiles = page:Row(56)
+            tiles.muiWide = true
+            local TILES = {
+                { #own, L["Modules of mUI · %d on"]:format(ownOn) },
+                { counts.module or 0, L["Plugin modules"] }, { counts.integration or 0, L["Plugin integrations"] },
+                { counts.skin or 0, L["Plugin skins"] }, { counts.theme or 0, L["Plugin themes"] },
+            }
+            local boxes = {}
+            for i, tile in ipairs(TILES) do
+                local box = CreateFrame("Frame", nil, tiles)
+                UI.Box(box)
+                local number = UI.Text(box, 20, "LEFT")
+                number:SetPoint("TOPLEFT", 12, -8)
+                number:SetText(tile[1])
+                local text = UI.Text(box, 11, "LEFT", UI.MUTED)
+                text:SetPoint("TOPLEFT", number, "BOTTOMLEFT", 0, -3)
+                text:SetPoint("RIGHT", -8, 0)
+                text:SetWordWrap(false)
+                text:SetText(tile[2])
+                boxes[i] = box
+            end
+            local function LayoutTiles(_, width)
+                local gap = 10
+                local w = (width - gap * (#boxes - 1)) / #boxes
+                for i, box in ipairs(boxes) do
+                    box:ClearAllPoints()
+                    box:SetPoint("TOPLEFT", tiles, "TOPLEFT", (i - 1) * (w + gap), 0)
+                    box:SetSize(w, 56)
                 end
-                page:AddNote(table.concat(summary, "  ·  "))
-                local COLUMNS = { 0, 0.4, 0.65, 0.88 } -- name, kind, author, version (fractions of the row)
-                local function TableRow(texts, color)
-                    local row = page:Row(18)
+            end
+            tiles:SetScript("OnSizeChanged", LayoutTiles)
+            if tiles:GetWidth() > 0 then LayoutTiles(tiles, tiles:GetWidth()) end
+            -- left column: mUI's modules, below them the integrations
+            local ownHeader = page:AddHeader(L["From mUI"])
+            ownHeader.muiColumn = 1
+            page:AddCheckboxGrid(own, 3, true)
+            if #integrations > 0 then
+                local intHeader = page:AddHeader(L["Integrations of mUI"])
+                intHeader.muiColumn = 1
+                page:AddNote(L["Only active with that addon."])
+                page:AddCheckboxGrid(integrations, 3, true)
+            end
+            -- right column: installed plugins (name, kind, author, version)
+            local KIND_LABEL = { module = L["Plugin module"], integration = L["Plugin integration"],
+                skin = L["Plugin skin"], theme = L["Plugin theme"] }
+            local plugHeader = page:AddHeader(L["Plugins"])
+            plugHeader.muiColumn = 2
+            if #plugins == 0 then
+                page:AddNote(L["No plugins installed."])
+            else
+                local COLUMNS = { 0, 0.4, 0.65, 0.86 } -- name, kind, author, version (fractions of the row)
+                local function TableRow(texts, color, header)
+                    local row = page:Row(24)
+                    local bg = row:CreateTexture(nil, "BACKGROUND")
+                    bg:SetAllPoints()
+                    bg:SetColorTexture(1, 1, 1, header and 0.04 or 0)
+                    local line = row:CreateTexture(nil, "ARTWORK")
+                    line:SetPoint("BOTTOMLEFT")
+                    line:SetPoint("BOTTOMRIGHT")
+                    line:SetHeight(1)
+                    line:SetColorTexture(1, 1, 1, 0.08)
                     local cells = {}
                     for i, text in ipairs(texts) do
-                        local cell = UI.Text(row, 12, "LEFT", color)
+                        local cell = UI.Text(row, header and 11 or 12, "LEFT", color)
                         cell:SetText(text)
                         cell:SetWordWrap(false)
                         cells[i] = cell
@@ -1290,16 +1309,14 @@ local PAGES = {
                     row:HookScript("OnSizeChanged", function(_, width)
                         for i, cell in ipairs(cells) do
                             cell:ClearAllPoints()
-                            cell:SetPoint("LEFT", row, "LEFT", width * COLUMNS[i], 0)
-                            cell:SetWidth(width * ((COLUMNS[i + 1] or 1) - COLUMNS[i]) - 8)
+                            cell:SetPoint("LEFT", row, "LEFT", 8 + (width - 16) * COLUMNS[i], 0)
+                            cell:SetWidth((width - 16) * ((COLUMNS[i + 1] or 1) - COLUMNS[i]) - 6)
                         end
                     end)
-                    if row:GetWidth() and row:GetWidth() > 0 then -- already sized: lay out now
-                        row:GetScript("OnSizeChanged")(row, row:GetWidth(), row:GetHeight())
-                    end
+                    if row:GetWidth() and row:GetWidth() > 0 then row:GetScript("OnSizeChanged")(row, row:GetWidth(), row:GetHeight()) end
                     return row
                 end
-                TableRow({ L["Name"], L["Kind"], L["Author"], L["Version"] }, UI.MUTED)
+                TableRow({ L["Name"], L["Kind"], L["Author"], L["Version"] }, UI.MUTED, true)
                 for _, plugin in ipairs(plugins) do
                     page:Indexed(plugin.title, TableRow({ plugin.title, KIND_LABEL[plugin.kind], plugin.author or "–",
                         plugin.version or "–" }))
@@ -1308,14 +1325,14 @@ local PAGES = {
             -- mUI's own windows (Forever): each replaces Blizzard's window with its own
             if ns.IS_FOREVER then
                 for _, group in ipairs(WINDOW_GROUPS) do
-                    page:AddHeader(L["Windows"] .. " · " .. group[1])
-                    page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 2)
+                    page:AddHeader(L["Windows"] .. " · " .. group[1]).muiWide = true -- below both columns
+                    page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 3)
                 end
             end
             -- Another addon for the same job (Core/OtherAddons.lua): pick mUI or the addon
             local found = ns.OtherAddonsFound()
             if #found > 0 then
-                page:AddHeader(L["Other addons"])
+                page:AddHeader(L["Other addons"]).muiWide = true
                 for _, entry in ipairs(found) do
                     local areaID, title = entry.area.id, ns.OtherAddonTitle(entry.addon)
                     local picked = "addon" -- the addon is running; "mUI" disables it for this character
@@ -1332,7 +1349,7 @@ local PAGES = {
             end
             -- Single features another addon does too (Core/SharedFeatures.lua): one window, a pick per feature
             if ns.SharedFeaturesFound and #ns.SharedFeaturesFound() > 0 then
-                page:AddHeader(L["Shared features"])
+                page:AddHeader(L["Shared features"]).muiWide = true
                 page:AddNote(L["Some of your addons do single jobs mUI does too. Pick who does each one: only that feature switches off, the addon itself stays on."])
                 page:AddButton(L["Review shared features"], function() ns.ShowSharedFeatures() end)
             end
@@ -1695,7 +1712,7 @@ local function AdvancedSet(key)
     return set
 end
 local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
-local ONE_COLUMN = { modules = true, skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
+local ONE_COLUMN = { skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
 -- Preview size at the preview button (unit and group frames): party and raid can't show together
 local function GroupSizeItems()
