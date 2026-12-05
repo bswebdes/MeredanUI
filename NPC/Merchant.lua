@@ -3,6 +3,7 @@
 -- buys, left-click picks up, shift-click picks a quantity, ctrl-click dresses up, dropping an item sells.
 -- MerchantFrame is parked invisibly (OnShow/OnHide do not fire), so our window calls CloseMerchant.
 local _, ns = ...
+ns.RegisterModule("NPC") -- module MeredanUI_NPC
 local L = ns.L
 
 local WIDTH = 640

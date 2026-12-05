@@ -7,6 +7,7 @@
 -- never run - OnHide would close the AH). Buy, bid and cancel go through Blizzard's own
 -- confirmation dialogs (BUYOUT_AUCTION, BID_AUCTION, CANCEL_AUCTION).
 local _, ns = ...
+ns.RegisterModule("AuctionHouse") -- module MeredanUI_AuctionHouse
 local L = ns.L
 
 local AH = {}

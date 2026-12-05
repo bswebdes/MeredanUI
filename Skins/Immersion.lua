@@ -17,6 +17,7 @@
 -- (elements panel, progress bar, highlight frames) are moved slightly to fit the frame.
 -- Switch: ns.db.immersionStyle (Skins page, after a reload).
 local _, ns = ...
+ns.RegisterModule("AddonSkins") -- module MeredanUI_AddonSkins
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local INSET = 10       -- Immersion's background art leaves this margin around the talk box

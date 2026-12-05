@@ -15,6 +15,7 @@
 --
 -- Secret values (Midnight, instances) are never read or compared - the line is just omitted.
 local _, ns = ...
+ns.RegisterModule("Tooltip") -- module MeredanUI_Tooltip
 local L = ns.L
 
 local BAR_HEIGHT = 8              -- health bar inside the tooltip (draft)

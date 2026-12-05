@@ -13,6 +13,7 @@
 -- WorldMapFrame stays untouched (ContentTracking and QuestMapFrame depend on it). Opened via override
 -- bindings (M, L), the quest log micro button and Blizzard's global opener functions.
 local _, ns = ...
+ns.RegisterModule("Map") -- module MeredanUI_Map
 local L = ns.L
 
 -- Height chosen so the map area is exactly 3:2 like Blizzard's map art (850 x 567, no top/bottom gap):

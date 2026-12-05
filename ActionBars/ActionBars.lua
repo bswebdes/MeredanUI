@@ -14,6 +14,7 @@
 -- Shift+mouse wheel pages. Pet and stance bars are Blizzard's own buttons (LAB cannot do pet
 -- actions), just reparented and restyled. No layout changes in combat.
 local _, ns = ...
+ns.RegisterModule("ActionBars") -- module MeredanUI_ActionBars
 
 local LAB = LibStub("LibActionButton-1.0")
 local WHITE = "Interface\\Buttons\\WHITE8X8"

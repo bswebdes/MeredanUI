@@ -5,6 +5,7 @@
 -- Midnight locks chat for addons in some situations (boss, M+, PvP); then we touch nothing.
 -- C_ChatInfo.InChatMessagingLockdown() reports this, and incoming text may be secret there.
 local _, ns = ...
+ns.RegisterModule("Chat") -- module MeredanUI_Chat
 
 local CHAT_TYPES = { GUILD = true } -- chat types that get the nickname prefix
 local MAX_LENGTH = 255

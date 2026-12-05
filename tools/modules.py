@@ -86,6 +86,24 @@ def strip_comment(line):
     return line if i < 0 else line[:i]
 
 
+MODULE_GUARD_RE = re.compile(r'ModuleLoaded\(\s*"(\w+)"\s*\)|\bmodule\s*=\s*"(\w+)"')
+PAGE_START_RE = re.compile(r'^\s*key\s*=\s*"\w+",\s*label\s*=')
+
+
+def module_guarded(lines, i, defs):
+    """True when the use sits under ns.ModuleLoaded("<Area>") of a module that defines it, or inside a
+    settings page declared with module = "<Area>" (Config/Options.lua skips such pages)."""
+    want = {d[len("MeredanUI_"):] for d in defs if d.startswith("MeredanUI_")}
+    for j in range(i, max(-1, i - 400), -1):
+        line = strip_comment(lines[j])
+        for m in MODULE_GUARD_RE.finditer(line):
+            if (m.group(1) or m.group(2)) in want:
+                return True
+        if j < i and PAGE_START_RE.match(line):
+            return False  # start of this page reached without a matching module
+    return False
+
+
 def guarded(lines, i, name):
     """True when the use on line i is protected by a nil check on ns.name nearby."""
     pat = re.compile(r"(\bif\s+(not\s+)?ns[.:]%s\b|\bns[.:]%s\s+and\b|\band\s+ns[.:]%s\b|\bns[.:]%s\s*~=\s*nil)"
@@ -134,7 +152,7 @@ def main():
                 defs = owner.get(name)
                 if not defs or defs & allowed:
                     continue
-                if guarded(lines, i, name):
+                if guarded(lines, i, name) or module_guarded(lines, i, defs):
                     continue
                 problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name))
     total = sum(len(v) for v in problems.values())

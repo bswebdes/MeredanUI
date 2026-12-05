@@ -11,6 +11,7 @@
 -- left after a short delay (full bags, locked ...). Blizzard's frame stays unused: its loot events
 -- are unregistered (like ElvUI). Settings > Bags.
 local _, ns = ...
+ns.RegisterModule("Loot") -- module MeredanUI_Loot
 local L = ns.L
 
 local WIDTH = 280

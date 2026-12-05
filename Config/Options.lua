@@ -332,7 +332,7 @@ local PAGES = {
         end,
     },
     {
-        key = "unitframes", label = L["Unit frames"], group = L["Frames"],
+        key = "unitframes", label = L["Unit frames"], group = L["Frames"], module = "UnitFrames",
         build = function(page)
             page:AddTitle(L["Unit frames"], L["Player, target, focus and boss frames."])
             -- First and last name only exist in Forever; applies to all frames and nameplates
@@ -437,7 +437,7 @@ local PAGES = {
         end,
     },
     {
-        key = "groupframes", label = L["Group & raid"],
+        key = "groupframes", label = L["Group & raid"], module = "UnitFrames",
         build = function(page)
             page:AddTitle(L["Group & raid"], L["Party and raids up to 15 players sit next to the player frame. Raids from 16 players sit bottom left above the chat."])
             page:AddCheckbox(L["mUI group frames"], On("groupFrames"), Setter("groupFrames"),
@@ -478,7 +478,7 @@ local PAGES = {
         end,
     },
     {
-        key = "nameplates", label = L["Nameplates"],
+        key = "nameplates", label = L["Nameplates"], module = "Nameplates",
         build = function(page)
             page:AddTitle(L["Nameplates"], ns.IS_FOREVER -- Forever: no Mythic+
                 and L["Enemy plates with priority colours, interrupt-ready cast bar and your debuffs. Friendly plates show names only."]
@@ -537,7 +537,7 @@ local PAGES = {
         end,
     },
     {
-        key = "auras", label = L["Buffs & debuffs"],
+        key = "auras", label = L["Buffs & debuffs"], module = "UnitFrames",
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
             page:AddTitle(L["Buffs & debuffs"], L["Your buffs and debuffs left of the minimap. The preview shows changes right away."])
@@ -546,7 +546,7 @@ local PAGES = {
         end,
     },
     {
-        key = "tooltip", label = L["Tooltip"],
+        key = "tooltip", label = L["Tooltip"], module = "Tooltip",
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshTooltipDemo) end
             page:AddTitle(L["Tooltip"], L["What tooltips show and where they appear."])
@@ -664,7 +664,7 @@ local PAGES = {
         end,
     },
     {
-        key = "actionbars", label = L["Action bars"], group = L["Screen"],
+        key = "actionbars", label = L["Action bars"], group = L["Screen"], module = "ActionBars",
         build = function(page)
             page:AddTitle(L["Action bars"], L["Arrangement and when each bar is visible."])
             local barsFirst = #page.items + 1
@@ -750,7 +750,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"],
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap",
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -801,7 +801,7 @@ local PAGES = {
         end,
     },
     {
-        key = "chat", label = L["Chat"],
+        key = "chat", label = L["Chat"], module = "Chat",
         build = function(page)
             page:AddTitle(L["Chat"], L["Text, sounds and extras of the chat window."])
             page:AddHeader(L["Chat window"])
@@ -930,7 +930,7 @@ local PAGES = {
         end,
     },
     {
-        key = "alerts", label = L["Alerts"],
+        key = "alerts", label = L["Alerts"], module = "Toasts",
         build = function(page)
             page:AddTitle(L["Alerts"], L["Pop-ups and messages from the game."])
             page:AddCheckbox(L["mUI alerts instead of Blizzard's pop-ups"], On("toasts"), Setter("toasts"),
@@ -973,7 +973,7 @@ local PAGES = {
         end,
     },
     {
-        key = "bags", label = L["Bags"], group = L["Windows"],
+        key = "bags", label = L["Bags"], group = L["Windows"], module = "Bags",
         build = function(page)
             page:AddTitle(L["Bags"], L["One window for all bags, sorted into sections."])
             page:AddCheckbox(ModuleLabel(L["mUI bags"], "bags"), On("bags"), Setter("bags"), RELOAD)
@@ -1055,7 +1055,7 @@ local PAGES = {
         end,
     },
     {
-        key = "professions", label = L["Professions"], group = L["Windows"],
+        key = "professions", label = L["Professions"], group = L["Windows"], module = "Professions",
         build = function(page)
             page:AddTitle(L["Professions"], L["The mUI profession window."])
             page:AddCheckbox(ModuleLabel(L["mUI profession window"], "professionWindow"), On("professionWindow"), Setter("professionWindow"), RELOAD)
@@ -1069,7 +1069,7 @@ local PAGES = {
         end,
     },
     {
-        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"],
+        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = "Combat",
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
             page:AddTitle(L["Dungeons & raids"], ns.IS_FOREVER and L["Damage meter."] or L["Boss timers, damage meter and Mythic+."])
@@ -1382,7 +1382,7 @@ if ns.IS_FOREVER then
     local index = #PAGES + 1
     for i, entry in ipairs(PAGES) do if entry.key == "minimap" then index = i + 1 end end
     table.insert(PAGES, index, {
-        key = "quests", label = L["Quests"],
+        key = "quests", label = L["Quests"], module = "Quests",
         build = function(page)
             page:AddTitle(L["Quests"], L["The quest tracker on the right."])
             page:AddHeader(L["Quest tracker"])
@@ -1575,6 +1575,22 @@ local function CreateWindow()
         ShowReloadBar(false)
     end, 90)
     later:SetPoint("RIGHT", reloadNow, "LEFT", -6, 0)
+
+    -- Pages of a module that is switched off (or missing) are left out; a group heading moves on
+    -- to the next page of the same group
+    local carryGroup
+    local kept = {}
+    for _, entry in ipairs(PAGES) do
+        if entry.module and not ns.ModuleLoaded(entry.module) then
+            carryGroup = entry.group or carryGroup
+        else
+            if carryGroup and not entry.group and not entry.extra and not entry.bottom then entry.group = carryGroup end
+            carryGroup = nil
+            kept[#kept + 1] = entry
+        end
+    end
+    wipe(PAGES)
+    for i, entry in ipairs(kept) do PAGES[i] = entry end
 
     local y = 1
     local bottom = 0

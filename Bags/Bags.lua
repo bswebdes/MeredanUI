@@ -18,6 +18,7 @@
 -- Item buttons use Blizzard's ContainerFrameItemButtonTemplate, so use, drag, sell, tooltips and
 -- comparisons work as usual - in combat too.
 local _, ns = ...
+ns.RegisterModule("Bags") -- module MeredanUI_Bags
 local L = ns.L
 
 local SIZE = 36                  -- item buttons

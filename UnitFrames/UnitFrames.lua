@@ -11,6 +11,7 @@
 --                                     [pet / target of target]
 -- o = raid marker. "Inside" = towards screen center (player: right, target: left).
 local _, ns = ...
+ns.RegisterModule("UnitFrames") -- module MeredanUI_UnitFrames
 
 local PORTRAIT_ALPHA = 0.35 -- 3D portrait in the health bar: faint, the bar colour and numbers stay readable
 local PORTRAIT_TURN = 0.5    -- target portrait turn (radians) so it looks inward like the player's

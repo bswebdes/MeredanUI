@@ -9,6 +9,7 @@
 --   - Only items Blizzard says the spec can use (armor type, primary stat, weapon).
 -- Sockets and enchants are ignored (both sides treated the same).
 local _, ns = ...
+ns.RegisterModule("Upgrades") -- module MeredanUI_Upgrades
 local L = ns.L
 
 local DATA = ns.UPGRADE_DATA or { terms = {}, specs = {}, fallback = {} } -- not loaded on Forever

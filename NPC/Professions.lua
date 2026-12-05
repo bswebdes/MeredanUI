@@ -5,6 +5,7 @@
 -- binding; Blizzard's frame is never shown/hidden from code (HideUIPanel taints). Recipes come from
 -- C_TradeSkillUI (not protected); switching professions uses OpenTradeSkill(skillLine).
 local _, ns = ...
+ns.RegisterModule("Professions") -- module MeredanUI_Professions
 local L = ns.L
 
 local WIDTH, PAD = 820, 18

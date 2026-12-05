@@ -8,6 +8,7 @@
 -- Core: window, tabs, open/redirect and shared widgets (grouped list, detail pane, checkbox).
 -- Each tab lives in its own file and registers via ns.Char.AddTab. Data and actions are Blizzard's.
 local _, ns = ...
+ns.RegisterModule("Character") -- module MeredanUI_Character
 local L = ns.L
 
 local WIDTH = 1000

@@ -11,6 +11,7 @@
 --   |                    Level 80 - Blackrock     AFK for 4:12 |
 --   +----------------------------------------------------------+
 local _, ns = ...
+ns.RegisterModule("Extras") -- module MeredanUI_Extras
 local L = ns.L
 
 local BAR_RATIO = 0.13     -- height of one bar as a fraction of screen height

@@ -12,6 +12,7 @@
 -- Texture:SetTexture). Blizzard delivers the list pre-sorted. Percentages and the spell breakdown
 -- only work out of combat.
 local _, ns = ...
+ns.RegisterModule("Combat") -- module MeredanUI_Combat
 local L = ns.L
 
 -- Default is ONE window (second one optional); 5 rows in party, more in raid

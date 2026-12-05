@@ -23,6 +23,7 @@
 -- or interruptible is never read, Blizzard converts it straight into colors
 -- (C_CurveUtil.EvaluateColorValueFromBoolean). Friendly plates: name only.
 local _, ns = ...
+ns.RegisterModule("Nameplates") -- module MeredanUI_Nameplates
 local oUF = ns.oUF
 local L = ns.L
 

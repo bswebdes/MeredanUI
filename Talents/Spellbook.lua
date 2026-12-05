@@ -14,6 +14,7 @@
 -- would become protected and could not be opened/closed in combat. The P key and the micro button
 -- open this window via override bindings; Blizzard's frame is left untouched.
 local _, ns = ...
+ns.RegisterModule("Spellbook") -- module MeredanUI_Spellbook
 local L = ns.L
 
 local WIDTH, PAD = 820, 18

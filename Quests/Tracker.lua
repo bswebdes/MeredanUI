@@ -16,6 +16,7 @@
 -- protected buttons and can scroll in combat.
 -- Retail keeps using Quests/QuestTracker.lua (restyled Blizzard tracker, Mythic+).
 local _, ns = ...
+ns.RegisterModule("Quests") -- module MeredanUI_Quests
 local L = ns.L
 
 local WIDTH = 290

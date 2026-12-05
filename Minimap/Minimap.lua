@@ -8,6 +8,7 @@
 --   | 37.4, 86.3   21:42 [Landing] |
 --   +------------------------------+
 local _, ns = ...
+ns.RegisterModule("Minimap") -- module MeredanUI_Minimap
 local L = ns.L
 
 -- Edge length in UI units, own setting independent of the UI size (#43): someone on a small UI

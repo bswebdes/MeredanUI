@@ -14,6 +14,21 @@ local version = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or ""
 ns.VERSION = version:find("^@") and "dev" or version
 
 -------------------------------------------------------------------------------
+--  Base + modules: every area (bags, map, chat ...) becomes its own addon folder MeredanUI_<Area>
+--  that can be switched off in the addon list. mUI's own modules share this namespace through the
+--  handle below - it is internal, not an API for other addons. Each module registers itself while
+--  its files load; code outside a module asks ns.ModuleLoaded(area) before touching its parts.
+-------------------------------------------------------------------------------
+_G.MeredanUI_NS = ns
+ns.loadedModules = {}
+function ns.RegisterModule(area)
+    ns.loadedModules[area] = true
+end
+function ns.ModuleLoaded(area)
+    return ns.loadedModules[area] == true
+end
+
+-------------------------------------------------------------------------------
 --  Secret values: ALWAYS test for secrets first - even `v == nil` on a secret
 --  throws. Only pass secrets through to Blizzard widgets.
 -------------------------------------------------------------------------------

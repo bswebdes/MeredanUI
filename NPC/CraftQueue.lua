@@ -13,6 +13,7 @@
 -- (char.craftQueue.uses). The merchant box compares that with the bags at the vendor, so it works
 -- without the profession window open.
 local _, ns = ...
+ns.RegisterModule("CraftQueue") -- module MeredanUI_CraftQueue
 if not ns.IS_FOREVER then return end
 
 local Q = {}

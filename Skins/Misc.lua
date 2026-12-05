@@ -8,6 +8,7 @@
 -- frames, no fields on Blizzard tables (weak tables below), no SetText on Blizzard edit boxes, no
 -- ScrollBox view changes, no protected calls. Hover looks use HIGHLIGHT textures where possible.
 local _, ns = ...
+ns.RegisterModule("Skins") -- module MeredanUI_Skins
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local BLACK = ns.BORDER_COLOR -- edge colour; bronze in the rune look (name kept)

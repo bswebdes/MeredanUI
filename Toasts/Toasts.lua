@@ -6,6 +6,7 @@
 --   [icon]  Loot                 x2   <- title: small, muted
 --   [icon]  Blade of the Storm        <- name and border in quality color
 local _, ns = ...
+ns.RegisterModule("Toasts") -- module MeredanUI_Toasts
 local L = ns.L
 local Readable = ns.Readable
 
