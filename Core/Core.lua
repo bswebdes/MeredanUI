@@ -27,6 +27,27 @@ end
 function ns.ModuleLoaded(area)
     return ns.loadedModules[area] == true
 end
+-- Addon folder of a module, nil while the area still lives inside this addon
+function ns.ModuleAddon(area)
+    local name = ADDON_NAME .. "_" .. area
+    return C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist(name) and name or nil
+end
+-- Half-finished update (old module folders next to a new base or the other way round): the parts
+-- don't fit together, errors would follow. One warning per login names the modules (ElvUI does
+-- the same for its folders).
+local function CheckModuleVersions()
+    if ns.VERSION == "dev" then return end
+    local stale = {}
+    for area in pairs(ns.loadedModules) do
+        local name = ns.ModuleAddon(area)
+        local v = name and C_AddOns.GetAddOnMetadata(name, "Version")
+        if v and v ~= "" and v ~= ns.VERSION then stale[#stale + 1] = ("%s (%s)"):format(name, v) end
+    end
+    if #stale == 0 then return end
+    table.sort(stale)
+    ns.Print(L["Some mUI modules don't match mUI %s: %s. Please update mUI completely (all folders), then restart the game."],
+        ns.VERSION, table.concat(stale, ", "))
+end
 
 -------------------------------------------------------------------------------
 --  Secret values: ALWAYS test for secrets first - even `v == nil` on a secret
@@ -865,3 +886,5 @@ function ns.LookCVar(name, value)
     if value == nil then value = C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(name) end
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
+
+ns:On("PLAYER_LOGIN", function() C_Timer.After(5, CheckModuleVersions) end)

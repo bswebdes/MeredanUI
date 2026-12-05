@@ -1707,6 +1707,10 @@ end
 function ns.ShowSettings(key)
     if not window then CreateWindow() end
     window.current = key or window.current
+    -- a page of a module that is switched off isn't there: open the first page instead
+    local found = false
+    for _, entry in ipairs(PAGES) do if entry.key == window.current then found = true end end
+    if not found then window.current = PAGES[1].key end
     if window:IsShown() then SelectPage(window.current) else window:Show() end
 end
 ns.OnCompartmentClick = ns.OpenSettings

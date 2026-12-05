@@ -74,9 +74,12 @@ USE_RE = re.compile(r"ns[.:](\w+)")
 
 
 def target(rel):
+    first = rel.split("/")[0]
+    if first.startswith(BASE + "_"):
+        return first  # already its own addon folder (MeredanUI_<Area>/...)
     if rel in FILE_MAP:
         return FILE_MAP[rel]
-    return MAP.get(rel.split("/")[0])
+    return MAP.get(first)
 
 
 def lua_files():
@@ -258,7 +261,12 @@ def main():
                 defs = owner.get(name)
                 if defs and not defs & allowed and not guarded(lines, i, name) and not module_guarded(lines, i, defs):
                     problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name + " (hook)"))
-    total = sum(len(v) for v in problems.values())
+    # files in a module folder must use the base's namespace, not their own `...`
+    wrong_ns = [rel for rel, text in texts.items()
+                if rel.split("/")[0].startswith(BASE + "_") and re.search(r"^local\s+\w+\s*,\s*ns\s*=\s*\.\.\.", text, re.M)]
+    total = sum(len(v) for v in problems.values()) + len(wrong_ns)
+    for rel in wrong_ns:
+        print(f"    {rel}: uses its own namespace (local _, ns = ...) instead of MeredanUI_NS")
     if loadorder:
         print("Load order (runs while the file loads, other module may not be there yet):")
         for rel, ln, name, src in loadorder:
