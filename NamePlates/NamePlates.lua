@@ -675,16 +675,35 @@ local function LevelString(unit)
     return ("|cff%02x%02x%02x%d|r"):format(color.r * 255, color.g * 255, color.b * 255, level)
 end
 
+local function SameUnit(a, b)
+    local same = UnitIsUnit(a, b)
+    return Readable(same) and same
+end
+
+-- Owner of your pet or a group member's pet ("player", "party2", "raid7"); nil for any other unit
+local function PetOwner(unit)
+    local controlled = UnitPlayerControlled(unit)
+    if not (Readable(controlled) and controlled) then return end
+    if SameUnit(unit, "pet") then return "player" end
+    local group = IsInRaid() and "raid" or "party"
+    for i = 1, GetNumGroupMembers() do
+        if SameUnit(unit, group .. "pet" .. i) then return group .. i end
+    end
+end
+
 -- Who an enemy is attacking, for the line below its plate: show, name, r, g, b.
 -- The name may be secret (instances): it is only handed on to SetText, never tested or measured.
--- Players in their class colour when readable, everyone else white.
+-- Players in their class colour, your pet and your group's pets in their owner's. Everyone else, and
+-- a unit the game keeps secret, white.
 local function PlateTargetName(unit)
     if ns.db.npTargetName == false then return false end
     local target = unit .. "target"
     local name = UnitName(target)
     if not issecretvalue(name) and name == nil then return false end
-    local isPlayer, class = UnitIsPlayer(target), select(2, UnitClass(target))
-    local color = Readable(isPlayer, class) and isPlayer and class and RAID_CLASS_COLORS[class]
+    local isPlayer, owner = UnitIsPlayer(target), nil
+    if Readable(isPlayer) then owner = isPlayer and target or PetOwner(target) end
+    local class = owner and select(2, UnitClass(owner))
+    local color = Readable(class) and class and RAID_CLASS_COLORS[class]
     if color then return true, name, color.r, color.g, color.b end
     return true, name, 1, 1, 1
 end
