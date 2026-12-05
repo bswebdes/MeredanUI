@@ -10,7 +10,7 @@
 --   | MEREDANUI          Meredan                        21:42  |  <- bottom bar
 --   |                    Level 80 - Blackrock     AFK for 4:12 |
 --   +----------------------------------------------------------+
-local _, ns = ...
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 ns.RegisterModule("Extras") -- module MeredanUI_Extras
 local L = ns.L
 

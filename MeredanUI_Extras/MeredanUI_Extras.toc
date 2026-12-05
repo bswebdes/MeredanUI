@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eExtras|r
+## Notes: mUI module: Extras. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Core/Quiet.lua
+Core/Comfort.lua
+AFK/AFK.lua
+AFK/HardcoreQuotes.lua
+AFK/Hardcore.lua

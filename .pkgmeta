@@ -1,5 +1,9 @@
 package-as: MeredanUI
 
+# Modules: own addon folders next to the base in the zip
+move-folders:
+  MeredanUI/MeredanUI_Extras: MeredanUI_Extras
+
 # Changelog für CurseForge/GitHub: englisch, von Hand gepflegt (nicht aus Git-Nachrichten)
 manual-changelog:
   filename: CHANGELOG.md

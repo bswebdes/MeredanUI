@@ -2,7 +2,7 @@
 --   - Combat error messages ("Not enough energy", "Out of range" ...) incl. sound; all other messages stay.
 --   - Talking Head: invisible (incl. 3D model) and click-through, but the voice keeps playing.
 --     Don't close it: that also cuts NPC voice lines (incl. in-game cutscenes).
-local _, ns = ...
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 
 -- Only combat noise is filtered; important messages ("Inventory is full") must stay. Never unregister
 -- UI_ERROR_MESSAGE entirely - that drops important messages and sounds attached to some (e.g. taming).

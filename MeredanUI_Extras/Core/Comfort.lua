@@ -5,7 +5,7 @@
 --   - declineDuels (Comfort): decline duels, except from friends and guild members
 --   - skipCinematics (Comfort): skip movies and in-game cinematics you have seen before
 --     (remembered account-wide in MeredanUIDB.seenCinematics)
-local _, ns = ...
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 local L = ns.L
 
 local function On(key) return ns.db and ns.db[key] == true end

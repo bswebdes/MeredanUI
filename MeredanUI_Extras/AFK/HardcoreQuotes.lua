@@ -1,6 +1,6 @@
 -- Hardcore mode death quotes (AFK/Hardcore.lua): one at random under the death screen.
 -- { speaker enUS, speaker deDE, line enUS, line deDE }
-local _, ns = ...
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 
 ns.HARDCORE_QUOTES = {
     { "Illidan Stormrage", "Illidan Sturmgrimm", "You were not prepared. Clearly.", "Du warst nicht vorbereitet. Ganz offensichtlich." },

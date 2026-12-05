@@ -7,7 +7,7 @@
 -- starts on "Try again": instant in cities and inns, otherwise the game counts 20 seconds.
 -- The interface fades out while the death screen fades in, and comes back when it closes.
 -- Off on Blizzard's real hardcore realms. Settings > Appearance has a test button (never logs out).
-local _, ns = ...
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 local L = ns.L
 
 local COUNTDOWN = 20
