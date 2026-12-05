@@ -122,6 +122,8 @@ local function CreatePreviewAuras(unit, frame)
     return list
 end
 
+local startedSmall -- small/side frames of the running test (Start), restored by Stop
+
 -- Preview options from the settings window (Core/Preview.lua): boss frames, cast bars, arena column
 local function Option(key, default)
     local options = ns.Preview and ns.Preview.Options and ns.Preview.Options()
@@ -229,7 +231,7 @@ end
 
 local function Animate()
     local t = GetTime()
-    for unit, frame in pairs(SmallFrames()) do AnimateSmall(unit, frame, t) end
+    for unit, frame in pairs(startedSmall or {}) do AnimateSmall(unit, frame, t) end
     for unit, frame in pairs(ns.frames) do
         local phase = unit == "target" and 2 or 0
         local health = 0.55 + 0.45 * math.sin(t * 0.7 + phase)
@@ -415,7 +417,9 @@ local function Start(quiet)
         previews[unit] = previews[unit] or CreatePreviewAuras(unit, frame)
         for _, button in ipairs(previews[unit]) do button:Show() end
     end
-    for unit, frame in pairs(SmallFrames()) do StartSmall(unit, frame) end
+    -- remember exactly what started: Stop must restore these even when the options change in between
+    startedSmall = SmallFrames()
+    for unit, frame in pairs(startedSmall) do StartSmall(unit, frame) end
     if ns.GroupTestStart then ns.GroupTestStart() end
     if ns.ThreatTestStart then ns.ThreatTestStart() end
     if ns.SwingTestStart then ns.SwingTestStart() end
@@ -461,7 +465,8 @@ local function Stop(quiet)
             frame.CenterPower:Update()
         end
     end
-    for unit, frame in pairs(SmallFrames()) do StopSmall(unit, frame) end
+    for unit, frame in pairs(startedSmall or {}) do StopSmall(unit, frame) end
+    startedSmall = nil
     if ns.GroupTestStop then ns.GroupTestStop() end
     if ns.ThreatTestStop then ns.ThreatTestStop() end
     if ns.SwingTestStop then ns.SwingTestStop() end
