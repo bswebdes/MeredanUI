@@ -448,6 +448,7 @@ local function CreateWindow()
     end
 
     searchBox = UI.EditBox(window, 30)
+    UI.AddClearButton(searchBox)
     searchBox:SetPoint("TOPLEFT", PAD, -ns.NPC_HEADER_BOTTOM - 50)
     searchBox:SetPoint("TOPRIGHT", -PAD, -ns.NPC_HEADER_BOTTOM - 50)
     local hint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)

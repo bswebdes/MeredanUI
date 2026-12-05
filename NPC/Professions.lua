@@ -1834,11 +1834,12 @@ local function CreateWindow()
     end
 
     recipe.search = UI.EditBox(recipe.frame, 30)
+    UI.AddClearButton(recipe.search)
     recipe.search:SetPoint("TOPLEFT", PAD, -30)
     recipe.search:SetWidth(LIST_W)
     local hint = UI.Text(recipe.search, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
-    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search recipes"])
     recipe.search:HookScript("OnTextChanged", function(self)

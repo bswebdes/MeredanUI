@@ -460,6 +460,21 @@ function UI.EditBox(parent, height)
     return box
 end
 
+-- Small X inside the right end of an edit box, shown while it holds text; a click empties the box
+-- (onClear runs afterwards, e.g. to refresh a list)
+function UI.AddClearButton(box, onClear)
+    local left, _, top, bottom = box:GetTextInsets()
+    box:SetTextInsets(left, 26, top, bottom)
+    local clear = UI.IconButton(box, "Close", function()
+        box:SetText("")
+        if onClear then onClear(box) end
+    end, 16)
+    clear:SetPoint("RIGHT", -6, 0)
+    clear:Hide()
+    box:HookScript("OnTextChanged", function(self) clear:SetShown(self:GetText() ~= "") end)
+    return clear
+end
+
 -- mUI-style scrollbar for all lists (also for accessibility): arrows top/bottom, thin track
 -- with a Surf Green thumb. Drag the thumb, click the track to page, hover widens and brightens
 -- the thumb; hit areas are 14 px wide.

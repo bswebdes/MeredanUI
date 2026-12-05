@@ -786,6 +786,7 @@ local function CreateWindow()
 
     -- search + filter
     searchBox = UI.EditBox(window, 28)
+    UI.AddClearButton(searchBox)
     searchBox:SetPoint("TOPLEFT", statusButton, "BOTTOMLEFT", 0, -8)
     searchHint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     searchHint:SetPoint("LEFT", 10, 0)

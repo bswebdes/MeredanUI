@@ -436,6 +436,7 @@ local function CreateWindow()
     end)
 
     searchBox = UI.EditBox(window, 28)
+    UI.AddClearButton(searchBox)
     searchBox:SetPoint("TOPLEFT", PAD, top)
     searchBox:SetPoint("RIGHT", charButton, "LEFT", -8, 0)
     searchHint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)

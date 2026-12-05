@@ -1325,11 +1325,12 @@ local function CreateWindow()
 
     -- quest log on the right
     logSearch = UI.EditBox(logPane, 30)
+    UI.AddClearButton(logSearch)
     logSearch:SetPoint("TOPLEFT", holder, "TOPRIGHT", 14, 0)
     logSearch:SetWidth(LOG_W - 160)
     local hint = UI.Text(logSearch, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
-    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search quest log"])
     logSearch:HookScript("OnTextChanged", function(self)
