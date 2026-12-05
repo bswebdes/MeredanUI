@@ -1537,6 +1537,31 @@ local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
 
 local START_COLUMNS, TILE_HEIGHT, TILE_GAP, PAD = 4, 58, 10, 24
 
+-- Rarely used rows per page: hidden in the "Simple" view (first cut, Benny decides). English labels.
+local ADVANCED = {
+    appearance = { "Heading font", "Use the mUI font in Blizzard windows too", "Accent colour" },
+    unitframes = { "Power text colour", "Execute line" },
+    groupframes = { "Confirm role checks with your spec role", "Ready check: remind me of missing food, flask and rune" },
+    tooltip = { "Show IDs", "Show who cast buffs and debuffs", "Rare and elite behind NPC names", "Class icon",
+        "Position of mUI's lines", "Weights from", "Profile" },
+    actionbars = { "Key binding text size", "Mark old spell ranks" },
+    chat = { "Short channel names ([G], [P], [1] …)", "Level at names", "Emojis as pictures", "Reputation with a bar",
+        "Highlight group searches", "Highlight roles", "Spam brake", "Nickname in guild chat",
+        "Arrow keys in the input line", "Faster scrolling", "Tooltip on links" },
+    alerts = { "Screenshot on new achievements", "Class trainer advice", "Skip cinematics you have seen" },
+    bags = { "Repair from the guild bank", "Protect profession tools", "Also other objects (benches, chests, mailboxes)",
+        "Double-click to cast" },
+    quests = { "Collapse in combat", "Mark the most valuable reward" },
+}
+local function AdvancedSet(key)
+    local list = ADVANCED[key]
+    if not list then return nil end
+    local set = {}
+    for _, label in ipairs(list) do set[L[label]] = true end
+    return set
+end
+local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
+
 local pageByKey = {}
 local areaOf = {} -- page key -> area
 local view -- "start" or the area shown
@@ -1551,10 +1576,20 @@ end
 -- Build a page the first time it is shown (all pages at once made opening slow)
 local function EnsurePage(entry)
     if entry.page then return entry.page end
-    entry.page = UI.Page(window.content)
-    entry.page:Hide()
-    entry.build(entry.page)
-    return entry.page
+    local page = UI.Page(window.content)
+    page:Hide()
+    page.key = entry.key
+    page.advancedLabels = AdvancedSet(entry.key)
+    page.simple = Simple()
+    entry.page = page
+    entry.build(page)
+    return page
+end
+-- Simple/All switched: pages are built again on their next show (the old ones stay hidden)
+local function DropPages()
+    for _, entry in pairs(pageByKey) do
+        if entry.page then entry.page:Hide(); entry.page = nil end
+    end
 end
 
 local SelectArea -- forward
@@ -1576,6 +1611,7 @@ local function ShowPage(area, key)
     area.current = key
     window.current = key
     if window.UpdatePreviewButton then window.UpdatePreviewButton() end
+    if window.UpdateModeSwitch then window.UpdateModeSwitch(key) end
 end
 
 local function HideAllPages()
@@ -1592,6 +1628,7 @@ local function ShowStart()
     window.start:Show()
     window.current = nil
     if window.UpdatePreviewButton then window.UpdatePreviewButton() end
+    if window.UpdateModeSwitch then window.UpdateModeSwitch(nil) end
 end
 
 function SelectArea(area, key)
@@ -1968,6 +2005,42 @@ local function CreateWindow()
         end
     end
 
+    -- Simple / All: right of the tabs, only on pages that have rarely used rows
+    local switch = CreateFrame("Frame", nil, window)
+    switch:SetSize(150, 22)
+    switch:SetPoint("TOPRIGHT", -PAD, -59)
+    local function ModeButton(label, all)
+        local b = CreateFrame("Button", nil, switch)
+        b:SetSize(75, 22)
+        b.bg = UI.Box(b)
+        b.text = UI.Text(b, 11, "CENTER")
+        b.text:SetPoint("CENTER")
+        b.text:SetText(label)
+        b:SetScript("OnClick", function()
+            if (ns.root.settingsAll == true) == all then return end
+            ns.root.settingsAll = all or nil
+            DropPages()
+            local area = areaOf[window.current]
+            if area then ShowPage(area, window.current) end
+        end)
+        return b
+    end
+    local simpleButton = ModeButton(L["Essentials"], false)
+    simpleButton:SetPoint("LEFT")
+    local allButton = ModeButton(L["All"], true)
+    allButton:SetPoint("LEFT", simpleButton, "RIGHT", 0, 0)
+    function window.UpdateModeSwitch(key)
+        local has = key and ADVANCED[key] and #ADVANCED[key] > 0
+        switch:SetShown(has and true or false)
+        if not has then return end
+        local simple = Simple()
+        simpleButton.bg:SetColorTexture(unpack(simple and UI.HOVER or UI.FIELD))
+        allButton.bg:SetColorTexture(unpack(simple and UI.FIELD or UI.HOVER))
+        simpleButton.text:SetTextColor(unpack(simple and UI.ACCENT or UI.MUTED))
+        allButton.text:SetTextColor(unpack(simple and UI.MUTED or UI.ACCENT))
+    end
+    switch:Hide()
+
     -- Start page: tiles for mUI, then extensions, then the footer links
     local start = CreateFrame("Frame", nil, window)
     start:SetPoint("TOPLEFT", PAD, -64)
@@ -1975,14 +2048,116 @@ local function CreateWindow()
     window.start = start
     local width = WIDTH - 2 * PAD
     local y = 0
-    local mui = UI.Text(start, 10, "LEFT", UI.MUTED)
+    -- Search over every setting: the results replace the tiles while you type
+    local search = UI.EditBox(start, 30)
+    search:SetPoint("TOPLEFT")
+    search:SetPoint("TOPRIGHT")
+    search:SetTextInsets(28, 28, 0, 0)
+    local glass = UI.Icon(search, "Search", 14, UI.MUTED)
+    glass:SetPoint("LEFT", 9, 0)
+    local hint = UI.Text(search, 13, "LEFT", UI.MUTED)
+    hint:SetPoint("LEFT", 28, 0)
+    hint:SetText(L["Search all settings"])
+    UI.AddClearButton(search, function() search:SetText("") end)
+    local tiles = CreateFrame("Frame", nil, start)
+    tiles:SetPoint("TOPLEFT", 0, -42)
+    tiles:SetPoint("BOTTOMRIGHT")
+    local results = CreateFrame("Frame", nil, start)
+    results:SetPoint("TOPLEFT", 0, -42)
+    results:SetPoint("BOTTOMRIGHT", 0, 28)
+    results:Hide()
+    local resultRows = {}
+    local noResult = UI.Text(results, 12, "LEFT", UI.MUTED)
+    noResult:SetPoint("TOPLEFT", 4, -4)
+    noResult:SetText(L["Nothing found."])
+    -- jump to a found row: open its page (switch to All for a rarely used one), scroll it into view, glow
+    local function Jump(hit)
+        if hit.advanced and Simple() then ns.root.settingsAll = true; DropPages() end
+        search:SetText("")
+        search:ClearFocus()
+        local area = areaOf[hit.key]
+        if not area then return end
+        SelectArea(area, hit.key)
+        local page = pageByKey[hit.key].page
+        local row
+        for _, item in ipairs(page.index or {}) do
+            if item.label == hit.label and item.row then row = item.row break end
+        end
+        if not row then return end
+        C_Timer.After(0, function()
+            if not (row:GetTop() and page:GetTop()) then return end
+            window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
+            local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
+            row.muiGlow = glow
+            glow:SetPoint("TOPLEFT", -6, 2)
+            glow:SetPoint("BOTTOMRIGHT", 6, -2)
+            local a = UI.ACCENT
+            glow:SetColorTexture(a[1], a[2], a[3], 0.18)
+            glow:Show()
+            C_Timer.After(1.6, function() glow:Hide() end)
+        end)
+    end
+    local function ResultRow(i)
+        if resultRows[i] then return resultRows[i] end
+        local b = CreateFrame("Button", nil, results)
+        b:SetHeight(26)
+        b:SetPoint("TOPLEFT", 0, -(i - 1) * 28)
+        b:SetPoint("RIGHT")
+        b.bg = UI.Box(b)
+        b.name = UI.Text(b, 12, "LEFT")
+        b.name:SetPoint("LEFT", 10, 0)
+        b.place = UI.Text(b, 11, "RIGHT", UI.MUTED)
+        b.place:SetPoint("RIGHT", -10, 0)
+        b:SetScript("OnEnter", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
+        b:SetScript("OnLeave", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
+        b:SetScript("OnClick", function(self) if self.hit then Jump(self.hit) end end)
+        resultRows[i] = b
+        return b
+    end
+    local MAX_RESULTS = 14
+    local function RunSearch()
+        local query = strtrim(search:GetText() or ""):lower()
+        hint:SetShown(query == "")
+        if #query < 2 then
+            results:Hide()
+            tiles:Show()
+            return
+        end
+        tiles:Hide()
+        results:Show()
+        -- every page built once, so all rows are known (the simple view still lists rare rows)
+        local hits = {}
+        for _, area in ipairs(window.areas) do
+            for _, key in ipairs(area.tabs) do
+                local page = EnsurePage(pageByKey[key])
+                for _, item in ipairs(page.index or {}) do
+                    if #hits < MAX_RESULTS and type(item.label) == "string" and item.label:lower():find(query, 1, true) then
+                        hits[#hits + 1] = { label = item.label, key = key, advanced = item.advanced,
+                            place = area.label .. (#area.tabs > 1 and (" › " .. pageByKey[key].label) or "") }
+                    end
+                end
+            end
+        end
+        for i, hit in ipairs(hits) do
+            local b = ResultRow(i)
+            b.hit = hit
+            b.name:SetText(hit.label)
+            b.place:SetText(hit.place)
+            b:Show()
+        end
+        for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
+        noResult:SetShown(#hits == 0)
+    end
+    search:SetScript("OnTextChanged", RunSearch)
+    search:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
+    local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
-    y = TileGrid(start, AREAS, y + 18, width) + 8
-    local ext = UI.Text(start, 10, "LEFT", UI.MUTED)
+    y = TileGrid(tiles, AREAS, y + 18, width) + 8
+    local ext = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     ext:SetPoint("TOPLEFT", 0, -y)
     ext:SetText(L["Extensions"]:upper())
-    y = TileGrid(start, EXTENSIONS, y + 18, width) + 6
+    y = TileGrid(tiles, EXTENSIONS, y + 18, width) + 6 + 42
     local prev
     for _, area in ipairs(footerAreas) do
         local entry = pageByKey[area.tabs[1]]

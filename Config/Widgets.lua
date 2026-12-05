@@ -40,7 +40,6 @@ UI.HOVER = { 0.16, 0.13, 0.085, 1 }
 UI.TAG = { 0.85, 0.64, 0.25 }  -- "Reload" badge (gold)
 
 local ROW_GAP = 12
-local L = ns.L
 
 -- Set by the window: tracks changes that need a reload (bar at the bottom)
 UI.MarkReload = function(_) end
@@ -672,9 +671,10 @@ function UI.Page(parent)
         if not opts then return end
         local anchor = after
         if opts.reload then
-            local tag = UI.Text(row, 9, "LEFT", UI.TAG)
-            tag:SetPoint("LEFT", anchor, "RIGHT", 6, 0)
-            tag:SetText(L["RELOAD"])
+            -- a small gold dot instead of a "RELOAD" tag on every row: the bar at the bottom says the rest
+            local tag = UI.Text(row, 12, "LEFT", UI.TAG)
+            tag:SetPoint("LEFT", anchor, "RIGHT", 5, 0)
+            tag:SetText("•")
             anchor = tag
         end
         if opts.help then
@@ -697,6 +697,29 @@ function UI.Page(parent)
             end)
         end
     end
+
+    -- Search and the Simple/All switch: every setting row lands in page.index (label, row). In the
+    -- simple view (page.simple) rows marked advanced (opts.advanced, or the page's advancedLabels set)
+    -- are not built; Skip returns a hidden stand-in so callers can still anchor to or hook "the row".
+    local function Advanced(self, label, opts)
+        return (opts and opts.advanced) or (self.advancedLabels and self.advancedLabels[label]) or false
+    end
+    local function Index(self, label, row, advanced)
+        self.index = self.index or {}
+        self.index[#self.index + 1] = { label = label, row = row, advanced = advanced }
+    end
+    local function Skip(self, label)
+        Index(self, label, nil, true)
+        local stand = CreateFrame("Frame", nil, self)
+        stand:Hide()
+        stand.Refresh = function() end
+        stand.dropdown = stand
+        return stand
+    end
+    function page:SkipAdvanced(label, opts)
+        if self.simple and Advanced(self, label, opts) then return Skip(self, label) end
+    end
+    function page:Indexed(label, row, opts) Index(self, label, row, Advanced(self, label, opts)) return row end
 
     -- set() with reload badge: records the change for the bar at the bottom
     local function Wrap(set, label, opts)
@@ -773,7 +796,7 @@ function UI.Page(parent)
         return row
     end
 
-    function page:AddButton(label, onClick)
+    function page:RawAddButton(label, onClick)
         local row = self:Row(24)
         row.button = UI.Button(row, label, onClick, 200)
         row.button:SetPoint("LEFT")
@@ -782,7 +805,7 @@ function UI.Page(parent)
 
     -- Text input with a button; Enter or click calls onSubmit(text). If onSubmit returns true,
     -- the field is cleared.
-    function page:AddInput(label, buttonLabel, onSubmit)
+    function page:RawAddInput(label, buttonLabel, onSubmit)
         local row = self:Row(24)
         RowLabel(row, label)
 
@@ -801,7 +824,7 @@ function UI.Page(parent)
     end
 
     -- Text field with a stored value: Enter or leaving the field saves (set(text)).
-    function page:AddTextField(label, get, set, maxLetters)
+    function page:RawAddTextField(label, get, set, maxLetters)
         local row = self:Row(24)
         RowLabel(row, label)
 
@@ -875,7 +898,7 @@ function UI.Page(parent)
 
     -- page.twoColumns = true: consecutive checkboxes share a row (left/right half); headers and any
     -- other element start a new row
-    function page:AddCheckbox(label, get, set, opts)
+    function page:RawAddCheckbox(label, get, set, opts)
         set = Wrap(set, label, opts)
         local row, half = self.openHalf, "right"
         if not row then
@@ -918,7 +941,7 @@ function UI.Page(parent)
     -- Slider: name on the left, bar from the middle, value on the right. Mouse wheel steps.
     -- format(value) optional for display (e.g. 0 -> "Auto"). The value can be clicked and typed;
     -- with default, a button next to it resets to the default value.
-    function page:AddSlider(label, minValue, maxValue, step, get, set, format, default, opts)
+    function page:RawAddSlider(label, minValue, maxValue, step, get, set, format, default, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(20)
         RowLabel(row, label, opts)
@@ -1021,7 +1044,7 @@ function UI.Page(parent)
 
     -- Dropdown: button with the current entry, click opens a list.
     -- items() returns { { value = ..., label = ..., font = path?, texture = path? }, ... }.
-    function page:AddDropdown(label, items, get, set, opts)
+    function page:RawAddDropdown(label, items, get, set, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(24)
         RowLabel(row, label, opts)
@@ -1059,7 +1082,7 @@ function UI.Page(parent)
     -- Two dropdowns in one row (action bars: visibility + texts).
     -- Left a normal one (items/get/set), right one with checkboxes: multi = function() ->
     -- { { value, label, checked }, ... }, toggle(value) toggles a checkbox, summary() = short text.
-    function page:AddDualDropdown(label, items, get, set, multi, toggle, summary, opts)
+    function page:RawAddDualDropdown(label, items, get, set, multi, toggle, summary, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(24)
         RowLabel(row, label, opts)
@@ -1110,6 +1133,24 @@ function UI.Page(parent)
         end)
         return row
     end
+
+    -- Public row functions: skip advanced rows in the simple view, index all of them for the search
+    local function Wrapper(raw, optsAt)
+        return function(self, label, ...)
+            local opts = optsAt and select(optsAt, ...) or nil
+            local skipped = self:SkipAdvanced(label, opts)
+            if skipped then return skipped end
+            return self:Indexed(label, raw(self, label, ...), opts)
+        end
+    end
+    -- position of opts among the arguments after label
+    page.AddCheckbox = Wrapper(page.RawAddCheckbox, 3)
+    page.AddSlider = Wrapper(page.RawAddSlider, 8)
+    page.AddDropdown = Wrapper(page.RawAddDropdown, 4)
+    page.AddDualDropdown = Wrapper(page.RawAddDualDropdown, 7)
+    page.AddTextField = Wrapper(page.RawAddTextField, nil)
+    page.AddInput = Wrapper(page.RawAddInput, nil)
+    page.AddButton = Wrapper(page.RawAddButton, nil)
 
     return page
 end
