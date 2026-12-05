@@ -202,6 +202,34 @@ local function CreateCanvas(parent)
     local scrollUpdate = map.ScrollContainer:GetScript("OnUpdate")
     if scrollUpdate then map.ScrollContainer:SetScript("OnUpdate", ns.PerfProbe("Zoom: scroll container", scrollUpdate)) end
     map.OnCanvasScaleChanged = ns.PerfProbe("Zoom: canvas scale (all pins)", MapCanvasMixin.OnCanvasScaleChanged)
+    -- one level deeper (#128): each pin group timed on its own while zooming, the detail layers too,
+    -- and the largest number of pins per group goes to the DevLog when the map closes
+    map.AdjustDetailLayerAlpha = ns.PerfProbe("Zoom: detail layers", MapCanvasMixin.AdjustDetailLayerAlpha)
+    local runners, most = {}, {}
+    local function Runner(key)
+        local name = type(key) == "string" and key or tostring(key)
+        runners[key] = runners[key] or ns.PerfProbe("Zoom pins: " .. name, function(pool, methodName, ...)
+            local count = 0
+            for pin in pool:EnumerateActive() do
+                count = count + 1
+                local method = pin[methodName]
+                if method then method(pin, ...) end
+            end
+            if count > (most[name] or 0) then most[name] = count end
+        end)
+        return runners[key]
+    end
+    map.CallMethodOnPinsAndDataProviders = function(self, methodName, ...)
+        if methodName ~= "OnCanvasScaleChanged" then
+            return MapCanvasMixin.CallMethodOnPinsAndDataProviders(self, methodName, ...)
+        end
+        self:CallMethodOnDataProviders(methodName, ...)
+        for key, pool in pairs(self.pinPools) do pcall(Runner(key), pool, methodName, ...) end
+    end
+    map:HookScript("OnHide", function()
+        if not DevLog then return end
+        for name, count in pairs(most) do DevLog("Map pins", name, count) end
+    end)
     map:SetScript("OnShow", function(self)
         local wanted = self.wantedMap
         self.wantedMap = nil
