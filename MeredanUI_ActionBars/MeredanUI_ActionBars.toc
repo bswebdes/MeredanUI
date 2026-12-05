@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 ActionBars/ActionBars.lua

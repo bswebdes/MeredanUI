@@ -41,6 +41,7 @@ MAP = {
     "Upgrades": "MeredanUI_Upgrades",
     "Skins": "MeredanUI_Skins",
     "AFK": "MeredanUI_Extras",
+    "Themes": "MeredanUI_Themes",
 }
 # single files that go elsewhere than their folder
 FILE_MAP = {
@@ -67,7 +68,7 @@ DEPS = {
 # Each module lists every module before it as OptionalDeps, so login handlers keep running in the same
 # order as before (WoW otherwise loads them alphabetically). A hard dependency (DEPS) wins: no cycles.
 ORDER = [
-    "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars", "MeredanUI_Bags",
+    "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars", "MeredanUI_Bags",
     "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_AddonSkins", "MeredanUI_NPC", "MeredanUI_Spellbook",
     "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue", "MeredanUI_Map", "MeredanUI_Chat",
     "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades", "MeredanUI_Tooltip",

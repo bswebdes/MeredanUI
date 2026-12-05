@@ -336,11 +336,32 @@ function ns.ForeverUpgradeBox(tooltip, box)
     for i = #box.arrows + 1, #state.arrows do DeactivateArrow(state.arrows[i]) end
 end
 
+-- Simple display: only the arrow with the percent, like the rating before the BiS rank. No score line,
+-- no rank, no box; an item for a higher level still says so.
+local function AddSimpleLines(tooltip, report, emptySlot)
+    local gain = report.gain and report.pct ~= 0
+    if report.equipped or not (emptySlot or report.mainPct or gain or report.reqLevel) then return end
+    local ctx = { section = ns.TooltipSection(tooltip), animated = false, arrows = {}, indent = 0,
+        up = report.reqLevel and LATER or COLORS.green }
+    if emptySlot then
+        StatusLine(ctx, Spacer(SLOT), L["Fills empty slot: %s"]:format(emptySlot), HINT)
+    elseif report.mainPct then
+        ArrowLine(ctx, report.mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand", WholePercent(report.mainPct))
+        ArrowLine(ctx, report.offPct, INVTYPE_WEAPONOFFHAND or "Off Hand", WholePercent(report.offPct))
+    elseif gain then
+        local pct = report.pct
+        ArrowLine(ctx, pct, abs(pct) < 0.05 and (pct > 0 and L["Slightly better"] or L["Slightly worse"]) or WholePercent(pct))
+    end
+    if report.reqLevel then StatusLine(ctx, Spacer(SLOT), L["Usable at level %d"]:format(report.reqLevel), LEVEL) end
+    if boxes[tooltip] then HideBox(boxes[tooltip]) end
+end
+
 function ns.AddForeverUpgradeLines(tooltip, link)
     if ns.UpgradeMode() == "off" then return EmptySlotOnly(tooltip, link) end
     if AddLearnable(tooltip, link) then return end
     local report = ns.ForeverItemReport(link)
     if not report then return EmptySlotOnly(tooltip, link) end
+    if ns.UpgradeSimple() then return AddSimpleLines(tooltip, report, ns.FillsEmptySlot(link)) end
     local animated = (tooltip.GetName and tooltip:GetName()) and true or false
     local emptySlot = ns.FillsEmptySlot(link)
     local group, score = Placement(report)

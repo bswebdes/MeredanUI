@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Extras
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 UnitFrames/UnitFrames.lua

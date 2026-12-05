@@ -523,6 +523,7 @@ local WARM_START, WARM_RESET, WARM_STEP, WARM_RETRY, WARM_PASSES = 5, 2, 0.1, 2,
 local warmQueue, warmRetry, warmPasses, warmTimer = {}, {}, 0, nil
 
 local function RankShown()
+    if ns.UpgradeSimple() then return false end -- simple display: no rank, no lists to build
     return ns.UpgradeMode() ~= "off" and not (ns.db and ns.db.bisRank == false)
 end
 

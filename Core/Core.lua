@@ -412,6 +412,7 @@ local DEFAULTS = {
     emptySlots = true,           -- bags: mark items for empty gear slots (Comfort)
     upgrades = "damage",         -- upgrade rating: "damage" (% total damage), "item" (% of item), "off"
     bisRank = true,              -- item tooltip: rank in the BiS list of the slot (Forever)
+    upgradeDisplay = "advanced", -- Forever item tooltip: "simple" = arrow + percent only, "advanced" = score, gain, rank
     tooltipLinesPosition = "top", -- item tooltip: mUI's lines "top" (right after the item's own lines) or "bottom" (below other addons)
     -- own buffs/debuffs left of the minimap (apply after reload)
     auraSize = "medium",    -- buff/debuff size: "small", "medium", "large"

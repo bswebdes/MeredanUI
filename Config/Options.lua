@@ -295,7 +295,11 @@ local PAGES = {
             page:AddDropdown(L["Icons"], function() return { { value = "3d", label = "3D" }, { value = "flat", label = L["Flat"] } } end,
                 function() return ns.db.iconStyle == "flat" and "flat" or "3d" end, Setter("iconStyle", ns.ApplyIconStyle),
                 Help(L["Status and role icons on the unit and group frames."]))
-            page:AddDropdown(L["Frame material"], function() return { { value = "iron", label = L["Iron"] }, { value = "bronze", label = L["Bronze"] }, { value = "class", label = L["Class metal"] }, { value = "air", label = L["Air"] }, { value = "obsidian", label = L["Obsidian"] } } end,
+            page:AddDropdown(L["Frame material"], function()
+                local items = {}
+                for _, m in ipairs(ns.MATERIAL_ORDER) do items[#items + 1] = { value = m[1], label = m[2] } end
+                return items
+            end,
                 Getter("frameMaterial"), Setter("frameMaterial"), RELOAD)
             page:AddDropdown(L["Action bar end caps"], function()
                 return {
@@ -590,8 +594,18 @@ local PAGES = {
                     Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
                         or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
                 if ns.IS_FOREVER then
+                    -- simple: arrow and percent only (like before the BiS rank); advanced: the full block
+                    ratingRows[#ratingRows + 1] = page:AddDropdown(L["Rating in the tooltip"], function()
+                        return { { value = "simple", label = L["Simple: arrow and percent"] },
+                            { value = "advanced", label = L["Advanced: score, gain and rank"] } }
+                    end, function() return ns.db.upgradeDisplay == "simple" and "simple" or "advanced" end,
+                        function(value)
+                            ns.db.upgradeDisplay = value
+                            if ns.BisWarmUp then ns.BisWarmUp() end
+                            if page:IsVisible() then page:Refresh() end
+                        end)
                     -- either the text line ("43% of best · #43 Back") or the bar, not both
-                    ratingRows[#ratingRows + 1] = page:AddDropdown(L["Rank in the BiS list"], function()
+                    local rankRow = page:AddDropdown(L["Rank in the BiS list"], function()
                         return { { value = "text", label = L["As text"] }, { value = "bar", label = L["Progress bar"] },
                             { value = "off", label = L["Off"] } }
                     end, function()
@@ -603,6 +617,11 @@ local PAGES = {
                         if ns.BisWarmUp then ns.BisWarmUp() end
                     end,
                         Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
+                    ratingRows[#ratingRows + 1] = rankRow
+                    -- the rank belongs to the advanced display
+                    hooksecurefunc(rankRow, "Refresh", function(self)
+                        if ns.db.upgradeDisplay == "simple" then self:SetAlpha(0.35) end
+                    end)
                     -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
                     ratingRows[#ratingRows + 1] = page:AddDropdown(L["Weights from"], SourceItems, ns.WantedWeightSource,
                         ns.SetWeightSource,

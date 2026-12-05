@@ -40,6 +40,12 @@ local MAIN_HAND, OFF_HAND_SLOT = 16, 17
 -- Forever is scored by ForeverPawn.lua (own weights); this file only computes for Retail.
 -- Mode: "damage" = % more total damage (default), "item" = % better than the equipped item
 -- (like Pawn), "off" (legacy checkbox values true/false are mapped as well)
+-- Forever tooltip display: "simple" shows only the arrow with the percent (like before the BiS rank),
+-- "advanced" the block with score, gain and rank (Upgrades/ForeverTooltip.lua)
+function ns.UpgradeSimple()
+    return ns.db and ns.db.upgradeDisplay == "simple" or false
+end
+
 function ns.UpgradeMode()
     local mode = ns.db and ns.db.upgrades
     if mode == false or mode == "off" then return "off" end

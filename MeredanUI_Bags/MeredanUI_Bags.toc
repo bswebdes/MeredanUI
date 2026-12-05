@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Bags/BagsData.lua

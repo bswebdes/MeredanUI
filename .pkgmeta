@@ -2,6 +2,7 @@ package-as: MeredanUI
 
 # Modules: own addon folders next to the base in the zip
 move-folders:
+  MeredanUI/MeredanUI_Themes: MeredanUI_Themes
   MeredanUI/MeredanUI_UnitFrames: MeredanUI_UnitFrames
   MeredanUI/MeredanUI_ActionBars: MeredanUI_ActionBars
   MeredanUI/MeredanUI_Upgrades: MeredanUI_Upgrades

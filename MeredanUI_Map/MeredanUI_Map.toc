@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_AddonSkins, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Quests, MeredanUI_Professions, MeredanUI_CraftQueue
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_AddonSkins, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Quests, MeredanUI_Professions, MeredanUI_CraftQueue
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Map/MapRevealData.lua
