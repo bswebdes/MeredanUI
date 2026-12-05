@@ -25,20 +25,26 @@ local function UpdateReserve()
     ns.SetToastReserve("rarescanner", (button:IsShown() and Enabled()) and ReserveHeight() or 0)
 end
 
--- Toast size, and below the queue entry and the buff button. RareScanner ignores the UI scale and
--- keeps its own (its "scale" setting), so sizes and offsets are converted with both scales.
+-- RareScanner ignores the UI scale and uses its own ("scale" setting): frame, fonts and X came out
+-- bigger than the other toasts. In the toast column it takes the UI's scale, like every toast.
+local function MatchScale()
+    local ui = UIParent:GetEffectiveScale()
+    if math.abs(button:GetScale() - ui) > 0.001 then button:SetScale(ui) end
+end
+
+-- Toast size, and below the queue entry and the buff button
 local function Place()
     if not button or not Enabled() or InCombatLockdown() then return end
     local holder = ns.ToastHolder
     if not (holder and holder:GetLeft()) then return end
-    local own, ui = button:GetEffectiveScale(), UIParent:GetEffectiveScale()
-    button:SetSize(ns.Snap(ns.TOAST_WIDTH) * ui / own, ns.Snap(ns.TOAST_HEIGHT) * ui / own)
+    MatchScale()
+    button:SetSize(ns.Snap(ns.TOAST_WIDTH), ns.Snap(ns.TOAST_HEIGHT))
     local above = (ns.ToastReserveOf("queue") or 0) + (ns.ToastReserveOf("buff") or 0)
-    local hs = holder:GetEffectiveScale()
-    local x, y = holder:GetLeft() * hs / own, (holder:GetTop() - above) * hs / own
+    -- same scale as the holder now: its coordinates fit directly (not anchored to the holder: a
+    -- secure button anchored to a frame that moves in combat would block it)
+    local x, y = holder:GetLeft(), holder:GetTop() - above
     button:ClearAllPoints()
     button:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
-    if DevLog then DevLog("RareScanner place", x, y, own, hs) end
     -- the 3D miniature sat above the button (off screen at the top of the column): beside it now
     if button.ModelView then
         button.ModelView:ClearAllPoints()
@@ -59,11 +65,11 @@ local function UpdateIcon()
 end
 
 -- Built like a toast (Toasts/Toasts.lua): icon left, title in Cinzel at the top, the text below it,
--- the close X top right. Sizes are in the button's own units (its scale isn't the UI's).
+-- the close X top right, shown while hovered (like the toasts; right-click closes as well)
 local function Style()
     local UI = ns.UI
-    local own = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local function U(px) return ns.Snap(px) / own end
+    MatchScale() -- sizes below are toast sizes in UI units
+    local U = ns.Snap
     local normal = button:GetNormalTexture()
     if normal then normal:SetAlpha(0) end -- parchment
     for _, key in ipairs(BACKDROP) do
@@ -88,12 +94,22 @@ local function Style()
     local a = UI.ACCENT
     glow:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 0.30), CreateColor(a[1], a[2], a[3], 0.04))
     glow:Hide()
+    local function ShowClose(on)
+        if button.CloseButton then button.CloseButton:SetAlpha(on and 1 or 0) end
+    end
     button:HookScript("OnEnter", function(self)
         glow:Show()
+        ShowClose(true)
         if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
     end)
-    button:HookScript("OnLeave", function(self)
+    local function Leave()
+        if button:IsMouseOver() then return end -- moved onto the X or another child
         glow:Hide()
+        ShowClose(false)
+    end
+    if button.CloseButton then button.CloseButton:HookScript("OnLeave", Leave) end
+    button:HookScript("OnLeave", function(self)
+        Leave()
         if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
     end)
 
@@ -113,6 +129,7 @@ local function Style()
         button.CloseButton:ClearAllPoints()
         button.CloseButton:SetSize(U(18), U(18))
         button.CloseButton:SetPoint("TOPRIGHT", -U(4), -U(4))
+        button.CloseButton:SetAlpha(0)
     end
     -- filter / unfilter (stop icon): left of the X instead of on the icon
     for _, key in ipairs({ "FilterEntityButton", "UnFilterEntityButton" }) do
