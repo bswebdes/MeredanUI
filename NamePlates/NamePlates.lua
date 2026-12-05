@@ -666,6 +666,22 @@ local function LevelString(unit)
     return ("|cff%02x%02x%02x%d|r"):format(color.r * 255, color.g * 255, color.b * 255, level)
 end
 
+-- Who an enemy is attacking, for the line below its plate: show, name, r, g, b.
+-- The name may be secret (instances): it is only handed on to SetText, never tested or measured.
+-- Players in their class colour when readable, everyone else white.
+local function PlateTargetName(unit)
+    if ns.db.npTargetName == false then return false end
+    local target = unit .. "target"
+    local name = UnitName(target)
+    if not issecretvalue(name) and name == nil then return false end
+    local isPlayer, class = UnitIsPlayer(target), select(2, UnitClass(target))
+    local color = Readable(isPlayer, class) and isPlayer and class and RAID_CLASS_COLORS[class]
+    if color then return true, name, color.r, color.g, color.b end
+    return true, name, 1, 1, 1
+end
+PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
+ns.PlateTargetName = PlateTargetName
+
 local function UpdateNamePrefix(frame)
     local unit = UnitOf(frame)
     local enemy = unit and not frame.isFriendly
