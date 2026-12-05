@@ -260,6 +260,12 @@ FlashTab = function(frame)
     end
 end
 
+-- Coins in money lines ("You gained: 6 [silver] 40 [copper]") sit too high next to the mUI font:
+-- Blizzard's COPPER/SILVER/GOLD_AMOUNT_TEXTURE use y offset 0, move them down to the text
+local function LowerCoins(text)
+    return (text:gsub("(|T[Ii]nterface[\\/][Mm]oney[Ff]rame[\\/]UI%-%a+Icon:%d+:%d+:%-?%d+:)%-?%d+|t", "%1-3|t"))
+end
+
 local function WrapAddMessage(frame)
     local original = frame.AddMessage
     frame.muiOriginalAddMessage = original
@@ -269,6 +275,7 @@ local function WrapAddMessage(frame)
             if ns.ChatClassIcons then text = ns.ChatClassIcons(text) end
             if ns.ChatLevels then text = ns.ChatLevels(text) end
             text = LinkURLs(text)
+            text = LowerCoins(text)
             if not issecretvalue(r) then RecordLine(self, text, r, g, b) end
         end
         original(self, text, r, g, b, ...)
