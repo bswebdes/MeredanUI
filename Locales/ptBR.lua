@@ -2117,3 +2117,4 @@ L["mUI's modules and their settings"] = "Os módulos do mUI e suas configuraçõ
 L["Item levels, empty slots and enchants."] = "Níveis de item, espaços vazios e encantamentos."
 L["Loot window, roll windows and fast loot."] = "Janela de saque, rolagens e saque rápido."
 L["Rates items against what you wear."] = "Avalia itens em comparação ao que você usa."
+L["Preview: %s"] = "Prévia: %s"

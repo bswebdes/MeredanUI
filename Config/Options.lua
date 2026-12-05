@@ -1853,15 +1853,44 @@ local function CreateWindow()
     collapse:Hide()
 
     -- one preview for everything for now (Core/Preview.lua); collapsing only while it runs
+    -- Start page: "Show all"; a page: "Preview: <topic>" with only that page's parts (Core/Preview.lua),
+    -- no button on pages with nothing to preview. Collapsing only while a preview runs.
+    local function PreviewTopic()
+        if view == "start" then return nil end
+        return window.current
+    end
     function window.UpdatePreviewButton()
         local active = ns.Preview.IsActive()
-        previewButton.Text:SetText(active and L["Stop preview"] or (view == "start" and L["Show all"] or L["Preview"]))
+        local key = PreviewTopic()
+        local label
+        if active then
+            label = L["Stop preview"]
+        elseif not key then
+            label = L["Show all"]
+        else
+            local area = areaOf[key]
+            local name = area and #area.tabs > 1 and (area.tabLabels and area.tabLabels[key] or pageByKey[key].label)
+                or (area and area.label) or ""
+            label = L["Preview: %s"]:format(name)
+        end
+        previewButton.Text:SetText(label)
         previewButton.Text:SetTextColor(unpack(active and UI.ACCENT or UI.TEXT))
+        previewButton:SetWidth(math.max(130, math.ceil(previewButton.Text:GetUnboundedStringWidth()) + 32))
+        local shown = active or not key or ns.Preview.HasTopic(key)
+        previewButton:SetShown(shown)
+        if window.layoutDrop then -- no button: the dropdowns move up to the close button
+            window.layoutDrop:ClearAllPoints()
+            if shown then
+                window.layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", -12, 0)
+            else
+                window.layoutDrop:SetPoint("RIGHT", close, "LEFT", -8, 0) -- centred on X, like the button
+            end
+        end
         collapse:SetShown(active)
         if not active then SetCollapsed(false) end
     end
     previewButton = UI.Button(window, "", function()
-        ns.Preview.Toggle()
+        ns.Preview.Toggle(PreviewTopic())
         window.UpdatePreviewButton()
     end, 130)
     previewButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
@@ -1881,6 +1910,7 @@ local function CreateWindow()
         UI.MarkReload(L["Screen layout"])
     end)
     layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", -12, 0)
+    window.layoutDrop = layoutDrop
     local profileDrop = HeaderDropdown(window, L["Profile"], "MicroCharacter", 170, rowHeight, function()
         local items = {}
         for _, name in ipairs(Profiles.List()) do items[#items + 1] = { value = name, label = name } end

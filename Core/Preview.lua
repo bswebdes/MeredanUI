@@ -6,25 +6,57 @@ local L = ns.L
 
 local active = false
 local groupKind = "group"
+local topic -- nil: everything ("Show all"); else a settings page key (TOPICS)
 
--- Per-module previews (each with Start/Stop/IsActive); missing ones are skipped
-local function Parts()
-    return {
-        ns.ReagentsDemo, ns.AurasDemo, ns.MinimapDemo, ns.FlightTimerDemo, ns.DamageMeterDemo,
-        ns.TooltipDemo, ns.ToastsDemo, ns.QueueStatusDemo, ns.ChatDemo, ns.CombatAlertDemo, ns.ShardTransferDemo, ns.ReadyCheckDemo, ns.FishingDemo, ns.SparkleDemo, ns.LevelUpDemo, ns.AspectDemo,
-        ns.BuffHelperDemo, ns.LossOfControlDemo,
-        ns.PvPMarkDemo,
-        not ns.IS_FOREVER and ns.BossModsDemo or nil, not ns.IS_FOREVER and ns.QuestDemo or nil,
-    }
+-- What each settings page previews (names of ns.*Demo parts; "TestMode" = unit and group frames)
+local TOPICS = {
+    unitframes = { "TestMode", "ReagentsDemo", "BuffHelperDemo", "PvPMarkDemo" },
+    groupframes = { "TestMode", "ReadyCheckDemo" },
+    auras = { "AurasDemo" },
+    actionbars = { "AspectDemo" },
+    minimap = { "MinimapDemo", "FlightTimerDemo", "QueueStatusDemo" },
+    chat = { "ChatDemo" },
+    alerts = { "ToastsDemo", "CombatAlertDemo", "ShardTransferDemo", "LevelUpDemo", "LossOfControlDemo" },
+    tooltip = { "TooltipDemo" },
+    bags = { "FishingDemo", "SparkleDemo" },
+    quests = { "QuestDemo" },
+    dungeons = { "DamageMeterDemo", "BossModsDemo" },
+}
+local RETAIL_ONLY = { BossModsDemo = true, QuestDemo = true }
+
+local ALL = { "ReagentsDemo", "AurasDemo", "MinimapDemo", "FlightTimerDemo", "DamageMeterDemo", "TooltipDemo",
+    "ToastsDemo", "QueueStatusDemo", "ChatDemo", "CombatAlertDemo", "ShardTransferDemo", "ReadyCheckDemo", "FishingDemo",
+    "SparkleDemo", "LevelUpDemo", "AspectDemo", "BuffHelperDemo", "LossOfControlDemo", "PvPMarkDemo", "BossModsDemo", "QuestDemo" }
+
+-- Per-module previews (each with Start/Stop/IsActive) of the current topic; missing ones (module off) are skipped
+local function Parts(forTopic)
+    local parts = {}
+    for _, name in ipairs(forTopic and TOPICS[forTopic] or ALL) do
+        if not (RETAIL_ONLY[name] and ns.IS_FOREVER) and name ~= "TestMode" and ns[name] then parts[#parts + 1] = ns[name] end
+    end
+    return parts
+end
+local function WantsTestMode(forTopic)
+    if not forTopic then return true end
+    for _, name in ipairs(TOPICS[forTopic] or {}) do if name == "TestMode" then return true end end
+end
+-- does this settings page have anything to preview (module loaded)?
+local function HasTopic(key)
+    if not TOPICS[key] then return false end
+    if WantsTestMode(key) and ns.TestMode then return true end
+    return #Parts(key) > 0
 end
 
-local function Start()
+local function Start(forTopic)
     if active then return end
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
     active = true
-    if ns.TestMode then ns.TestMode.Start(true) end -- unit frames, group, threat, swing timer, loot rolls
-    if groupKind ~= "group" and ns.GroupDemo then ns.GroupDemo(groupKind) end
-    for _, part in pairs(Parts()) do
+    topic = forTopic
+    if WantsTestMode(topic) and ns.TestMode then
+        ns.TestMode.Start(true) -- unit frames, group, threat, swing timer, loot rolls
+        if groupKind ~= "group" and ns.GroupDemo then ns.GroupDemo(groupKind) end
+    end
+    for _, part in pairs(Parts(topic)) do
         if part and part.Start then xpcall(part.Start, geterrorhandler()) end -- report errors, keep starting the rest
     end
     ns.Print(L["Preview on. %s again to end it."], "/mui t")
@@ -34,7 +66,7 @@ end
 local function Stop()
     if not active or InCombatLockdown() then return end
     active = false
-    for _, part in pairs(Parts()) do
+    for _, part in pairs(Parts(topic)) do
         if part and part.Stop and (not part.IsActive or part.IsActive()) then xpcall(part.Stop, geterrorhandler()) end
     end
     if ns.GroupDemoStop then ns.GroupDemoStop() end
@@ -47,12 +79,15 @@ ns.Preview = {
     Start = Start,
     Stop = Stop,
     IsActive = function() return active end,
-    Toggle = function() if active then Stop() else Start() end end,
+    -- forTopic: a settings page key (only that page's parts), nil = everything
+    Toggle = function(forTopic) if active then Stop() else Start(forTopic) end end,
+    HasTopic = HasTopic,
+    Topic = function() return topic end,
     -- "group" (5), "raid" (25), "raid40" (40); switches immediately while the preview runs
     GroupKind = function() return groupKind end,
     SetGroupKind = function(kind)
         groupKind = kind
-        if active and ns.GroupDemo and not InCombatLockdown() then ns.GroupDemo(kind) end
+        if active and WantsTestMode(topic) and ns.GroupDemo and not InCombatLockdown() then ns.GroupDemo(kind) end
     end,
 }
 
