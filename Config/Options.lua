@@ -1529,12 +1529,13 @@ local AREAS = {
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
     { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
-    { id = "professions", label = L["Professions"], text = L["Profession window and queue"], tabs = { "professions" } },
     { id = "combat", label = L["Combat"], text = L["Boss timers, damage meter"], tabs = { "dungeons" } },
 }
 local EXTENSIONS = {
     { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },
-    { id = "modules", label = L["Modules"], text = L["Switch mUI's modules on or off"], tabs = { "modules" } },
+    -- mUI modules with their own settings get a tab here (Benny: not a base area on the start page)
+    { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "professions" },
+        tabLabels = { modules = L["Overview"] } },
     { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
 }
 local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
@@ -2017,7 +2018,8 @@ local function CreateWindow()
             area.tabButtons = {}
             local prev
             for _, key in ipairs(area.tabs) do
-                local tab = UI.Tab(area.tabRow, pageByKey[key].label, function() ShowPage(area, key) end)
+                local tabLabel = area.tabLabels and area.tabLabels[key] or pageByKey[key].label
+                local tab = UI.Tab(area.tabRow, tabLabel, function() ShowPage(area, key) end)
                 if prev then tab:SetPoint("LEFT", prev, "RIGHT", 4, 0) else tab:SetPoint("LEFT") end
                 area.tabButtons[key] = tab
                 prev = tab
