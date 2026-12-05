@@ -254,6 +254,42 @@ end
 -- key stays stable (ShowSettings(key)); group = heading in the navigation;
 -- bottom = bottom of the navigation. Preview: one button top right for everything (Core/Preview.lua).
 
+-- One row per action bar: visibility on the left, button texts on the right (+ button count)
+local function BarRows(page, keys)
+    for _, key in ipairs(keys) do
+        -- visibility on the left, button text checkboxes on the right
+        local function Shown(what) return not ns.ActionBarTextShown or ns.ActionBarTextShown(key, what) end
+        page:AddDualDropdown(L["MOVER_" .. key], BarVisibilityItems,
+            function() return ns.ActionBarMode and ns.ActionBarMode(key) or ns.VisibilityMode(ns.db.actionBars[key]) end,
+            function(value)
+                ns.db.actionBars[key] = value
+                ns.ApplyActionBarVisibility()
+            end,
+            function()
+                return {
+                    { value = "hotkey", label = L["Key binding"], checked = Shown("hotkey") },
+                    { value = "macro", label = L["Macro name"], checked = Shown("macro") },
+                }
+            end,
+            function(what)
+                ns.db.actionBarTexts[key] = ns.db.actionBarTexts[key] or {}
+                ns.db.actionBarTexts[key][what] = not Shown(what)
+                if ns.ApplyActionBarTexts then ns.ApplyActionBarTexts() end
+            end,
+            function()
+                local hotkey, macro = Shown("hotkey"), Shown("macro")
+                if hotkey and macro then return L["Key, macro"] end
+                if hotkey then return L["Key"] end
+                if macro then return L["Macro"] end
+                return L["No texts"]
+            end)
+        if key == "bar2" or key == "bar3" or key == "bar7" or key == "bar8" then
+            page:AddSlider(L["Buttons"], 2, 12, 2, Getter(key .. "Buttons"),
+                Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12)
+        end
+    end
+end
+
 local PAGES = {
     {
         key = "appearance", label = L["Appearance"],
@@ -581,11 +617,13 @@ local PAGES = {
                 Help(L["Where mUI's lines go in item tooltips: upgrade rating, auction house price, wishlist and item count. Top: right after the item's own lines, above other addons. Bottom: below the lines of other addons."]))
         end,
     },
+    -- Action bars: tabs like the design (General, main bars, extra bars, micro menu, key bindings)
     {
-        key = "actionbars", label = L["Action bars"], group = L["Screen"], module = "ActionBars",
+        key = "actionbars", label = L["Action bars"], module = "ActionBars",
         build = function(page)
-            page:AddTitle(L["Action bars"], L["Arrangement and when each bar is visible."])
-            local barsFirst = #page.items + 1
+            page:AddTitle(L["Action bars"], L["Arrangement and helpers for all bars."])
+            local first = #page.items + 1
+            page:AddHeader(L["Arrangement"])
             page:AddDropdown(L["Arrangement"], function()
                 return {
                     { value = "center", label = L["Centre (2 × 6)"] },
@@ -593,43 +631,7 @@ local PAGES = {
                 }
             end, Getter("barVariant"), Setter("barVariant"),
                 Help(L["Centre: main bar between player and target. Stacked: three rows of 12 at the bottom. The healer layout is always stacked."], true))
-            for _, key in ipairs({ "bar1", "bar2", "bar3", "bar4", "bar5", "petbar", "stancebar", "bar6", "bar7", "bar8" }) do
-                if key == "bar6" then page:AddHeader(L["Extra bars"]) end
-                -- visibility on the left, button text checkboxes on the right
-                local function Shown(what) return not ns.ActionBarTextShown or ns.ActionBarTextShown(key, what) end
-                page:AddDualDropdown(L["MOVER_" .. key], BarVisibilityItems,
-                    function() return ns.ActionBarMode and ns.ActionBarMode(key) or ns.VisibilityMode(ns.db.actionBars[key]) end,
-                    function(value)
-                        ns.db.actionBars[key] = value
-                        ns.ApplyActionBarVisibility()
-                    end,
-                    function()
-                        return {
-                            { value = "hotkey", label = L["Key binding"], checked = Shown("hotkey") },
-                            { value = "macro", label = L["Macro name"], checked = Shown("macro") },
-                        }
-                    end,
-                    function(what)
-                        ns.db.actionBarTexts[key] = ns.db.actionBarTexts[key] or {}
-                        ns.db.actionBarTexts[key][what] = not Shown(what)
-                        if ns.ApplyActionBarTexts then ns.ApplyActionBarTexts() end
-                    end,
-                    function()
-                        local hotkey, macro = Shown("hotkey"), Shown("macro")
-                        if hotkey and macro then return L["Key, macro"] end
-                        if hotkey then return L["Key"] end
-                        if macro then return L["Macro"] end
-                        return L["No texts"]
-                    end)
-                if key == "bar2" or key == "bar3" or key == "bar7" or key == "bar8" then
-                    page:AddSlider(L["Buttons"], 2, 12, 2, Getter(key .. "Buttons"),
-                        Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12)
-                end
-            end
-            page:AddHeader(L["Settings"]) -- applies to all bars, not just the extra bars
-            page:AddDropdown(L["Key binding text size"], function()
-                return { { value = "small", label = L["Small"] }, { value = "medium", label = L["Standard"] }, { value = "large", label = L["Large"] } }
-            end, Getter("actionBarFont"), Setter("actionBarFont", function() if ns.ApplyActionBarTexts then ns.ApplyActionBarTexts() end end))
+            page:AddHeader(L["Helpers"])
             page:AddCheckbox(L["Mouseover casting"], Getter("mouseoverHeal"), Setter("mouseoverHeal", ns.ApplyMouseoverCast),
                 Help(L["Spells go to the unit under the mouse (e.g. a group frame) without targeting it. Same switch as Blizzard's mouseover cast."]))
             page:AddCheckbox(L["Attack with abilities"], On("attackWithAbilities"), Setter("attackWithAbilities", ns.ApplyAttackWithAbilities),
@@ -646,6 +648,34 @@ local PAGES = {
                         Help(L["The button of Aspect of the Cheetah or the Pack pulses while it is up, so you don't forget it. Faster when a fight starts."]))
                 end
             end
+            LockForOther(page, "actionBarModule", first)
+        end,
+    },
+    {
+        key = "actionbars_main", label = L["Main bars"], module = "ActionBars",
+        build = function(page)
+            page:AddTitle(L["Main bars"], L["When each bar is visible and which texts its buttons show."])
+            local first = #page.items + 1
+            page:AddHeader(L["Visibility"])
+            BarRows(page, { "bar1", "bar2", "bar3", "bar4", "bar5", "petbar", "stancebar" })
+            LockForOther(page, "actionBarModule", first)
+        end,
+    },
+    {
+        key = "actionbars_extra", label = L["Extra bars"], module = "ActionBars",
+        build = function(page)
+            page:AddTitle(L["Extra bars"], L["The side bars: visible or hidden, number of buttons."])
+            local first = #page.items + 1
+            page:AddHeader(L["Visibility"])
+            BarRows(page, { "bar6", "bar7", "bar8" })
+            LockForOther(page, "actionBarModule", first)
+        end,
+    },
+    {
+        key = "microbar", label = L["Micro menu"], module = "ActionBars",
+        build = function(page)
+            page:AddTitle(L["Micro menu"], L["The menu buttons and the buttons of your other addons."])
+            local first = #page.items + 1
             page:AddHeader(L["Micro menu"])
             page:AddDropdown(L["Visibility"], VisibilityItems,
                 function() return ns.VisibilityMode(ns.db.microMenu) end,
@@ -664,7 +694,20 @@ local PAGES = {
                         ns.UpdateAddonBar()
                     end)
             end
-            LockForOther(page, "actionBarModule", barsFirst)
+            LockForOther(page, "actionBarModule", first)
+        end,
+    },
+    {
+        key = "keybinds", label = L["Key bindings"], module = "ActionBars",
+        build = function(page)
+            page:AddTitle(L["Key bindings"], L["Assign keys right on your bars."])
+            page:AddHeader(L["Key bindings"])
+            page:AddButton(L["Assign keys"], function() if ns.ToggleKeyBind then ns.ToggleKeyBind() end end)
+            page:AddNote(L["Hover a button and press a key. Esc clears the binding. Also /mui kb."])
+            page:AddHeader(L["Text on the buttons"])
+            page:AddDropdown(L["Key binding text size"], function()
+                return { { value = "small", label = L["Small"] }, { value = "medium", label = L["Standard"] }, { value = "large", label = L["Large"] } }
+            end, Getter("actionBarFont"), Setter("actionBarFont", function() if ns.ApplyActionBarTexts then ns.ApplyActionBarTexts() end end))
         end,
     },
     {
@@ -1585,7 +1628,9 @@ local AREAS = {
     -- own areas: nameplates and buffs/debuffs are not part of the unit frames (Benny)
     { id = "nameplates", label = L["Nameplates"], text = L["Names and plates above characters"], tabs = { "nameplates" } },
     { id = "auras", label = L["Buffs & debuffs"], text = L["Size and time of your buffs and debuffs"], tabs = { "auras" } },
-    { id = "bars", label = L["Action bars"], text = L["Bars, micro menu, key bindings"], tabs = { "actionbars" } },
+    { id = "bars", label = L["Action bars"], text = L["Bars, micro menu, key bindings"],
+        tabs = { "actionbars", "actionbars_main", "actionbars_extra", "microbar", "keybinds" },
+        tabLabels = { actionbars = L["General"] } },
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
@@ -1614,8 +1659,7 @@ local ADVANCED = {
     nameplates = { "mUI names instead of Blizzard names", "Title below NPC names", "Owner below companions" },
     tooltip = { "Show who cast buffs and debuffs", "Show IDs", "Stat gains", "Rare and elite behind NPC names", "Class icon",
         "Mythic+ rating", "Target", "Position of mUI's lines" },
-    actionbars = { "Key binding text size", "Mouseover casting", "Attack with abilities", "Mark old spell ranks",
-        "Speed aspect pulses" },
+    actionbars = { "Mouseover casting", "Attack with abilities", "Mark old spell ranks", "Speed aspect pulses" },
     minimap = { "Texts and icons", "Quest XP" },
     chat = { "Short channel names ([G], [P], [1] …)", "Level at names", "Emojis as pictures", "Reputation with a bar",
         "Highlight group searches", "Highlight roles", "Spam brake", "Sound when someone mentions you",
