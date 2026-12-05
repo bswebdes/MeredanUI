@@ -2007,14 +2007,15 @@ local function CreateWindow()
 
     -- Simple / All: right of the tabs, only on pages that have rarely used rows
     local switch = CreateFrame("Frame", nil, window)
-    switch:SetSize(150, 22)
-    switch:SetPoint("TOPRIGHT", -PAD, -59)
+    switch:SetSize(160, 24)
+    switch:SetPoint("TOPRIGHT", -PAD, -58) -- centred on the tab row (-56 … -84)
     local function ModeButton(label, all)
         local b = CreateFrame("Button", nil, switch)
-        b:SetSize(75, 22)
+        b:SetSize(80, 24)
         b.bg = UI.Box(b)
         b.text = UI.Text(b, 11, "CENTER")
-        b.text:SetPoint("CENTER")
+        -- the font sits high in its box: one pixel down so the space above and below is equal
+        b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(label)
         b:SetScript("OnClick", function()
             if (ns.root.settingsAll == true) == all then return end
