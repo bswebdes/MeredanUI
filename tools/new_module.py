@@ -64,7 +64,32 @@ def header_value(lines, key):
     return None
 
 
+def sync_tocs():
+    """Rewrite Dependencies / OptionalDeps of every module TOC from tools/modules.py (ORDER, DEPS,
+    EXTERNAL_DEPS, EXTERNAL_OPTIONAL)."""
+    for mod in M.ORDER:
+        path = os.path.join(ROOT, mod, mod + ".toc")
+        if not os.path.exists(path):
+            print("missing " + path)
+            continue
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        text = re.sub(r"^## OptionalDeps:.*\n", "", text, flags=re.M)
+        deps = ", ".join([BASE] + sorted(M.DEPS.get(mod, [])) + M.EXTERNAL_DEPS.get(mod, []))
+        text = re.sub(r"^## Dependencies:.*$", "## Dependencies: " + deps, text, flags=re.M)
+        optional = [m for m in M.ORDER if m in M.OPTIONAL_DEPS[mod]] + M.EXTERNAL_OPTIONAL.get(mod, [])
+        if optional:
+            text = text.replace("## Dependencies: " + deps + "\n",
+                                "## Dependencies: " + deps + "\n## OptionalDeps: " + ", ".join(optional) + "\n", 1)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    print("module TOCs synced")
+
+
 def main():
+    if "--sync" in sys.argv:
+        sync_tocs()
+        return 0
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv
     if len(args) != 1:

@@ -19,7 +19,7 @@ ns.OTHER_ADDON_AREAS = {
         addons = { "Plater", "Platynator", "Kui_Nameplates", "TidyPlates_ThreatPlates" } },
     { id = "bags", module = "Bags", key = "bags", label = L["Bags & bank"],
         addons = { "Bagnon", "BetterBags", "AdiBags", "ArkInventory", "Baganator" } },
-    { id = "bossmods", module = "Combat", key = "bossMods", label = L["Boss timers"],
+    { id = "bossmods", module = "BossMods", key = "bossMods", label = L["Boss timers"],
         addons = { "DBM-Core", "BigWigs" } },
     { id = "meter", module = "Combat", key = "damageMeter", label = L["Damage meter"],
         addons = { "Details", "Skada", "Recount" } },

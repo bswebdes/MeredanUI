@@ -611,7 +611,7 @@ local function UpdateNextDistance()
     for _ = 1, count do
         distIndex = distIndex % count + 1
         local row = rows[distIndex]
-        if row:IsShown() and row.dist:IsShown() and row.questID then
+        if row:IsShown() and row.dist:IsShown() and row.questID and ns.Questie then -- distances come from Questie
             local x, y = UnitPosition("player")
             if x and not issecretvalue(x) and not issecretvalue(y) and row.dist.px
                 and (x - row.dist.px) ^ 2 + (y - row.dist.py) ^ 2 < MOVE_YARDS * MOVE_YARDS then

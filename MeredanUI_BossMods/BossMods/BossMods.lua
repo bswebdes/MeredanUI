@@ -14,6 +14,7 @@
 --  [#] Flame Breath             12   <- icon with border (red = deadly), bar in Blizzard's color
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+ns.RegisterModule("BossMods") -- module MeredanUI_BossMods
 local L = ns.L
 
 local BAR_WIDTH, BAR_HEIGHT = 220, 24

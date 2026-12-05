@@ -60,6 +60,15 @@ FILE_MAP = {
     "Skins/Immersion.lua": "MeredanUI_AddonSkins",
     "Toasts/RareScanner.lua": "MeredanUI_AddonSkins",
 }
+# module -> other addons it needs (TOC Dependencies): it only loads with them
+EXTERNAL_DEPS = {
+    "MeredanUI_Questie": ["Questie"],
+    "MeredanUI_RareScanner": ["RareScanner"],
+}
+# module -> other addons that load first when installed (TOC OptionalDeps)
+EXTERNAL_OPTIONAL = {
+    "MeredanUI_BossMods": ["DBM-Core", "BigWigs_Core"],
+}
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {
     "MeredanUI_CraftQueue": {"MeredanUI_Professions"},
@@ -70,9 +79,9 @@ DEPS = {
 ORDER = [
     "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars", "MeredanUI_Bags",
     "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_AddonSkins", "MeredanUI_NPC", "MeredanUI_Spellbook",
-    "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue", "MeredanUI_Map", "MeredanUI_Chat",
+    "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue", "MeredanUI_Map", "MeredanUI_Chat",
     "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades", "MeredanUI_Tooltip",
-    "MeredanUI_Nameplates", "MeredanUI_Toasts", "MeredanUI_Combat",
+    "MeredanUI_Nameplates", "MeredanUI_Toasts", "MeredanUI_RareScanner", "MeredanUI_BossMods", "MeredanUI_Combat",
 ]
 
 
@@ -142,8 +151,18 @@ def module_guarded(lines, i, defs):
     return False
 
 
+# local helpers that already check ns.<name> (e.g. Tracker's QuestieOn(key): ns.Questie and ...)
+HELPER_GUARDS = {"Questie": ["QuestieOn"]}
+
+
 def guarded(lines, i, name):
     """True when the use on line i is protected by a nil check on ns.name nearby."""
+    helpers = HELPER_GUARDS.get(name)
+    if helpers:
+        hpat = re.compile(r"\b(%s)\(" % "|".join(helpers))
+        for j in range(i, max(-1, i - 6), -1):
+            if hpat.search(strip_comment(lines[j])) and re.search(r"\bif\b|\band\b", strip_comment(lines[j])):
+                return True
     n = re.escape(name)
     v = n + r"\b(?!\s*[.:(\[])"  # the value itself, not ns.X.y / ns.X() (those break when ns.X is nil)
     pat = re.compile(r"(\b(else)?if\s+(not\s+)?\(?\s*ns[.:]%s|\bnot\s+ns[.:]%s|\bns[.:]%s\s+and\b|\band\s+ns[.:]%s"

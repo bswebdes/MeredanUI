@@ -35,11 +35,11 @@ end
 -- mUI's modules in the order of the settings page, with their names (Config/Options.lua > Modules)
 ns.MODULE_AREAS = {
     { "UnitFrames", "Unit frames" }, { "Nameplates", "Nameplates" }, { "ActionBars", "Action bars" },
-    { "Combat", "Combat" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
+    { "Combat", "Combat" }, { "BossMods", "Boss timers" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
     { "Tooltip", "Tooltip" }, { "Bags", "Bags & bank" }, { "Loot", "Loot" }, { "Upgrades", "Upgrades" },
-    { "Map", "Map" }, { "Quests", "Quests" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
+    { "Map", "Map" }, { "Quests", "Quests" }, { "Questie", "Questie" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
     { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
-    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "AddonSkins", "Addon skins" },
+    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "AddonSkins", "Addon skins" }, { "RareScanner", "RareScanner" },
     { "Themes", "Themes" }, { "Extras", "Extras" },
 }
 -- Module addon switched on for this character (true while the area still lives in the base)

@@ -5,6 +5,7 @@
 -- holder's position, re-placed out of combat only (a secure button can't move in combat).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+ns.RegisterModule("RareScanner") -- module MeredanUI_RareScanner (only with RareScanner installed)
 
 local NAME = "RARESCANNER_BUTTON"
 -- textures of RareScanner's backdrop (BackdropTemplate): hidden, mUI's frame replaces them

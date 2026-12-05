@@ -11,4 +11,3 @@
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Skins/Immersion.lua
-Toasts/RareScanner.lua

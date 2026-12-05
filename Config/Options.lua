@@ -1098,46 +1098,48 @@ local PAGES = {
         end,
     },
     {
-        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = "Combat",
+        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" },
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
             page:AddTitle(L["Dungeons & raids"], ns.IS_FOREVER and L["Damage meter."] or L["Boss timers, damage meter and Mythic+."])
-            if not ns.IS_FOREVER then -- Forever has no Blizzard boss timeline/warnings
+            if ns.ModuleLoaded("BossMods") and not ns.IS_FOREVER then -- Forever has no Blizzard boss timeline/warnings
                 page:AddHeader(L["Boss timers"])
                 page:AddCheckbox(ModuleLabel(L["mUI boss timers and warnings"], "bossMods"), On("bossMods"), Setter("bossMods"),
                     Help(L["Uses Blizzard's own boss data (encounter timeline and warnings), the same data boss mods get in Midnight. Bars left of the player frame, big abilities at the top centre. Pull timer: /pull 10. Which warnings you see is set in Blizzard's options (Gameplay > Combat > Boss warnings)."], true))
                 page:AddCheckbox(L["Warning sound before an ability"], On("bossModsSound"), Setter("bossModsSound"))
             end
-            if ns.OtherAddonFor("bossMods") == "BigWigs" then
+            if ns.ModuleLoaded("BossMods") and ns.OtherAddonFor("bossMods") == "BigWigs" then
                 if ns.IS_FOREVER then page:AddHeader(L["Boss timers"]) end
                 page:AddCheckbox(L["BigWigs in the mUI look"], On("bigwigsStyle"), Setter("bigwigsStyle", function()
                     if ns.db.bigwigsStyle ~= false then ns.ApplyBigWigsProfile(true) end
                 end), Help(L["Bar style \"MeredanUI\": flat bars above your player frame, big bars top centre, mUI font."]))
             end
-            if ns.OtherAddonFor("bossMods") == "DBM-Core" then
+            if ns.ModuleLoaded("BossMods") and ns.OtherAddonFor("bossMods") == "DBM-Core" then
                 if ns.IS_FOREVER then page:AddHeader(L["Boss timers"]) end
                 page:AddCheckbox(L["DBM in the mUI look"], On("dbmStyle"), Setter("dbmStyle", function()
                     if ns.db.dbmStyle ~= false then ns.ApplyDBMProfile(true) end
                 end), Help(L["Own DBM profile \"MeredanUI\": flat bars left of the player frame, big bars top centre, mUI font. Your old DBM profile stays."]))
             end
-            page:AddHeader(L["Damage meter"])
-            page:AddCheckbox(ModuleLabel(L["mUI damage meter"], "damageMeter"), On("damageMeter"), Setter("damageMeter", function()
-                if ns.SyncDamageMeterCVar then ns.SyncDamageMeterCVar() end
-            end), Help(L["Own window top left with Blizzard's numbers. Also turns Blizzard's damage meter on or off (Options > Advanced)."], true))
-            if ns.OtherAddonFor("damageMeter") == "Details" then
-                page:AddCheckbox(L["Details! in the mUI look"], On("detailsStyle"), Setter("detailsStyle", ns.ApplyDetailsStyle),
-                    Help(L["Flat mUI window, font and bars. Details' own settings stay usable."]))
-            end
-            page:AddCheckbox(L["Hide out of combat"], On("damageMeterFade"), Setter("damageMeterFade", function()
-                if ns.ApplyDetailsStyle then ns.ApplyDetailsStyle() end -- Details follows the same switch
-            end),
-                Help(L["Mouse over shows it."]))
-            page:Break() -- only this one is greyed out while Details & co. run (fade applies to them too)
-            local secondRow = #page.items + 1
-            page:AddCheckbox(L["Second window"], On("damageMeterSecond"), Setter("damageMeterSecond", function()
-                if ns.RelayoutDamageMeter then ns.RelayoutDamageMeter() end
-            end))
-            LockForOther(page, "damageMeter", secondRow, secondRow)
+            if ns.ModuleLoaded("Combat") then -- damage meter (Combat module)
+                page:AddHeader(L["Damage meter"])
+                page:AddCheckbox(ModuleLabel(L["mUI damage meter"], "damageMeter"), On("damageMeter"), Setter("damageMeter", function()
+                    if ns.SyncDamageMeterCVar then ns.SyncDamageMeterCVar() end
+                end), Help(L["Own window top left with Blizzard's numbers. Also turns Blizzard's damage meter on or off (Options > Advanced)."], true))
+                if ns.OtherAddonFor("damageMeter") == "Details" then
+                    page:AddCheckbox(L["Details! in the mUI look"], On("detailsStyle"), Setter("detailsStyle", ns.ApplyDetailsStyle),
+                        Help(L["Flat mUI window, font and bars. Details' own settings stay usable."]))
+                end
+                page:AddCheckbox(L["Hide out of combat"], On("damageMeterFade"), Setter("damageMeterFade", function()
+                    if ns.ApplyDetailsStyle then ns.ApplyDetailsStyle() end -- Details follows the same switch
+                end),
+                    Help(L["Mouse over shows it."]))
+                page:Break() -- only this one is greyed out while Details & co. run (fade applies to them too)
+                local secondRow = #page.items + 1
+                page:AddCheckbox(L["Second window"], On("damageMeterSecond"), Setter("damageMeterSecond", function()
+                    if ns.RelayoutDamageMeter then ns.RelayoutDamageMeter() end
+                end))
+                LockForOther(page, "damageMeter", secondRow, secondRow)
+            end -- Combat module
             if not ns.IS_FOREVER then -- Forever has no Mythic+
                 page:AddHeader(L["Mythic+"])
                 page:AddCheckbox(L["Chest timers (+3 / +2)"], On("mplusChests"), Live("mplusChests"),
@@ -1630,7 +1632,10 @@ local function CreateWindow()
     local carryGroup
     local kept = {}
     for _, entry in ipairs(PAGES) do
-        if entry.module and not ns.ModuleLoaded(entry.module) then
+        local needs = type(entry.module) == "table" and entry.module or { entry.module }
+        local anyLoaded = false
+        for _, area in ipairs(needs) do if ns.ModuleLoaded(area) then anyLoaded = true end end
+        if entry.module and not anyLoaded then -- page of several modules: shown while one of them is
             carryGroup = entry.group or carryGroup
         else
             if carryGroup and not entry.group and not entry.extra and not entry.bottom then entry.group = carryGroup end

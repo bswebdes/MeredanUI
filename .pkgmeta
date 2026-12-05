@@ -2,6 +2,9 @@ package-as: MeredanUI
 
 # Modules: own addon folders next to the base in the zip
 move-folders:
+  MeredanUI/MeredanUI_BossMods: MeredanUI_BossMods
+  MeredanUI/MeredanUI_Questie: MeredanUI_Questie
+  MeredanUI/MeredanUI_RareScanner: MeredanUI_RareScanner
   MeredanUI/MeredanUI_Themes: MeredanUI_Themes
   MeredanUI/MeredanUI_UnitFrames: MeredanUI_UnitFrames
   MeredanUI/MeredanUI_ActionBars: MeredanUI_ActionBars
@@ -55,6 +58,7 @@ externals:
 # CurseForge "Relations": Questie is built in (Quests/QuestieBridge.lua) but not required
 optional-dependencies:
   - questie
+  - rarescanner
 
 ignore:
   - README.md
