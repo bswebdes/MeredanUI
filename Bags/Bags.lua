@@ -371,10 +371,19 @@ ns.StyleBagButton = StyleButton -- also used by the bank window (Bank.lua)
 
 local CategoryMenu, Layout -- defined below
 
+-- Buttons are only ever created out of combat. Created in combat, the template's OnLoad runs in our
+-- tainted execution and the button stays tainted until reload: every right-click on it is blocked
+-- (UseContainerItem), in and after combat (taint.log, #118). So all slots get their buttons at login
+-- and when a bag changes; a slot that still has none in combat is skipped until combat ends.
+local missingInCombat = false
 local function GetButton(bag, slot)
     buttons[bag] = buttons[bag] or {}
     local button = buttons[bag][slot]
     if button then return button end
+    if InCombatLockdown() then
+        missingInCombat = true
+        return nil
+    end
     local holder = holders[bag]
     if not holder then
         -- Blizzard's buttons read the bag number from the parent frame
@@ -407,6 +416,17 @@ local function GetButton(bag, slot)
     end)
     buttons[bag][slot] = button
     return button
+end
+
+-- Create the buttons of every slot ahead of time, out of combat (see GetButton)
+local function EnsureButtons()
+    if not content or InCombatLockdown() then return end
+    for _, bag in ipairs(BAGS) do
+        buttons[bag] = buttons[bag] or {}
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            if not buttons[bag][slot] then GetButton(bag, slot):Hide() end
+        end
+    end
 end
 
 -- Favorites: small gold angles on all four corners, just outside the quality border (it stays)
@@ -621,9 +641,11 @@ local function Collect()
         empties[bag] = {}
         for slot = 1, numSlots do
             local button = GetButton(bag, slot)
-            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local info = button and C_Container.GetContainerItemInfo(bag, slot)
             local entry = { button = button, info = info, bag = bag, slot = slot }
-            if info and info.itemID then
+            if not button then -- luacheck: ignore 542
+                -- no button yet (combat): the slot is left out until combat ends
+            elseif info and info.itemID then
                 entry.key = CategoryFor(bag, slot, info)
                 button.muiCategory = entry.key
                 entry.itemID, entry.quality = info.itemID, info.quality
@@ -1203,6 +1225,7 @@ ns:On("PLAYER_LOGIN", function()
     end
     CreateWindow()
     HideBlizzardBags()
+    ns.AfterCombat(EnsureButtons) -- a /reload in combat waits
     -- Like Bagnon and BetterBags: while this tutorial is open, Blizzard's bag tooltip refresh pulses
     -- the collections micro button (CollectionsMicroButton_SetAlertShown) - in our button's execution
     if LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME
@@ -1221,6 +1244,7 @@ end)
 local pending
 local function Refresh()
     if not window then return end
+    EnsureButtons() -- bag sizes may arrive after login; no-op in combat
     if not window:IsShown() then
         dirty = true
         return
@@ -1235,7 +1259,16 @@ end
 
 ns.RefreshBags = Refresh -- e.g. new upgrade scoring after a spec change
 ns:On("BAG_UPDATE_DELAYED", Refresh)
-ns:On("BAG_CONTAINER_UPDATE", Refresh)       -- bag swapped
+ns:On("BAG_CONTAINER_UPDATE", function()     -- bag swapped: new slots get buttons out of combat
+    ns.AfterCombat(EnsureButtons)
+    Refresh()
+end)
+ns:On("PLAYER_REGEN_ENABLED", function()
+    if not missingInCombat then return end
+    missingInCombat = false
+    EnsureButtons()
+    Refresh()
+end)
 ns:On("PLAYER_EQUIPMENT_CHANGED", Refresh)
 ns:On("QUEST_ACCEPTED", Refresh)
 ns:On("UNIT_QUEST_LOG_CHANGED", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member

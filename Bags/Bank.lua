@@ -125,6 +125,8 @@ local function GetButton(bag, slot)
     buttons[bag] = buttons[bag] or {}
     local button = buttons[bag][slot]
     if button then return button end
+    -- never created in combat: it would stay tainted and every right-click on it blocked (Bags.lua)
+    if InCombatLockdown() then return nil end
     local holder = holders[bag]
     if not holder then
         -- Blizzard's buttons read the bag number from the parent frame
@@ -259,13 +261,15 @@ local function Layout()
     for index = first, last do
         local bag, slot = all[index][1], all[index][2]
         local button = GetButton(bag, slot)
-        local info = C_Container.GetContainerItemInfo(bag, slot)
-        ns.UpdateBagButton(button, info, IsGear(info))
-        local col, row = shown % COLS, math.floor(shown / COLS)
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SIZE + GAP), -row * (SIZE + GAP))
-        ns.PlaceBagButton(button)
-        shown = shown + 1
+        if button then
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            ns.UpdateBagButton(button, info, IsGear(info))
+            local col, row = shown % COLS, math.floor(shown / COLS)
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SIZE + GAP), -row * (SIZE + GAP))
+            ns.PlaceBagButton(button)
+            shown = shown + 1
+        end
     end
     ns.HideUnplacedBagButtons(buttons) -- other pages, removed tabs
     local rows = math.max(1, math.ceil(shown / COLS))
