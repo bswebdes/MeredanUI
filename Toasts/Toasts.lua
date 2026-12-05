@@ -850,16 +850,23 @@ function ns.ToastRelayout()
     Layout()
 end
 
--- Sticky entries at the top of the toast column, in this order: queue (QueueStatus.lua), then the
--- buff button (UnitFrames/BuffHelper.lua). Each reports its height; toasts start below all of them.
+-- Sticky entries at the top of the toast column, in this order: queue (QueueStatus.lua), the buff
+-- button (UnitFrames/BuffHelper.lua), then RareScanner's alert (Toasts/RareScanner.lua). Each
+-- reports its height; toasts start below all of them.
 local reserves = {}
+local reserveListeners = {}
 function ns.SetToastReserve(key, height)
     if (reserves[key] or 0) == height then return end
     reserves[key] = height
-    ns.toastReserve = (reserves.queue or 0) + (reserves.buff or 0)
+    local total = 0
+    for _, h in pairs(reserves) do total = total + h end
+    ns.toastReserve = total
     ns.ToastRelayout()
     if ns.OnToastReserveChanged then ns.OnToastReserveChanged() end
+    for _, fn in ipairs(reserveListeners) do fn() end
 end
+-- more than one module can follow the reserves (buff button, RareScanner alert)
+function ns.OnToastReserve(fn) reserveListeners[#reserveListeners + 1] = fn end
 function ns.ToastReserveOf(key) return reserves[key] or 0 end
 
 -- For other modules: returns true if a toast is shown; false (toasts off) means show a fallback

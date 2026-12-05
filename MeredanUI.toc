@@ -199,6 +199,7 @@ Toasts/Extras.lua
 Toasts/ProfessionReminder.lua
 Toasts/WeaponSkillReminder.lua
 Toasts/BuffReminder.lua
+Toasts/RareScanner.lua
 BossMods/BossMods.lua
 BossMods/DBMSkin.lua
 BossMods/BigWigsSkin.lua
