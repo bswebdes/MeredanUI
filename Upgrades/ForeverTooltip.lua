@@ -134,8 +134,12 @@ end
 
 -- One status line under the tree icon. ctx: section, animated, indent, arrows. The right text takes
 -- rightColor, or the line's colour.
+-- An invisible 1 px wide, ROW_HEIGHT tall texture makes the row taller: more room between the block's
+-- lines (tooltip line spacing itself is shared by every line, so it can't be set per line)
+local ROW_HEIGHT = 18
+local ROW = "|T" .. ns.MEDIA .. "Icons\\Upgrade:" .. ROW_HEIGHT .. ":1:0:0:128:128:0:1:0:1|t"
 local function StatusLine(ctx, home, text, color, right, rightColor)
-    local left = (ctx.indent > 0 and Spacer(ctx.indent) or "") .. home .. " " .. text
+    local left = ROW .. (ctx.indent > 0 and Spacer(ctx.indent) or "") .. home .. " " .. text
     if right then
         local r = rightColor or color
         ctx.section:AddDoubleLine(left, right, color[1], color[2], color[3], r[1], r[2], r[3])
