@@ -879,6 +879,7 @@ function UI.Page(parent)
                         button:SetAlpha(entry.disabled and entry.disabled() and 0.35 or 1)
                     end
                     refreshers[#refreshers + 1] = Refresh
+                    Index(self, entry.label, row, false) -- grids are found by the search too
                     button:SetScript("OnClick", function()
                         if entry.disabled and entry.disabled() then return end
                         set(not entry.get())

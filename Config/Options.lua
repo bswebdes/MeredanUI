@@ -1619,6 +1619,8 @@ local function HideAllPages()
 end
 
 local function ShowStart()
+    if window.SetCollapsed then window.SetCollapsed(false) end -- a collapsed window opens whole again
+    if window.CloseConfirm then window.CloseConfirm() end
     view = "start"
     HideAllPages()
     for _, area in ipairs(window.areas) do if area.tabRow then area.tabRow:Hide() end end
@@ -1632,6 +1634,8 @@ local function ShowStart()
 end
 
 function SelectArea(area, key)
+    if window.SetCollapsed then window.SetCollapsed(false) end
+    if window.CloseConfirm then window.CloseConfirm() end
     view = area
     window.start:Hide()
     window.startHeader:Hide()
@@ -1640,8 +1644,11 @@ function SelectArea(area, key)
     for _, other in ipairs(window.areas) do if other.tabRow then other.tabRow:SetShown(other == area) end end
     -- one tab only (e.g. Combat): no tab row, the page starts higher
     local tabbed = #area.tabs > 1
+    -- the Essentials/All switch needs the tab row's height too
+    local key0 = key or area.current or area.tabs[1]
+    local switch = ADVANCED[key0] and #ADVANCED[key0] > 0
     window.scroll:ClearAllPoints()
-    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -94 or -62)
+    window.scroll:SetPoint("TOPLEFT", PAD, (tabbed or switch) and -94 or -62)
     window.scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16)
     window.scroll:Show()
     ShowPage(area, key or area.current or area.tabs[1])
@@ -1812,6 +1819,8 @@ local function CreateWindow()
         end
         ns.SetIcon(collapse.icon, (state and "Plus" or "Minus"))
     end
+    window.SetCollapsed = SetCollapsed
+    window.IsCollapsed = function() return collapsed end
     collapse = UI.IconButton(window, "Minus", function() SetCollapsed(not collapsed) end, 24)
     collapse:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1856,7 +1865,10 @@ local function CreateWindow()
         return items
     end, function() return ns.char.profile end, function(name) Profiles.Switch(name) end)
     profileDrop:SetPoint("BOTTOMRIGHT", layoutDrop, "BOTTOMLEFT", -8, 0)
-    for _, frame in ipairs({ close, collapse, previewButton, layoutDrop, profileDrop }) do keep[frame] = true end
+    for _, frame in ipairs({ close, collapse, previewButton, layoutDrop, profileDrop, window.startHeader, window.areaHeader }) do
+        keep[frame] = true
+    end
+    window.KeepCollapsed = function(frame) hiddenChildren[#hiddenChildren + 1] = frame end
 
     -- Reload bar at the bottom: appears once a setting that needs a reload was changed
     local reloadBar = CreateFrame("Frame", nil, window)
@@ -1885,6 +1897,10 @@ local function CreateWindow()
     local pending, pendingOrder = {}, {}
     local function ShowReloadBar(shown)
         window.reloadShown = shown
+        if shown and window.IsCollapsed and window.IsCollapsed() then
+            window.KeepCollapsed(reloadBar) -- shows once the window opens whole again
+            return
+        end
         reloadBar:SetShown(shown)
         if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, shown and 52 or 16) end
         -- the start page's links sit at the bottom: above the bar while it shows
@@ -1925,10 +1941,13 @@ local function CreateWindow()
     confirmText:SetWordWrap(false)
     local confirmAction
     local function CloseConfirm()
+        if not confirmBar:IsShown() then return end
         confirmAction = nil
         confirmBar:Hide()
         reloadBar:SetShown(window.reloadShown and true or false)
+        if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16) end
     end
+    window.CloseConfirm = CloseConfirm
     local confirmCancel = UI.Button(confirmBar, CANCEL, CloseConfirm, 100)
     confirmCancel:SetPoint("RIGHT", -6, 0)
     local confirmOk = UI.Button(confirmBar, "", function()
@@ -1948,7 +1967,6 @@ local function CreateWindow()
         confirmBar:Show()
         if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, 52) end
     end
-    window:HookScript("OnHide", CloseConfirm)
 
     -- Pages: plugins (Core/Plugins.lua) into their own area; pages of a module that is off left out
     EXTENSIONS[3].tabs = {}
@@ -2105,10 +2123,12 @@ local function CreateWindow()
         b:SetPoint("TOPLEFT", 0, -(i - 1) * 28)
         b:SetPoint("RIGHT")
         b.bg = UI.Box(b)
-        b.name = UI.Text(b, 12, "LEFT")
-        b.name:SetPoint("LEFT", 10, 0)
         b.place = UI.Text(b, 11, "RIGHT", UI.MUTED)
         b.place:SetPoint("RIGHT", -10, 0)
+        b.name = UI.Text(b, 12, "LEFT")
+        b.name:SetPoint("LEFT", 10, 0)
+        b.name:SetPoint("RIGHT", b.place, "LEFT", -12, 0)
+        b.name:SetWordWrap(false)
         b:SetScript("OnEnter", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
         b:SetScript("OnLeave", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
         b:SetScript("OnClick", function(self) if self.hit then Jump(self.hit) end end)
@@ -2149,7 +2169,7 @@ local function CreateWindow()
         for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
         noResult:SetShown(#hits == 0)
     end
-    search:SetScript("OnTextChanged", RunSearch)
+    search:HookScript("OnTextChanged", RunSearch) -- Hook: the clear X listens to the same script
     search:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
@@ -2203,6 +2223,7 @@ local function CreateWindow()
     end)
     window:SetScript("OnHide", function()
         UI.CloseList()
+        window.CloseConfirm()
     end)
     -- Blizzard's game menu and our settings never stay open together (#35): when the menu opens
     -- while the settings are up, the settings close. Polled in our own frame (no hook on the menu,
