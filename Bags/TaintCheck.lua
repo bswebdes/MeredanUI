@@ -5,7 +5,7 @@
 -- runs it by hand. The last report is kept in MeredanUIDB.taintReport.
 local _, ns = ...
 
-local MAX_LINES = 40
+local MAX_LINES = 80
 
 local function Collect()
     local lines, seen = {}, {}
@@ -37,7 +37,11 @@ local function Collect()
         "ItemLocation", "ItemLocationMixin", "CreateFromMixins", "Mixin", "IsModifiedClick", "ItemButtonUtil", "MerchantFrame",
         "BankFrame", "BankPanel", "AuctionHouseFrame", "GuildBankFrame", "MailFrame", "TradeFrame", "StackSplitFrame",
         "EventRegistry", "C_Container", "C_Item", "C_Bank", "C_AuctionHouse", "C_Spell", "C_ItemSocketInfo",
-        "C_MountJournal", "Enum", "ITEM_SELECTION_SOURCE_BAG", "SetPendingItemSelectionSourceSecure" }) do
+        "C_MountJournal", "Enum", "ITEM_SELECTION_SOURCE_BAG", "SetPendingItemSelectionSourceSecure",
+        "AzeriteRespecFrame", "RuneforgeFrame", "AuctionFrame", "ItemUpgradeFrame", "ObliterumForgeFrame",
+        "ChallengesKeystoneFrame", "CollectionsJournal", "SpellCanTargetItem", "SpellCanTargetItemID", "GetCursorInfo",
+        "C_Cursor", "CursorHasItem", "ContainerFrame_IsAccountBankTab", "StaticPopup_Show", "C_ArtifactUI",
+        "IsModifiedClick", "ItemButtonUtil", "MerchantFrame_ConfirmExtendedItemCost", "MerchantFrame_ConfirmHighCostItem" }) do
         Global(name)
     end
     -- table fields and methods on that path
@@ -73,12 +77,32 @@ local function Collect()
         for slot = 1, 200 do
             local button = _G["MeredanUIBagItem" .. bag .. "_" .. slot] or _G["MeredanUIBankItem" .. bag .. "_" .. slot]
             if button then
+                -- count, hasItem and readable are written by our UpdateButton on purpose (always tainted)
+                -- and the click path does not read them, so they are not listed
                 Field(button, "bagID", "button.bagID")
-                Field(button, "count", "button.count")
                 for key in pairs(mixin) do
                     if type(key) == "string" then Field(button, key, "button." .. key) end
                 end
             end
+        end
+    end
+
+    -- fields of the frames the click path asks (our own keys start with "mui")
+    for _, name in ipairs({ "MerchantFrame", "BankFrame", "AuctionHouseFrame", "StackSplitFrame", "MailFrame",
+        "TradeFrame", "GuildBankFrame" }) do
+        local frame = _G[name]
+        if type(frame) == "table" then
+            for key in pairs(frame) do
+                if type(key) == "string" and not key:find("^mui") then Field(frame, key, name .. "." .. key) end
+            end
+        end
+    end
+    -- every other global MeredanUI has written to: the click path may reach one we did not think of
+    for key in pairs(_G) do
+        if type(key) == "string" and not key:find("^MeredanUI") and not key:find("^SLASH_")
+            and not key:find("^BINDING_") then
+            local ok, by = issecurevariable(key)
+            if not ok and by == "MeredanUI" then Add("_G." .. key .. " (MeredanUI, global)") end
         end
     end
 
