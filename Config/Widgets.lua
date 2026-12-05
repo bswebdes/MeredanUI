@@ -656,7 +656,7 @@ function UI.Page(parent)
     end
     -- where a row's control starts: middle of the row, or 42 % of the column in two-column pages
     function page:ControlLeft(control, row)
-        if self.columns then
+        if self.columns and not self.wideRows then -- page.wideRows: rows spanning both columns start in the middle
             control:SetPoint("LEFT", row, "LEFT", math.floor(self:ColumnWidth() * LABEL_SHARE), 0)
         else
             control:SetPoint("LEFT", row, "CENTER")

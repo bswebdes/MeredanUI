@@ -284,8 +284,10 @@ local function BarRows(page, keys) -- mui:needs ActionBars
                 return L["No texts"]
             end)
         if key == "bar2" or key == "bar3" or key == "bar7" or key == "bar8" then
+            page.wideRows = true -- full-width section: slider starts in the middle, under the fields
             page:AddSlider(L["Buttons"], 2, 12, 2, Getter(key .. "Buttons"),
-                Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12)
+                Setter(key .. "Buttons", function() if ns.ApplyBarButtons then ns.ApplyBarButtons() end end), nil, 12).muiWide = true
+            page.wideRows = nil
         end
     end
 end
