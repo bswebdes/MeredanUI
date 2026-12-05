@@ -1640,6 +1640,7 @@ local function AdvancedSet(key)
     return set
 end
 local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
+local ONE_COLUMN = { modules = true, skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
 -- Preview size at the preview button (unit and group frames): party and raid can't show together
 local function GroupSizeItems()
@@ -1666,6 +1667,7 @@ local function PageModuleLoaded(entry)
 end
 
 -- Build a page the first time it is shown (all pages at once made opening slow)
+local DropPages, ShowPage -- defined below (the "All" hint uses them)
 local function EnsurePage(entry)
     if entry.page then return entry.page end
     local page = UI.Page(window.content)
@@ -1673,12 +1675,23 @@ local function EnsurePage(entry)
     page.key = entry.key
     page.advancedLabels = AdvancedSet(entry.key)
     page.simple = Simple()
+    -- settings pages in two columns like the design; overview, skins, profiles and the footer pages
+    -- stay one column (grids, lists, long texts)
+    page.columns = not ONE_COLUMN[entry.key] and not entry.key:find("^plugin:")
+    if page.columns then page.twoColumns = false end
     entry.page = page
     entry.build(page)
+    page:LayoutColumns()
+    page:AddAllHint(function()
+        ns.root.settingsAll = true
+        DropPages()
+        local area = areaOf[entry.key]
+        if area then ShowPage(area, entry.key) end
+    end)
     return page
 end
 -- Simple/All switched: pages are built again on their next show (the old ones stay hidden)
-local function DropPages()
+function DropPages()
     for _, entry in pairs(pageByKey) do
         if entry.page then entry.page:Hide(); entry.page = nil end
     end
@@ -1686,7 +1699,7 @@ end
 
 local SelectArea -- forward
 
-local function ShowPage(area, key)
+function ShowPage(area, key)
     for _, tabKey in ipairs(area.tabs) do
         local entry = pageByKey[tabKey]
         local selected = tabKey == key

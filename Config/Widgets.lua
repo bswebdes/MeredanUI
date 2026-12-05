@@ -40,6 +40,7 @@ UI.HOVER = { 0.16, 0.13, 0.085, 1 }
 UI.TAG = { 0.85, 0.64, 0.25 }  -- "Reload" badge (gold)
 
 local ROW_GAP = 12
+local L = ns.L
 
 -- Set by the window: tracks changes that need a reload (bar at the bottom)
 UI.MarkReload = function(_) end
@@ -56,6 +57,15 @@ function UI.Box(frame, color, noBorder)
     bg:SetColorTexture(unpack(color or UI.FIELD))
     if not noBorder then ns.AddBorder(frame) end
     return bg
+end
+
+-- Settings checkboxes (design): on = the box fills with the accent colour instead of a tick
+function UI.CheckFill(frame)
+    local fill = frame:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", 2, -2)
+    fill:SetPoint("BOTTOMRIGHT", -2, 2)
+    fill:SetColorTexture(unpack(UI.ACCENT))
+    return fill
 end
 
 local function Line(frame, layer, sub)
@@ -636,12 +646,30 @@ function UI.Page(parent)
     page.items = {}
     page.twoColumns = true -- checkboxes in pairs (see AddCheckbox); page:Break() ends a pair early
 
+    -- page.columns (set before building): sections flow into two columns like the design (header and
+    -- its rows stay together, LayoutColumns places them after building). Rows then are one column wide.
+    local COLUMN_GAP = 32
+    function page:ColumnWidth()
+        local width = self:GetParent():GetWidth()
+        width = width > 1 and width or 760
+        return self.columns and math.floor((width - COLUMN_GAP) / 2) or width
+    end
+    -- a label that may wrap: the row grows by the extra lines (and everything below moves down)
+    local function FitHeight(self, row, text, minHeight)
+        local height = math.max(math.ceil(text:GetStringHeight()) + 4, minHeight)
+        if height > row:GetHeight() then
+            self.y = self.y + height - row:GetHeight()
+            row:SetHeight(height)
+        end
+    end
+
     -- Reserve space for an element and return its frame.
     function page:Row(height)
         local row = CreateFrame("Frame", nil, self)
         row:SetPoint("TOPLEFT", 0, -self.y)
         row:SetPoint("TOPRIGHT", 0, -self.y)
         row:SetHeight(height)
+        row.muiY = self.y -- original place, for LayoutColumns
         self.y = self.y + height + ROW_GAP
         self.items[#self.items + 1] = row
         self.openHalf = nil -- any new row ends a half-filled checkbox pair
@@ -731,12 +759,20 @@ function UI.Page(parent)
     end
 
     -- One row per setting: name on the left half, control from the middle to the right
-    local function RowLabel(row, label, opts)
+    local function RowLabel(row, label, opts, page)
         local name = UI.Text(row, 12, "LEFT")
         name:SetPoint("LEFT")
-        name:SetWordWrap(false)
         name:SetText(label)
-        name:SetWidth(math.min(name:GetStringWidth() + 2, 300))
+        if page and page.columns then
+            -- the control starts in the middle of the column: a long name wraps instead of running into it
+            local room = math.floor(page:ColumnWidth() / 2) - 12 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
+            name:SetWordWrap(true)
+            name:SetWidth(math.min(name:GetUnboundedStringWidth() + 2, room))
+            FitHeight(page, row, name, row:GetHeight())
+        else
+            name:SetWordWrap(false)
+            name:SetWidth(math.min(name:GetStringWidth() + 2, 300))
+        end
         Decorate(row, name, opts)
         return name
     end
@@ -744,6 +780,7 @@ function UI.Page(parent)
     -- Page title with one sentence below: what is it, where is it?
     function page:AddTitle(title, subtitle)
         local row = self:Row(subtitle and 40 or 22)
+        row.muiTitle = true
         local text = UI.Text(row, 17, "LEFT")
         text:SetPoint("TOPLEFT")
         text:SetText(title)
@@ -769,6 +806,7 @@ function UI.Page(parent)
     -- rune look: diamond, Cinzel heading, bronze line running to the right
     function page:AddHeader(text)
         local row = self:Row(22)
+        row.muiHeader = true
         local label = UI.Heading(row, 12, "LEFT")
         label:SetPoint("BOTTOMLEFT", 14, 0)
         local diamond = UI.Diamond(row, 5)
@@ -786,8 +824,7 @@ function UI.Page(parent)
     function page:AddNote(text)
         local label = UI.Text(self, 11, "LEFT", UI.MUTED)
         label:SetWordWrap(true)
-        local width = self:GetParent():GetWidth() -- content area width (fixed)
-        label:SetWidth(width > 1 and width or 440)
+        label:SetWidth(self:ColumnWidth()) -- content area (or one column) width, fixed
         label:SetText(text)
         local row = self:Row(math.max(label:GetStringHeight(), 14))
         label:SetParent(row)
@@ -807,7 +844,7 @@ function UI.Page(parent)
     -- the field is cleared.
     function page:RawAddInput(label, buttonLabel, onSubmit)
         local row = self:Row(24)
-        RowLabel(row, label)
+        RowLabel(row, label, nil, self)
 
         local box = UI.EditBox(row)
         box:SetPoint("LEFT", row, "CENTER")
@@ -826,7 +863,7 @@ function UI.Page(parent)
     -- Text field with a stored value: Enter or leaving the field saves (set(text)).
     function page:RawAddTextField(label, get, set, maxLetters)
         local row = self:Row(24)
-        RowLabel(row, label)
+        RowLabel(row, label, nil, self)
 
         local box = UI.EditBox(row)
         box:SetPoint("LEFT", row, "CENTER")
@@ -845,6 +882,8 @@ function UI.Page(parent)
     -- entry out and ignores clicks (e.g. a limit is reached)
     function page:AddCheckboxGrid(entries, columns)
         columns = columns or 3
+        local wide = self.columns and (columns >= 3 or #entries > 8)
+        if self.columns and not wide then columns = 1 end
         for first = 1, #entries, columns do
             local row = self:Row(20)
             local refreshers = {}
@@ -867,8 +906,7 @@ function UI.Page(parent)
                     box:SetSize(16, 16)
                     box:SetPoint("LEFT")
                     UI.CheckBg(box) -- same box as AddCheckbox
-                    local check = UI.Icon(box, "Check", 14, UI.ACCENT)
-                    check:SetPoint("CENTER")
+                    local check = UI.CheckFill(box)
                     local text = UI.Text(button, 12, "LEFT")
                     text:SetPoint("LEFT", box, "RIGHT", 8, 0)
                     text:SetPoint("RIGHT", button, "RIGHT", 0, 0)
@@ -888,6 +926,7 @@ function UI.Page(parent)
                 end
             end
             function row:Refresh() for _, refresh in ipairs(refreshers) do refresh() end end
+            row.muiWide = wide
             if row:GetWidth() and row:GetWidth() > 0 then
                 row:GetScript("OnSizeChanged")(row, row:GetWidth(), row:GetHeight())
             end
@@ -920,12 +959,18 @@ function UI.Page(parent)
         box:SetSize(16, 16)
         box:SetPoint("LEFT")
         UI.CheckBg(box)
-        local check = UI.Icon(box, "Check", 14, UI.ACCENT)
-        check:SetPoint("CENTER")
+        local check = UI.CheckFill(box)
         local text = UI.Text(button, 12, "LEFT")
         text:SetPoint("LEFT", box, "RIGHT", 8, 0)
         text:SetText(label)
-        text:SetWidth(math.min(text:GetStringWidth() + 2, half and 300 or 440))
+        if self.columns then
+            local room = self:ColumnWidth() - 26 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
+            text:SetWordWrap(true)
+            text:SetWidth(math.min(text:GetUnboundedStringWidth() + 2, room))
+            FitHeight(self, row, text, 20)
+        else
+            text:SetWidth(math.min(text:GetStringWidth() + 2, half and 300 or 440))
+        end
         Decorate(button, text, opts)
         local function Refresh() check:SetShown(get() and true or false) end
         row.refreshers = row.refreshers or {}
@@ -945,7 +990,7 @@ function UI.Page(parent)
     function page:RawAddSlider(label, minValue, maxValue, step, get, set, format, default, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(20)
-        RowLabel(row, label, opts)
+        RowLabel(row, label, opts, self)
 
         local reset
         if default ~= nil then
@@ -1048,7 +1093,7 @@ function UI.Page(parent)
     function page:RawAddDropdown(label, items, get, set, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(24)
-        RowLabel(row, label, opts)
+        RowLabel(row, label, opts, self)
 
         local button = CreateFrame("Button", nil, row)
         button:SetPoint("LEFT", row, "CENTER")
@@ -1086,7 +1131,8 @@ function UI.Page(parent)
     function page:RawAddDualDropdown(label, items, get, set, multi, toggle, summary, opts)
         set = Wrap(set, label, opts)
         local row = self:Row(24)
-        RowLabel(row, label, opts)
+        row.muiWide = self.columns -- two fields need the full width
+        RowLabel(row, label, opts, self)
         local function Field()
             local button = CreateFrame("Button", nil, row)
             button:SetHeight(24)
@@ -1133,6 +1179,85 @@ function UI.Page(parent)
             end, { multi = multi })
         end)
         return row
+    end
+
+    -- Two columns (page.columns): every header starts a section (header + its rows), rows before the
+    -- first header form one too; titles stay full width on top. Sections go into the shorter column, in
+    -- order; a section with a wide row (grid, two fields) spans both columns. Offsets inside a section
+    -- are kept, so rows that share a place (emote groups) still do.
+    function page:LayoutColumns()
+        if not self.columns then return end
+        local sections, current = {}, nil
+        local top = 0
+        for _, row in ipairs(self.items) do
+            if row.muiTitle and not current then
+                top = row.muiY + row:GetHeight() + ROW_GAP
+            else
+                if row.muiHeader or not current then
+                    current = { rows = {}, top = row.muiY, bottom = row.muiY, wide = false }
+                    sections[#sections + 1] = current
+                end
+                current.rows[#current.rows + 1] = row
+                current.bottom = math.max(current.bottom, row.muiY + row:GetHeight())
+                if row.muiWide then current.wide = true end
+            end
+        end
+        local half = COLUMN_GAP / 2
+        local function Place(section, column, y)
+            for _, row in ipairs(section.rows) do
+                local offset = -(y + row.muiY - section.top)
+                row:ClearAllPoints()
+                if column == 1 then
+                    row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, offset)
+                    row:SetPoint("TOPRIGHT", self, "TOP", -half, offset)
+                elseif column == 2 then
+                    row:SetPoint("TOPLEFT", self, "TOP", half, offset)
+                    row:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, offset)
+                else
+                    row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, offset)
+                    row:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, offset)
+                end
+            end
+        end
+        local columnY = { top, top }
+        for _, section in ipairs(sections) do
+            local height = section.bottom - section.top + ROW_GAP + 6 -- a little air between sections
+            if section.wide then
+                local y = math.max(columnY[1], columnY[2])
+                Place(section, 0, y)
+                columnY[1], columnY[2] = y + height, y + height
+            else
+                local column = columnY[1] <= columnY[2] and 1 or 2
+                Place(section, column, columnY[column])
+                columnY[column] = columnY[column] + height
+            end
+        end
+        self.y = math.max(columnY[1], columnY[2])
+    end
+
+    -- Simple view: a box at the end names what "All" adds on this page; a click switches to All
+    function page:AddAllHint(onClick)
+        if not self.simple then return end
+        local hidden = {}
+        for _, item in ipairs(self.index or {}) do
+            if item.advanced and not item.row and type(item.label) == "string" then hidden[#hidden + 1] = item.label end
+        end
+        if #hidden == 0 then return end
+        local box = CreateFrame("Button", nil, self)
+        box:SetPoint("TOPLEFT", 0, -self.y)
+        box:SetPoint("TOPRIGHT", 0, -self.y)
+        local bg = UI.Box(box)
+        local text = UI.Text(box, 12, "LEFT", UI.MUTED)
+        text:SetPoint("TOPLEFT", 12, -10)
+        text:SetWidth(self:GetParent():GetWidth() > 1 and self:GetParent():GetWidth() - 24 or 736)
+        text:SetWordWrap(true)
+        text:SetText(L["\"All\" shows %d more settings here: %s."]:format(#hidden, table.concat(hidden, ", ")))
+        local height = math.ceil(text:GetStringHeight()) + 20
+        box:SetHeight(height)
+        box:SetScript("OnEnter", function() bg:SetColorTexture(unpack(UI.HOVER)) text:SetTextColor(unpack(UI.TEXT)) end)
+        box:SetScript("OnLeave", function() bg:SetColorTexture(unpack(UI.FIELD)) text:SetTextColor(unpack(UI.MUTED)) end)
+        box:SetScript("OnClick", onClick)
+        self.y = self.y + height + ROW_GAP
     end
 
     -- Public row functions: skip advanced rows in the simple view, index all of them for the search
