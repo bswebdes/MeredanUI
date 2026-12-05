@@ -27,6 +27,7 @@ local GREEN = { 0.25, 0.9, 0.35 }
 local RED = { 1, 0.3, 0.3 }
 local GREY = { 0.62, 0.62, 0.62 } -- only after learning the weapon skill
 ns.UPGRADE_COLOR = GREEN
+ns.UPGRADE_COLORS = { green = GREEN, red = RED, grey = GREY } -- Forever tooltip (ForeverTooltip.lua)
 
 local SLOTS = {
     INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
@@ -315,6 +316,13 @@ function ns.ClassCanUseWeapon(subclass)
     return allowed and allowed[WEAPON] and allowed[WEAPON][subclass] or false
 end
 
+-- Can the player's class ever wear this armor subclass? (BiS rank pool, Upgrades/BisRank.lua)
+function ns.ClassCanUseArmor(subclass)
+    playerClass = playerClass or select(2, UnitClass("player"))
+    local allowed = PROFICIENCY[playerClass]
+    return allowed and allowed[ARMOR] and allowed[ARMOR][subclass] or false
+end
+
 -- Can the player's class learn this item's weapon type? (true for non-weapons)
 function ns.ClassCanLearn(link)
     playerClass = playerClass or select(2, UnitClass("player"))
@@ -370,8 +378,9 @@ local function FormatPercent(value)
     local text = ("%.1f"):format(math.abs(value)):gsub("%.", L["DECIMAL_SEPARATOR"])
     return (value >= 0 and "+" or "−") .. text .. " %"
 end
+ns.FormatUpgradePercent = FormatPercent
 
--- Item tooltip line (called from Tooltip.lua before the IDs)
+-- Item tooltip line, first in mUI's section (ns.WriteTooltipLines, Tooltip/Section.lua)
 function ns.AddUpgradeLine(tooltip, data)
     if data.type ~= Enum.TooltipDataType.Item then return end
     -- main tooltips only, like mUI's other item lines: other addons' tooltips are often hidden
@@ -382,66 +391,26 @@ function ns.AddUpgradeLine(tooltip, data)
     if Readable(data.guid) and data.guid then link = C_Item.GetItemLinkByGUID(data.guid) end
     if not link and Readable(data.hyperlink) then link = data.hyperlink end
     if not link then return end
+    -- Forever: own block with score, gain and BiS rank (ForeverTooltip.lua)
+    if ns.IS_FOREVER and ns.AddForeverUpgradeLines then return ns.AddForeverUpgradeLines(tooltip, link) end
     local emptySlot = ns.FillsEmptySlot(link)
     if emptySlot then
-        ns.TooltipSection(tooltip)
+        tooltip = ns.TooltipSection(tooltip)
         tooltip:AddLine(L["Fills empty slot: %s"]:format(emptySlot), 0.56, 0.8, 0.71)
         return
     end
-    local function Line(percent, label, grey)
-        local color = grey or (percent > 0 and GREEN or RED)
-        -- Flat triangle prefix: green pointing up, red pointing down
-        local icon = ns.UI.IconMarkup(percent > 0 and "Upgrade" or "Downgrade", 11, color, 2)
-        if label then
-            tooltip:AddDoubleLine(icon .. " " .. label, FormatPercent(percent), color[1], color[2], color[3], color[1], color[2], color[3])
-        else
-            tooltip:AddLine(icon .. " " .. FormatPercent(percent), unpack(color))
-        end
-    end
-    -- One-hander while dual wielding (Forever): both hands
-    if ns.IS_FOREVER and ns.UpgradeMode() ~= "off" and ns.ForeverUpgradeHands then
-        local mainPct, offPct = ns.ForeverUpgradeHands(link)
-        if mainPct then
-            ns.TooltipSection(tooltip)
-            Line(mainPct, INVTYPE_WEAPONMAINHAND or "Main Hand")
-            Line(offPct, INVTYPE_WEAPONOFFHAND or "Off Hand")
-            return
-        end
-    end
-    -- Weapon the class can learn at a weapon master (Forever): grey comparison, no bag arrow
-    if ns.IS_FOREVER and ns.UpgradeMode() ~= "off" and ns.ForeverLearnable then
-        local skill, first, second = ns.ForeverLearnable(link)
-        if skill then
-            ns.TooltipSection(tooltip)
-            tooltip:AddLine(L["Learnable at a weapon master: %s"]:format(skill), 0.56, 0.8, 0.71)
-            -- the nearest weapon master who teaches it (#51, Map/WeaponMasters.lua)
-            local subclass = select(7, C_Item.GetItemInfoInstant(link))
-            local master, city
-            if ns.WeaponMasterFor then master, city = ns.WeaponMasterFor(subclass) end
-            if master then
-                tooltip:AddLine(ns.UI.IconMarkup("Combat", 12, { 0.85, 0.7, 0.36 }, 1) .. " " .. master
-                    .. "|cff99978f · " .. city .. "|r", 0.91, 0.9, 0.87)
-            end
-            if second then
-                Line(first, INVTYPE_WEAPONMAINHAND or "Main Hand", GREY)
-                Line(second, INVTYPE_WEAPONOFFHAND or "Off Hand", GREY)
-            else
-                Line(first, nil, GREY)
-            end
-            return
-        end
-    end
     local percent = ns.UpgradePercent(link)
     if not percent or percent == 0 then return end
-    ns.TooltipSection(tooltip)
+    tooltip = ns.TooltipSection(tooltip)
+    local color = percent > 0 and GREEN or RED
+    -- Flat triangle prefix: green pointing up, red pointing down
+    local icon = ns.UI.IconMarkup(percent > 0 and "Upgrade" or "Downgrade", 11, color, 2)
     if math.abs(percent) < 0.05 then
         -- e.g. only stamina or armor more: barely counts for damage, but still better/worse
-        local color = percent > 0 and GREEN or RED
-        local icon = ns.UI.IconMarkup(percent > 0 and "Upgrade" or "Downgrade", 11, color, 2)
         tooltip:AddLine(icon .. " " .. (percent > 0 and L["Slightly better"] or L["Slightly worse"]), unpack(color))
         return
     end
-    Line(percent)
+    tooltip:AddLine(icon .. " " .. FormatPercent(percent), unpack(color))
 end
 
 -- Stats change with gear and spec; wait briefly until the new values settle

@@ -192,7 +192,7 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
-    ns.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+    ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
         if not (ns.db and ns.db.ahTooltipPrice ~= false) or not data then return end
         if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end -- comparison tooltips are secure
         local itemID = data.id
@@ -208,7 +208,7 @@ ns:On("PLAYER_LOGIN", function()
         local vendorBetter = vendor and vendor > 0 and price * 0.95 <= vendor
         local money = GetMoneyString(price * count, true)
         if vendorBetter then money = "|cffe65050" .. money .. "|r" end -- red: the vendor pays more
-        if ns.TooltipSection then ns.TooltipSection(tooltip) else tooltip:AddLine(" ") end
+        tooltip = ns.TooltipSection(tooltip)
         tooltip:AddDoubleLine(label, money, 0.56, 0.8, 0.71, 1, 1, 1)
     end)
 end)

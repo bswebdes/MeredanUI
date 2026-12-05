@@ -146,6 +146,16 @@ function ns.AddTooltipPostCall(kind, fn)
     end)
 end
 
+-- Writers of mUI's own tooltip lines (auction price, wishlist, characters, trainer advice). They
+-- run in registration order inside one mUI post-call (ns.WriteTooltipLines, Tooltip/Section.lua)
+-- and write to the tooltip's section, which goes into the tooltip in one piece.
+-- kind: an Enum.TooltipDataType value or TooltipDataProcessor.AllTypes; fn(tooltip, data).
+ns.tooltipLineWriters = {}
+function ns.AddTooltipLines(kind, fn)
+    local writers = ns.tooltipLineWriters
+    writers[#writers + 1] = { kind = kind, fn = fn }
+end
+
 function ns.AfterCombat(fn)
     if not InCombatLockdown() then return fn() end
     table.insert(afterCombat, fn)
@@ -341,6 +351,8 @@ local DEFAULTS = {
     mapCompactWidth = 600,       -- small map width (resize grip bottom right; height keeps 3:2)
     emptySlots = true,           -- bags: mark items for empty gear slots (Comfort)
     upgrades = "damage",         -- upgrade rating: "damage" (% total damage), "item" (% of item), "off"
+    bisRank = true,              -- item tooltip: rank in the BiS list of the slot (Forever)
+    tooltipLinesPosition = "top", -- item tooltip: mUI's lines "top" (right after the item's own lines) or "bottom" (below other addons)
     -- own buffs/debuffs left of the minimap (apply after reload)
     auraSize = "medium",    -- buff/debuff size: "small", "medium", "large"
     auraTime = "below",     -- time left "below" (under the icon) or "inside" (in the icon)
