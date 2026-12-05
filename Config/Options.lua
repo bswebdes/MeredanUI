@@ -1519,8 +1519,11 @@ end
 -- left out (module off) don't show.
 local AREAS = {
     { id = "look", label = L["Appearance"], text = L["Size, font, theme, frame"], tabs = { "appearance" } },
-    { id = "frames", label = L["Frames"], text = L["Units, group, nameplates, buffs"],
-        tabs = { "unitframes", "groupframes", "nameplates", "auras" } },
+    { id = "frames", label = L["Frames"], text = L["Player, target, group, boss"],
+        tabs = { "unitframes", "groupframes" } },
+    -- own areas: nameplates and buffs/debuffs are not part of the unit frames (Benny)
+    { id = "nameplates", label = L["Nameplates"], text = L["Names and plates above characters"], tabs = { "nameplates" } },
+    { id = "auras", label = L["Buffs & debuffs"], text = L["Size and time of your buffs and debuffs"], tabs = { "auras" } },
     { id = "bars", label = L["Action bars"], text = L["Bars, micro menu, key bindings"], tabs = { "actionbars" } },
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },

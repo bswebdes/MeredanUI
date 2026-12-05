@@ -2106,3 +2106,7 @@ L["%d changes take effect after a reload: %s"] = "%d Änderungen werden nach ein
 L["Really delete the profile \"%s\"? This can't be undone."] = "Profil \"%s\" wirklich löschen? Das lässt sich nicht rückgängig machen."
 L["Search all settings"] = "Alle Einstellungen durchsuchen"
 L["Essentials"] = "Einfach"
+L["Units, group, nameplates"] = "Einheiten, Gruppe, Namensplaketten"
+L["Size and time of your buffs and debuffs"] = "Größe und Zeit deiner Buffs und Debuffs"
+L["Player, target, group, boss"] = "Spieler, Ziel, Gruppe, Boss"
+L["Names and plates above characters"] = "Namen und Plaketten über Figuren"
