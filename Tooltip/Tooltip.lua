@@ -910,13 +910,9 @@ local function OnItemTooltip(tooltip, data)
     tooltip:Show()
 end
 
--- mUI's own lines on item tooltips (upgrade, auction house, characters, wishlist): the first block
--- starts with the gem divider, the rest follow right below it
-function ns.TooltipSection(tooltip)
-    if tooltip.muiSection then return end
-    tooltip.muiSection = true
-    tooltip:AddLine(" ")
-    PlaceDivider(tooltip, Left(tooltip, tooltip:NumLines()))
+-- Gem divider on line index: the spacer line above mUI's own section (Tooltip/Section.lua)
+function ns.PlaceTooltipDivider(tooltip, index)
+    PlaceDivider(tooltip, Left(tooltip, index))
 end
 
 -- Heading for mUI's own tooltips (info bar ...): title, then the gem divider on a spacer line,
@@ -1003,7 +999,7 @@ end
 local function OnAnyTooltip(tooltip, data)
     if not data or tooltip:IsForbidden() or not tooltip:GetName()
         or tooltip == ShoppingTooltip1 or tooltip == ShoppingTooltip2 then return end
-    ns.AddUpgradeLine(tooltip, data) -- "+2.4 %" (Upgrades.lua), before the IDs
+    ns.WriteTooltipLines(tooltip, data) -- mUI's own lines in one piece (Section.lua), before the IDs
     local kind = data.type
     if not Readable(kind) then return end
     -- the health bar can stay from a unit tooltip when the same tooltip switches to an item without
@@ -1062,6 +1058,7 @@ local function ResetBorder(self)
     ResetGroups(self)
     ClearIcon(self)
     self.muiSection = nil
+    ns.ResetTooltipSection(self)
     self.muiOwnEnd, self.muiForeign, self.muiAdding = nil, nil, nil
 end
 

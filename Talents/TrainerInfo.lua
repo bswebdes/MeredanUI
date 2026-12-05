@@ -349,11 +349,11 @@ local function AddAdviceLines(tooltip)
     local code, reason = T.Advice(spellID)
     if not code then return end
     local label, color = T.AdviceLabel(code)
-    if ns.TooltipSection then ns.TooltipSection(tooltip) end
+    tooltip = ns.TooltipSection(tooltip)
     tooltip:AddLine(label, color[1], color[2], color[3])
     if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
 end
 
 ns:On("PLAYER_LOGIN", function()
-    if ns.IS_FOREVER and ns.AddTooltipPostCall then ns.AddTooltipPostCall(TooltipDataProcessor.AllTypes, AddAdviceLines) end
+    if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)

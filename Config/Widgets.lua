@@ -1052,6 +1052,7 @@ function UI.Page(parent)
                 row:Refresh()
             end)
         end)
+        row.dropdown = button -- e.g. to make room for an icon button beside it
         return row
     end
 
@@ -1350,7 +1351,13 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
     list:SetClampedToScreen(true)
     list:Render()
     list:SetHeight(list.contentHeight + 2 + 2 * list.pad)
+    -- A FULLSCREEN_DIALOG window (Config/WeightsEditor.lua) is toplevel: the click that opens the
+    -- list raises the window again, and Raise() still left the list behind it. One strata up there.
+    local ownerStrata = owner:GetFrameStrata()
+    list:SetFrameStrata((ownerStrata == "FULLSCREEN_DIALOG" or ownerStrata == "TOOLTIP") and "TOOLTIP"
+        or "FULLSCREEN_DIALOG")
     list:Show()
+    list:Raise()
 end
 
 function UI.CloseList()

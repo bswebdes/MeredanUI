@@ -7,6 +7,11 @@ Sources:
     median per talent tree
 
 Specs without their own simulation get the values of a similar role (see FALLBACK_NOTES).
+
+Next step (not done): rank and rate items with the same depth as Forever Leveling BiS - proc and on-use
+effects, set bonuses and the hit cap measured in WoWSims, and weights per level bracket. WoWSims only has
+level-60 presets, so per-bracket weights need a model of their own.
+
 Usage (in the MeredanUI folder):  python3 tools/update_forever_weights.py [target]
 """
 import json

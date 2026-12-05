@@ -56,3 +56,5 @@ Stat weights (Upgrades/)
 - WoW Forever: WoWSims presets (MIT) – https://github.com/wowsims – and Forever Codex simulations.
 - Retail: Bloodmallet (SimulationCraft) – https://bloodmallet.com; healer ratios from Pawn /
   Ask Mr. Robot scales (numbers only).
+- Item list for the BiS rank (Upgrades/ForeverItems.lua): WoWSims Forever item database (MIT) – https://github.com/wowsims/forever.
+- Item sources, quest levels and required levels from QuestieDB (Forever data) – facts only.

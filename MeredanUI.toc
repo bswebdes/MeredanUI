@@ -150,8 +150,14 @@ Upgrades/UpgradeData.lua
 Upgrades/Upgrades.lua
 Upgrades/ForeverWeights.lua
 Upgrades/ForeverPawn.lua
+Upgrades/WeightProfiles.lua
+Upgrades/WeightSources.lua
+Upgrades/ForeverItems.lua
+Upgrades/BisRank.lua
+Upgrades/ForeverTooltip.lua
 Upgrades/ItemLevels.lua
 Tooltip/Tooltip.lua
+Tooltip/Section.lua
 Tooltip/AltItems.lua
 Tooltip/StatGains.lua
 Auras/PlayerAuras.lua
@@ -212,6 +218,7 @@ Core/Preview.lua
 Config/Widgets.lua
 Config/ChangelogData.lua
 Config/Options.lua
+Config/WeightsEditor.lua
 Config/Setup.lua
 Config/WhatsNew.lua
 Config/GameMenu.lua
