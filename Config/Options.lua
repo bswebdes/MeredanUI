@@ -30,14 +30,14 @@ end
 local function StageItems()
     return {
         { value = "small", label = L["Small"] },
-        { value = "medium", label = L["Medium"] },
+        { value = "medium", label = L["Standard"] }, -- the default is called Standard (Benny 05.12.2026)
         { value = "large", label = L["Large"] },
     }
 end
 local function FrameStageItems()
     return {
         { value = "small", label = L["Small"] },
-        { value = "medium", label = L["Normal"] },
+        { value = "medium", label = L["Standard"] },
         { value = "large", label = L["Large"] },
     }
 end
@@ -278,11 +278,16 @@ local PAGES = {
             page:AddCheckbox(L["Use the mUI font in Blizzard windows too"], On("fontEverywhere"),
                 Setter("fontEverywhere", ns.ApplyGlobalFonts),
                 Help(L["Windows, menus and tooltips. Turning it off needs a reload."], true))
+            page:AddDropdown(L["Screen margin"], function()
+                return { { value = "small", label = L["Narrow"] }, { value = "medium", label = L["Standard"] },
+                    { value = "large", label = L["Wide"] } }
+            end, Getter("screenMargin"), Setter("screenMargin"),
+                Help(L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar."], true))
             page:AddHeader(L["Colours & material"])
             page:AddDropdown(L["Background opacity"], function()
                 return {
                     { value = "solid", label = L["Solid"] },
-                    { value = "normal", label = L["Normal"] },
+                    { value = "normal", label = L["Standard"] },
                     { value = "light", label = L["See-through"] },
                     { value = "transparent", label = L["Transparent"] },
                 }
@@ -545,7 +550,11 @@ local PAGES = {
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
             page:AddTitle(L["Buffs & debuffs"], L["Your buffs and debuffs left of the minimap. The preview shows changes right away."])
-            page:AddDropdown(L["Buff size"], StageItems, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
+            -- buffs start at the smallest step: Standard, then two larger ones
+            page:AddDropdown(L["Buff size"], function()
+                return { { value = "small", label = L["Standard"] }, { value = "medium", label = L["Large"] },
+                    { value = "large", label = L["Very large"] } }
+            end, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
             page:AddDropdown(L["Debuff size"], StageItems, Getter("auraDebuffSize"), Live("auraDebuffSize"), RELOAD)
             page:AddDropdown(L["Time remaining"], AuraTimeItems, Getter("auraTime"), Live("auraTime"), RELOAD)
         end,
@@ -732,7 +741,7 @@ local PAGES = {
             end
             page:AddHeader(L["Settings"]) -- applies to all bars, not just the extra bars
             page:AddDropdown(L["Key binding text size"], function()
-                return { { value = "small", label = L["Small"] }, { value = "medium", label = L["Medium"] }, { value = "large", label = L["Large"] } }
+                return { { value = "small", label = L["Small"] }, { value = "medium", label = L["Standard"] }, { value = "large", label = L["Large"] } }
             end, Getter("actionBarFont"), Setter("actionBarFont", function() if ns.ApplyActionBarTexts then ns.ApplyActionBarTexts() end end))
             page:AddCheckbox(L["Mouseover casting"], Getter("mouseoverHeal"), Setter("mouseoverHeal", ns.ApplyMouseoverCast),
                 Help(L["Spells go to the unit under the mouse (e.g. a group frame) without targeting it. Same switch as Blizzard's mouseover cast."]))
@@ -778,7 +787,7 @@ local PAGES = {
             page:AddDropdown(L["Minimap size"], function()
                 return {
                     { value = "small", label = L["Small"] },
-                    { value = "medium", label = L["Medium"] },
+                    { value = "medium", label = L["Standard"] },
                     { value = "large", label = L["Large"] },
                 }
             end, function() return ns.db.minimapSize or "medium" end, Setter("minimapSize"), RELOAD)
@@ -1006,13 +1015,13 @@ local PAGES = {
             page:AddDropdown(L["Bag size"], function()
                 return {
                     { value = "small", label = L["Small"] },
-                    { value = "medium", label = L["Medium"] },
+                    { value = "medium", label = L["Standard"] },
                     { value = "large", label = L["Large"] },
                 }
             end, function() return ns.db.bagSize or "medium" end, Setter("bagSize", ns.ApplyBagSize))
             page:AddDropdown(L["Bag width"], function()
                 return {
-                    { value = "narrow", label = L["Narrow"] },
+                    { value = "narrow", label = L["Standard"] }, -- the default
                     { value = "medium", label = L["Medium"] },
                     { value = "wide", label = L["Wide"] },
                 }

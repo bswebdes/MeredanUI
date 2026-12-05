@@ -2082,3 +2082,6 @@ L["needs a newer mUI, please update mUI."] = "braucht ein neueres mUI, bitte mUI
 L["registered twice, the second one is ignored."] = "doppelt angemeldet, die zweite Anmeldung wird ignoriert."
 L["Buff size"] = "Größe der Buffs"
 L["Debuff size"] = "Größe der Debuffs"
+L["Very large"] = "Sehr groß"
+L["Screen margin"] = "Bildschirmrand"
+L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar."] = "Abstand von allem zum Bildschirmrand. Die Leisten unten in der Mitte lassen Platz für die Infoleiste."

@@ -290,6 +290,7 @@ ns.DEFAULT_LAYOUT = "melee" -- melee DPS: base of all layouts
 local DEFAULTS = {
     debug = false,
     nameFormat = "first", -- names (Forever: first and last name): "first", "full", "firstInitial", "initialLast", "last"
+    screenMargin = "medium", -- distance to the screen edge: "small" 15, "medium" 25, "large" 40 (Core/Style.lua)
     panelOpacity = "normal", -- opacity of all mUI backgrounds: "solid", "normal", "light", "transparent" (Core/Style.lua)
     fontSize = "medium", -- font size of all mUI texts: "small", "medium", "large" (Core/Style.lua)
     layout = "melee", -- Core/Layouts.lua; melee DPS is the base

@@ -865,11 +865,12 @@ local function Setup()
     ns.OnLayout(function()
         local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
         local margin = ns.Snap(ns.SCREEN_MARGIN)
+        local bottom = ns.Snap(ns.BottomMargin()) -- room for the info bar below the bottom rows
         local size, barGap = ns.Snap(SIZE), GAP_PIXELS * ns.PixelSize()
         local classBar = ns.layoutFrames.classpower
         if healer then
             -- bottom three rows: Shift, Alt, main bar (see below); class bar above the group
-            Place(main, "bar1", "BOTTOM", 0, -halfH + margin + 2 * (size + barGap))
+            Place(main, "bar1", "BOTTOM", 0, -halfH + bottom + 2 * (size + barGap))
             if classBar and noClassBar then
                 classBar:SetAlpha(0)
             elseif classBar then
@@ -891,8 +892,8 @@ local function Setup()
             end
         end
         -- bottom: Shift at the very bottom, Alt above it
-        Place(shift, "bar2", "BOTTOM", 0, -halfH + margin)
-        Place(alt, "bar3", "BOTTOM", 0, -halfH + margin + size + barGap)
+        Place(shift, "bar2", "BOTTOM", 0, -halfH + bottom)
+        Place(alt, "bar3", "BOTTOM", 0, -halfH + bottom + size + barGap)
         -- right: first bar at the edge, second inside next to it (vertically centered)
         Place(right, "bar4", "RIGHT", halfW - margin, 0)
         Place(inner, "bar5", "RIGHT", halfW - margin - size - barGap, 0)
@@ -901,8 +902,8 @@ local function Setup()
         Place(third, "bar6", "RIGHT", halfW - margin - 2 * (size + barGap), 0)
         local sideGap = ns.Snap(12)
         local half = ns.WidestBottomBar():GetWidth() / 2
-        Place(leftBlock, "bar7", "BOTTOMRIGHT", -half - sideGap, -halfH + margin)
-        Place(rightBlock, "bar8", "BOTTOMLEFT", half + sideGap, -halfH + margin)
+        Place(leftBlock, "bar7", "BOTTOMRIGHT", -half - sideGap, -halfH + bottom)
+        Place(rightBlock, "bar8", "BOTTOMLEFT", half + sideGap, -halfH + bottom)
     end)
 
     -- pet bar below the pet frame, same width

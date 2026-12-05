@@ -124,7 +124,7 @@ function ns.HealerGeometry()
     local H = ns.HEALER
     local px = ns.PixelSize()
     local barGap = ns.MAIN_BAR.gapPixels * px
-    local bottom = (UIParent:GetBottom() or 0) + ns.Snap(ns.SCREEN_MARGIN)
+    local bottom = (UIParent:GetBottom() or 0) + ns.Snap(ns.BottomMargin())
     local barsTop = bottom + 3 * ns.Snap(H.barSize) + 2 * barGap
     local castTop = barsTop + ns.Snap(H.castGap) + ns.Snap(H.castHeight)
     local groupBottom = castTop + ns.Snap(H.groupGap)

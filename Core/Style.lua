@@ -137,9 +137,13 @@ function ns.OverlayColor()
     return c[1], c[2], c[3], math.max(c[4], 0.92)
 end
 
+-- Screen margin steps (setting "screenMargin", see ns.SCREEN_MARGIN below)
+local SCREEN_MARGINS = { small = 15, medium = 25, large = 40 }
+
 -- Copy saved settings (theme, opacity) into STYLE.
 function ns.ApplySettings()
     local db = ns.db
+    ns.SCREEN_MARGIN = SCREEN_MARGINS[db.screenMargin] or 25
     local theme = ns.THEMES[db.theme] or ns.THEMES.class
     -- Background opacity: "normal" = theme value
     local alpha = PANEL_OPACITY[db.panelOpacity] or theme.panelColor[4]
@@ -198,9 +202,14 @@ function ns.PixelSize()
     return PixelUtil.GetPixelToUIUnitFactor() / UIParent:GetEffectiveScale()
 end
 
--- Minimum distance of all elements to the screen edge (exception: the thin info bar
--- below the action bars).
+-- Minimum distance of all elements to the screen edge (exception: the thin info bar below the action
+-- bars). Setting "screenMargin", applied in ns.ApplySettings before any frame is built (reload).
 ns.SCREEN_MARGIN = 25
+-- Bottom centre: the info bar sits there (4 px + 18 px high), the bars above it keep its room
+function ns.BottomMargin()
+    if ns.ModuleLoaded("Minimap") then return math.max(ns.SCREEN_MARGIN, 25) end
+    return ns.SCREEN_MARGIN
+end
 
 -- Named layout elements (bar1 ... bar5, minimap, questlog, classpower ...) so modules can
 -- align to each other. No frame moving: positions come only from the layout.

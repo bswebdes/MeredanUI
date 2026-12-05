@@ -2083,3 +2083,6 @@ L["needs a newer mUI, please update mUI."] = "richiede una versione più recente
 L["registered twice, the second one is ignored."] = "registrato due volte, il secondo viene ignorato."
 L["Buff size"] = "Dimensione dei benefici"
 L["Debuff size"] = "Dimensione dei malus"
+L["Very large"] = "Molto grande"
+L["Screen margin"] = "Margine dello schermo"
+L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar."] = "Distanza di tutto dal bordo dello schermo. Le barre in basso al centro lasciano spazio alla barra informazioni."
