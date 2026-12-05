@@ -599,3 +599,6 @@ ns.ForeverScoreStats = function(stats, w, slotKind) return (ScoreStats(stats, w,
 ns.ForeverActiveTree = TreeAndForm
 ns.ForeverTalentTrees = TalentTrees
 ns.ForeverReset = Reset
+
+-- timed while /mui perf runs
+ns.ForeverItemReport = ns.PerfProbe("Upgrades: item report", ns.ForeverItemReport)

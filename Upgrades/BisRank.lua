@@ -448,7 +448,9 @@ end
 -- pending leaves the pool incomplete; the loop still asks for every item, so the game loads them all
 -- at once. An item FLBiS cannot score stays out. The rows are parsed one at a time; only the scores
 -- stay.
-local function BuildPool(group)
+local ROWS_PER_SLICE = 120 -- chunked builds (warm-up) yield after this many rows: no hitch on a frame
+local function BuildPool(group, chunked)
+    local rows = 0
     local flbis = ns.WeightSource() == "flbis"
     local weights = not flbis and Weights()
     if not flbis and not weights then return end
@@ -467,6 +469,10 @@ local function BuildPool(group)
         if group ~= "offhand" or OffHandCode(code) then
             local text = ns.FOREVER_ITEMS and ns.FOREVER_ITEMS[code]
             for line in (text or ""):gmatch("[^;]+") do
+                if chunked then
+                    rows = rows + 1
+                    if rows % ROWS_PER_SLICE == 0 then coroutine.yield() end
+                end
                 local row = ParseRow(code, line, ctx.side, ctx.classBit)
                 if row and InPool(code, row, ctx) then
                     local id = row[ID]
@@ -525,19 +531,40 @@ local function WarmLater(delay)
     warmTimer = C_Timer.NewTimer(delay, WarmStep)
 end
 
--- One group per step: a timer chain, cancelled and started again by a reset
+-- One group per step: a timer chain, cancelled and started again by a reset. A group's pool is built
+-- in slices (a coroutine, ROWS_PER_SLICE rows per frame): built in one go it took long enough to show
+-- as a hitch when a tooltip asked for it.
+local warmJob -- { group = ..., co = coroutine }
+local ResumeSlice = ns.PerfProbe("BiS rank: pool slice", coroutine.resume) -- timed while /mui perf runs
+local function FinishJob(job, ok, pool, complete, cut, suffixes)
+    local group = job.group
+    if ok and pool and complete then
+        scored[group], scoredSuffixes[group] = pool, suffixes
+        answers[group] = nil
+    elseif ok and cut then
+        table.insert(warmQueue, 1, group)
+    else
+        warmRetry[#warmRetry + 1] = group
+    end
+end
+
 WarmStep = function()
     warmTimer = nil
     if not RankShown() then return end
     if InCombatLockdown() then return WarmLater(WARM_RETRY) end
-    local group = table.remove(warmQueue, 1)
-    if group then
-        local pool, _, cut = Pool(group)
-        if cut then
-            table.insert(warmQueue, 1, group)
-        elseif not pool then
-            warmRetry[#warmRetry + 1] = group
+    if not warmJob then
+        local group = table.remove(warmQueue, 1)
+        while group and scored[group] do group = table.remove(warmQueue, 1) end
+        if group and GROUP_CODES[group] then
+            warmJob = { group = group, co = coroutine.create(function() return BuildPool(group, true) end) }
         end
+    end
+    if warmJob then
+        local job = warmJob
+        local ok, pool, complete, cut, suffixes = ResumeSlice(job.co)
+        if ok and coroutine.status(job.co) ~= "dead" then return WarmLater(0) end -- next slice, next frame
+        warmJob = nil
+        FinishJob(job, ok, pool, complete, cut, suffixes)
         return WarmLater(WARM_STEP)
     end
     if #warmRetry == 0 or warmPasses >= WARM_PASSES then return end
@@ -546,6 +573,7 @@ WarmStep = function()
 end
 
 local function StartWarm(delay)
+    warmJob = nil -- a build started before a reset would store stale scores
     warmQueue, warmRetry, warmPasses = {}, {}, 0
     for i, group in ipairs(GROUP_ORDER) do warmQueue[i] = group end
     WarmLater(delay)
@@ -559,8 +587,9 @@ local function WarmFirst(group)
     for i, queued in ipairs(warmQueue) do
         if queued == group then table.remove(warmQueue, i) break end
     end
+    if warmJob and warmJob.group == group then return end -- already being built
     table.insert(warmQueue, 1, group)
-    if not warmTimer then WarmLater(WARM_STEP) end
+    if not warmTimer then WarmLater(0) end
 end
 
 -- Rank among the pool without the item itself (1 = best), and score / best score, the best of the

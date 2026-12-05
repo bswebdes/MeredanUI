@@ -270,11 +270,11 @@ end
 local function NewBox(tooltip)
     local green = BOX_GREEN
     local fill = tooltip:CreateTexture(nil, "ARTWORK", nil, -8)
-    fill:SetColorTexture(green[1], green[2], green[3], 0.13)
+    fill:SetColorTexture(green[1], green[2], green[3], 0.06)
     local borders = {}
     for i = 1, 4 do
         borders[i] = tooltip:CreateTexture(nil, "ARTWORK", nil, -7)
-        borders[i]:SetColorTexture(green[1], green[2], green[3], 1)
+        borders[i]:SetColorTexture(green[1], green[2], green[3], 0.45)
     end
     -- measures the lines' inline textures, which draw smaller than anchor units (font scale)
     local ruler = tooltip:CreateFontString(nil, "ARTWORK", "GameTooltipText")
@@ -401,4 +401,8 @@ function ns.AddForeverUpgradeLines(tooltip, link)
             HideBox(boxes[tooltip]) -- a refill without a clear can leave the last pass's box
         end
     end)
+    -- room below the box: it reaches 3 px under its last line and touched the next one
+    if better and animated then
+        section:AddLine("|T" .. ns.MEDIA .. "Icons\\Upgrade:7:1:0:0:128:128:0:1:0:1|t")
+    end
 end

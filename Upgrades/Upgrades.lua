@@ -454,3 +454,6 @@ ns:On("PLAYER_ENTERING_WORLD", Rebuild)
 ns:On("PLAYER_EQUIPMENT_CHANGED", Rebuild)
 ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", Rebuild)
 ns:On("GET_ITEM_INFO_RECEIVED", function() if ns.RefreshBags then ns.RefreshBags() end end)
+
+-- timed while /mui perf runs
+ns.AddUpgradeLine = ns.PerfProbe("Upgrades: tooltip", ns.AddUpgradeLine)
