@@ -2056,3 +2056,6 @@ L["Names and plates above characters"] = "Noms et barres au-dessus des personnag
 L["Bags, loot, merchants"] = "Sacs, butin, marchands"
 L["Profession window and queue"] = "Fenêtre de métier et file d'attente"
 L["mUI's modules and their settings"] = "Les modules de mUI et leurs réglages"
+L["Item levels, empty slots and enchants."] = "Niveaux d'objet, emplacements vides et enchantements."
+L["Loot window, roll windows and fast loot."] = "Fenêtre de butin, jets et butin rapide."
+L["Rates items against what you wear."] = "Note les objets par rapport à ton équipement."

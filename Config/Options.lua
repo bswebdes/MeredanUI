@@ -587,110 +587,10 @@ local PAGES = {
                 page:AddCheckbox(L["Mythic+ rating"], On("tooltipMythic"), Live("tooltipMythic"))
             end
             page:AddCheckbox(L["Target"], On("tooltipTarget"), Live("tooltipTarget"))
-            -- Upgrade rating: everything about rating items in one group (Benny 05.12.2026)
-            if ns.ModuleLoaded("Upgrades") then
-                page:AddHeader(L["Upgrade rating"])
-                local ratingRows = {}
-                page:AddDropdown(L["Show gain as"], UpgradeModeItems, ns.UpgradeMode,
-                    Setter("upgrades", function()
-                        if ns.RefreshBags then ns.RefreshBags() end
-                        if ns.BisWarmUp then ns.BisWarmUp() end
-                        if page:IsVisible() then page:Refresh() end
-                    end),
-                    Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
-                        or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
-                if ns.IS_FOREVER then
-                    -- simple: arrow and percent only (like before the BiS rank); advanced: the full block
-                    ratingRows[#ratingRows + 1] = page:AddDropdown(L["Rating in the tooltip"], function()
-                        return { { value = "simple", label = L["Simple: arrow and percent"] },
-                            { value = "advanced", label = L["Advanced: score, gain and rank"] } }
-                    end, function() return ns.db.upgradeDisplay == "simple" and "simple" or "advanced" end,
-                        function(value)
-                            ns.db.upgradeDisplay = value
-                            if ns.BisWarmUp then ns.BisWarmUp() end
-                            if page:IsVisible() then page:Refresh() end
-                        end)
-                    -- either the text line ("43% of best · #43 Back") or the bar, not both
-                    local rankRow = page:AddDropdown(L["Rank in the BiS list"], function()
-                        return { { value = "text", label = L["As text"] }, { value = "bar", label = L["Progress bar"] },
-                            { value = "off", label = L["Off"] } }
-                    end, function()
-                        local v = ns.db.bisRank
-                        if v == false then return "off" end
-                        return v == "bar" and "bar" or "text"
-                    end, function(value)
-                        ns.db.bisRank = value ~= "off" and value or false
-                        if ns.BisWarmUp then ns.BisWarmUp() end
-                    end,
-                        Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
-                    ratingRows[#ratingRows + 1] = rankRow
-                    ratingRows.rank = rankRow -- greys out in the simple display too (loop below)
-                    -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
-                    ratingRows[#ratingRows + 1] = page:AddDropdown(L["Weights from"], SourceItems, ns.WantedWeightSource,
-                        ns.SetWeightSource,
-                        Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
-                    -- One profile row that follows the source: mUI profile (+ pencil to edit), Pawn scale, or
-                    -- nothing to pick for FLBiS (it keeps its own weights)
-                    local function Source() return ns.WantedWeightSource() end
-                    local profileRow = page:AddDropdown(L["Profile"], function()
-                        if Source() == "pawn" then return PawnScaleItems() end
-                        if Source() == "flbis" then return { { label = L["Set in Forever Leveling BiS"] } } end
-                        return ProfileItems()
-                    end, function()
-                        if Source() == "pawn" then return ns.PawnScaleName() end
-                        if Source() == "flbis" then return L["Set in Forever Leveling BiS"] end
-                        return ns.WeightProfiles.Selected()
-                    end, function(value)
-                        if Source() == "pawn" then return ns.SetPawnScale(value) end
-                        if Source() == "flbis" then return end
-                        ns.WeightProfiles.Select(value)
-                    end)
-                    ratingRows[#ratingRows + 1] = profileRow
-                    profileRow.dropdown:SetPoint("RIGHT", -30, 0)
-                    local edit = ns.UI.IconButton(profileRow, "Edit", function()
-                        if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads later
-                    end, 24)
-                    edit:SetPoint("RIGHT")
-                    edit:HookScript("OnEnter", function(self)
-                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                        GameTooltip:SetText(L["Edit weights"], 1, 1, 1)
-                        GameTooltip:Show()
-                    end)
-                    edit:HookScript("OnLeave", GameTooltip_Hide)
-                    hooksecurefunc(profileRow, "Refresh", function(self)
-                        local flbis = Source() == "flbis"
-                        self.dropdown:SetAlpha(flbis and 0.35 or 1)
-                        edit:SetShown(Source() == "mui")
-                    end)
-                    -- Source, scale and profile also change in the weights window (both can be open) and
-                    -- through Pawn or FLBiS; the source row names the profile in use while it falls back
-                    hooksecurefunc(ns, "WeightsChanged", function()
-                        if page:IsVisible() then page:Refresh() end
-                    end)
-                end
-                -- rating off: the rows below it don't apply, so they grey out
-                for _, row in ipairs(ratingRows) do
-                    hooksecurefunc(row, "Refresh", function(self)
-                        local off = ns.UpgradeMode() == "off" or (self == ratingRows.rank and ns.UpgradeSimple())
-                        self:SetAlpha(off and 0.35 or 1)
-                    end)
-                end
-            end -- Upgrades module
             page:AddHeader(L["Items"])
             page:AddDropdown(L["Position of mUI's lines"], LinesPositionItems,
                 Getter("tooltipLinesPosition"), Setter("tooltipLinesPosition"),
                 Help(L["Where mUI's lines go in item tooltips: upgrade rating, auction house price, wishlist and item count. Top: right after the item's own lines, above other addons. Bottom: below the lines of other addons."]))
-            page:Break() -- so "Item levels" and "Mark items" below stay a pair
-            page:AddCheckbox(L["Item levels on the equipment slots"], On("characterItemLevels"), Setter("characterItemLevels"),
-                Help(L["Also when inspecting other players. Coloured by quality."]))
-            page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
-                Setter("emptySlots", function() if ns.RefreshBags then ns.RefreshBags() end end),
-                Help(L["Green frame in your bags on items you can wear in a slot that is still empty."]))
-            if ns.IS_FOREVER then
-                page:AddCheckbox(L["Count missing enchants"], On("characterEnchants"),
-                    Setter("characterEnchants", function() if ns.Char then ns.Char.Refresh() end end),
-                    Help(L["Character window: number of items without an enchant. Hover to see them."]))
-            end
         end,
     },
     {
@@ -1032,13 +932,6 @@ local PAGES = {
             page:AddCheckbox(L["Protect profession tools"], On("protectTools"), Setter("protectTools"),
                 Help(L["Skinning knife, mining pick, blacksmith hammer, fishing poles and other tools can't be deleted by accident. Off: deleting asks with a big red warning instead."]))
             LockForOther(page, "bags", bagsFirst, #page.items)
-            page:AddHeader(L["Loot"])
-            page:AddCheckbox(L["mUI loot window"], On("lootWindow"), Setter("lootWindow"),
-                Help(L["Slim loot window at the mouse instead of Blizzard's. Upgrades show an arrow."], true))
-            page:AddCheckbox(L["mUI roll windows"], On("lootRolls"), Setter("lootRolls"),
-                Help(L["Slim need/greed rows instead of Blizzard's group loot frames. Test mode shows examples."], true))
-            page:AddCheckbox(L["Fast loot"], On("fastLoot"), Setter("fastLoot"),
-                Help(L["With auto loot on, everything is picked up instantly instead of waiting for the loot window."]))
             page:AddHeader(L["Sparkle"])
             page:AddCheckbox(L["Sparkle on herbs, ore and quest objects"], Getter("sparkle"),
                 Setter("sparkle", function() if ns.UpdateSparkle then ns.UpdateSparkle() end end),
@@ -1080,6 +973,130 @@ local PAGES = {
                 end
                 if not any then page:AddNote(L["Your class has nothing to restock."]) end
             end
+        end,
+    },
+    -- mUI modules with their own settings: tabs under Modules (Benny 05.12.2026)
+    {
+        key = "upgrades", label = L["Upgrades"], module = "Upgrades",
+        build = function(page)
+            page:AddTitle(L["Upgrade rating"], L["Rates items against what you wear."])
+            local ratingRows = {}
+            page:AddDropdown(L["Show gain as"], UpgradeModeItems, ns.UpgradeMode,
+                Setter("upgrades", function()
+                    if ns.RefreshBags then ns.RefreshBags() end
+                    if ns.BisWarmUp then ns.BisWarmUp() end
+                    if page:IsVisible() then page:Refresh() end
+                end),
+                Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
+                    or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
+            if ns.IS_FOREVER then
+                -- simple: arrow and percent only (like before the BiS rank); advanced: the full block
+                ratingRows[#ratingRows + 1] = page:AddDropdown(L["Rating in the tooltip"], function()
+                    return { { value = "simple", label = L["Simple: arrow and percent"] },
+                        { value = "advanced", label = L["Advanced: score, gain and rank"] } }
+                end, function() return ns.db.upgradeDisplay == "simple" and "simple" or "advanced" end,
+                    function(value)
+                        ns.db.upgradeDisplay = value
+                        if ns.BisWarmUp then ns.BisWarmUp() end
+                        if page:IsVisible() then page:Refresh() end
+                    end)
+                -- either the text line ("43% of best · #43 Back") or the bar, not both
+                local rankRow = page:AddDropdown(L["Rank in the BiS list"], function()
+                    return { { value = "text", label = L["As text"] }, { value = "bar", label = L["Progress bar"] },
+                        { value = "off", label = L["Off"] } }
+                end, function()
+                    local v = ns.db.bisRank
+                    if v == false then return "off" end
+                    return v == "bar" and "bar" or "text"
+                end, function(value)
+                    ns.db.bisRank = value ~= "off" and value or false
+                    if ns.BisWarmUp then ns.BisWarmUp() end
+                end,
+                    Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
+                ratingRows[#ratingRows + 1] = rankRow
+                ratingRows.rank = rankRow -- greys out in the simple display too (loop below)
+                -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
+                ratingRows[#ratingRows + 1] = page:AddDropdown(L["Weights from"], SourceItems, ns.WantedWeightSource,
+                    ns.SetWeightSource,
+                    Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
+                -- One profile row that follows the source: mUI profile (+ pencil to edit), Pawn scale, or
+                -- nothing to pick for FLBiS (it keeps its own weights)
+                local function Source() return ns.WantedWeightSource() end
+                local profileRow = page:AddDropdown(L["Profile"], function()
+                    if Source() == "pawn" then return PawnScaleItems() end
+                    if Source() == "flbis" then return { { label = L["Set in Forever Leveling BiS"] } } end
+                    return ProfileItems()
+                end, function()
+                    if Source() == "pawn" then return ns.PawnScaleName() end
+                    if Source() == "flbis" then return L["Set in Forever Leveling BiS"] end
+                    return ns.WeightProfiles.Selected()
+                end, function(value)
+                    if Source() == "pawn" then return ns.SetPawnScale(value) end
+                    if Source() == "flbis" then return end
+                    ns.WeightProfiles.Select(value)
+                end)
+                ratingRows[#ratingRows + 1] = profileRow
+                profileRow.dropdown:SetPoint("RIGHT", -30, 0)
+                local edit = ns.UI.IconButton(profileRow, "Edit", function()
+                    if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads later
+                end, 24)
+                edit:SetPoint("RIGHT")
+                edit:HookScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(L["Edit weights"], 1, 1, 1)
+                    GameTooltip:Show()
+                end)
+                edit:HookScript("OnLeave", GameTooltip_Hide)
+                hooksecurefunc(profileRow, "Refresh", function(self)
+                    local flbis = Source() == "flbis"
+                    self.dropdown:SetAlpha(flbis and 0.35 or 1)
+                    edit:SetShown(Source() == "mui")
+                end)
+                -- Source, scale and profile also change in the weights window (both can be open) and
+                -- through Pawn or FLBiS; the source row names the profile in use while it falls back
+                hooksecurefunc(ns, "WeightsChanged", function()
+                    if page:IsVisible() then page:Refresh() end
+                end)
+            end
+            -- rating off: the rows below it don't apply, so they grey out
+            for _, row in ipairs(ratingRows) do
+                hooksecurefunc(row, "Refresh", function(self)
+                    local off = ns.UpgradeMode() == "off" or (self == ratingRows.rank and ns.UpgradeSimple())
+                    self:SetAlpha(off and 0.35 or 1)
+                end)
+            end
+        end,
+    },
+    {
+        key = "character", label = L["Character"], module = { "Character", "Upgrades" },
+        build = function(page)
+            page:AddTitle(L["Character"], L["Item levels, empty slots and enchants."])
+            if ns.ModuleLoaded("Character") or ns.ModuleLoaded("Upgrades") then
+                page:AddCheckbox(L["Item levels on the equipment slots"], On("characterItemLevels"), Setter("characterItemLevels"),
+                    Help(L["Also when inspecting other players. Coloured by quality."]))
+            end
+            if ns.ModuleLoaded("Upgrades") then -- bag marks come from the Upgrades module
+                page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
+                    Setter("emptySlots", function() if ns.RefreshBags then ns.RefreshBags() end end),
+                    Help(L["Green frame in your bags on items you can wear in a slot that is still empty."]))
+            end
+            if ns.IS_FOREVER and ns.ModuleLoaded("Character") then
+                page:AddCheckbox(L["Count missing enchants"], On("characterEnchants"),
+                    Setter("characterEnchants", function() if ns.Char then ns.Char.Refresh() end end),
+                    Help(L["Character window: number of items without an enchant. Hover to see them."]))
+            end
+        end,
+    },
+    {
+        key = "loot", label = L["Loot"], module = "Loot",
+        build = function(page)
+            page:AddTitle(L["Loot"], L["Loot window, roll windows and fast loot."])
+            page:AddCheckbox(L["mUI loot window"], On("lootWindow"), Setter("lootWindow"),
+                Help(L["Slim loot window at the mouse instead of Blizzard's. Upgrades show an arrow."], true))
+            page:AddCheckbox(L["mUI roll windows"], On("lootRolls"), Setter("lootRolls"),
+                Help(L["Slim need/greed rows instead of Blizzard's group loot frames. Test mode shows examples."], true))
+            page:AddCheckbox(L["Fast loot"], On("fastLoot"), Setter("fastLoot"),
+                Help(L["With auto loot on, everything is picked up instantly instead of waiting for the loot window."]))
         end,
     },
     {
@@ -1529,13 +1546,12 @@ local AREAS = {
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
     { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
-    { id = "combat", label = L["Combat"], text = L["Boss timers, damage meter"], tabs = { "dungeons" } },
 }
 local EXTENSIONS = {
     { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },
     -- mUI modules with their own settings get a tab here (Benny: not a base area on the start page)
-    { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "professions" },
-        tabLabels = { modules = L["Overview"] } },
+    { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "upgrades", "character", "loot", "dungeons", "professions" },
+        tabLabels = { modules = L["Overview"], dungeons = L["Combat"] } },
     { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
 }
 local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
@@ -1548,7 +1564,8 @@ local ADVANCED = {
     unitframes = { "Power text colour", "Execute line" },
     groupframes = { "Confirm role checks with your spec role", "Ready check: remind me of missing food, flask and rune" },
     tooltip = { "Show IDs", "Show who cast buffs and debuffs", "Rare and elite behind NPC names", "Class icon",
-        "Position of mUI's lines", "Weights from", "Profile" },
+        "Position of mUI's lines" },
+    upgrades = { "Weights from", "Profile" },
     actionbars = { "Key binding text size", "Mark old spell ranks" },
     chat = { "Short channel names ([G], [P], [1] …)", "Level at names", "Emojis as pictures", "Reputation with a bar",
         "Highlight group searches", "Highlight roles", "Spam brake", "Nickname in guild chat",
