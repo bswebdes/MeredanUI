@@ -2119,3 +2119,4 @@ L["Item levels, empty slots and enchants."] = "Niveles de objeto, huecos vacíos
 L["Loot window, roll windows and fast loot."] = "Ventana de botín, tiradas y botín rápido."
 L["Rates items against what you wear."] = "Valora objetos frente a lo que llevas."
 L["Preview: %s"] = "Vista previa: %s"
+L["Solo"] = "Solo"

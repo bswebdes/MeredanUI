@@ -476,18 +476,6 @@ local PAGES = {
             end
             page:AddCheckbox(L["Ready check: remind me of missing food, flask and rune"], On("readyCheckReminder"),
                 Setter("readyCheckReminder"))
-            page:AddHeader(L["Preview"])
-            -- Preview size (party and raid can't be shown at the same time)
-            page:AddDropdown(L["Preview size"], function()
-                return {
-                    { value = "group", label = L["Party (5)"] },
-                    { value = "group10", label = L["Raid (10)"] },
-                    { value = "group15", label = L["Raid (15)"] },
-                    { value = "group20", label = L["Raid (20)"] },
-                    { value = "raid", label = L["Raid (21–25)"] },
-                    { value = "raid40", label = L["Raid (40)"] },
-                }
-            end, function() return ns.Preview.GroupKind() end, function(kind) ns.Preview.SetGroupKind(kind) end)
         end,
     },
     {
@@ -1585,6 +1573,19 @@ local function AdvancedSet(key)
 end
 local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
 
+-- Preview size at the preview button (unit and group frames): party and raid can't show together
+local function GroupSizeItems()
+    return {
+        { value = "solo", label = L["Solo"] },
+        { value = "group", label = L["Party (5)"] },
+        { value = "group10", label = L["Raid (10)"] },
+        { value = "group15", label = L["Raid (15)"] },
+        { value = "group20", label = L["Raid (20)"] },
+        { value = "raid", label = L["Raid (21–25)"] },
+        { value = "raid40", label = L["Raid (40)"] },
+    }
+end
+
 local pageByKey = {}
 local areaOf = {} -- page key -> area
 local view -- "start" or the area shown
@@ -1879,6 +1880,10 @@ local function CreateWindow()
         previewButton:SetWidth(math.max(130, math.ceil(previewButton.Text:GetUnboundedStringWidth()) + 32))
         local shown = active or not key or ns.Preview.HasTopic(key)
         previewButton:SetShown(shown)
+        local sized = shown and ns.Preview.HasGroupSize(active and ns.Preview.Topic() or key)
+        window.sizeButton:SetShown(sized and true or false)
+        previewButton:ClearAllPoints()
+        previewButton:SetPoint("RIGHT", sized and window.sizeButton or close, "LEFT", sized and -2 or -8, 0)
         if window.layoutDrop then -- no button: the dropdowns move up to the close button
             window.layoutDrop:ClearAllPoints()
             if shown then
@@ -1895,6 +1900,27 @@ local function CreateWindow()
         window.UpdatePreviewButton()
     end, 130)
     previewButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    -- size choice (Solo, party, raid …) right next to the button on unit/group frame pages
+    local sizeButton = UI.Button(window, "", function(self)
+        UI.OpenList(self, GroupSizeItems(), ns.Preview.GroupKind(), function(kind)
+            ns.Preview.SetGroupKind(kind)
+        end, { title = L["Preview size"] })
+    end, 26)
+    local chevron = UI.Icon(sizeButton, "ChevronDown", 14, UI.ACCENT)
+    chevron:SetPoint("CENTER")
+    sizeButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    sizeButton:SetHeight(previewButton:GetHeight())
+    sizeButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Preview size"], 1, 1, 1)
+        for _, item in ipairs(GroupSizeItems()) do
+            if item.value == ns.Preview.GroupKind() then GameTooltip:AddLine(item.label, 0.8, 0.8, 0.8) end
+        end
+        GameTooltip:Show()
+    end)
+    sizeButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    sizeButton:Hide()
+    window.sizeButton = sizeButton
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -1918,7 +1944,7 @@ local function CreateWindow()
         return items
     end, function() return ns.char.profile end, function(name) Profiles.Switch(name) end)
     profileDrop:SetPoint("BOTTOMRIGHT", layoutDrop, "BOTTOMLEFT", -8, 0)
-    for _, frame in ipairs({ close, collapse, previewButton, layoutDrop, profileDrop, window.startHeader, window.areaHeader }) do
+    for _, frame in ipairs({ close, collapse, previewButton, window.sizeButton, layoutDrop, profileDrop, window.startHeader, window.areaHeader }) do
         keep[frame] = true
     end
     window.KeepCollapsed = function(frame) hiddenChildren[#hiddenChildren + 1] = frame end

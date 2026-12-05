@@ -54,7 +54,11 @@ local function Start(forTopic)
     topic = forTopic
     if WantsTestMode(topic) and ns.TestMode then
         ns.TestMode.Start(true) -- unit frames, group, threat, swing timer, loot rolls
-        if groupKind ~= "group" and ns.GroupDemo then ns.GroupDemo(groupKind) end
+        if groupKind == "solo" then
+            if ns.GroupDemoStop then ns.GroupDemoStop() end -- the test mode starts the party itself
+        elseif groupKind ~= "group" and ns.GroupDemo then
+            ns.GroupDemo(groupKind)
+        end
     end
     for _, part in pairs(Parts(topic)) do
         if part and part.Start then xpcall(part.Start, geterrorhandler()) end -- report errors, keep starting the rest
@@ -83,12 +87,19 @@ ns.Preview = {
     Toggle = function(forTopic) if active then Stop() else Start(forTopic) end end,
     HasTopic = HasTopic,
     Topic = function() return topic end,
-    -- "group" (5), "raid" (25), "raid40" (40); switches immediately while the preview runs
+    -- "solo", "group" (5), "group10/15/20", "raid" (25), "raid40"; switches immediately while the preview runs
     GroupKind = function() return groupKind end,
     SetGroupKind = function(kind)
         groupKind = kind
-        if active and WantsTestMode(topic) and ns.GroupDemo and not InCombatLockdown() then ns.GroupDemo(kind) end
+        if not (active and WantsTestMode(topic)) or InCombatLockdown() then return end
+        if kind == "solo" then
+            if ns.GroupDemoStop then ns.GroupDemoStop() end
+        elseif ns.GroupDemo then
+            ns.GroupDemo(kind)
+        end
     end,
+    -- pages whose preview shows unit/group frames get the size choice at the button
+    HasGroupSize = function(key) return key ~= nil and WantsTestMode(key) and ns.TestMode ~= nil end,
 }
 
 ns:On("PLAYER_REGEN_DISABLED", function()
