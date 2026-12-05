@@ -15,21 +15,21 @@ local _, ns = ...
 local L = ns.L
 
 ns.OTHER_ADDON_AREAS = {
-    { id = "nameplates", key = "nameplates", label = L["Nameplates"],
+    { id = "nameplates", module = "Nameplates", key = "nameplates", label = L["Nameplates"],
         addons = { "Plater", "Platynator", "Kui_Nameplates", "TidyPlates_ThreatPlates" } },
-    { id = "bags", key = "bags", label = L["Bags & bank"],
+    { id = "bags", module = "Bags", key = "bags", label = L["Bags & bank"],
         addons = { "Bagnon", "BetterBags", "AdiBags", "ArkInventory", "Baganator" } },
-    { id = "bossmods", key = "bossMods", label = L["Boss timers"],
+    { id = "bossmods", module = "Combat", key = "bossMods", label = L["Boss timers"],
         addons = { "DBM-Core", "BigWigs" } },
-    { id = "meter", key = "damageMeter", label = L["Damage meter"],
+    { id = "meter", module = "Combat", key = "damageMeter", label = L["Damage meter"],
         addons = { "Details", "Skada", "Recount" } },
-    { id = "actionbars", key = "actionBarModule", label = L["Action bars"],
+    { id = "actionbars", module = "ActionBars", key = "actionBarModule", label = L["Action bars"],
         addons = { "Bartender4", "Dominos" } },
     -- only addons that take over or rework the world map; terrain overlays etc. live alongside ours
-    { id = "map", key = "mapWindow", label = L["Map"],
+    { id = "map", module = "Map", key = "mapWindow", label = L["Map"],
         addons = { "OpenMap", "Mapster", "Leatrix_Maps" } },
     -- both take over Blizzard's ProfessionsFrame: running together breaks its recipe form
-    { id = "professions", key = "professionWindow", label = L["Professions"],
+    { id = "professions", module = "Professions", key = "professionWindow", label = L["Professions"],
         addons = { "Skillet" } },
 }
 
@@ -75,17 +75,20 @@ function ns.OtherAddonFor(areaOrKey)
     return nil
 end
 
--- mUI module for key on? Own switch on and no other addon for the job.
+-- mUI module for key on? Own switch on, its module addon loaded and no other addon for the job.
 function ns.ModuleOn(key)
     if not ns.db or ns.db[key] == false then return false end
-    return AREA_BY_KEY[key] == nil or ns.OtherAddonFor(key) == nil
+    local area = AREA_BY_KEY[key]
+    if area and area.module and not ns.ModuleLoaded(area.module) then return false end
+    return area == nil or ns.OtherAddonFor(key) == nil
 end
 
 -- Areas with an active other addon: { area, addon } in list order
 function ns.OtherAddonsFound()
     local found = {}
     for _, area in ipairs(ns.OTHER_ADDON_AREAS) do
-        local name = ns.OtherAddonFor(area.id)
+        -- the matching mUI module is switched off: nothing to choose, the other addon does the job
+        local name = (not area.module or ns.ModuleLoaded(area.module)) and ns.OtherAddonFor(area.id)
         if name then found[#found + 1] = { area = area, addon = name } end
     end
     return found

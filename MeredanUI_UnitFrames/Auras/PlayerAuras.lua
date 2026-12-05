@@ -420,4 +420,7 @@ ns:On("PLAYER_LOGIN", function()
         debuffSize, debuffSpacing, debuffLines, debuffWidth, debuffHeight)
     if C_UnitAuras.AddPrivateAuraAnchor then privates = CreatePrivateAuras(debuffSize, debuffSpacing) end
     ns.OnLayout(Place)
+    -- the minimap (Minimap module, loads after this one) builds its frame at login too: place again
+    -- once it is there, so the buffs start next to it and not over it
+    C_Timer.After(0, Place)
 end)

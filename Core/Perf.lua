@@ -44,10 +44,27 @@ end
 
 local Profiler = C_AddOnProfiler
 local Metric = Enum.AddOnProfilerMetric
+-- mUI = the base plus every loaded module addon (CPU and memory count for the addon that owns the code)
+local function MuiAddons()
+    local names = { ADDON_NAME }
+    for area in pairs(ns.loadedModules) do
+        local name = ns.ModuleAddon(area)
+        if name then names[#names + 1] = name end
+    end
+    return names
+end
+-- times and counts add up over all mUI addons; the peak is the highest single one
 local function AddonMetric(metric)
     if not (Profiler and Profiler.GetAddOnMetric and Metric) then return nil end
-    local ok, value = pcall(Profiler.GetAddOnMetric, ADDON_NAME, metric)
-    return ok and value or nil
+    local total, any = 0, false
+    for _, name in ipairs(MuiAddons()) do
+        local ok, value = pcall(Profiler.GetAddOnMetric, name, metric)
+        if ok and type(value) == "number" then
+            any = true
+            total = metric == Metric.PeakTime and math.max(total, value) or total + value
+        end
+    end
+    return any and total or nil
 end
 
 -- This session's part starts now (a new measurement or one resumed after a reload)
@@ -153,7 +170,8 @@ local function Report()
 
     -- Memory
     UpdateAddOnMemoryUsage()
-    local memory = GetAddOnMemoryUsage(ADDON_NAME) or 0
+    local memory = 0
+    for _, name in ipairs(MuiAddons()) do memory = memory + (GetAddOnMemoryUsage(name) or 0) end
     local garbage = run.garbage / (seconds / 60)
     P(L["Memory: %.1f MB  ·  garbage (all addons): %.0f KB per minute"], memory / 1024, garbage)
 end

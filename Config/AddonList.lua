@@ -465,9 +465,17 @@ local function CreateWindow()
     allOn:SetPoint("BOTTOMLEFT", PAD, 14)
     local allOff = UI.Button(window, L["Disable all"], function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+        -- mUI stays as it is: the base and the modules that were on (otherwise this list and the
+        -- whole interface would be gone after the reload)
+        local keep = { ADDON_NAME }
+        for i = 1, C_AddOns.GetNumAddOns() do
+            local name = C_AddOns.GetAddOnInfo(i)
+            if name and name:find("^" .. ADDON_NAME .. "_") and C_AddOns.GetAddOnEnableState(name, Character()) > Enum.AddOnEnableState.None then
+                keep[#keep + 1] = name
+            end
+        end
         C_AddOns.DisableAllAddOns(Character())
-        -- mUI itself stays enabled (otherwise this list would be gone after the reload too)
-        C_AddOns.EnableAddOn(ADDON_NAME, Character())
+        for _, name in ipairs(keep) do C_AddOns.EnableAddOn(name, Character()) end
         C_AddOns.SaveAddOns()
         Refresh()
     end, 110)

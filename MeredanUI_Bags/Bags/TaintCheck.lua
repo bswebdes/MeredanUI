@@ -103,7 +103,7 @@ local function Collect()
         if type(key) == "string" and not key:find("^MeredanUI") and not key:find("^SLASH_")
             and not key:find("^BINDING_") then
             local ok, by = issecurevariable(key)
-            if not ok and by == "MeredanUI" then Add("_G." .. key .. " (MeredanUI, global)") end
+            if not ok and by and by:find("^MeredanUI") then Add("_G." .. key .. " (" .. by .. ", global)") end -- base or a module
         end
     end
 
@@ -131,7 +131,7 @@ end
 
 local reported
 local function OnBlocked(_, addon, func)
-    if addon ~= "MeredanUI" or not (func and func:find("UseContainerItem")) or reported then return end
+    if not (addon and addon:find("^MeredanUI")) or not (func and func:find("UseContainerItem")) or reported then return end
     reported = true -- once per session; the state stays until reload anyway
     Report(func)
 end
