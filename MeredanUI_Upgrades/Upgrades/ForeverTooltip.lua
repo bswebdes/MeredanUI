@@ -172,8 +172,8 @@ local function AddGain(ctx, report)
     end
     -- no "vs <item name>": the gain is always against what is worn (Benny)
     local text = FormatGain(report.gain)
-    -- noPct: vs a score of 0; below 1 % the percent says nothing the gain doesn't (Benny)
-    if not report.noPct and floor(abs(pct) + 0.5) > 0 then text = text .. " (" .. WholePercent(pct) .. ")" end
+    -- noPct: vs a score of 0. Below 1 % one decimal ("+0.5 (+0.4%)"), never "<1%" (Benny)
+    if not report.noPct then text = text .. " (" .. SimplePercent(pct) .. ")" end
     ArrowLine(ctx, pct, text)
 end
 -- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
