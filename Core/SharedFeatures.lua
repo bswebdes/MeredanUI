@@ -171,6 +171,8 @@ end
 -- The list -----------------------------------------------------------------------------------------
 
 local function BagsOn() return ns.ModuleOn("bags") end
+-- summons, resurrections, duels and error messages are done by the Extras module (Core/Comfort.lua, Quiet.lua)
+local function ExtrasOn() return ns.ModuleLoaded("Extras") end
 
 -- Settings paths (Config/Options.lua: page, section, option)
 local function InGroup(option) return { L["Group & raid"], L["Helpers"], option } end
@@ -184,17 +186,17 @@ ns.SHARED_FEATURES = {
     { id = "leatrix-loot", addon = "Leatrix_Plus", label = L["Fast loot"],
         where = { L["Bags"], L["Loot"], L["Fast loot"] },
         mui = MuiKeys({ "fastLoot" }, true), other = Leatrix({ "FasterLooting" }) },
-    { id = "leatrix-summon", addon = "Leatrix_Plus", label = L["Accept summons"], where = InGroup(L["Accept summons"]),
+    { id = "leatrix-summon", addon = "Leatrix_Plus", available = ExtrasOn, label = L["Accept summons"], where = InGroup(L["Accept summons"]),
         mui = MuiKeys({ "autoSummon" }, false), other = Leatrix({ "AutoAcceptSummon" }) },
-    { id = "leatrix-resurrect", addon = "Leatrix_Plus", label = L["Accept resurrections"],
+    { id = "leatrix-resurrect", addon = "Leatrix_Plus", available = ExtrasOn, label = L["Accept resurrections"],
         where = InGroup(L["Accept resurrections"]),
         mui = MuiKeys({ "autoResurrect" }, false), other = Leatrix({ "AutoAcceptRes" }) },
-    { id = "leatrix-duels", addon = "Leatrix_Plus", label = L["Decline duels"], where = InGroup(L["Decline duels"]),
+    { id = "leatrix-duels", addon = "Leatrix_Plus", available = ExtrasOn, label = L["Decline duels"], where = InGroup(L["Decline duels"]),
         mui = MuiKeys({ "declineDuels" }, false), other = Leatrix({ "NoDuelRequests" }) },
     { id = "leatrix-invites", addon = "Leatrix_Plus", label = L["Accept invites from friends and guild"],
         where = InGroup(L["Accept invites from friends and guild"]),
         mui = MuiKeys({ "autoInvite" }, false), other = Leatrix({ "AcceptPartyFriends" }) },
-    { id = "leatrix-errors", addon = "Leatrix_Plus", label = L["Hide combat error messages"],
+    { id = "leatrix-errors", addon = "Leatrix_Plus", available = ExtrasOn, label = L["Hide combat error messages"],
         where = { L["Alerts"], L["Blizzard noise"], L["Hide combat error messages"] },
         mui = MuiKeys({ "hideErrors" }, true), other = Leatrix({ "HideErrorMessages" }) },
     { id = "leatrix-chat-arrows", addon = "Leatrix_Plus", label = L["Arrow keys in the input line"],

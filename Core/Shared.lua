@@ -153,3 +153,14 @@ function ns.KnownWeaponSkills()
     table.sort(known)
     return table.concat(known, ",")
 end
+
+-- Key bindings (Bindings.xml) ---------------------------------------------------------------------------
+-- Names for all of mUI's bindings in one place: the binding list is the base's, so the names must be
+-- there even when a module is off (its button is missing then, the key does nothing).
+local L = ns.L
+BINDING_HEADER_MEREDANUI = "MeredanUI" -- unused since the bindings have their own category
+BINDING_NAME_MEREDANUI_RPMODE = L["Toggle RP mode"] -- Chat/RPMode.lua
+_G["BINDING_NAME_CLICK MeredanUIQuestItem1:LeftButton"] = L["Use quest item"] -- Quests/Tracker.lua
+_G["BINDING_NAME_CLICK MeredanUIFishingKey:LeftButton"] = L["Fishing: cast / reel in"] -- Loot/Fishing.lua
+_G["BINDING_NAME_CLICK MeredanUIBuffButton:LeftButton"] = L["Buff nearby player"] -- UnitFrames/BuffHelper.lua
+_G["BINDING_NAME_CLICK MeredanUIQueueStep:LeftButton"] = L["Craft next queue step"] -- NPC/Professions.lua

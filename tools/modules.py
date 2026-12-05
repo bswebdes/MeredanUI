@@ -261,6 +261,26 @@ def main():
                 defs = owner.get(name)
                 if defs and not defs & allowed and not guarded(lines, i, name) and not module_guarded(lines, i, defs):
                     problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name + " (hook)"))
+    # global frame names (CreateFrame(type, "MeredanUIxyz")) used by another module: nil when its owner is off
+    gdefs = {}
+    for rel, text in texts.items():
+        for m in re.finditer(r'CreateFrame\(\s*"\w+"\s*,\s*"(MeredanUI\w+)"', text):
+            gdefs.setdefault(m.group(1), set()).add(target(rel))
+    for rel, text in texts.items():
+        mod = target(rel)
+        allowed = {BASE, mod} | DEPS.get(mod, set())
+        lines = text.split("\n")
+        for i, raw in enumerate(lines):
+            code = STRING_RE.sub('""', strip_comment(raw))  # names inside strings are text, not frames
+            for m in re.finditer(r'(?<![\w"])(MeredanUI\w+)\b', code):
+                name = m.group(1)
+                defs = gdefs.get(name)
+                if not defs or defs & allowed or not risky(code, m):
+                    continue
+                pat = re.compile(r"\b(else)?if\s+(not\s+)?\(?\s*%s\b(?!\s*[.:(\[])|\b%s\s+and\b|\band\s+%s\b(?!\s*[.:(\[])" % (name, name, name))
+                ok = pat.search(code) or any(pat.search(strip_comment(l)) for l in lines[max(0, i - 15):i])
+                if not ok and not module_guarded(lines, i, defs):
+                    problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name + " (global frame)"))
     # files in a module folder must use the base's namespace, not their own `...`
     wrong_ns = [rel for rel, text in texts.items()
                 if rel.split("/")[0].startswith(BASE + "_") and re.search(r"^local\s+\w+\s*,\s*ns\s*=\s*\.\.\.", text, re.M)]

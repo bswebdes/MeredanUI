@@ -8,6 +8,7 @@
 -- The interface fades out while the death screen fades in, and comes back when it closes.
 -- Off on Blizzard's real hardcore realms. Settings > Appearance has a test button (never logs out).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
+if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 local L = ns.L
 
 local COUNTDOWN = 20

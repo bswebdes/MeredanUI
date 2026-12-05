@@ -43,7 +43,8 @@ NS_LINE = re.compile(r"^local\s+(\w+)\s*,\s*ns\s*=\s*\.\.\.[ \t]*$", re.M)
 
 def ns_line(m):
     first = m.group(1)
-    line = "local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)"
+    line = ("local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)\n"
+            "if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep")
     if first != "_":
         line = f"local {first} = ...\n" + line
     return line

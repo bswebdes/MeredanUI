@@ -7,9 +7,10 @@ local _, ns = ...
 
 local MODULES = { "groupFrames", "groupManager", "nameplates", "bossMods", "toasts", "damageMeter",
     "bags", "lootWindow", "lootRolls" }
-local HELPERS = { "questAutoAccept", "questAutoTurnIn", "questBestReward", "autoSummon",
-    "autoResurrect", "declineDuels", "skipCinematics", "buffReminder", "weaponSkillReminder", "buffHelper", "professionCraftInfo", "professionQueue", "altItemCount", "chatClassIcons",
+local HELPERS = { "questAutoAccept", "questAutoTurnIn", "questBestReward", "buffReminder", "weaponSkillReminder", "buffHelper", "professionCraftInfo", "professionQueue", "altItemCount", "chatClassIcons",
     "tooltipClassIcon", "tooltipClassification", "classAccent", "sparkle", "sparkleOther", "classQuestReminder" }
+
+local EXTRAS_HELPERS = { "autoSummon", "autoResurrect", "declineDuels", "skipCinematics" }
 
 local function Report()
     local lib = LibStub and LibStub("WagoAnalytics", true)
@@ -19,6 +20,9 @@ local function Report()
     wago:Switch("Style: " .. (ns.db.style == "comfort" and "Comfort" or "Classic"), true)
     for _, key in ipairs(MODULES) do wago:Switch("Module: " .. key, ns.ModuleOn and ns.ModuleOn(key) or false) end
     for _, key in ipairs(HELPERS) do wago:Switch("Option: " .. key, ns.db[key] == true) end
+    -- helpers of the Extras module count only while it is loaded
+    local extras = ns.ModuleLoaded("Extras")
+    for _, key in ipairs(EXTRAS_HELPERS) do wago:Switch("Option: " .. key, extras and ns.db[key] == true) end
     for _, entry in ipairs(ns.OtherAddonsFound and ns.OtherAddonsFound() or {}) do
         wago:Switch("Other addon: " .. entry.addon, true)
     end

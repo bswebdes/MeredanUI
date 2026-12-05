@@ -1,6 +1,6 @@
 <Bindings>
     <Binding name="MEREDANUI_RPMODE" category="MeredanUI">
-        MeredanUI_ToggleRPMode()
+        if MeredanUI_ToggleRPMode then MeredanUI_ToggleRPMode() end
     </Binding>
     <Binding name="CLICK MeredanUIQuestItem1:LeftButton" category="MeredanUI"/>
     <Binding name="CLICK MeredanUIFishingKey:LeftButton" category="MeredanUI"/>
