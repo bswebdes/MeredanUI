@@ -33,17 +33,21 @@ local function DataObject(name)
     return ldb and ldb:GetDataObjectByName(name)
 end
 
--- LibDataBroker object (addon with a minimap button)
-local function BrokerSource(name)
+-- LibDataBroker object (addon with a minimap button). object: the button's own data object, as
+-- LibDBIcon keeps it. The registered button name can differ from the broker name (RareScanner:
+-- "RareScannerMinimapIcon" vs "RareScannerLDB"), so looking it up by name found nothing ("?").
+local function BrokerSource(name, object)
+    local function Object() return object or DataObject(name) end
+    local label = object and (object.label or object.text) or name
     return {
-        sortName = name,
-        label = name,
+        sortName = label,
+        label = label,
         Icon = function()
-            local object = DataObject(name)
+            local object = Object()
             return object and object.icon, object and object.iconCoords
         end,
         Enter = function(button)
-            local object = DataObject(name)
+            local object = Object()
             if object and object.OnEnter then return object.OnEnter(button) end
             GameTooltip:SetOwner(button, "ANCHOR_LEFT")
             if object and object.OnTooltipShow then
@@ -54,11 +58,11 @@ local function BrokerSource(name)
             GameTooltip:Show()
         end,
         Leave = function(button)
-            local object = DataObject(name)
+            local object = Object()
             if object and object.OnLeave then object.OnLeave(button) else GameTooltip:Hide() end
         end,
         Click = function(button, mouse)
-            local object = DataObject(name)
+            local object = Object()
             if object and object.OnClick then object.OnClick(button, mouse) end
         end,
     }
@@ -172,14 +176,16 @@ end
 ---@param minimapButton Frame?
 local function AdoptBroker(name, minimapButton)
     if minimapButton then minimapButton:SetParent(hidden) end
-    local key = Plain(name)
+    local object = minimapButton and minimapButton.dataObject or DataObject(name)
+    -- keyed by the addon's label: matches its compartment entry, so it isn't listed twice
+    local key = Plain(object and (object.label or object.text) or name)
     -- Already added from the compartment: replace with the minimap button version
     if buttons[key] and buttons[key].fromCompartment then
         buttons[key]:Hide()
         buttons[key] = nil
     end
     if not buttons[key] then
-        buttons[key] = CreateButton(BrokerSource(name))
+        buttons[key] = CreateButton(BrokerSource(name, object))
         buttons[key].key = key
     end
 end
