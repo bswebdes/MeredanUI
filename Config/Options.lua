@@ -1599,7 +1599,7 @@ function SelectArea(area, key)
     -- one tab only (e.g. Combat): no tab row, the page starts higher
     local tabbed = #area.tabs > 1
     window.scroll:ClearAllPoints()
-    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -96 or -64)
+    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -108 or -76)
     window.scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16)
     window.scroll:Show()
     ShowPage(area, key or area.current or area.tabs[1])
@@ -1648,16 +1648,16 @@ local function TileGrid(parent, areas, y, width)
 end
 
 -- Small dropdown in the header (profile, layout): caption above, current value, list on click
-local function HeaderDropdown(parent, caption, width, items, get, set)
+local function HeaderDropdown(parent, caption, width, height, items, get, set)
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(width, 34)
+    holder:SetSize(width, height + 12)
     local cap = UI.Text(holder, 9, "LEFT", UI.MUTED)
     cap:SetPoint("TOPLEFT")
     cap:SetText(caption:upper())
     local button = CreateFrame("Button", nil, holder)
     button:SetPoint("BOTTOMLEFT")
     button:SetPoint("BOTTOMRIGHT")
-    button:SetHeight(22)
+    button:SetHeight(height)
     local bg = UI.Box(button)
     local current = UI.Text(button, 12, "LEFT")
     current:SetPoint("LEFT", 8, 0)
@@ -1703,7 +1703,7 @@ local function CreateWindow()
     window.startHeader = CreateFrame("Frame", nil, window)
     window.startHeader:SetAllPoints()
     local title = UI.Title(window.startHeader, 20, "LEFT")
-    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetPoint("TOPLEFT", 16, -27)
     title:SetText("Meredan|cff8ecbb4UI|r")
     local version = UI.Text(window.startHeader, 11, "LEFT", UI.MUTED)
     version:SetPoint("LEFT", title, "RIGHT", 8, -1)
@@ -1713,7 +1713,7 @@ local function CreateWindow()
     window.areaHeader = CreateFrame("Frame", nil, window)
     window.areaHeader:SetAllPoints()
     local short = UI.Title(window.areaHeader, 18, "LEFT")
-    short:SetPoint("TOPLEFT", 16, -17)
+    short:SetPoint("TOPLEFT", 16, -28)
     short:SetText("m|cff8ecbb4UI|r")
     local back = CreateFrame("Button", nil, window.areaHeader)
     back:SetPoint("LEFT", short, "RIGHT", 14, 0)
@@ -1732,11 +1732,11 @@ local function CreateWindow()
     window.areaHeader:Hide()
 
     local close = UI.IconButton(window, "Close", function() window:Hide() end, 24)
-    close:SetPoint("TOPRIGHT", -10, -14)
+    close:SetPoint("TOPRIGHT", -10, -24)
 
     -- Collapse during preview: only the header stays, semi-transparent (opaque on mouseover)
     -- - so the whole preview is visible
-    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 52, 0.55
+    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 64, 0.55
     local collapsed, fullHeight, hiddenChildren = false, nil, {}
     local collapse, previewButton
     local keep = {}
@@ -1792,7 +1792,9 @@ local function CreateWindow()
 
     -- Profile and layout right at the top (the profile page manages them)
     local Profiles = ns.Profiles
-    local layoutDrop = HeaderDropdown(window, L["Layout"], 120, function()
+    -- same height and bottom edge as "Show all" (Benny: one line)
+    local rowHeight = previewButton:GetHeight()
+    local layoutDrop = HeaderDropdown(window, L["Layout"], 130, rowHeight, function()
         local items = {}
         for _, layout in ipairs(ns.LAYOUTS) do items[#items + 1] = { value = layout.id, label = layout.name } end
         return items
@@ -1800,13 +1802,13 @@ local function CreateWindow()
         ns.SetLayout(id)
         UI.MarkReload(L["Screen layout"])
     end)
-    layoutDrop:SetPoint("TOPRIGHT", previewButton, "TOPLEFT", -12, 6)
-    local profileDrop = HeaderDropdown(window, L["Profile"], 130, function()
+    layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", -12, 0)
+    local profileDrop = HeaderDropdown(window, L["Profile"], 150, rowHeight, function()
         local items = {}
         for _, name in ipairs(Profiles.List()) do items[#items + 1] = { value = name, label = name } end
         return items
     end, function() return ns.char.profile end, function(name) Profiles.Switch(name) end)
-    profileDrop:SetPoint("RIGHT", layoutDrop, "LEFT", -8, 0)
+    profileDrop:SetPoint("BOTTOMRIGHT", layoutDrop, "BOTTOMLEFT", -8, 0)
     for _, frame in ipairs({ close, collapse, previewButton, layoutDrop, profileDrop }) do keep[frame] = true end
 
     -- Reload bar at the bottom: appears once a setting that needs a reload was changed
@@ -1826,7 +1828,7 @@ local function CreateWindow()
 
     -- Content of an area page, scrolls for long pages
     local scroll = UI.ScrollArea(window)
-    scroll:SetPoint("TOPLEFT", PAD, -96)
+    scroll:SetPoint("TOPLEFT", PAD, -108)
     scroll:SetPoint("BOTTOMRIGHT", -28, 16)
     scroll.child:SetWidth(CONTENT_WIDTH) -- set before building so hints wrap correctly
     scroll:Hide()
@@ -1838,6 +1840,8 @@ local function CreateWindow()
         window.reloadShown = shown
         reloadBar:SetShown(shown)
         if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, shown and 52 or 16) end
+        -- the start page's links sit at the bottom: above the bar while it shows
+        if window.start then window.start:SetPoint("BOTTOMRIGHT", -PAD, shown and 52 or 16) end
     end
     UI.MarkReload = function(label)
         if not pending[label] then
@@ -1898,8 +1902,8 @@ local function CreateWindow()
     for _, area in ipairs(window.areas) do
         if #area.tabs > 1 then
             area.tabRow = CreateFrame("Frame", nil, window)
-            area.tabRow:SetPoint("TOPLEFT", PAD, -58)
-            area.tabRow:SetPoint("TOPRIGHT", -PAD, -58)
+            area.tabRow:SetPoint("TOPLEFT", PAD, -70)
+            area.tabRow:SetPoint("TOPRIGHT", -PAD, -70)
             area.tabRow:SetHeight(28)
             area.tabButtons = {}
             local prev
@@ -1916,7 +1920,7 @@ local function CreateWindow()
 
     -- Start page: tiles for mUI, then extensions, then the footer links
     local start = CreateFrame("Frame", nil, window)
-    start:SetPoint("TOPLEFT", PAD, -66)
+    start:SetPoint("TOPLEFT", PAD, -78)
     start:SetPoint("BOTTOMRIGHT", -PAD, 16)
     window.start = start
     local width = WIDTH - 2 * PAD
@@ -1938,7 +1942,8 @@ local function CreateWindow()
         link.text:SetPoint("LEFT")
         link.text:SetText(entry.label)
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
-        if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("TOPLEFT", 0, -(y + 4)) end
+        -- at the very bottom of the window (Benny), above the reload bar's place
+        if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
         link:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
         link:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
         link:SetScript("OnClick", function()
@@ -1955,7 +1960,7 @@ local function CreateWindow()
         prev = link
     end
     -- the window fits the start page (areas scroll their content)
-    local needed = 66 + y + 30 + 52 + 16
+    local needed = 78 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
     window:SetScript("OnShow", function()
