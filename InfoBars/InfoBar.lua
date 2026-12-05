@@ -10,7 +10,12 @@ local HEIGHT = 18
 
 local bar
 local cells = {}
-local sessionMoney = GetMoney()
+-- Start of the session: at load the game may still report 0 gold, so it is taken once the world is
+-- entered (otherwise the whole purse counted as earned, #114)
+local sessionMoney
+ns:On("PLAYER_ENTERING_WORLD", function()
+    if not sessionMoney then sessionMoney = GetMoney() end
+end)
 
 -- Helpers ------------------------------------------------------------------------------------
 
@@ -93,7 +98,7 @@ end
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
 function ns.GoldTooltip()
     Heading(L["Gold"])
-    local diff = GetMoney() - sessionMoney
+    local diff = GetMoney() - (sessionMoney or GetMoney())
     Line(L["This session"], (diff < 0 and "|cffff6060-" or "|cff60ff60+") .. Gold(math.abs(diff)) .. "|r")
     GameTooltip:AddLine(" ")
     local list, total = {}, 0
