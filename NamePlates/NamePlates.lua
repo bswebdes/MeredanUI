@@ -691,12 +691,18 @@ end
 PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
 ns.PlateTargetName = PlateTargetName
 
+-- ">>> name". Without the arrows when the client refuses to format a secret name.
+local function SetPlateTargetText(text, name)
+    if not pcall(text.SetFormattedText, text, ">>> %s", name) then text:SetText(name) end
+end
+ns.SetPlateTargetText = SetPlateTargetText
+
 local function UpdateTargetName(frame)
     local unit = UnitOf(frame)
     local show, name, r, g, b = false
     if unit and not frame.isFriendly then show, name, r, g, b = PlateTargetName(unit) end
     if show then
-        frame.TargetName:SetText(name)
+        SetPlateTargetText(frame.TargetName, name)
         frame.TargetName:SetTextColor(r, g, b)
     end
     frame.TargetName:SetShown(show)
