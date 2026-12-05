@@ -88,8 +88,8 @@ local function Heading(text, second)
 end
 local function Line(label, value) GameTooltip:AddDoubleLine(label, value, 0.8, 0.8, 0.8, 1, 1, 1) end
 
--- Server number from the player GUID ("Player-6952-..."): Forever reports the same realm name on
--- different servers, so the name alone can't tell characters apart
+-- Ruleset (PvE, PvP, RP, RP-PvP) from the server number in the player GUID ("Player-6952-..."):
+-- on PvE, Forever reports no realm name or realm ID at all, so the GUID is the only reliable source
 local function ServerID()
     local guid = UnitGUID("player")
     if not guid or (issecretvalue and issecretvalue(guid)) then return nil end
@@ -104,7 +104,7 @@ local function SaveMoney()
         server = ServerID() }
 end
 
--- Only characters of the current faction and server count (the current one always)
+-- Only characters of the current faction and ruleset count (the current one always)
 local function SameSide(key, info)
     if key == ns.charKey then return true end
     return info.faction ~= nil and info.faction == UnitFactionGroup("player")
@@ -114,10 +114,8 @@ end
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
 function ns.GoldTooltip()
     local faction, factionName = UnitFactionGroup("player")
-    local realm = ns.charKey and ns.charKey:match(" %- (.+)$")
     local color = PLAYER_FACTION_COLORS and PLAYER_FACTION_COLORS[faction == "Horde" and 0 or 1]
     local side = factionName and color and color:WrapTextInColorCode(factionName) or factionName
-    if side and realm and realm ~= "" then side = side .. "|cff8c8c8c · " .. select(2, ns.ShortRealm(realm)) .. "|r" end
     Heading(L["Gold"])
     if side then GameTooltip:AddLine(side, 0.55, 0.55, 0.55) end
     local diff = GetMoney() - (sessionMoney or GetMoney())
