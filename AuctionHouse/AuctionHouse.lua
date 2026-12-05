@@ -1398,6 +1398,10 @@ local function Park()
         -- Blizzard's post confirmation is tied to its own sell frame - we ask ourselves
         AuctionHouseFrame:UnregisterEvent("AUCTION_HOUSE_POST_WARNING")
         AuctionHouseFrame:UnregisterEvent("AUCTION_HOUSE_POST_ERROR")
+        -- its browse list was never shown, so its scroll box has no view: a failed search (server
+        -- busy) made it error in SetCustomError (#117). Our footer shows that failure instead.
+        local results = AuctionHouseFrame.BrowseResultsFrame
+        if results then results:UnregisterEvent("AUCTION_HOUSE_BROWSE_FAILURE") end
         -- Right-clicking bag items calls AuctionHouseFrame:SetPostItem. Blizzard's version locks the
         -- item in its (parked, never initialized) sell frame and errors on commodities (QueryItem:
         -- searchContext nil) - the item stays grayed out, can't be switched and the server rejects
