@@ -1259,7 +1259,8 @@ local PAGES = {
             local counts = {}
             for _, plugin in ipairs(plugins) do counts[plugin.kind] = (counts[plugin.kind] or 0) + 1 end
             -- five counters in one row
-            local tiles = page:Row(56)
+            local TILE_H = 62
+            local tiles = page:Row(TILE_H)
             tiles.muiWide = true
             local TILES = {
                 { #own, L["Modules of mUI · %d on"]:format(ownOn) },
@@ -1268,14 +1269,18 @@ local PAGES = {
             }
             local boxes = {}
             for i, tile in ipairs(TILES) do
+                -- flat dark card with a thin edge (like the table on the right), number and label with even padding
                 local box = CreateFrame("Frame", nil, tiles)
-                UI.Box(box)
-                local number = UI.Text(box, 20, "LEFT")
-                number:SetPoint("TOPLEFT", 12, -8)
+                local bg = box:CreateTexture(nil, "BACKGROUND")
+                bg:SetAllPoints()
+                bg:SetColorTexture(0, 0, 0, 0.28)
+                for _, edge in ipairs(ns.AddBorder(box, true)) do edge:SetVertexColor(1, 1, 1, 0.08) end
+                local number = UI.Text(box, 22, "LEFT", (tile[1] or 0) > 0 and UI.TEXT or UI.MUTED)
+                number:SetPoint("TOPLEFT", 14, -11)
                 number:SetText(tile[1])
                 local text = UI.Text(box, 11, "LEFT", UI.MUTED)
-                text:SetPoint("TOPLEFT", number, "BOTTOMLEFT", 0, -3)
-                text:SetPoint("RIGHT", -8, 0)
+                text:SetPoint("BOTTOMLEFT", 14, 11)
+                text:SetPoint("RIGHT", -10, 0)
                 text:SetWordWrap(false)
                 text:SetText(tile[2])
                 boxes[i] = box
@@ -1286,7 +1291,7 @@ local PAGES = {
                 for i, box in ipairs(boxes) do
                     box:ClearAllPoints()
                     box:SetPoint("TOPLEFT", tiles, "TOPLEFT", (i - 1) * (w + gap), 0)
-                    box:SetSize(w, 56)
+                    box:SetSize(w, TILE_H)
                 end
             end
             tiles:SetScript("OnSizeChanged", LayoutTiles)
