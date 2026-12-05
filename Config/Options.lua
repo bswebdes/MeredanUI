@@ -1439,6 +1439,9 @@ local PAGES = {
             if ns.ModuleLoaded("Immersion") then
                 Other(L["Immersion"], "immersionStyle", nil, L["Talk box, answers and rewards in the mUI look."], true)
             end
+            if ns.ModuleLoaded("RestedXP") then
+                Other(L["RestedXP"], "rxpSkin", nil, L["RestedXP's small windows (active targets, items) in the mUI look."], true)
+            end
             if C_AddOns.IsAddOnLoaded("Questie") then
                 for _, entry in ipairs(WindowEntries({ "questieSkin" }, Setter, Help)) do
                     entry.label = L["Questie settings"]

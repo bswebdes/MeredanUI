@@ -35,17 +35,42 @@ end
 
 -- RestedXP's window: shown (its logic needs that) but invisible while the tab is on -------------
 local hidden = false
+-- Its timer bars (flight time, quest timers: LibCandyBar, parented to UIParent) are anchored to that
+-- window, so they'd show up at the screen edge: invisible as well, shown in the tab instead. The bars
+-- come from a pool other addons share: alpha goes back before a bar returns to it (Stop callback).
+local fadedBars = setmetatable({}, { __mode = "k" })
+local function TimerBars()
+    local addon = RXP()
+    local container = addon and addon.RXPFrame and addon.RXPFrame.BarContainer
+    return container and container.bars or {}
+end
+local function FadeBars(on)
+    for _, bar in pairs(TimerBars()) do
+        if on then
+            bar:SetAlpha(0)
+            fadedBars[bar] = true
+        elseif fadedBars[bar] then
+            bar:SetAlpha(1)
+            fadedBars[bar] = nil
+        end
+    end
+end
 local function HideWindow(on)
     local addon = RXP()
     local frame = addon and addon.RXPFrame
     if not frame then return end
+    local arrow = addon.arrowFrame -- its own arrow: the tab shows mUI's arrow line instead
     if on then
         frame:SetAlpha(0)
         frame:SetScale(0.001)
+        if arrow then arrow:SetAlpha(0) arrow:EnableMouse(false) end
         hidden = true
+        FadeBars(true)
     elseif hidden then
         hidden = false
         frame:SetAlpha(1)
+        if arrow then arrow:SetAlpha(1) arrow:EnableMouse(true) end
+        FadeBars(false)
         local settings = addon.settings
         if settings and type(settings.LoadScales) == "function" then pcall(settings.LoadScales, settings)
         else frame:SetScale(1) end
@@ -159,6 +184,102 @@ local function ElementRow(parent, i)
     return row
 end
 
+-- Distance line under the current step (design): mUI's arrow towards RestedXP's waypoint, name and
+-- yards, colours like the quest tracker's distance (green near, gold, red far)
+local NEAR, MID, FAR = { 0.44, 0.80, 0.45 }, { 0.92, 0.77, 0.36 }, { 0.88, 0.38, 0.32 }
+local function DistanceColor(yards)
+    local from, to, t
+    if yards <= 100 then return unpack(NEAR) end
+    if yards <= 500 then from, to, t = NEAR, MID, (yards - 100) / 400
+    elseif yards < 1500 then from, to, t = MID, FAR, (yards - 500) / 1000
+    else return unpack(FAR) end
+    return from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t, from[3] + (to[3] - from[3]) * t
+end
+
+local function Waypoint()
+    local addon = RXP()
+    local element = addon and addon.arrowFrame and addon.arrowFrame.element
+    if type(element) ~= "table" or not (element.wx and element.wy) then return nil end
+    return element
+end
+
+local function UpdateDistance(line)
+    local element = Waypoint()
+    local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+    if not (element and HBD) then line.arrow:Hide() line.text:SetText("") return end
+    local ok, angle, yards = pcall(function()
+        local x, y, instance = HBD:GetPlayerWorldPosition()
+        if not x or (element.instance and element.instance ~= instance) then return nil end
+        local a, d = HBD:GetWorldVector(instance, x, y, element.wx, element.wy)
+        local facing = GetPlayerFacing()
+        return a and facing and (a - facing) or nil, d
+    end)
+    if not ok then return end
+    line.arrow:SetShown(angle ~= nil)
+    if angle then line.arrow:SetRotation(angle) end -- art points up, like the tracker's arrow
+    if yards then line.arrow:SetVertexColor(DistanceColor(yards)) end
+    local name = element.title or element.text
+    name = type(name) == "string" and name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n", " ") or nil
+    local dist = yards and L["%d yd"]:format(math.floor(yards + 0.5)) or nil
+    line.text:SetText((name and dist) and (name .. "  ·  " .. dist) or dist or name or "")
+end
+
+local function DistanceLine(parent)
+    local UI = ns.UI
+    local line = CreateFrame("Frame", nil, parent)
+    line:SetHeight(16)
+    line.arrow = UI.Icon(line, "Navigation", 15, UI.ACCENT)
+    line.arrow:SetPoint("LEFT", 0, 0)
+    line.text = UI.Text(line, 11, "LEFT", UI.MUTED)
+    line.text:SetPoint("LEFT", 20, 0)
+    line.text:SetPoint("RIGHT")
+    line.text:SetWordWrap(false)
+    line.elapsed = 0
+    line:SetScript("OnUpdate", function(self, elapsed)
+        self.elapsed = self.elapsed + elapsed
+        if self.elapsed < 0.05 then return end -- 20x per second, like the tracker's arrow
+        self.elapsed = 0
+        UpdateDistance(self)
+    end)
+    return line
+end
+
+-- RestedXP's timers (flight, quest) as small bars under the guide name
+local timerRows = {}
+local function TimerRow(parent, i)
+    if timerRows[i] then return timerRows[i] end
+    local UI = ns.UI
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(16)
+    row.label = UI.Text(row, 11, "LEFT")
+    row.label:SetPoint("LEFT")
+    row.label:SetWordWrap(false)
+    row.time = UI.Text(row, 11, "RIGHT", UI.MUTED)
+    row.time:SetPoint("RIGHT")
+    row.bar = CreateFrame("StatusBar", nil, row)
+    row.bar:SetHeight(3)
+    row.bar:SetPoint("BOTTOMLEFT")
+    row.bar:SetPoint("BOTTOMRIGHT")
+    row.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    row.bar:SetStatusBarColor(unpack(UI.ACCENT))
+    local bg = row.bar:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(1, 1, 1, 0.1)
+    row.label:SetPoint("RIGHT", row.time, "LEFT", -8, 0)
+    row:SetScript("OnUpdate", function(self)
+        local bar = self.candy
+        if not (bar and bar.exp) then return end
+        local left = math.max(bar.exp - GetTime(), 0)
+        local total = math.max((bar.exp or 0) - (bar.start or 0), 0.01)
+        self.bar:SetMinMaxValues(0, total)
+        self.bar:SetValue(left)
+        self.time:SetText(("%d:%02d"):format(math.floor(left / 60), math.floor(left % 60)))
+        if left <= 0 and ns.RefreshTracker then self.candy = nil ns.RefreshTracker() end
+    end)
+    timerRows[i] = row
+    return row
+end
+
 local function BuildButtons(parent)
     local UI = ns.UI
     local bar = CreateFrame("Frame", nil, parent)
@@ -228,6 +349,25 @@ local function Layout(parent, y, width)
     top:Show()
     y = y + 28 + 8
 
+    -- running timers (sorted: shortest first)
+    local timers = {}
+    for label, bar in pairs(TimerBars()) do
+        if bar.exp and bar.exp > GetTime() then timers[#timers + 1] = { label = label, bar = bar } end
+    end
+    table.sort(timers, function(a, b) return a.bar.exp < b.bar.exp end)
+    for i, timer in ipairs(timers) do
+        local row = TimerRow(parent, i)
+        row.candy = timer.bar
+        row.label:SetText(timer.label ~= "" and timer.label or L["Timer"])
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+        row:SetWidth(width)
+        row:Show()
+        y = y + 16 + 6
+    end
+    for i = #timers + 1, #timerRows do timerRows[i]:Hide() timerRows[i].candy = nil end
+    if #timers > 0 then y = y + 4 end
+
     -- active steps in guide order, at most MAX_STEPS shown
     local steps = {}
     for _, step in pairs(addon.RXPFrame.activeSteps) do
@@ -235,6 +375,7 @@ local function Layout(parent, y, width)
     end
     table.sort(steps, function(a, b) return (a.index or 0) < (b.index or 0) end)
     local s, e = 0, 0
+    local distanceShown = false
     for _, step in ipairs(steps) do
         if s >= MAX_STEPS then break end
         s = s + 1
@@ -273,8 +414,21 @@ local function Layout(parent, y, width)
                 y = y + height + 2
             end
         end
+        -- the waypoint belongs to this step: distance line below its elements
+        local waypoint = first and Waypoint()
+        if waypoint and (waypoint.step == nil or waypoint.step == step) then
+            view.distance = view.distance or DistanceLine(parent)
+            view.distance:ClearAllPoints()
+            view.distance:SetPoint("TOPLEFT", parent, "TOPLEFT", 14 + 6, -(y + 2))
+            view.distance:SetWidth(width - 20)
+            view.distance:Show()
+            UpdateDistance(view.distance)
+            y = y + 2 + 16 + 2
+            distanceShown = true
+        end
         y = y + 8
     end
+    if not distanceShown and view.distance then view.distance:Hide() end
     for i = s + 1, #stepHeads do stepHeads[i]:Hide() end
     for i = e + 1, #elementRows do elementRows[i]:Hide() end
     view.buttons:ClearAllPoints()
@@ -288,6 +442,8 @@ end
 local function HideView()
     if view.top then view.top:Hide() end
     if view.buttons then view.buttons:Hide() end
+    if view.distance then view.distance:Hide() end
+    for _, row in ipairs(timerRows) do row:Hide() end
     for _, head in ipairs(stepHeads) do head:Hide() end
     for _, row in ipairs(elementRows) do row:Hide() end
 end
@@ -307,6 +463,72 @@ ns.TrackerGuide = {
     end,
     Hide = HideView,
 }
+
+-- RestedXP's small windows (Active Targets, Active Items) in mUI's look. Their buttons are secure
+-- (target macros, item use): never moved, resized or re-parented, only a thin edge is added to each,
+-- out of combat. RestedXP redraws its theme through UpdateSubTheme: the look is re-applied after it.
+local function SkinButtons(list)
+    if InCombatLockdown() then return ns.AfterCombat(function() SkinButtons(list) end) end
+    for _, button in ipairs(list or {}) do
+        if not button.muiEdge then
+            button.muiEdge = ns.AddBorder(button, true)
+            for _, edge in ipairs(button.muiEdge) do edge:SetVertexColor(unpack(ns.Material().item)) end
+        end
+    end
+end
+
+local function RestyleMini(window)
+    local frame, title = window.frame, window.title
+    if not frame then return end
+    for _, f in ipairs({ frame, title }) do
+        if f and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
+        if f and f.shadow then f.shadow:Hide() end
+    end
+    if not frame.muiBg then
+        local UI = ns.UI
+        frame.muiBg = UI.Box(frame, { 0.07, 0.075, 0.08, 0.92 })
+        for _, edge in ipairs(ns.AddBorder(frame, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
+        if title then
+            title.muiBg = UI.Box(title, { 0.07, 0.075, 0.08, 0.96 })
+            for _, edge in ipairs(ns.AddBorder(title, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
+        end
+    end
+    if title and title.text then
+        title.text:SetFont(ns.FontFor("display"), 11, "")
+        title.text:SetTextColor(unpack(ns.UI.HEADING))
+        title:SetWidth(title.text:GetStringWidth() + 14)
+    end
+    SkinButtons(window.enemyTargetButtons)
+    SkinButtons(window.friendlyTargetButtons)
+    SkinButtons(window.buttonList or window.buttons)
+end
+
+local function SkinMini(window)
+    if type(window) ~= "table" or window.muiHooked then return end
+    window.muiHooked = true
+    if type(window.UpdateSubTheme) == "function" then hooksecurefunc(window, "UpdateSubTheme", RestyleMini) end
+    RestyleMini(window)
+end
+
+local function SkinMiniWindows()
+    local addon = RXP()
+    if not addon then return end
+    local targeting = addon.targeting
+    if targeting and targeting.activeTargetWindow then
+        SkinMini(targeting.activeTargetWindow)
+        if not targeting.muiHooked and type(targeting.UpdateTargetFrame) == "function" then
+            targeting.muiHooked = true
+            hooksecurefunc(targeting, "UpdateTargetFrame", function(self)
+                local window = self.activeTargetWindow
+                if window then
+                    SkinButtons(window.enemyTargetButtons)
+                    SkinButtons(window.friendlyTargetButtons)
+                end
+            end)
+        end
+    end
+    if addon.activeItemWindow then SkinMini(addon.activeItemWindow) end
+end
 
 -- Keep RestedXP's window invisible while the tab exists; refresh the tracker on RestedXP's changes
 local function Apply()
@@ -334,6 +556,31 @@ ns:On("PLAYER_LOGIN", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
+        -- new timer bars: invisible too while the tab is on, and shown in the tab
+        if addon and type(addon.StartTimer) == "function" then
+            hooksecurefunc(addon, "StartTimer", function()
+                if hidden then FadeBars(true) end
+                if ns.RefreshTracker then ns.RefreshTracker() end
+            end)
+        end
+        local candy = LibStub and LibStub("LibCandyBar-3.0", true)
+        if candy and candy.RegisterCallback then
+            candy.RegisterCallback(listener, "LibCandyBar_Stop", function(_, bar)
+                if fadedBars[bar] then bar:SetAlpha(1) fadedBars[bar] = nil end
+                if ns.RefreshTracker then C_Timer.After(0, ns.RefreshTracker) end
+            end)
+        end
         Apply()
+        if ns.db.rxpSkin ~= false then
+            pcall(SkinMiniWindows)
+            -- the windows may be created later: skin them then
+            local targeting = addon and addon.targeting
+            if targeting and type(targeting.CreateTargetFrame) == "function" then
+                hooksecurefunc(targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) end)
+            end
+            if addon and type(addon.CreateActiveItemFrame) == "function" then
+                hooksecurefunc(addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) end)
+            end
+        end
     end)
 end)
