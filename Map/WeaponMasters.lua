@@ -219,6 +219,7 @@ function Provider:RefreshAllData()
     self:Place()
 end
 
+Provider.Place = ns.PerfProbe("Map: weapon master pins", Provider.Place) -- runs on every zoom step
 function Provider:OnCanvasScaleChanged() self:Place() end
 function Provider:OnCanvasSizeChanged() self:Place() end
 

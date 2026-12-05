@@ -220,42 +220,64 @@ local function PatchAreaLabel(canvas, label)
         icon:Hide()
         label.muiFaction[i] = icon
     end
-    label:SetScript("OnUpdate", ns.PerfProbe("Map: area label", function(self)
-        AreaLabelFrameMixin.OnUpdate(self)
+    -- Own OnUpdate instead of Blizzard's + a patch: Blizzard clears and sets the label every frame,
+    -- and patching the name afterwards marked it dirty every frame, so the text was laid out again
+    -- on every frame while the mouse was over the map (choppy zooming, #128). Now it only works when
+    -- the cursor moved or the map changed; SetLabel itself skips unchanged text.
+    local lastX, lastY, lastMap, lastFaction
+    local function PlaceCrests(self, faction)
         for _, icon in ipairs(self.muiFaction) do icon:Hide() end
-        if ns.db.mapZoneLevels == false or not canvas:IsCanvasMouseFocus() then return end
-        local info = self.labelInfoByType[MAP_AREA_LABEL_TYPE.AREA_NAME]
-        if not (info and info.name) then return end
-        local x, y = canvas:GetNormalizedCursorPosition()
-        local at = C_Map.GetMapInfoAtPosition(canvas:GetMapID(), x, y)
-        if not (at and at.mapID ~= canvas:GetMapID()) then return end
-        if not info.name:find("|c") then -- Blizzard supplied no levels (Forever)
-            local text = ns.ZoneLevelText(at.mapID)
-            if text then info.name = info.name .. text end
-        end
-        local faction = ZONE_FACTION[at.mapID]
-        if faction then
-            info.nameColor = FACTION_COLOR[faction]
-            self.dirty = true
-        end
-        self.dirty = true
-        self:EvaluateLabels()
-        if faction then
-            local half = (self.Name:GetStringWidth() or 0) / 2
-            local prev
-            for i, atlas in ipairs(FACTION_ATLAS[faction]) do
-                local icon = self.muiFaction[i]
-                icon:SetAtlas(atlas)
-                icon:ClearAllPoints()
-                if prev then
-                    icon:SetPoint("RIGHT", prev, "LEFT", -2, 0)
-                else
-                    icon:SetPoint("RIGHT", self.Name, "CENTER", -half - 6, 0)
-                end
-                icon:Show()
-                prev = icon
+        if not faction then return end
+        local half = (self.Name:GetStringWidth() or 0) / 2
+        local prev
+        for i, atlas in ipairs(FACTION_ATLAS[faction]) do
+            local icon = self.muiFaction[i]
+            icon:SetAtlas(atlas)
+            icon:ClearAllPoints()
+            if prev then
+                icon:SetPoint("RIGHT", prev, "LEFT", -2, 0)
+            else
+                icon:SetPoint("RIGHT", self.Name, "CENTER", -half - 6, 0)
             end
+            icon:Show()
+            prev = icon
         end
+    end
+    label:SetScript("OnUpdate", ns.PerfProbe("Map: area label", function(self)
+        local AREA = MAP_AREA_LABEL_TYPE.AREA_NAME
+        if not canvas:IsCanvasMouseFocus() then
+            if lastMap ~= nil then
+                lastX, lastY, lastMap, lastFaction = nil, nil, nil, nil
+                self:ClearLabel(AREA)
+                PlaceCrests(self, nil)
+            end
+            self:EvaluateLabels()
+            return
+        end
+        local mapID = canvas:GetMapID()
+        local x, y = canvas:GetNormalizedCursorPosition()
+        if x == lastX and y == lastY and mapID == lastMap then
+            self:EvaluateLabels() -- other label types (e.g. Blizzard's own) still settle here
+            return
+        end
+        lastX, lastY, lastMap = x, y, mapID
+        local name, color, faction
+        local at = C_Map.GetMapInfoAtPosition(mapID, x, y)
+        if at and at.mapID ~= mapID then
+            name = at.name
+            if name and ns.db.mapZoneLevels ~= false then
+                local text = ns.ZoneLevelText(at.mapID)
+                if text then name = name .. text end
+                faction = ZONE_FACTION[at.mapID]
+                color = faction and FACTION_COLOR[faction] or nil
+            end
+        else
+            name = MapUtil.FindBestAreaNameAtMouse(mapID, x, y)
+        end
+        if name then self:SetLabel(AREA, name, nil, color) else self:ClearLabel(AREA) end
+        self:EvaluateLabels()
+        if faction ~= lastFaction or faction then PlaceCrests(self, faction) end
+        lastFaction = faction
     end))
 end
 
@@ -568,6 +590,7 @@ function EntranceProvider:RefreshAllData()
     self:Place()
 end
 
+EntranceProvider.Place = ns.PerfProbe("Map: entrance pins", EntranceProvider.Place) -- runs on every zoom step
 function EntranceProvider:OnCanvasScaleChanged() self:Place() end
 function EntranceProvider:OnCanvasSizeChanged() self:Place() end
 
