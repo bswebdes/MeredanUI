@@ -21,5 +21,6 @@ Map/DungeonPinData.lua
 Map/DungeonPins.lua
 Map/DungeonLoot.lua
 Map/DungeonPanel.lua
+Map/HBDPins.lua
 Map/WorldMap.lua
 Map/FlightMap.lua

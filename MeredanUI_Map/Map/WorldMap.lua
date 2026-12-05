@@ -1274,6 +1274,8 @@ local function CreateWindow()
     pinButton:ClearAllPoints()
     pinButton:SetPoint("TOPLEFT", 12, -12)
     pinButton:SetFrameLevel(9000) -- above all map pins and revealed areas (Map/MapExtras.lua)
+    -- other addons' HereBeDragons icons (RestedXP …) onto our map (Map/HBDPins.lua)
+    if ns.AttachHBDPins then ns.AttachHBDPins(canvas) end
     -- Questie installed: its icons move onto our map (Quests/QuestieBridge.lua), toggle below the pin button
     if ns.Questie and ns.Questie.IsLoaded() then
         ns.Questie.AttachMap(canvas)

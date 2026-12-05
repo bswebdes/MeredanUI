@@ -42,6 +42,7 @@ ns.MODULE_AREAS = {
     { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
     { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie", "Questie" }, { "RareScanner", "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon", "Bagnon" },
     { "Details", "Details!", "Details" }, { "Plater", "Plater", "Plater" }, { "Immersion", "Immersion", "Immersion" },
+    { "RestedXP", "RestedXP", "RXPGuides" },
     { "Themes", "Themes" }, { "Extras", "Extras" },
 }
 -- Module addon switched on for this character (true while the area still lives in the base)

@@ -107,6 +107,66 @@ local function Header(i)
     return headers[i]
 end
 
+-- RestedXP installed (MeredanUI_RestedXP, ns.TrackerGuide): a tab row "Quests | Guide" takes the
+-- place of the Quests header (design "Tracker: Reiter Guide"); the guide tab shows its steps
+local tabBar
+local function TabBar()
+    if tabBar then return tabBar end
+    local UI = ns.UI
+    tabBar = CreateFrame("Frame", nil, content)
+    tabBar:SetHeight(HEADER_H)
+    local function Tab(key, text)
+        local b = CreateFrame("Button", nil, tabBar)
+        b:SetHeight(HEADER_H)
+        b.text = UI.Heading(b, 14, "LEFT")
+        b.text:SetPoint("LEFT", 8, 0)
+        b.text:SetText(text)
+        b.count = UI.Text(b, 12, "LEFT", UI.MUTED)
+        b.count:SetPoint("LEFT", b.text, "RIGHT", 6, 0)
+        b.line = b:CreateTexture(nil, "OVERLAY")
+        b.line:SetHeight(2)
+        b.line:SetPoint("BOTTOMLEFT")
+        b.line:SetPoint("BOTTOMRIGHT")
+        b.line:SetColorTexture(UI.HEADING[1], UI.HEADING[2], UI.HEADING[3], 1)
+        b:SetScript("OnClick", function()
+            ns.db.trackerTab = key ~= "quests" and key or nil
+            if ns.RefreshTracker then ns.RefreshTracker() end
+        end)
+        return b
+    end
+    tabBar.quests = Tab("quests", L["Quests"])
+    tabBar.quests:SetPoint("BOTTOMLEFT")
+    tabBar.guide = Tab("guide", L["Guide"])
+    tabBar.guide:SetPoint("LEFT", tabBar.quests, "RIGHT", 2, 0)
+    tabBar.sign = CreateFrame("Button", nil, tabBar)
+    tabBar.sign:SetSize(20, HEADER_H)
+    tabBar.sign:SetPoint("RIGHT")
+    tabBar.sign.icon = UI.Icon(tabBar.sign, "Minus", 12, UI.MUTED)
+    tabBar.sign.icon:SetPoint("RIGHT", -2, 0)
+    tabBar.sign:SetScript("OnClick", function() ToggleCollapsed(ns.db.trackerTab or "quests") end)
+    tabBar.sign:SetScript("OnEnter", function(self) self.icon:SetVertexColor(unpack(UI.ACCENT)) end)
+    tabBar.sign:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(UI.MUTED)) end)
+    tabBar.line = tabBar:CreateTexture(nil, "ARTWORK")
+    tabBar.line:SetHeight(1)
+    tabBar.line:SetPoint("BOTTOMLEFT")
+    tabBar.line:SetPoint("BOTTOMRIGHT")
+    tabBar.line:SetColorTexture(UI.HEADING[1], UI.HEADING[2], UI.HEADING[3], 0.35)
+    function tabBar:Set(active, count)
+        local UI2 = ns.UI
+        for key, b in pairs({ quests = self.quests, guide = self.guide }) do
+            local on = key == active
+            b.text:SetTextColor(unpack(on and UI2.HEADING or UI2.MUTED))
+            b.line:SetShown(on)
+        end
+        self.quests.count:SetText(count or "")
+        for _, b in ipairs({ self.quests, self.guide }) do
+            b:SetWidth(8 + b.text:GetUnboundedStringWidth() + (b.count:GetText() ~= "" and (6 + b.count:GetUnboundedStringWidth()) or 0) + 10)
+        end
+        ns.SetIcon(self.sign.icon, Collapsed(active) and "Plus" or "Minus")
+    end
+    return tabBar
+end
+
 -- The header of the section being scrolled sticks at the top (until the next one pushes it away)
 local sticky
 local function UpdateSticky(offset)
@@ -1068,6 +1128,39 @@ local function Layout()
         instanceBlock:Hide()
     end
 
+    -- RestedXP: tab row instead of the Quests header; the guide tab replaces quests and recipes
+    local guideTab = ns.TrackerGuide and ns.TrackerGuide.Available() and not bossMode
+    local tab = guideTab and (ns.db.trackerTab == "guide" and "guide" or "quests") or "quests"
+    local function QuestCount()
+        local numQuests = 0
+        for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+            local info = C_QuestLog.GetInfo(index)
+            if info and not info.isHeader and not info.isHidden and not info.isTask then numQuests = numQuests + 1 end
+        end
+        return numQuests .. "/" .. C_QuestLog.GetMaxNumQuestsCanAccept()
+    end
+    if guideTab then
+        local bar = TabBar()
+        y = y + (h > 0 and SECTION_GAP or 0)
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", 0, -y)
+        bar:SetWidth(WIDTH)
+        bar:Set(tab, QuestCount())
+        bar:Show()
+        y = y + HEADER_H + 6
+    elseif tabBar then
+        tabBar:Hide()
+    end
+    if tab == "guide" then
+        if not Collapsed("guide") then
+            y = y + ns.TrackerGuide.Layout(content, y, WIDTH)
+        else
+            ns.TrackerGuide.Hide()
+        end
+    elseif ns.TrackerGuide then
+        ns.TrackerGuide.Hide()
+    end
+
     -- 2) Tracked quests
     local watched = {}
     for i = 1, C_QuestLog.GetNumQuestWatches() do
@@ -1109,13 +1202,9 @@ local function Layout()
             end
         end
     end
+    if tab == "guide" then wipe(watched) end -- guide tab: no quest rows
     if #watched > 0 then
-        local numQuests = 0
-        for index = 1, C_QuestLog.GetNumQuestLogEntries() do
-            local info = C_QuestLog.GetInfo(index)
-            if info and not info.isHeader and not info.isHidden and not info.isTask then numQuests = numQuests + 1 end
-        end
-        AddHeader("quests", L["Quests"], numQuests .. "/" .. C_QuestLog.GetMaxNumQuestsCanAccept(), h > 0)
+        if not guideTab then AddHeader("quests", L["Quests"], QuestCount(), h > 0) end
         if not Collapsed("quests") then
             if OptOn("trackerGroupZone") then
                 -- zone = the quest log header above the quest; groups in order of their first quest
@@ -1154,7 +1243,7 @@ local function Layout()
 
     -- 3) Tracked recipes
     local recipes = C_TradeSkillUI.GetRecipesTracked and C_TradeSkillUI.GetRecipesTracked(false) or {}
-    if #recipes > 0 and not bossMode then
+    if #recipes > 0 and not bossMode and tab ~= "guide" then
         AddHeader("recipes", L["Professions"], nil, h > 0)
         if not Collapsed("recipes") then
             for _, recipeID in ipairs(recipes) do AddRecipe(recipeID) end
@@ -1171,7 +1260,7 @@ local function Layout()
     content:SetHeight(math.max(y, 1))
     tracker:SetHeight(math.max(math.min(y, MaxHeight((anchor:GetTop() or UIParent:GetTop()) - shift)), 1))
     tracker.UpdateScroll()
-    tracker:SetShown(h > 0 and not bossHidden)
+    tracker:SetShown((h > 0 or guideTab) and not bossHidden)
 
     UpdateArrow(true)
     lastItems = items

@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eRestedXP|r
+## Notes: mUI module: RestedXP Guides in mUI's quest tracker. Works with RestedXP Guides.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Questie, MeredanUI_Quests, MeredanUI_Professions, MeredanUI_CraftQueue, MeredanUI_Map, RXPGuides
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+Quests/RestedXP.lua

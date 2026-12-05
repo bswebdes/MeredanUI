@@ -71,6 +71,7 @@ EXTERNAL_OPTIONAL = {
     "MeredanUI_Details": ["Details"],
     "MeredanUI_Plater": ["Plater"],
     "MeredanUI_Immersion": ["Immersion"],
+    "MeredanUI_RestedXP": ["RXPGuides"],
 }
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {
@@ -83,7 +84,7 @@ ORDER = [
     "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars",
     "MeredanUI_Bags", "MeredanUI_Bagnon", "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_Immersion", "MeredanUI_NPC",
     "MeredanUI_Spellbook", "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue",
-    "MeredanUI_Map", "MeredanUI_Chat", "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades",
+    "MeredanUI_Map", "MeredanUI_RestedXP", "MeredanUI_Chat", "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades",
     "MeredanUI_Tooltip", "MeredanUI_Nameplates", "MeredanUI_Plater", "MeredanUI_Toasts", "MeredanUI_RareScanner",
     "MeredanUI_BossMods", "MeredanUI_Combat", "MeredanUI_Details",
 ]

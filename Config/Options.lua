@@ -1648,6 +1648,13 @@ if ns.IS_FOREVER then
                 page:AddCheckbox(L["Remind me of class quests"], Getter("classQuestReminder"), Setter("classQuestReminder"),
                     Help(L["When a class quest for a new ability becomes available, e.g. Bear Form or the Voidwalker. Click the message to put a pin on the map."]))
             end
+            -- RestedXP Guides (module MeredanUI_RestedXP): its steps as a tracker tab
+            if ns.ModuleLoaded("RestedXP") then
+                page:AddHeader("RestedXP")
+                page:AddCheckbox(L["Guide tab in the tracker"], On("rxpTracker"), Setter("rxpTracker", function()
+                    if ns.ApplyRestedXP then ns.ApplyRestedXP() end
+                end), Help(L["The current guide steps in mUI's look as a second tab of the tracker. RestedXP's own window stays out of sight."]))
+            end
             if ns.Questie and ns.Questie.IsLoaded() then
                 page:AddHeader("Questie")
                 page:AddCheckbox(L["Next objective with distance"], On("trackerQuestieDistance"), TrackerSetter("trackerQuestieDistance"))

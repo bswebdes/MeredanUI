@@ -9,6 +9,7 @@ move-folders:
   MeredanUI/MeredanUI_BossMods: MeredanUI_BossMods
   MeredanUI/MeredanUI_Questie: MeredanUI_Questie
   MeredanUI/MeredanUI_RareScanner: MeredanUI_RareScanner
+  MeredanUI/MeredanUI_RestedXP: MeredanUI_RestedXP
   MeredanUI/MeredanUI_Themes: MeredanUI_Themes
   MeredanUI/MeredanUI_UnitFrames: MeredanUI_UnitFrames
   MeredanUI/MeredanUI_ActionBars: MeredanUI_ActionBars
@@ -62,6 +63,7 @@ externals:
 optional-dependencies:
   - questie
   - rarescanner
+  - restedxp-guide
 
 ignore:
   - README.md
