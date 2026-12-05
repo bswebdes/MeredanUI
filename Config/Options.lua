@@ -219,15 +219,38 @@ local WINDOWS = {
 }
 local WINDOW_BY_KEY = {}
 for _, entry in ipairs(WINDOWS) do WINDOW_BY_KEY[entry[1]] = entry end
--- Skins page in groups
-local SKIN_GROUPS = {
-    { L["Character"], { "characterWindow", "spellbookWindow", "talentWindow", "professionWindow", "legacyWindow", "dressUpSkin", "collectionsWindow", "stableSkin", "socketSkin", "tabardSkin" } },
+-- mUI's own windows (own logic, Blizzard's window is replaced): Modules page. Pure looks for
+-- Blizzard's windows (functions stay Blizzard's): Skins page. (Benny 05.12.2026: the map is a module)
+local WINDOW_GROUPS = {
+    { L["Character"], { "characterWindow", "spellbookWindow", "talentWindow", "professionWindow", "legacyWindow", "collectionsWindow" } },
     { L["World"], { "mapWindow", "flightWindow" } },
     { L["NPCs"], { "merchantWindow", "trainerWindow", "gossipWindow", "questWindow", "mailWindow", "tradeWindow", "auctionWindow" } },
-    { L["Social"], { "friendsWindow", "guildSkin", "groupFinderSkin", "scoreboardSkin", "petitionSkin", "skinDialogs", "readyCheckWindow", "guildOverview", "guildInactive" } },
-    { L["Combat"], { "lossOfControlSkin" } },
-    { L["System"], { "addonListWindow", "macroSkin", "calendarSkin", "clockSkin", "deathRecapSkin", "questieSkin" } },
+    { L["Social"], { "friendsWindow", "readyCheckWindow", "addonListWindow" } },
 }
+local SKIN_GROUPS = {
+    { L["Character"], { "dressUpSkin", "stableSkin", "socketSkin", "tabardSkin" } },
+    { L["Social"], { "guildSkin", "groupFinderSkin", "scoreboardSkin", "petitionSkin", "skinDialogs", "guildOverview", "guildInactive" } },
+    { L["Combat"], { "lossOfControlSkin" } },
+    { L["System"], { "macroSkin", "calendarSkin", "clockSkin", "deathRecapSkin", "questieSkin" } },
+}
+
+-- Checkbox entries for one group of windows/skins (with a notice when another addon does the job)
+local function WindowEntries(keys, setter, help)
+    local entries = {}
+    for _, key in ipairs(keys) do
+        local entry = WINDOW_BY_KEY[key]
+        if entry then
+            local label = L[entry[2]]
+            local other = (key == "auctionWindow" and ns.OtherAddon(ns.AUCTION_ADDONS))
+                or (key == "mailWindow" and ns.OtherAddon(ns.MAIL_ADDONS))
+                or ((key == "gossipWindow" or key == "questWindow") and ns.OtherAddon(ns.NPC_ADDONS))
+            if other then label = label .. "  |cffd9b25b" .. L["%s active"]:format(other) .. "|r" end
+            entries[#entries + 1] = { label = label, get = function() return ns.db[key] ~= false end,
+                set = setter(key), opts = help(L[entry[3]], true) }
+        end
+    end
+    return entries
+end
 
 -- Pages --------------------------------------------------------------------------------
 -- key stays stable (ShowSettings(key)); group = heading in the navigation;
@@ -1143,6 +1166,13 @@ local PAGES = {
                     get = function() return ns.db.upgrades ~= "off" end,
                     set = function(value) ns.db.upgrades = value and "damage" or "off" end },
             }, 2)
+            -- mUI's own windows (Forever): each replaces Blizzard's window with its own
+            if ns.IS_FOREVER then
+                for _, group in ipairs(WINDOW_GROUPS) do
+                    page:AddHeader(L["Windows"] .. " · " .. group[1])
+                    page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 2)
+                end
+            end
             -- Another addon for the same job (Core/OtherAddons.lua): pick mUI or the addon
             local found = ns.OtherAddonsFound()
             if #found > 0 then
@@ -1178,31 +1208,21 @@ local PAGES = {
                 return
             end
             page:AddCheckbox(L["All skins"], function()
-                for _, entry in ipairs(WINDOWS) do
-                    if ns.db[entry[1]] == false then return false end
+                for _, group in ipairs(SKIN_GROUPS) do
+                    for _, key in ipairs(group[2]) do
+                        if ns.db[key] == false then return false end
+                    end
                 end
                 return true
             end, function(value)
-                for _, entry in ipairs(WINDOWS) do ns.db[entry[1]] = value end
+                for _, group in ipairs(SKIN_GROUPS) do
+                    for _, key in ipairs(group[2]) do ns.db[key] = value end
+                end
                 page:Refresh()
             end, RELOAD)
             for _, group in ipairs(SKIN_GROUPS) do
                 page:AddHeader(group[1])
-                local entries = {}
-                for _, key in ipairs(group[2]) do
-                    local entry = WINDOW_BY_KEY[key]
-                    if entry then
-                        local label = L[entry[2]]
-                        -- another auction house addon is active: show a notice, ours stays off
-                        local other = (key == "auctionWindow" and ns.OtherAddon(ns.AUCTION_ADDONS))
-                            or (key == "mailWindow" and ns.OtherAddon(ns.MAIL_ADDONS))
-                            or ((key == "gossipWindow" or key == "questWindow") and ns.OtherAddon(ns.NPC_ADDONS))
-                        if other then label = label .. "  |cffd9b25b" .. L["%s active"]:format(other) .. "|r" end
-                        entries[#entries + 1] = { label = label, get = function() return ns.db[key] ~= false end,
-                            set = Setter(key), opts = Help(L[entry[3]], true) }
-                    end
-                end
-                page:AddCheckboxGrid(entries, 3)
+                page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 3)
             end
             if ns.OtherAddon(ns.NPC_ADDONS) == "Immersion" then
                 page:AddHeader(L["Other addons"])
