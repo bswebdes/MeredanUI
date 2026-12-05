@@ -539,10 +539,52 @@ local function SkinMiniWindows()
     if addon.activeItemWindow then SkinMini(addon.activeItemWindow) end
 end
 
+-- Active Targets and Active Items docked right under mUI's tracker (side by side), so they belong to
+-- it instead of standing anywhere. They hold secure buttons: anchored out of combat only, never
+-- re-parented or resized. Re-docked whenever one shows, hides or the tracker moves.
+local function DockFrames()
+    local addon = RXP()
+    local tracker = G("MeredanUITracker")
+    if not (addon and tracker and Enabled()) then return end
+    if InCombatLockdown() then return ns.AfterCombat(function() DockFrames() end) end
+    local targets = addon.targeting and addon.targeting.activeTargetWindow and addon.targeting.activeTargetWindow.frame
+    local items = addon.activeItemWindow and addon.activeItemWindow.frame
+    local left = tracker
+    local first = true
+    for _, frame in ipairs({ targets, items }) do
+        if frame and frame:IsShown() then
+            frame:ClearAllPoints()
+            if first then
+                frame:SetPoint("TOPLEFT", tracker, "BOTTOMLEFT", 2, -18) -- room for the title above it
+            else
+                frame:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0)
+            end
+            left, first = frame, false
+        end
+    end
+end
+
+local function HookDock(frame)
+    if not frame or frame.muiDockHooked then return end
+    frame.muiDockHooked = true
+    frame:HookScript("OnShow", function() C_Timer.After(0, DockFrames) end)
+    frame:HookScript("OnHide", function() C_Timer.After(0, DockFrames) end)
+end
+
+local function SetupDock()
+    local addon = RXP()
+    if not addon then return end
+    local targets = addon.targeting and addon.targeting.activeTargetWindow
+    HookDock(targets and targets.frame)
+    HookDock(addon.activeItemWindow and addon.activeItemWindow.frame)
+    DockFrames()
+end
+
 -- Keep RestedXP's window invisible while the tab exists; refresh the tracker on RestedXP's changes
 local function Apply()
     HideWindow(Enabled() and Ready())
     if ns.RefreshTracker then ns.RefreshTracker() end
+    pcall(SetupDock)
 end
 ns.ApplyRestedXP = Apply -- settings switch
 
@@ -585,10 +627,10 @@ ns:On("PLAYER_LOGIN", function()
             -- the windows may be created later: skin them then
             local targeting = addon and addon.targeting
             if targeting and type(targeting.CreateTargetFrame) == "function" then
-                hooksecurefunc(targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) end)
+                hooksecurefunc(targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
             if addon and type(addon.CreateActiveItemFrame) == "function" then
-                hooksecurefunc(addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) end)
+                hooksecurefunc(addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
         end
     end)
