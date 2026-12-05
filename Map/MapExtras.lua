@@ -256,10 +256,13 @@ local function PatchAreaLabel(canvas, label)
         end
         local mapID = canvas:GetMapID()
         local x, y = canvas:GetNormalizedCursorPosition()
-        if x == lastX and y == lastY and mapID == lastMap then
+        -- at most 10 times a second: while zooming the map moves under the cursor on every frame
+        local now = GetTime()
+        if (x == lastX and y == lastY and mapID == lastMap) or (mapID == lastMap and now - (self.muiLast or 0) < 0.1) then
             self:EvaluateLabels() -- other label types (e.g. Blizzard's own) still settle here
             return
         end
+        self.muiLast = now
         lastX, lastY, lastMap = x, y, mapID
         local name, color, faction
         local at = C_Map.GetMapInfoAtPosition(mapID, x, y)

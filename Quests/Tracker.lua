@@ -688,6 +688,16 @@ end
 UpdateArrow = ns.PerfProbe("Tracker: arrow", UpdateArrow)
 
 -- A quest's objectives: lines (text) and optional percent for the bar
+-- Timed quest: time left always red so it stands out; in the last minute the line blinks every
+-- second. nil without a timer.
+local function QuestTimer(questID)
+    local total, elapsed = C_QuestLog.GetTimeAllowed(questID)
+    if not (total and elapsed) or issecretvalue(total) or issecretvalue(elapsed) or total <= 0 then return nil end
+    local left = total - elapsed
+    local color = (left < 60 and math.floor(left) % 2 == 1) and { 1, 0.62, 0.55 } or { 1, 0.31, 0.31 }
+    return { text = L["Time left %s"]:format(TimeText(left)), color = color }
+end
+
 local function QuestGoals(questID, logIndex, complete, failed)
     local lines, percent = {}, nil
     if failed then
@@ -712,13 +722,11 @@ local function QuestGoals(questID, logIndex, complete, failed)
     end
     -- Timed quest: time left always red so it stands out; in the last minute the line blinks every
     -- second (the tracker then refreshes every second)
-    local total, elapsed = C_QuestLog.GetTimeAllowed(questID)
-    if total and elapsed and not issecretvalue(total) and total > 0 then
-        local left = total - elapsed
+    local timer = QuestTimer(questID)
+    if timer then
         hasTimers = true
-        local color = (left < 60 and math.floor(left) % 2 == 1) and { 1, 0.62, 0.55 } or { 1, 0.31, 0.31 }
         -- separate line with a real texture instead of |T|t in text: hourglass exactly centered on the font
-        return lines, percent, { text = L["Time left %s"]:format(TimeText(left)), color = color }
+        return lines, percent, timer
     end
     return lines, percent
 end
@@ -949,6 +957,7 @@ local function Layout()
         row.goals:SetShown(#lines > 0)
         local height = 6 + row.title:GetStringHeight() + (#lines > 0 and (3 + row.goals:GetStringHeight()) or 0)
         row.timer:SetShown(timer ~= nil)
+        row.timerQuestID = timer and questID or nil -- the second-by-second update (UpdateTimers)
         row.timerIcon:SetShown(timer ~= nil)
         if timer then
             row.timer:ClearAllPoints()
@@ -1233,7 +1242,7 @@ local function Run()
     -- timers count down and tracked recipes count reagents: those need the full rebuild
     local recipes = C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0
     local sig = Signature()
-    if not force and not hasTimers and not recipes and sig == lastSig then
+    if not force and not recipes and sig == lastSig then
         pending = false
         return
     end
@@ -1253,6 +1262,21 @@ local function Refresh()
     Schedule()
 end
 local function RefreshIfChanged() Schedule() end
+
+-- Every second while a timed quest is shown: only its time line, not the whole tracker (a full
+-- rebuild each second was most of the tracker's cost with a timed quest in the log, #126)
+local function UpdateTimers()
+    for _, row in ipairs(rows) do
+        if row:IsShown() and row.timerQuestID then
+            local timer = QuestTimer(row.timerQuestID)
+            if timer then
+                row.timer:SetText(timer.text)
+                row.timer:SetTextColor(unpack(timer.color))
+                row.timerIcon:SetVertexColor(unpack(timer.color))
+            end
+        end
+    end
+end
 
 -- Position: right edge left of the inner right bar, top edge level with that bar (at most below the buffs)
 local function PlaceAnchorDefault()
@@ -1444,7 +1468,7 @@ local function Setup()
         self.timerElapsed = (self.timerElapsed or 0) + elapsed
         if self.timerElapsed < (hasTimers and 1 or 2) then return end
         self.timerElapsed = 0
-        if hasTimers then Refresh() else PickBarItems(false) end
+        if hasTimers then UpdateTimers() else PickBarItems(false) end
     end)
 
     -- the frequent ones (every kill, every loot) only rebuild on a real change
