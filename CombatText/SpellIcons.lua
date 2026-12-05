@@ -131,6 +131,21 @@ end)
 
 local function SpellIcon(spellID) return spellID and C_Spell.GetSpellTexture(spellID) end
 
+-- Developer log (only with DevLog loaded): one line per hit, to tune the windows from real fights.
+-- DevLogDB.current.fct, newest last, at most 3000 lines.
+local function Note(...)
+    if not (DevLogDB and DevLogDB.current) then return end
+    local list = DevLogDB.current.fct
+    if not list then
+        list = {}
+        DevLogDB.current.fct = list
+    end
+    local parts = { ("%.3f"):format(GetTime()) }
+    for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+    list[#list + 1] = table.concat(parts, " ")
+    if #list > 3000 then table.remove(list, 1) end
+end
+
 local function Match(guid, school, now)
     -- 1. DoTs of ours on this enemy, same school, tick due now
     local due, dueCount = nil, 0
@@ -147,19 +162,33 @@ local function Match(guid, school, now)
     -- 2. a cast at this enemy a moment ago (a DoT's first hit counts here too, e.g. Immolate)
     local cast = lastCast[guid]
     local fresh = cast and (now - cast.time) <= ((school == PHYSICAL) and CAST_WINDOW or TRAVEL_WINDOW)
+    local short = guid:match("%-(%x+)$") or guid
     if dueCount == 1 and not fresh then
+        Note("DOT", short, school, due.spellID, ("off=%.3f"):format(now - due.next))
         due.next = now + due.interval -- follow the real rhythm
         return SpellIcon(due.spellID)
     end
     if dueCount > 1 or (dueCount == 1 and fresh) then
+        Note("AMBIG", short, school, "dots=" .. dueCount, "cast=" .. tostring(fresh and cast.spellID))
         if due then due.next = now + due.interval end
         return NEUTRAL_ICON -- two candidates: no guessing
     end
     if fresh then
+        Note("CAST", short, school, cast.spellID, ("after=%.3f"):format(now - cast.time))
         lastCast[guid] = nil
         return SpellIcon(cast.spellID)
     end
-    if school == PHYSICAL then return nil end -- auto attack
+    -- nearest DoT of ours on this enemy, to see how far off a missed tick was
+    local nearest
+    for _, d in pairs(list or {}) do
+        local off = now - d.next
+        if not nearest or math.abs(off) < math.abs(nearest) then nearest = off end
+    end
+    if school == PHYSICAL then
+        Note("AUTO", short, school, nearest and ("dotoff=%.3f"):format(nearest) or "")
+        return nil -- auto attack
+    end
+    Note("UNKNOWN", short, school, nearest and ("dotoff=%.3f"):format(nearest) or "")
     return NEUTRAL_ICON
 end
 
@@ -179,6 +208,7 @@ local function OnCast(_, unit, _, spellID)
     if not guid or not Readable(guid) then return end
     local now = GetTime()
     lastCast[guid] = { spellID = spellID, time = now }
+    Note("SPELL", guid:match("%-(%x+)$") or guid, spellID, C_Spell.GetSpellName(spellID))
     local name = C_Spell.GetSpellName(spellID)
     local dot = name and dotByName[name]
     if dot then
