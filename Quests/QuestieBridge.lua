@@ -466,10 +466,37 @@ function Bridge.RestoreNameplateSettings()
     end)
 end
 
+-- mUI's map shows Questie's icons. With Questie's own "Hide Icons on Continent Map" off, the
+-- continent and Azeroth maps get every zone's icons at once (thousands): opening them took ages and
+-- zooming crawled (#128). While mUI's map is on, that Questie setting is turned on once (marked, so a
+-- player who turns it off again keeps it off); with mUI's map off it goes back.
+local function ApplyContinentIcons()
+    local profile = Profile()
+    if not profile then return end
+    local mapOn = ns.IS_FOREVER and ns.ModuleOn and ns.ModuleOn("mapWindow")
+    local changed = false
+    if mapOn and profile.muiContinentIcons == nil then
+        if not profile.hideIconsOnContinents then
+            profile.hideIconsOnContinents = true
+            changed = true
+        end
+        profile.muiContinentIcons = true
+    elseif not mapOn and profile.muiContinentIcons then
+        if profile.hideIconsOnContinents then
+            profile.hideIconsOnContinents = false
+            changed = true
+        end
+        profile.muiContinentIcons = nil
+    end
+    local quest = changed and Module("QuestieQuest")
+    if quest and type(quest.SmoothReset) == "function" then pcall(quest.SmoothReset, quest) end
+end
+
 local function OnQuestieReady()
     if ready then return end
     ready = true
     CheckTrackerConflict()
+    ApplyContinentIcons()
     MoveProvider()
     HookMinimapIcons()
     for _, fn in ipairs(readyCallbacks) do

@@ -55,15 +55,28 @@ local function ProbeLayer(provider, name)
     end
 end
 
+-- mixin -> short layer name, from one pass over the globals (not one per layer)
+local mixinNames
+local function MixinName(mixin)
+    if not mixinNames then
+        mixinNames = {}
+        for key, value in pairs(_G) do
+            if type(key) == "string" and type(value) == "table" and key:find("DataProviderMixin$") then
+                mixinNames[value] = key:gsub("DataProviderMixin$", "")
+            end
+        end
+    end
+    return mixinNames[mixin]
+end
+
 local function AddProviders(map)
     local function Add(mixin, setup)
         if not mixin then return end
         local provider = CreateFromMixins(mixin)
         if setup then setup(provider) end
         map:AddDataProvider(provider)
-        for name, value in pairs(_G) do -- the layer's name for the measurement (once per layer)
-            if value == mixin and type(name) == "string" then ProbeLayer(provider, (name:gsub("DataProviderMixin$", ""))) break end
-        end
+        local name = MixinName(mixin)
+        if name then ProbeLayer(provider, name) end
         return provider
     end
     Add(MapExplorationDataProviderMixin)
