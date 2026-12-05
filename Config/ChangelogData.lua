@@ -2,6 +2,25 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.8.0", items = {
+        "Upgrade rating on WoW Forever: gear tooltips show the item's score, the gain over what you wear and its rank among everything you can get at your level (\"43% of best · #43 Back\"). The rank shows as text or as a bar, or not at all",
+        "Choose where the stat weights come from: mUI's own, a Pawn scale or Forever Leveling BiS. Edit mUI's weights per class and talent tree with the pencil next to the profile",
+        "/mui bis <slot> lists the best items you can get now for a slot",
+        "Settings > Tooltip has its own Upgrade rating group",
+        "Gold tooltip: only characters of your faction and ruleset count, with the faction and ruleset on top",
+        "Every search box has an X to clear it",
+        "RareScanner: its rare alert looks like an mUI toast and sits at the top of the toast column. Click to target still works as before",
+        "Spellbook: new display option to show only spells that aren't on any action bar",
+        "Bags: enchanters get a disenchant button in the bag window. Click it, then the item",
+        "mUI is now also in French, Spanish, Italian and Portuguese",
+        "Fixed: right-clicking bag items could stop working after opening the bags for the first time in combat",
+        "Fixed: the mail icon at the minimap stayed after reading the last letter",
+        "Fixed: gold taken from mail was reported twice",
+        "Fixed: \"This session\" in the gold tooltip counted all your gold after logging in",
+        "Fixed: a Lua error in the auction house after a failed search",
+        "Fixed: scrolling the settings could move a slider under the mouse, for example the button count of bar 8",
+        "Fixed: some addons showed up twice in the addon bar, or with a question mark",
+    } },
     { version = "v0.7.9", items = {
         "Fixed: items in the bags (hearthstone, potions, food) could stop working on right-click until a reload",
         "Selling a profession tool anyway: Shift+right-click it, then right-click it again",
@@ -42,17 +61,5 @@ ns.CHANGELOG = {
         "New setting Look > Icons: choose between the new 3D icons and the flat icons",
         "Role icons: DPS now has its own icon (a dagger). Tank, healer and DPS icons can be turned on and off one by one under Group frames > Role icons. DPS is off by default",
         "Pets wear their owner's class colour on every frame, including target of target",
-    } },
-    { version = "v0.7.4", items = {
-        "Cast bar: new setting Unit frames > Cast bar position, in the player frame or above the action bars. The default still follows your layout",
-        "The cast bar above the action bars is slimmer, with the spell name on the left and the time on the right. It sits right on the bars below and only leaves room for the stance bar when that bar is always shown. A stance bar on mouseover shows on top of the cast bar",
-        "Healer layout: the group frames use the space the slimmer cast bar frees up",
-        "Tick marks on channelled spells now work with Forever's spell ranks (Drain Life, Mind Flay, Arcane Missiles, Blizzard, Tranquility, Volley and more). Cast bar setting \"Full\"",
-        "All icons and emoji redrawn in high resolution, so they no longer look pixelated",
-        "New combat icon, crossed broadswords in a warm ember colour",
-        "Status icons on the unit and group frames (combat, resting, dead, leader, ready check …) are drawn pixel-exact for your screen and get a clean drop shadow instead of the dark rim",
-        "Dungeon maps: drop chances from Forever, loot for Kirtonos, more Forever quests and markers for summoned bosses (Valthalak, Kormok, Hel'nurath, Ezra Grimm)",
-        "Bags: own sections for poisons, sharpening stones, oils, conjured items, reagents, engineering items and keys",
-        "Upgrades: updated stat weights for hunters, tanks and feral druids, mages and warlocks are now rated per talent tree",
     } },
 }

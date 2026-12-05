@@ -72,6 +72,9 @@ ns.WHATS_NEW = {
       apply = function() if ns.Char then ns.Char.Refresh() end end },
     { id = "bubble-class-colour", image = "BubbleClassColor", title = "Who's talking", setting = "chatBubbleClassColor",
       text = "Chat bubbles get a thin line in the speaker's class colour. In chat, tank, heal and dps stand out in their role colour." },
+    -- v0.8.0
+    { id = "bis-rank", image = "BisRank", title = "How good is it, really?", foreverOnly = true,
+      text = "Gear tooltips show its score, the gain over what you wear and its rank among everything you can get at your level. Weights from mUI, Pawn or Forever Leveling BiS, under Tooltip > Upgrade rating." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256

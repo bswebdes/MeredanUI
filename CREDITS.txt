@@ -7,6 +7,7 @@ The third-party parts below keep their own licenses.
 Thanks
 - TheKolonel
 - The Chain Warden
+- hamilton-junior
 
 Libraries (libs/)
 - oUF – MIT License – https://github.com/oUF-wow/oUF
