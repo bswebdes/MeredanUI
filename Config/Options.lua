@@ -577,8 +577,18 @@ local PAGES = {
                 page:AddButton(L["Edit weights"], function()
                     if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads after this file
                 end)
-                page:AddCheckbox(L["Position in the BiS list"], On("bisRank"),
-                    Setter("bisRank", function() if ns.BisWarmUp then ns.BisWarmUp() end end),
+                -- either the text line ("43% of best · #43 Back") or the bar, not both (Benny)
+                page:AddDropdown(L["Position in the BiS list"], function()
+                    return { { value = "text", label = L["As text"] }, { value = "bar", label = L["Progress bar"] },
+                        { value = "off", label = L["Off"] } }
+                end, function()
+                    local v = ns.db.bisRank
+                    if v == false then return "off" end
+                    return v == "bar" and "bar" or "text"
+                end, function(value)
+                    ns.db.bisRank = value ~= "off" and value or false
+                    if ns.BisWarmUp then ns.BisWarmUp() end
+                end,
                     Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
                 page:Break() -- so "Item levels" and "Mark items" below stay a pair
                 -- Source, scale and profile also change in the weights window (both can be open) and

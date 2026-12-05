@@ -345,6 +345,7 @@ function ns.AddForeverUpgradeLines(tooltip, link)
     local group, score = Placement(report)
     -- the rank comes first: its bar starts the tree line
     local rankOn = not (ns.db and ns.db.bisRank == false)
+    local rankBar = rankOn and ns.db and ns.db.bisRank == "bar" -- else the text line ("43% of best")
     local showRank = rankOn and not report.reqLevel
     local raidOnly = showRank and ns.BisRaidOnly(report.itemID)
     local percent, color, rank
@@ -362,8 +363,8 @@ function ns.AddForeverUpgradeLines(tooltip, link)
         better = report.pct > 0
     end
     if rank and not better then color = { r = COLORS.grey[1], g = COLORS.grey[2], b = COLORS.grey[3] } end
-    -- without a rank the bar stays, empty, so the lines keep their place under the tree icon
-    local bar = rankOn and (rank and BarMarkup(percent, color) or BarMarkup(0))
+    -- bar style: without a rank the bar stays, empty, so the lines keep their place under the tree icon
+    local bar = rankBar and (rank and BarMarkup(percent, color) or BarMarkup(0))
     local section = ns.TooltipSection(tooltip)
     local ctx = { section = section, animated = animated and better, arrows = {},
         indent = bar and BAR_WIDTH + GAP or 0, up = report.reqLevel and LATER or COLORS.green }
@@ -384,7 +385,7 @@ function ns.AddForeverUpgradeLines(tooltip, link)
         StatusLine(ctx, Spacer(SLOT), L["Usable at level %d"]:format(report.reqLevel), LEVEL)
     elseif raidOnly then
         StatusLine(ctx, Spacer(SLOT), L["Raid items are not counted in the BiS list"], ns.UI.MUTED)
-    elseif rank then
+    elseif rank and not rankBar then
         StatusLine(ctx, Spacer(SLOT), L["%s of best"]:format(percent .. "%"), { color.r, color.g, color.b },
             "#" .. rank .. " " .. ns.BIS_GROUP_LABEL[group], COLORS.grey)
     end
