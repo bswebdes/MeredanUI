@@ -172,12 +172,12 @@ local function Layout()
 end
 
 -- Take over an addon's minimap button: hide the original, create our own
----@param name string
----@param minimapButton Frame?
 -- Names of every minimap-button addon, registered name and label alike: a compartment entry may
 -- carry either (LibDBIcon adds its own under the registered name, an addon's TOC entry under its
 -- title - RareScanner registers "RareScannerMinimapIcon" with the label "RareScanner")
 local brokerNames = {}
+---@param name string
+---@param minimapButton Frame?
 local function AdoptBroker(name, minimapButton)
     if minimapButton then minimapButton:SetParent(hidden) end
     local object = minimapButton and minimapButton.dataObject or DataObject(name)
