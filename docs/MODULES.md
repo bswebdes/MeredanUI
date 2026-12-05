@@ -35,18 +35,18 @@ mUI.RegisterPlugin({
     title = "My plugin",          -- shown in the settings
     apiVersion = 1,               -- the API version you wrote against
     defaults = { enabled = true },
-    init = function(api) end,     -- after login, out of combat
+    init = function(api) end,     -- after login and mUI's modules, out of combat
     build = function(page, api) end, -- your settings page
 })
 ```
 
-Register while your files load, as in the example. A plugin that registers later still starts, but its page appears after the next reload.
+Register while your files load, as in the example. A plugin that registers after the settings window was opened still starts, but its page appears after the next reload.
 
-Errors in `init` or `build` are caught and reported in the chat. They don't stop mUI or other plugins.
+Errors in `init`, `build` and on your settings page are caught and reported in the chat. They don't stop mUI or other plugins.
 
 ## Settings
 
-`api.GetSettings(name)` returns your settings table in the player's current mUI profile, with your `defaults` filled in. Profiles in mUI cover your plugin too. Ask for the table again when you need it, because it changes with the profile. `api.OnProfileChanged(fn)` calls you back after a switch.
+`api.GetSettings(name)` returns your settings table in the player's current mUI profile, with your `defaults` filled in (nested tables too). Profiles in mUI cover your plugin as well. Read your settings from `init` on, because before login the profile can still be a placeholder. Switching profiles reloads the UI, so you don't need to watch for it.
 
 ## The settings page
 
@@ -58,18 +58,18 @@ Errors in `init` or `build` are caught and reported in the chat. They don't stop
 | `page:AddHeader(text)` | section heading |
 | `page:AddNote(text)` | a short line of text |
 | `page:AddCheckbox(label, get, set, opts)` | checkbox |
-| `page:AddSlider(label, min, max, step, get, set, format, default)` | slider |
-| `page:AddDropdown(label, items, get, set)` | dropdown, `items` returns `{ { value = ..., label = ... } }` |
+| `page:AddSlider(label, min, max, step, get, set, format, default, opts)` | slider |
+| `page:AddDropdown(label, items, get, set, opts)` | dropdown, `items` returns `{ { value = ..., label = ... } }` |
 | `page:AddTextField(label, get, set, maxLetters)` | text input |
 | `page:AddButton(label, onClick)` | button |
 
-`get` returns the current value, `set(value)` stores it. `opts` may hold `{ help = "Tooltip text" }`.
+`get` returns the current value, `set(value)` stores it. Checkbox, slider and dropdown take an optional last argument `opts`, for example `{ help = "Tooltip text" }` or `{ reload = true }` for settings that need a reload.
 
 ## The mUI look
 
 | Call | What it does |
 |---|---|
-| `api.UI.Box(frame)` | flat mUI panel behind a frame |
+| `api.UI.Box(frame, api.Colors().panel, true)` | the mUI window background behind a frame |
 | `api.RuneFrame(frame)` | the deep mUI window frame, in the material the player chose |
 | `api.CreateText(parent, size, justify, flags)` | text in the mUI font |
 | `api.UI.Text(parent, size, justify, color)` | text with a colour |
@@ -77,11 +77,11 @@ Errors in `init` or `build` are caught and reported in the chat. They don't stop
 | `api.UI.IconButton(parent, icon, onClick, size)` | icon button (mUI icon names like `"Close"` or `"Edit"`) |
 | `api.UI.AddClearButton(editBox, onClear)` | the X that clears a search box |
 | `api.Font(role)` | font file, `"body"` or `"display"` |
-| `api.Colors()` | `accent`, `text`, `muted`, `heading`, `panel` as `{ r, g, b }` |
+| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, and `panel` (the window background) as `{ r, g, b, a }` |
 
 ## Other helpers
 
-- `api.IsModuleLoaded(area)` tells you whether one of mUI's modules runs, for example `"Bags"` or `"Map"`.
+- `api.IsModuleLoaded(area)` tells you whether one of mUI's modules runs. The area is the folder name after `MeredanUI_`, for example `"Bags"` or `"Map"`. Ask from `init` on, as modules may load after your files.
 - `api.AfterCombat(fn)` runs `fn` now or right after combat. Use it for anything that touches protected frames.
 - `api.VERSION` is the API version of the installed mUI. It only grows, so code written for version 1 keeps working.
 

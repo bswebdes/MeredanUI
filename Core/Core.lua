@@ -225,7 +225,8 @@ end
 ns:On("PLAYER_REGEN_ENABLED", function()
     local queue = afterCombat
     afterCombat = {}
-    for i = 1, #queue do queue[i]() end
+    -- each on its own: one failing callback (a module or a plugin) must not drop the rest
+    for i = 1, #queue do xpcall(queue[i], geterrorhandler()) end
 end)
 
 -- Keep Blizzard frames where mUI wants them, without hooking them. A SetPoint/SetParent/Layout hook

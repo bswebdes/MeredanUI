@@ -20,18 +20,17 @@ mUI.RegisterPlugin({
     -- stored per mUI profile, filled in on first use
     defaults = { enabled = true, greeting = "Hello from my plugin" },
 
-    -- runs once after login, out of combat
+    -- runs once after login (and after mUI's modules), out of combat
     init = function(api)
         box = CreateFrame("Frame", "mUI_ExampleBox", UIParent)
         box:SetSize(220, 48)
         box:SetPoint("CENTER", 0, 200)
-        api.UI.Box(box)        -- flat mUI panel
-        api.RuneFrame(box)     -- deep frame in the player's chosen material
+        api.UI.Box(box, api.Colors().panel, true) -- window background (theme and opacity)
+        api.RuneFrame(box)                        -- deep frame in the player's chosen material
         box.text = api.CreateText(box, 13, "CENTER")
         box.text:SetPoint("CENTER")
         box.text:SetTextColor(unpack(api.Colors().heading))
         Update()
-        api.OnProfileChanged(Update)
     end,
 
     -- your page in the mUI settings
