@@ -2,6 +2,13 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.8.1", items = {
+        "World map: zooming is smooth again and the continent and Azeroth maps open quickly with Questie installed. mUI turns on Questie's \"Hide Icons on Continent Map\" once while mUI's map is on",
+        "Quest tracker: no more small hitches when quests update",
+        "Settings: mUI's own windows (map, merchant, mailbox, auction house, spellbook and more) moved from Skins to Modules. Skins now only holds looks for Blizzard's windows",
+        "Fixed: gold showed \"k\" for copper on English clients",
+        "Fixed: when the auction house doesn't answer a full scan, mUI now says why and the button waits out the 15 minutes",
+    } },
     { version = "v0.8.0", items = {
         "Upgrade rating on WoW Forever: gear tooltips show the item's score, the gain over what you wear and its rank among everything you can get at your level (\"43% of best · #43 Back\"). The rank shows as text or as a bar, or not at all",
         "Choose where the stat weights come from: mUI's own, a Pawn scale or Forever Leveling BiS. Edit mUI's weights per class and talent tree with the pencil next to the profile",
@@ -55,11 +62,5 @@ ns.CHANGELOG = {
         "Beast Training opens with \"Learnable only\", so you only see what your pet can actually learn. The filter button always shows the filter that is really set, and the count at the bottom no longer calls every pet ability learnable",
         "World map: shift-clicking the waypoint pin links it in chat without an error",
         "Battle.net friend requests no longer cause a Lua error",
-    } },
-    { version = "v0.7.5", items = {
-        "New icon set: all status icons on the unit and group frames (combat, resting, dead, ghost, leader, ready check, summon, offline, phase …) as rendered 3D icons with their colour built in",
-        "New setting Look > Icons: choose between the new 3D icons and the flat icons",
-        "Role icons: DPS now has its own icon (a dagger). Tank, healer and DPS icons can be turned on and off one by one under Group frames > Role icons. DPS is off by default",
-        "Pets wear their owner's class colour on every frame, including target of target",
     } },
 }

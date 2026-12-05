@@ -1,5 +1,12 @@
 # MeredanUI Changelog
 
+## v0.8.1
+- World map: zooming is smooth again and the continent and Azeroth maps open quickly with Questie installed. mUI turns on Questie's "Hide Icons on Continent Map" once while mUI's map is on
+- Quest tracker: no more small hitches when quests update
+- Settings: mUI's own windows (map, merchant, mailbox, auction house, spellbook and more) moved from Skins to Modules. Skins now only holds looks for Blizzard's windows
+- Fixed: gold showed "k" for copper on English clients
+- Fixed: when the auction house doesn't answer a full scan, mUI now says why and the button waits out the 15 minutes
+
 ## v0.8.0
 - Upgrade rating on WoW Forever: gear tooltips show the item's score, the gain over what you wear and its rank among everything you can get at your level ("43% of best · #43 Back"). The rank shows as text or as a bar, or not at all
 - Choose where the stat weights come from: mUI's own, a Pawn scale or Forever Leveling BiS. Edit mUI's weights per class and talent tree with the pencil next to the profile
