@@ -60,17 +60,17 @@ FILE_MAP = {
     "Skins/Immersion.lua": "MeredanUI_Immersion",
 }
 # module -> other addons it needs (TOC Dependencies): it only loads with them
-EXTERNAL_DEPS = {
+EXTERNAL_DEPS = {}  # none: a hard dependency on a missing addon makes WoW warn at every login
+# module -> other addons that load first when installed (TOC OptionalDeps)
+EXTERNAL_OPTIONAL = {
+    "MeredanUI_BossMods": ["DBM-Core", "BigWigs"],
+    # integrations: load after their addon; the module itself sleeps when the addon isn't loaded
     "MeredanUI_Questie": ["Questie"],
     "MeredanUI_RareScanner": ["RareScanner"],
     "MeredanUI_Bagnon": ["Bagnon"],
     "MeredanUI_Details": ["Details"],
     "MeredanUI_Plater": ["Plater"],
     "MeredanUI_Immersion": ["Immersion"],
-}
-# module -> other addons that load first when installed (TOC OptionalDeps)
-EXTERNAL_OPTIONAL = {
-    "MeredanUI_BossMods": ["DBM-Core", "BigWigs"],
 }
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {

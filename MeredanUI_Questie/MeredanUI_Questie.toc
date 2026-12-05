@@ -1,13 +1,13 @@
 ## Interface: 16001
 ## Title: MeredanUI |cff8a918eQuestie|r
-## Notes: mUI module: Questie in mUI. Needs MeredanUI and Questie.
+## Notes: mUI module: Questie in mUI. Works with Questie.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
-## Dependencies: MeredanUI, Questie
-## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook
+## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, Questie
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Quests/QuestieBridge.lua

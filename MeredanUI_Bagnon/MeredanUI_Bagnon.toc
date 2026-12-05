@@ -1,13 +1,13 @@
 ## Interface: 16001
 ## Title: MeredanUI |cff8a918eBagnon|r
-## Notes: mUI module: Bagnon in mUI. Needs MeredanUI and Bagnon.
+## Notes: mUI module: Bagnon in mUI. Works with Bagnon.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
-## Dependencies: MeredanUI, Bagnon
-## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags
+## Dependencies: MeredanUI
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, Bagnon
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Bags/BagnonSkin.lua

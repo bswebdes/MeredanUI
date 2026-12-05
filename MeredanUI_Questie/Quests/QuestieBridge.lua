@@ -8,7 +8,9 @@
 --   3. Tracker data: turn-in NPC, nearest objective + distance, quest items from Questie's database.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
-ns.RegisterModule("Questie") -- module MeredanUI_Questie (only with Questie installed)
+-- integration: only while Questie itself is loaded (OptionalDeps loads it first), else stay asleep
+if not C_AddOns.IsAddOnLoaded("Questie") then return end
+ns.RegisterModule("Questie") -- module MeredanUI_Questie
 
 local Bridge = {}
 ns.Questie = Bridge

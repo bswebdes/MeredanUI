@@ -5,7 +5,9 @@
 -- Switch: ns.db.platerStyle (Nameplates page, only while Plater is active).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
-ns.RegisterModule("Plater") -- module MeredanUI_Plater (only with Plater installed)
+-- integration: only while Plater itself is loaded (OptionalDeps loads it first), else stay asleep
+if not C_AddOns.IsAddOnLoaded("Plater") then return end
+ns.RegisterModule("Plater") -- module MeredanUI_Plater
 
 local PROFILE_VERSION = 6
 local BAR_BG = { 0, 0, 0, 0.5 }
