@@ -13,9 +13,8 @@ local _, ns = ...
 local L = ns.L
 local UI = ns.UI
 
-local WIDTH, HEIGHT, NAV_WIDTH = 860, 640, 220
-local CONTENT_WIDTH = WIDTH - 10 - NAV_WIDTH - 20 - 28 -- room for the scrollbar on the right
-local NAV_ROW, NAV_GROUP, NAV_SMALL = 26, 24, 22 -- NAV_SMALL: Modules/Skins/Changelog at the bottom, subdued
+local WIDTH, HEIGHT = 880, 600
+local CONTENT_WIDTH = WIDTH - 24 - 28 - 16 -- left padding, room for the scrollbar on the right
 local window
 
 -- Dropdown choices ----------------------------------------------------------------------
@@ -1498,22 +1497,190 @@ if ns.IS_FOREVER then
 end
 
 -- Window -------------------------------------------------------------------------------
+-- Start page with one tile per area; an area shows its pages as tabs (the pages above stay the
+-- building blocks). Profile and layout at the top right, the reload bar at the bottom.
+--
+--   +- MeredanUI v0.9            Profile [..v] Layout [..v] [Show all] [x] -+
+--   |  [Appearance] [Frames] [Action bars] [Minimap]                          |   start page
+--   |  [Quests]     [Chat]   [Windows]     [Combat]                           |
+--   |  EXTENSIONS  [Skins] [Modules] [Plugins]                                |
+--   |  What's new · Changelog · Credits · Profiles                            |
+--   +- mUI  <- Start / Frames                                    [Preview] [x]+
+--   |  [Unit frames] [Group & raid] [Nameplates] [Buffs & debuffs]            |   area page
+--   |  ... the page's rows ...                                                |
+--   +--------------------------------------- 1 change needs a reload [Reload]-+
 
-local function SelectPage(key)
-    for _, each in ipairs(PAGES) do
-        local selected = each.key == key
-        each.page:SetShown(selected)
-        each.nav.text:SetTextColor(unpack(selected and UI.ACCENT or (each.extra and UI.MUTED or UI.TEXT)))
-        each.nav.marker:SetShown(selected)
-        each.nav.selected:SetShown(selected)
+-- Areas: tiles on the start page, their pages as tabs (keys of PAGES). Areas whose pages are all
+-- left out (module off) don't show.
+local AREAS = {
+    { id = "look", label = L["Appearance"], text = L["Size, font, theme, frame"], tabs = { "appearance" } },
+    { id = "frames", label = L["Frames"], text = L["Units, group, nameplates, buffs"],
+        tabs = { "unitframes", "groupframes", "nameplates", "auras" } },
+    { id = "bars", label = L["Action bars"], text = L["Bars, micro menu, key bindings"], tabs = { "actionbars" } },
+    { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
+    { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
+    { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
+    { id = "windows", label = L["Windows"], text = L["Bags, professions"], tabs = { "bags", "professions" } },
+    { id = "combat", label = L["Combat"], text = L["Boss timers, damage meter"], tabs = { "dungeons" } },
+}
+local EXTENSIONS = {
+    { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },
+    { id = "modules", label = L["Modules"], text = L["Switch mUI's modules on or off"], tabs = { "modules" } },
+    { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
+}
+local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
+
+local START_COLUMNS, TILE_HEIGHT, TILE_GAP, PAD = 4, 58, 10, 24
+
+local pageByKey = {}
+local areaOf = {} -- page key -> area
+local view -- "start" or the area shown
+
+local function PageModuleLoaded(entry)
+    if not entry.module then return true end
+    local needs = type(entry.module) == "table" and entry.module or { entry.module }
+    for _, area in ipairs(needs) do if ns.ModuleLoaded(area) then return true end end
+    return false
+end
+
+-- Build a page the first time it is shown (all pages at once made opening slow)
+local function EnsurePage(entry)
+    if entry.page then return entry.page end
+    entry.page = UI.Page(window.content)
+    entry.page:Hide()
+    entry.build(entry.page)
+    return entry.page
+end
+
+local SelectArea -- forward
+
+local function ShowPage(area, key)
+    for _, tabKey in ipairs(area.tabs) do
+        local entry = pageByKey[tabKey]
+        local selected = tabKey == key
+        if entry.page then entry.page:SetShown(selected) end
+        if area.tabButtons and area.tabButtons[tabKey] then area.tabButtons[tabKey]:SetActive(selected) end
         if selected then
-            each.page:Refresh()
-            window.scroll:SetContentHeight(each.page.y)
+            local page = EnsurePage(entry)
+            page:Show()
+            page:Refresh()
+            window.scroll:SetContentHeight(page.y)
             window.scroll:ScrollToTop()
         end
     end
+    area.current = key
     window.current = key
-    window.UpdatePreviewButton()
+    if window.UpdatePreviewButton then window.UpdatePreviewButton() end
+end
+
+local function HideAllPages()
+    for _, entry in pairs(pageByKey) do if entry.page then entry.page:Hide() end end
+end
+
+local function ShowStart()
+    view = "start"
+    HideAllPages()
+    for _, area in ipairs(window.areas) do if area.tabRow then area.tabRow:Hide() end end
+    window.areaHeader:Hide()
+    window.startHeader:Show()
+    window.scroll:Hide()
+    window.start:Show()
+    window.current = nil
+    if window.UpdatePreviewButton then window.UpdatePreviewButton() end
+end
+
+function SelectArea(area, key)
+    view = area
+    window.start:Hide()
+    window.startHeader:Hide()
+    window.areaHeader:Show()
+    window.areaTitle:SetText(area.label)
+    for _, other in ipairs(window.areas) do if other.tabRow then other.tabRow:SetShown(other == area) end end
+    -- one tab only (e.g. Combat): no tab row, the page starts higher
+    local tabbed = #area.tabs > 1
+    window.scroll:ClearAllPoints()
+    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -96 or -64)
+    window.scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16)
+    window.scroll:Show()
+    ShowPage(area, key or area.current or area.tabs[1])
+end
+
+-- Tile on the start page: Cinzel heading, one muted line, hover glow
+local function Tile(parent, area, onClick)
+    local tile = CreateFrame("Button", nil, parent)
+    tile:SetHeight(TILE_HEIGHT)
+    UI.Card(tile)
+    local hover = tile:CreateTexture(nil, "BACKGROUND", nil, 2)
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(UI.HOVER))
+    hover:Hide()
+    local title = UI.Heading(tile, 13, "LEFT")
+    title:SetPoint("TOPLEFT", 12, -11)
+    title:SetPoint("RIGHT", -10, 0)
+    title:SetWordWrap(false)
+    title:SetText(area.label)
+    local text = UI.Text(tile, 11, "LEFT", UI.MUTED)
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    text:SetPoint("RIGHT", -10, 0)
+    text:SetWordWrap(false)
+    text:SetText(area.text or "")
+    tile:SetScript("OnEnter", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
+    tile:SetScript("OnLeave", function() hover:Hide() title:SetTextColor(unpack(UI.HEADING)) end)
+    tile:SetScript("OnClick", onClick)
+    return tile
+end
+
+-- A row of tiles; returns the y below it
+local function TileGrid(parent, areas, y, width)
+    local w = (width - (START_COLUMNS - 1) * TILE_GAP) / START_COLUMNS
+    local n = 0
+    for _, area in ipairs(areas) do
+        if area.visible then
+            local col, line = n % START_COLUMNS, math.floor(n / START_COLUMNS)
+            local tile = Tile(parent, area, function() SelectArea(area) end)
+            tile:SetWidth(w)
+            tile:SetPoint("TOPLEFT", col * (w + TILE_GAP), -(y + line * (TILE_HEIGHT + TILE_GAP)))
+            n = n + 1
+        end
+    end
+    local lines = math.ceil(n / START_COLUMNS)
+    return y + lines * (TILE_HEIGHT + TILE_GAP)
+end
+
+-- Small dropdown in the header (profile, layout): caption above, current value, list on click
+local function HeaderDropdown(parent, caption, width, items, get, set)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width, 34)
+    local cap = UI.Text(holder, 9, "LEFT", UI.MUTED)
+    cap:SetPoint("TOPLEFT")
+    cap:SetText(caption:upper())
+    local button = CreateFrame("Button", nil, holder)
+    button:SetPoint("BOTTOMLEFT")
+    button:SetPoint("BOTTOMRIGHT")
+    button:SetHeight(22)
+    local bg = UI.Box(button)
+    local current = UI.Text(button, 12, "LEFT")
+    current:SetPoint("LEFT", 8, 0)
+    current:SetPoint("RIGHT", -22, 0)
+    current:SetWordWrap(false)
+    local arrow = UI.Icon(button, "ChevronDown", 14, UI.ACCENT)
+    arrow:SetPoint("RIGHT", -5, 0)
+    button:SetScript("OnEnter", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
+    button:SetScript("OnLeave", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+    function holder:Refresh()
+        local value = get()
+        current:SetText(value or "")
+        for _, item in ipairs(items()) do
+            if item.value == value then current:SetText(item.label) end
+        end
+    end
+    button:SetScript("OnClick", function()
+        UI.OpenList(button, items(), get(), function(value)
+            set(value)
+            holder:Refresh()
+        end)
+    end)
+    return holder
 end
 
 local function CreateWindow()
@@ -1532,20 +1699,44 @@ local function CreateWindow()
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIOptions") -- Esc closes
 
-    -- Title: "Meredan" light, "UI" in Surf Green (Cinzel, rune look)
-    local title = UI.Title(window, 20, "LEFT")
-    title:SetPoint("TOPLEFT", 16, -14)
+    -- Header on the start page: "Meredan" light, "UI" in the accent (Cinzel, rune look)
+    window.startHeader = CreateFrame("Frame", nil, window)
+    window.startHeader:SetAllPoints()
+    local title = UI.Title(window.startHeader, 20, "LEFT")
+    title:SetPoint("TOPLEFT", 16, -16)
     title:SetText("Meredan|cff8ecbb4UI|r")
-    local version = UI.Text(window, 11, "LEFT", UI.MUTED)
+    local version = UI.Text(window.startHeader, 11, "LEFT", UI.MUTED)
     version:SetPoint("LEFT", title, "RIGHT", 8, -1)
     version:SetText(ns.VERSION)
 
+    -- Header on an area page: short "mUI", back to the start page, the area's name
+    window.areaHeader = CreateFrame("Frame", nil, window)
+    window.areaHeader:SetAllPoints()
+    local short = UI.Title(window.areaHeader, 18, "LEFT")
+    short:SetPoint("TOPLEFT", 16, -17)
+    short:SetText("m|cff8ecbb4UI|r")
+    local back = CreateFrame("Button", nil, window.areaHeader)
+    back:SetPoint("LEFT", short, "RIGHT", 14, 0)
+    back:SetSize(64, 20)
+    back.text = UI.Text(back, 12, "LEFT", UI.ACCENT)
+    back.text:SetPoint("LEFT")
+    back.text:SetText("← " .. L["Start"])
+    back:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
+    back:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+    back:SetScript("OnClick", ShowStart)
+    local slash = UI.Text(window.areaHeader, 12, "LEFT", UI.MUTED)
+    slash:SetPoint("LEFT", back, "RIGHT", 2, 0)
+    slash:SetText("/")
+    window.areaTitle = UI.Heading(window.areaHeader, 15, "LEFT")
+    window.areaTitle:SetPoint("LEFT", slash, "RIGHT", 8, 0)
+    window.areaHeader:Hide()
+
     local close = UI.IconButton(window, "Close", function() window:Hide() end, 24)
-    close:SetPoint("TOPRIGHT", -10, -10)
+    close:SetPoint("TOPRIGHT", -10, -14)
 
     -- Collapse during preview: only the header stays, semi-transparent (opaque on mouseover)
     -- - so the whole preview is visible
-    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 44, 0.55
+    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 52, 0.55
     local collapsed, fullHeight, hiddenChildren = false, nil, {}
     local collapse, previewButton
     local keep = {}
@@ -1575,7 +1766,6 @@ local function CreateWindow()
         ns.SetIcon(collapse.icon, (state and "Plus" or "Minus"))
     end
     collapse = UI.IconButton(window, "Minus", function() SetCollapsed(not collapsed) end, 24)
-    -- only shown during preview: left of "Preview" so that one stays next to the X
     collapse:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(collapsed and L["Expand"] or L["Collapse"])
@@ -1584,36 +1774,45 @@ local function CreateWindow()
     collapse:HookScript("OnLeave", function() GameTooltip:Hide() end)
     collapse:Hide()
 
-    -- one preview for everything; collapsing only exists while it runs
+    -- one preview for everything for now (Core/Preview.lua); collapsing only while it runs
     function window.UpdatePreviewButton()
         local active = ns.Preview.IsActive()
-        previewButton.Text:SetText(active and L["Stop preview"] or L["Preview"])
+        previewButton.Text:SetText(active and L["Stop preview"] or (view == "start" and L["Show all"] or L["Preview"]))
         previewButton.Text:SetTextColor(unpack(active and UI.ACCENT or UI.TEXT))
         collapse:SetShown(active)
         if not active then SetCollapsed(false) end
     end
-    -- one preview for everything (Core/Preview.lua), always in this spot; keeps running after
-    -- closing (/mui t ends it)
     previewButton = UI.Button(window, "", function()
         ns.Preview.Toggle()
         window.UpdatePreviewButton()
-    end, 170)
-    previewButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    end, 130)
+    previewButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
-    for _, frame in ipairs({ close, collapse, previewButton }) do keep[frame] = true end
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
-    -- Navigation on the left: sections in groups, profiles at the bottom
-    local nav = CreateFrame("Frame", nil, window)
-    nav:SetPoint("TOPLEFT", 10, -48)
-    nav:SetPoint("BOTTOMLEFT", 10, 10)
-    nav:SetWidth(NAV_WIDTH)
-    UI.Inset(nav)
+    -- Profile and layout right at the top (the profile page manages them)
+    local Profiles = ns.Profiles
+    local layoutDrop = HeaderDropdown(window, L["Layout"], 120, function()
+        local items = {}
+        for _, layout in ipairs(ns.LAYOUTS) do items[#items + 1] = { value = layout.id, label = layout.name } end
+        return items
+    end, function() return ns.CurrentLayout().id end, function(id)
+        ns.SetLayout(id)
+        UI.MarkReload(L["Screen layout"])
+    end)
+    layoutDrop:SetPoint("TOPRIGHT", previewButton, "TOPLEFT", -12, 6)
+    local profileDrop = HeaderDropdown(window, L["Profile"], 130, function()
+        local items = {}
+        for _, name in ipairs(Profiles.List()) do items[#items + 1] = { value = name, label = name } end
+        return items
+    end, function() return ns.char.profile end, function(name) Profiles.Switch(name) end)
+    profileDrop:SetPoint("RIGHT", layoutDrop, "LEFT", -8, 0)
+    for _, frame in ipairs({ close, collapse, previewButton, layoutDrop, profileDrop }) do keep[frame] = true end
 
-    -- Reload bar bottom right: appears once a badged option was changed
+    -- Reload bar at the bottom: appears once a setting that needs a reload was changed
     local reloadBar = CreateFrame("Frame", nil, window)
     reloadBar:SetHeight(32)
-    reloadBar:SetPoint("BOTTOMLEFT", nav, "BOTTOMRIGHT", 20, 0)
+    reloadBar:SetPoint("BOTTOMLEFT", 10, 10)
     reloadBar:SetPoint("BOTTOMRIGHT", -10, 10)
     UI.Box(reloadBar, { 0.1, 0.09, 0.06, 1 })
     for _, edge in ipairs(ns.AddBorder(reloadBar, true)) do edge:SetVertexColor(unpack(UI.TAG)) end
@@ -1625,25 +1824,32 @@ local function CreateWindow()
     reloadNow:SetPoint("RIGHT", -6, 0)
     reloadBar:Hide()
 
-    -- Content on the right, scrolls for long pages; shorter with the bar at the bottom
+    -- Content of an area page, scrolls for long pages
     local scroll = UI.ScrollArea(window)
-    scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 20, -6)
+    scroll:SetPoint("TOPLEFT", PAD, -96)
     scroll:SetPoint("BOTTOMRIGHT", -28, 16)
     scroll.child:SetWidth(CONTENT_WIDTH) -- set before building so hints wrap correctly
+    scroll:Hide()
     window.scroll = scroll
-    local content = scroll.child
+    window.content = scroll.child
 
     local pending, pendingOrder = {}, {}
     local function ShowReloadBar(shown)
+        window.reloadShown = shown
         reloadBar:SetShown(shown)
-        scroll:SetPoint("BOTTOMRIGHT", -28, shown and 52 or 16)
+        if scroll:IsShown() then scroll:SetPoint("BOTTOMRIGHT", -28, shown and 52 or 16) end
     end
     UI.MarkReload = function(label)
         if not pending[label] then
             pending[label] = true
             pendingOrder[#pendingOrder + 1] = label
         end
-        reloadText:SetText(L["Needs a reload: %s"]:format(table.concat(pendingOrder, ", ")))
+        local n, list = #pendingOrder, table.concat(pendingOrder, ", ")
+        if n == 1 then
+            reloadText:SetText(L["1 change takes effect after a reload: %s"]:format(list))
+        else
+            reloadText:SetText(L["%d changes take effect after a reload: %s"]:format(n, list))
+        end
         ShowReloadBar(true)
     end
     local later = UI.Button(reloadBar, L["Later"], function()
@@ -1653,118 +1859,110 @@ local function CreateWindow()
     end, 90)
     later:SetPoint("RIGHT", reloadNow, "LEFT", -6, 0)
 
-    -- Plugins (other addons through MeredanUI_API, Core/Plugins.lua): own pages after mUI's, under
-    -- their own heading; extras and profiles stay at the bottom
-    local insertAt = #PAGES + 1
-    for i, entry in ipairs(PAGES) do if entry.extra or entry.bottom then insertAt = i break end end
+    -- Pages: plugins (Core/Plugins.lua) into their own area; pages of a module that is off left out
+    EXTENSIONS[3].tabs = {}
     for _, entry in ipairs(ns.PluginPages and ns.PluginPages() or {}) do
-        table.insert(PAGES, insertAt, entry)
-        insertAt = insertAt + 1
+        PAGES[#PAGES + 1] = entry
+        table.insert(EXTENSIONS[3].tabs, entry.key)
     end
-    -- Pages of a module that is switched off (or missing) are left out; a group heading moves on
-    -- to the next page of the same group
-    local carryGroup
-    local kept = {}
     for _, entry in ipairs(PAGES) do
-        local needs = type(entry.module) == "table" and entry.module or { entry.module }
-        local anyLoaded = false
-        for _, area in ipairs(needs) do if ns.ModuleLoaded(area) then anyLoaded = true end end
-        if entry.module and not anyLoaded then -- page of several modules: shown while one of them is
-            carryGroup = entry.group or carryGroup
-        else
-            if carryGroup and not entry.group and not entry.extra and not entry.bottom then entry.group = carryGroup end
-            carryGroup = nil
-            kept[#kept + 1] = entry
+        if PageModuleLoaded(entry) then pageByKey[entry.key] = entry end
+    end
+    window.areas = {}
+    local function Prepare(list)
+        for _, area in ipairs(list) do
+            local tabs = {}
+            for _, key in ipairs(area.tabs) do
+                if pageByKey[key] then tabs[#tabs + 1] = key; areaOf[key] = area end
+            end
+            area.tabs = tabs
+            area.visible = #tabs > 0
+            if area.visible then window.areas[#window.areas + 1] = area end
         end
     end
-    wipe(PAGES)
-    for i, entry in ipairs(kept) do PAGES[i] = entry end
+    Prepare(AREAS)
+    Prepare(EXTENSIONS)
+    -- footer pages: an area of one page each
+    local footerAreas = {}
+    for _, key in ipairs(FOOTER) do
+        local entry = pageByKey[key]
+        if entry then
+            local area = { id = key, label = entry.label, tabs = { key }, visible = true, footer = true }
+            areaOf[key] = area
+            footerAreas[#footerAreas + 1] = area
+            window.areas[#window.areas + 1] = area
+        end
+    end
 
-    local y = 1
-    local bottom = 0
-    local extras = {}
-    for _, entry in ipairs(PAGES) do
-        if entry.group then
-            local header = UI.Text(nav, 10, "LEFT", UI.MUTED)
-            header:SetPoint("TOPLEFT", 12, -y - 9)
-            header:SetText(entry.group:upper())
-            y = y + NAV_GROUP
+    -- Tab rows (only for areas with more than one page)
+    for _, area in ipairs(window.areas) do
+        if #area.tabs > 1 then
+            area.tabRow = CreateFrame("Frame", nil, window)
+            area.tabRow:SetPoint("TOPLEFT", PAD, -58)
+            area.tabRow:SetPoint("TOPRIGHT", -PAD, -58)
+            area.tabRow:SetHeight(28)
+            area.tabButtons = {}
+            local prev
+            for _, key in ipairs(area.tabs) do
+                local tab = UI.Tab(area.tabRow, pageByKey[key].label, function() ShowPage(area, key) end)
+                if prev then tab:SetPoint("LEFT", prev, "RIGHT", 4, 0) else tab:SetPoint("LEFT") end
+                area.tabButtons[key] = tab
+                prev = tab
+            end
+            UI.TabBaseline(area.tabRow, area.tabButtons[area.tabs[1]], 0)
+            area.tabRow:Hide()
         end
-        local button = CreateFrame("Button", nil, nav)
-        button:SetHeight(entry.extra and NAV_SMALL or NAV_ROW)
-        if entry.bottom then
-            button:SetPoint("BOTTOMLEFT", 1, 1 + bottom * NAV_ROW)
-            button:SetPoint("BOTTOMRIGHT", -1, 1 + bottom * NAV_ROW)
-            bottom = bottom + 1
-        elseif entry.extra then
-            extras[#extras + 1] = button -- spacing only after the loop (above Profiles)
-        else
-            button:SetPoint("TOPLEFT", 1, -y)
-            button:SetPoint("TOPRIGHT", -1, -y)
-            y = y + NAV_ROW
-        end
-        local hover = button:CreateTexture(nil, "BACKGROUND")
-        hover:SetAllPoints()
-        hover:SetColorTexture(unpack(UI.HOVER))
-        hover:Hide()
-        button.selected = button:CreateTexture(nil, "BACKGROUND", nil, 1) -- selected section, slightly brighter
-        button.selected:SetAllPoints()
-        button.selected:SetColorTexture(1, 1, 1, 0.06)
-        button.selected:Hide()
-        button.marker = button:CreateTexture(nil, "ARTWORK")
-        button.marker:SetColorTexture(unpack(UI.ACCENT))
-        button.marker:SetPoint("TOPLEFT")
-        button.marker:SetPoint("BOTTOMLEFT")
-        button.marker:SetWidth(2)
-        button.text = UI.Text(button, entry.extra and 12 or 13, "LEFT", entry.extra and UI.MUTED or nil)
-        button.text:SetPoint("LEFT", 12, 0)
-        button.text:SetPoint("RIGHT", -6, 0) -- in case a translation is too long: truncate instead of overlapping
-        button.text:SetWordWrap(false)
-        button.text:SetText(entry.label)
-        button:SetScript("OnEnter", function() hover:Show() end)
-        button:SetScript("OnLeave", function() hover:Hide() end)
-        button:SetScript("OnClick", function()
-            if not entry.action then return SelectPage(entry.key) end
-            entry.action()
-            if button.badge then button.badge:SetShown(entry.badge()) end
+    end
+
+    -- Start page: tiles for mUI, then extensions, then the footer links
+    local start = CreateFrame("Frame", nil, window)
+    start:SetPoint("TOPLEFT", PAD, -66)
+    start:SetPoint("BOTTOMRIGHT", -PAD, 16)
+    window.start = start
+    local width = WIDTH - 2 * PAD
+    local y = 0
+    local mui = UI.Text(start, 10, "LEFT", UI.MUTED)
+    mui:SetPoint("TOPLEFT", 0, -y)
+    mui:SetText("MUI")
+    y = TileGrid(start, AREAS, y + 18, width) + 8
+    local ext = UI.Text(start, 10, "LEFT", UI.MUTED)
+    ext:SetPoint("TOPLEFT", 0, -y)
+    ext:SetText(L["Extensions"]:upper())
+    y = TileGrid(start, EXTENSIONS, y + 18, width) + 6
+    local prev
+    for _, area in ipairs(footerAreas) do
+        local entry = pageByKey[area.tabs[1]]
+        local link = CreateFrame("Button", nil, start)
+        link:SetSize(10, 20)
+        link.text = UI.Text(link, 12, "LEFT", UI.MUTED)
+        link.text:SetPoint("LEFT")
+        link.text:SetText(entry.label)
+        link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
+        if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("TOPLEFT", 0, -(y + 4)) end
+        link:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        link:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        link:SetScript("OnClick", function()
+            if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
-            local badge = CreateFrame("Frame", nil, button, "NewFeatureLabelTemplate")
+            local badge = CreateFrame("Frame", nil, link, "NewFeatureLabelTemplate")
             badge:SetScale(0.8)
-            badge:SetPoint("LEFT", button.text, "LEFT", (button.text:GetUnboundedStringWidth() + 10) / 0.8, 0)
+            badge:SetPoint("LEFT", link.text, "RIGHT", 6 / 0.8, 0)
             badge:SetShown(entry.badge())
-            button.badge = badge
-            button:HookScript("OnShow", function() badge:SetShown(entry.badge()) end)
+            link:HookScript("OnShow", function() badge:SetShown(entry.badge()) end)
+            link:SetWidth(link:GetWidth() + 40)
         end
-        entry.nav = button
-
-        entry.page = UI.Page(content)
-        entry.build(entry.page)
+        prev = link
     end
-    -- Window grows with the navigation so new entries always fit:
-    -- 48 px header, entries, gap to the bottom entries, 10 px bottom margin.
-    -- Modules/Skins/Changelog above Profiles, top first; a divider above and below each
-    local base = 1 + bottom * NAV_ROW
-    for i, button in ipairs(extras) do
-        local offset = base + 6 + (#extras - i) * NAV_SMALL
-        button:SetPoint("BOTTOMLEFT", 1, offset)
-        button:SetPoint("BOTTOMRIGHT", -1, offset)
-    end
-    local extraHeight = #extras > 0 and (#extras * NAV_SMALL + 12) or 0
-    local needed = 48 + y + 16 + bottom * NAV_ROW + extraHeight + 2 + 10
+    -- the window fits the start page (areas scroll their content)
+    local needed = 66 + y + 30 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
-    local function Line(offset)
-        local line = nav:CreateTexture(nil, "ARTWORK")
-        line:SetColorTexture(1, 1, 1, 0.08)
-        line:SetPoint("BOTTOMLEFT", 1, offset)
-        line:SetPoint("BOTTOMRIGHT", -1, offset)
-        line:SetHeight(ns.PixelSize())
-    end
-    Line(base) -- above Profiles
-    if #extras > 0 then Line(base + extraHeight) end -- above Modules
 
     window:SetScript("OnShow", function()
-        SelectPage(window.current or PAGES[1].key)
+        profileDrop:Refresh()
+        layoutDrop:Refresh()
+        local area = window.current and areaOf[window.current]
+        if area then SelectArea(area, window.current) else ShowStart() end
     end)
     window:SetScript("OnHide", function()
         UI.CloseList()
@@ -1788,15 +1986,16 @@ function ns.OpenSettings()
     window:SetShown(not window:IsShown())
 end
 
--- Open settings, optionally on a specific section (e.g. from the minimap)
+-- Open settings, optionally on a specific page (e.g. "groupframes" from the group frames). A page of
+-- a module that is switched off isn't there: the start page opens instead.
 function ns.ShowSettings(key)
     if not window then CreateWindow() end
-    window.current = key or window.current
-    -- a page of a module that is switched off isn't there: open the first page instead
-    local found = false
-    for _, entry in ipairs(PAGES) do if entry.key == window.current then found = true end end
-    if not found then window.current = PAGES[1].key end
-    if window:IsShown() then SelectPage(window.current) else window:Show() end
+    window.current = key and areaOf[key] and key or nil
+    if window:IsShown() then
+        if window.current then SelectArea(areaOf[key], key) else ShowStart() end
+    else
+        window:Show()
+    end
 end
 ns.OnCompartmentClick = ns.OpenSettings
 
