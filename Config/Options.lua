@@ -1341,59 +1341,70 @@ local PAGES = {
     {
         key = "skins", label = L["Skins"], extra = true,
         build = function(page)
-            page:AddTitle(L["Skins"], L["Blizzard windows in the mUI look. Turned off, the game shows the original again. Takes effect after a reload."])
+            -- like the design: one sentence, "All skins" next to it; Blizzard windows, other addons and
+            -- plugin skins as grids of checkboxes (a skin only switches a look)
+            local title = page:AddTitle(L["Skins"], L["A skin only changes the look, so there are only checkboxes here. Turned off, the game shows the original again."])
             if not ns.IS_FOREVER then
                 page:AddNote(L["Only in WoW Forever for now."])
                 return
             end
-            page:AddCheckbox(L["All skins"], function()
+            local function AllKeys()
+                local keys = {}
                 for _, group in ipairs(SKIN_GROUPS) do
-                    for _, key in ipairs(group[2]) do
-                        if ns.db[key] == false then return false end
-                    end
+                    for _, key in ipairs(group[2]) do keys[#keys + 1] = key end
+                end
+                return keys
+            end
+            local yBefore = page.y
+            local all = page:AddCheckbox(L["All skins"], function()
+                for _, key in ipairs(AllKeys()) do
+                    if ns.db[key] == false then return false end
                 end
                 return true
             end, function(value)
-                for _, group in ipairs(SKIN_GROUPS) do
-                    for _, key in ipairs(group[2]) do ns.db[key] = value end
-                end
+                for _, key in ipairs(AllKeys()) do ns.db[key] = value end
                 page:Refresh()
             end, RELOAD)
-            for _, group in ipairs(SKIN_GROUPS) do
-                page:AddHeader(group[1])
-                page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 3)
+            -- "All skins" sits at the right of the title instead of a row of its own
+            all:ClearAllPoints()
+            all:SetPoint("TOPRIGHT", title, "TOPRIGHT", 0, 0)
+            all:SetWidth(150)
+            page.y = yBefore
+            page:AddHeader(L["Blizzard windows"])
+            local blizzard = {}
+            for _, key in ipairs(AllKeys()) do
+                if key ~= "questieSkin" then blizzard[#blizzard + 1] = key end
             end
+            page:AddCheckboxGrid(WindowEntries(blizzard, Setter, Help), 3)
             -- Other addons in mUI: each integration is its own module (loads only with that addon), its
             -- switch lives here so it stays reachable when the matching mUI module is off
             local others = {}
+            local function Other(label, key, after, help, reload)
+                others[#others + 1] = { label = label, get = On(key), set = Setter(key, after), opts = Help(help, reload) }
+            end
             if ns.ModuleLoaded("Plater") then
-                others[#others + 1] = function()
-                    page:AddCheckbox(L["Plater in the mUI look"], On("platerStyle"), Setter("platerStyle", function()
-                        if ns.db.platerStyle ~= false and ns.ApplyPlaterProfile then ns.ApplyPlaterProfile(true) end
-                    end), Help(L["mUI font and flat bars, set once in Plater's profile. Everything else stays Plater's."]))
-                end
+                Other(L["Plater"], "platerStyle", function()
+                    if ns.db.platerStyle ~= false and ns.ApplyPlaterProfile then ns.ApplyPlaterProfile(true) end
+                end, L["mUI font and flat bars, set once in Plater's profile. Everything else stays Plater's."])
             end
             if ns.ModuleLoaded("Bagnon") then
-                others[#others + 1] = function()
-                    page:AddCheckbox(L["Bagnon in the mUI look"], On("bagnonStyle"), Setter("bagnonStyle", ns.ApplyBagnonStyle),
-                        Help(L["Flat mUI frame and font, fixed spot bottom right, tooltips above it."]))
-                end
+                Other(L["Bagnon"], "bagnonStyle", ns.ApplyBagnonStyle, L["Flat mUI frame and font, fixed spot bottom right, tooltips above it."])
             end
             if ns.ModuleLoaded("Details") then
-                others[#others + 1] = function()
-                    page:AddCheckbox(L["Details! in the mUI look"], On("detailsStyle"), Setter("detailsStyle", ns.ApplyDetailsStyle),
-                        Help(L["Flat mUI window, font and bars. Details' own settings stay usable."]))
-                end
+                Other(L["Details!"], "detailsStyle", ns.ApplyDetailsStyle, L["Flat mUI window, font and bars. Details' own settings stay usable."])
             end
             if ns.ModuleLoaded("Immersion") then
-                others[#others + 1] = function()
-                    page:AddCheckbox(L["Immersion in the mUI look"], On("immersionStyle"), Setter("immersionStyle"),
-                        Help(L["Talk box, answers and rewards in the mUI look."], true))
+                Other(L["Immersion"], "immersionStyle", nil, L["Talk box, answers and rewards in the mUI look."], true)
+            end
+            if C_AddOns.IsAddOnLoaded("Questie") then
+                for _, entry in ipairs(WindowEntries({ "questieSkin" }, Setter, Help)) do
+                    entry.label = L["Questie settings"]
+                    others[#others + 1] = entry
                 end
             end
             if #others > 0 then
                 page:AddHeader(L["Other addons"])
-                for _, add in ipairs(others) do add() end
+                page:AddCheckboxGrid(others, 3)
             end
             -- skins from plugins (Core/Plugins.lua): on/off only, author in grey
             local skinEntries = {}
@@ -1407,7 +1418,7 @@ local PAGES = {
             end
             if #skinEntries > 0 then
                 page:AddHeader(L["Plugin skins"])
-                page:AddCheckboxGrid(skinEntries, 2)
+                page:AddCheckboxGrid(skinEntries, 3)
             end
         end,
     },
@@ -1711,7 +1722,7 @@ local function PageModuleLoaded(entry)
 end
 
 -- Build a page the first time it is shown (all pages at once made opening slow)
-local DropPages, ShowPage -- defined below (the "All" hint uses them)
+local DropPages, ShowPage -- defined below
 local function EnsurePage(entry)
     if entry.page then return entry.page end
     local page = UI.Page(window.content)
@@ -1726,12 +1737,6 @@ local function EnsurePage(entry)
     entry.page = page
     entry.build(page)
     page:LayoutColumns()
-    page:AddAllHint(function()
-        ns.root.settingsAll = true
-        DropPages()
-        local area = areaOf[entry.key]
-        if area then ShowPage(area, entry.key) end
-    end)
     return page
 end
 -- Simple/All switched: pages are built again on their next show (the old ones stay hidden)

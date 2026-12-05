@@ -1251,31 +1251,6 @@ function UI.Page(parent)
         self.y = math.max(columnY[1], columnY[2])
     end
 
-    -- Simple view: a box at the end names what "All" adds on this page; a click switches to All
-    function page:AddAllHint(onClick)
-        if not self.simple then return end
-        local hidden = {}
-        for _, item in ipairs(self.index or {}) do
-            if item.advanced and not item.row and type(item.label) == "string" then hidden[#hidden + 1] = item.label end
-        end
-        if #hidden == 0 then return end
-        local box = CreateFrame("Button", nil, self)
-        box:SetPoint("TOPLEFT", 0, -self.y)
-        box:SetPoint("TOPRIGHT", 0, -self.y)
-        local bg = UI.Box(box)
-        local text = UI.Text(box, 12, "LEFT", UI.MUTED)
-        text:SetPoint("TOPLEFT", 12, -10)
-        text:SetWidth(self:GetParent():GetWidth() > 1 and self:GetParent():GetWidth() - 24 or 736)
-        text:SetWordWrap(true)
-        text:SetText(L["\"All\" shows %d more settings here: %s."]:format(#hidden, table.concat(hidden, ", ")))
-        local height = math.ceil(text:GetStringHeight()) + 20
-        box:SetHeight(height)
-        box:SetScript("OnEnter", function() bg:SetColorTexture(unpack(UI.HOVER)) text:SetTextColor(unpack(UI.TEXT)) end)
-        box:SetScript("OnLeave", function() bg:SetColorTexture(unpack(UI.FIELD)) text:SetTextColor(unpack(UI.MUTED)) end)
-        box:SetScript("OnClick", onClick)
-        self.y = self.y + height + ROW_GAP
-    end
-
     -- Public row functions: skip advanced rows in the simple view, index all of them for the search
     local function Wrapper(raw, optsAt)
         return function(self, label, ...)
