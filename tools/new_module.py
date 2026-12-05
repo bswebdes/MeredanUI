@@ -33,7 +33,7 @@ TITLES = {
     "Loot": "Loot", "Map": "Map", "Quests": "Quests", "NPC": "NPC windows", "Professions": "Professions",
     "CraftQueue": "Crafting queue", "Character": "Character", "Spellbook": "Spellbook & talents", "Chat": "Chat",
     "Minimap": "Minimap & info bar", "Toasts": "Notifications", "Combat": "Combat", "AuctionHouse": "Auction house",
-    "Tooltip": "Tooltip", "Upgrades": "Upgrades", "Skins": "Skins", "AddonSkins": "Addon skins",
+    "Tooltip": "Tooltip", "Upgrades": "Upgrades", "Skins": "Skins", 
     "Extras": "Extras", "Themes": "Themes",
 }
 

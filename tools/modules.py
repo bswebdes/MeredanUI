@@ -57,13 +57,16 @@ FILE_MAP = {
     "Tooltip/Section.lua": BASE,
     "Core/Test.lua": "MeredanUI_UnitFrames",  # unit frame test mode (preview of frames, group, threat)  # tooltip section helper used by many modules
     "NPC/NpcWindow.lua": BASE,  # shared window kit (parchment, header, drag, fixed spot)
-    "Skins/Immersion.lua": "MeredanUI_AddonSkins",
-    "Toasts/RareScanner.lua": "MeredanUI_AddonSkins",
+    "Skins/Immersion.lua": "MeredanUI_Immersion",
 }
 # module -> other addons it needs (TOC Dependencies): it only loads with them
 EXTERNAL_DEPS = {
     "MeredanUI_Questie": ["Questie"],
     "MeredanUI_RareScanner": ["RareScanner"],
+    "MeredanUI_Bagnon": ["Bagnon"],
+    "MeredanUI_Details": ["Details"],
+    "MeredanUI_Plater": ["Plater"],
+    "MeredanUI_Immersion": ["Immersion"],
 }
 # module -> other addons that load first when installed (TOC OptionalDeps)
 EXTERNAL_OPTIONAL = {
@@ -77,11 +80,12 @@ DEPS = {
 # Each module lists every module before it as OptionalDeps, so login handlers keep running in the same
 # order as before (WoW otherwise loads them alphabetically). A hard dependency (DEPS) wins: no cycles.
 ORDER = [
-    "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars", "MeredanUI_Bags",
-    "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_AddonSkins", "MeredanUI_NPC", "MeredanUI_Spellbook",
-    "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue", "MeredanUI_Map", "MeredanUI_Chat",
-    "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades", "MeredanUI_Tooltip",
-    "MeredanUI_Nameplates", "MeredanUI_Toasts", "MeredanUI_RareScanner", "MeredanUI_BossMods", "MeredanUI_Combat",
+    "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars",
+    "MeredanUI_Bags", "MeredanUI_Bagnon", "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_Immersion", "MeredanUI_NPC",
+    "MeredanUI_Spellbook", "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue",
+    "MeredanUI_Map", "MeredanUI_Chat", "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades",
+    "MeredanUI_Tooltip", "MeredanUI_Nameplates", "MeredanUI_Plater", "MeredanUI_Toasts", "MeredanUI_RareScanner",
+    "MeredanUI_BossMods", "MeredanUI_Combat", "MeredanUI_Details",
 ]
 
 

@@ -7,6 +7,7 @@
 -- Switch: ns.db.detailsStyle (Dungeons & raids page, only while Details is active).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+ns.RegisterModule("Details") -- module MeredanUI_Details (only with Details! installed)
 
 local SKIN = "MeredanUI"
 local WHITE = "Interface\\Buttons\\WHITE8X8"

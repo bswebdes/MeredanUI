@@ -7,6 +7,7 @@
 -- inventory has a fixed spot: set on every login and locked with Bagnon's own lock option.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+ns.RegisterModule("Bagnon") -- module MeredanUI_Bagnon (only with Bagnon installed)
 
 local SKIN = "MeredanUI"
 local FRAMES = { "inventory", "bank", "vault", "guild" }

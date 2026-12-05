@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Loot/FastLoot.lua

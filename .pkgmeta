@@ -2,6 +2,10 @@ package-as: MeredanUI
 
 # Modules: own addon folders next to the base in the zip
 move-folders:
+  MeredanUI/MeredanUI_Bagnon: MeredanUI_Bagnon
+  MeredanUI/MeredanUI_Details: MeredanUI_Details
+  MeredanUI/MeredanUI_Plater: MeredanUI_Plater
+  MeredanUI/MeredanUI_Immersion: MeredanUI_Immersion
   MeredanUI/MeredanUI_BossMods: MeredanUI_BossMods
   MeredanUI/MeredanUI_Questie: MeredanUI_Questie
   MeredanUI/MeredanUI_RareScanner: MeredanUI_RareScanner
@@ -20,7 +24,6 @@ move-folders:
   MeredanUI/MeredanUI_Quests: MeredanUI_Quests
   MeredanUI/MeredanUI_Chat: MeredanUI_Chat
   MeredanUI/MeredanUI_Minimap: MeredanUI_Minimap
-  MeredanUI/MeredanUI_AddonSkins: MeredanUI_AddonSkins
   MeredanUI/MeredanUI_Skins: MeredanUI_Skins
   MeredanUI/MeredanUI_Tooltip: MeredanUI_Tooltip
   MeredanUI/MeredanUI_Loot: MeredanUI_Loot

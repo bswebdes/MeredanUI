@@ -18,7 +18,7 @@
 -- Switch: ns.db.immersionStyle (Skins page, after a reload).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
-ns.RegisterModule("AddonSkins") -- module MeredanUI_AddonSkins
+ns.RegisterModule("Immersion") -- module MeredanUI_Immersion (only with Immersion installed)
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local INSET = 10       -- Immersion's background art leaves this margin around the talk box

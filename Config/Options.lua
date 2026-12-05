@@ -495,11 +495,6 @@ local PAGES = {
                 or L["Enemy plates with priority colours, interrupt-ready cast bar, Mythic+ percentage and your debuffs. Friendly plates show names only."])
             page:AddCheckbox(ModuleLabel(L["mUI nameplates"], "nameplates"), On("nameplates"), Setter("nameplates"), RELOAD)
             page:Break() -- the module switch stays on its own (never greyed out)
-            if ns.OtherAddonFor("nameplates") == "Plater" then
-                page:AddCheckbox(L["Plater in the mUI look"], On("platerStyle"), Setter("platerStyle", function()
-                    if ns.db.platerStyle ~= false then ns.ApplyPlaterProfile(true) end
-                end), Help(L["mUI font and flat bars, set once in Plater's profile. Everything else stays Plater's."]))
-            end
             -- Display: Blizzard's own nameplate toggles in one place (take effect immediately)
             page:AddHeader(L["Show"])
             local rareRow = #page.items + 1
@@ -1006,10 +1001,6 @@ local PAGES = {
         build = function(page)
             page:AddTitle(L["Bags"], L["One window for all bags, sorted into sections."])
             page:AddCheckbox(ModuleLabel(L["mUI bags"], "bags"), On("bags"), Setter("bags"), RELOAD)
-            if ns.OtherAddonFor("bags") == "Bagnon" then
-                page:AddCheckbox(L["Bagnon in the mUI look"], On("bagnonStyle"), Setter("bagnonStyle", ns.ApplyBagnonStyle),
-                    Help(L["Flat mUI frame and font, fixed spot bottom right, tooltips above it."]))
-            end
             page:Break() -- module switch on its own, the rest may be greyed out
             local bagsFirst = #page.items + 1
             page:AddDropdown(L["Bag size"], function()
@@ -1125,10 +1116,6 @@ local PAGES = {
                 page:AddCheckbox(ModuleLabel(L["mUI damage meter"], "damageMeter"), On("damageMeter"), Setter("damageMeter", function()
                     if ns.SyncDamageMeterCVar then ns.SyncDamageMeterCVar() end
                 end), Help(L["Own window top left with Blizzard's numbers. Also turns Blizzard's damage meter on or off (Options > Advanced)."], true))
-                if ns.OtherAddonFor("damageMeter") == "Details" then
-                    page:AddCheckbox(L["Details! in the mUI look"], On("detailsStyle"), Setter("detailsStyle", ns.ApplyDetailsStyle),
-                        Help(L["Flat mUI window, font and bars. Details' own settings stay usable."]))
-                end
                 page:AddCheckbox(L["Hide out of combat"], On("damageMeterFade"), Setter("damageMeterFade", function()
                     if ns.ApplyDetailsStyle then ns.ApplyDetailsStyle() end -- Details follows the same switch
                 end),
@@ -1275,10 +1262,37 @@ local PAGES = {
                 page:AddHeader(group[1])
                 page:AddCheckboxGrid(WindowEntries(group[2], Setter, Help), 3)
             end
-            if ns.OtherAddon(ns.NPC_ADDONS) == "Immersion" then
+            -- Other addons in mUI: each integration is its own module (loads only with that addon), its
+            -- switch lives here so it stays reachable when the matching mUI module is off
+            local others = {}
+            if ns.ModuleLoaded("Plater") then
+                others[#others + 1] = function()
+                    page:AddCheckbox(L["Plater in the mUI look"], On("platerStyle"), Setter("platerStyle", function()
+                        if ns.db.platerStyle ~= false and ns.ApplyPlaterProfile then ns.ApplyPlaterProfile(true) end
+                    end), Help(L["mUI font and flat bars, set once in Plater's profile. Everything else stays Plater's."]))
+                end
+            end
+            if ns.ModuleLoaded("Bagnon") then
+                others[#others + 1] = function()
+                    page:AddCheckbox(L["Bagnon in the mUI look"], On("bagnonStyle"), Setter("bagnonStyle", ns.ApplyBagnonStyle),
+                        Help(L["Flat mUI frame and font, fixed spot bottom right, tooltips above it."]))
+                end
+            end
+            if ns.ModuleLoaded("Details") then
+                others[#others + 1] = function()
+                    page:AddCheckbox(L["Details! in the mUI look"], On("detailsStyle"), Setter("detailsStyle", ns.ApplyDetailsStyle),
+                        Help(L["Flat mUI window, font and bars. Details' own settings stay usable."]))
+                end
+            end
+            if ns.ModuleLoaded("Immersion") then
+                others[#others + 1] = function()
+                    page:AddCheckbox(L["Immersion in the mUI look"], On("immersionStyle"), Setter("immersionStyle"),
+                        Help(L["Talk box, answers and rewards in the mUI look."], true))
+                end
+            end
+            if #others > 0 then
                 page:AddHeader(L["Other addons"])
-                page:AddCheckbox(L["Immersion in the mUI look"], On("immersionStyle"), Setter("immersionStyle"),
-                    Help(L["Talk box, answers and rewards in the mUI look."], true))
+                for _, add in ipairs(others) do add() end
             end
         end,
     },

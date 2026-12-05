@@ -37,9 +37,9 @@ ns.MODULE_AREAS = {
     { "UnitFrames", "Unit frames" }, { "Nameplates", "Nameplates" }, { "ActionBars", "Action bars" },
     { "Combat", "Combat" }, { "BossMods", "Boss timers" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
     { "Tooltip", "Tooltip" }, { "Bags", "Bags & bank" }, { "Loot", "Loot" }, { "Upgrades", "Upgrades" },
-    { "Map", "Map" }, { "Quests", "Quests" }, { "Questie", "Questie" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
+    { "Map", "Map" }, { "Quests", "Quests" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
     { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
-    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "AddonSkins", "Addon skins" }, { "RareScanner", "RareScanner" },
+    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie" }, { "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon" }, { "Details", "Details!" }, { "Plater", "Plater" }, { "Immersion", "Immersion" },
     { "Themes", "Themes" }, { "Extras", "Extras" },
 }
 -- Module addon switched on for this character (true while the area still lives in the base)
