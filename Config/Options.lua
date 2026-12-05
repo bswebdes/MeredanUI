@@ -1740,18 +1740,6 @@ end
 local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
 local ONE_COLUMN = { skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
--- Preview size at the preview button (unit and group frames): party and raid can't show together
-local function GroupSizeItems()
-    return {
-        { value = "solo", label = L["Solo"] },
-        { value = "group", label = L["Party (5)"] },
-        { value = "group10", label = L["Raid (10)"] },
-        { value = "group15", label = L["Raid (15)"] },
-        { value = "group20", label = L["Raid (20)"] },
-        { value = "raid", label = L["Raid (21–25)"] },
-        { value = "raid40", label = L["Raid (40)"] },
-    }
-end
 
 local pageByKey = {}
 local areaOf = {} -- page key -> area
@@ -2053,10 +2041,22 @@ local function CreateWindow()
         previewButton:SetWidth(math.max(130, math.ceil(previewButton.Text:GetUnboundedStringWidth()) + 32))
         local shown = active or not key or ns.Preview.HasTopic(key)
         previewButton:SetShown(shown)
-        local sized = shown and ns.Preview.HasGroupSize(active and ns.Preview.Topic() or key)
-        window.sizeButton:SetShown(sized and true or false)
+        -- unit/group frame pages: the button opens the preview panel (label with arrow, mint while open)
+        local sized = shown and key and ns.Preview.HasGroupSize(key)
+        window.previewSized = sized
+        if sized then
+            previewButton.Text:SetText(L["Preview: %s"]:format(pageByKey[key] and (areaOf[key] and #areaOf[key].tabs > 1
+                and pageByKey[key].label or areaOf[key].label) or ""))
+            previewButton.Text:SetTextColor(unpack((active or window.previewPanel:IsShown()) and UI.ACCENT or UI.TEXT))
+            previewButton:SetWidth(math.max(130, math.ceil(previewButton.Text:GetUnboundedStringWidth()) + 48))
+        else
+            window.previewPanel:Hide()
+        end
+        window.previewChevron:SetShown(sized and true or false)
+        window.previewChevron:SetRotation(window.previewPanel:IsShown() and math.pi or 0)
+        if window.previewPanel:IsShown() then window.UpdatePreviewPanel() end
         previewButton:ClearAllPoints()
-        previewButton:SetPoint("RIGHT", sized and window.sizeButton or close, "LEFT", sized and -2 or -8, 0)
+        previewButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
         if window.layoutDrop then -- no button: the dropdowns move up to the close button
             window.layoutDrop:ClearAllPoints()
             if shown then
@@ -2069,31 +2069,95 @@ local function CreateWindow()
         if not active then SetCollapsed(false) end
     end
     previewButton = UI.Button(window, "", function()
-        ns.Preview.Toggle(PreviewTopic())
+        if window.previewSized then -- unit/group frame pages: open or close the panel
+            window.previewPanel:SetShown(not window.previewPanel:IsShown())
+        else
+            ns.Preview.Toggle(PreviewTopic())
+        end
         window.UpdatePreviewButton()
     end, 130)
     previewButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
-    -- size choice (Solo, party, raid …) right next to the button on unit/group frame pages
-    local sizeButton = UI.Button(window, "", function(self)
-        UI.OpenList(self, GroupSizeItems(), ns.Preview.GroupKind(), function(kind)
-            ns.Preview.SetGroupKind(kind)
-        end, { title = L["Preview size"] })
-    end, 26)
-    local chevron = UI.Icon(sizeButton, "ChevronDown", 14, UI.ACCENT)
-    chevron:SetPoint("CENTER")
-    sizeButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
-    sizeButton:SetHeight(previewButton:GetHeight())
-    sizeButton:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L["Preview size"], 1, 1, 1)
-        for _, item in ipairs(GroupSizeItems()) do
-            if item.value == ns.Preview.GroupKind() then GameTooltip:AddLine(item.label, 0.8, 0.8, 0.8) end
+    -- Unit and group frame pages (design): the button opens a small panel below it with the group size,
+    -- boss frames / cast bars / arena and a start-stop button
+    local chevron = UI.Icon(previewButton, "ChevronDown", 12, UI.ACCENT)
+    chevron:SetPoint("RIGHT", -8, 0)
+    chevron:Hide()
+    local panel = CreateFrame("Frame", nil, window)
+    panel:SetFrameLevel(window:GetFrameLevel() + 80)
+    panel:SetSize(340, 186)
+    panel:SetPoint("TOPRIGHT", previewButton, "BOTTOMRIGHT", 0, -8)
+    UI.Box(panel, { 0.09, 0.095, 0.105, 1 })
+    for _, edge in ipairs(ns.AddBorder(panel, true)) do edge:SetVertexColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.7) end
+    panel:EnableMouse(true)
+    panel:Hide()
+    local heading = UI.Heading(panel, 12, "LEFT")
+    heading:SetPoint("TOPLEFT", 14, -14)
+    heading:SetText(L["Preview of this page"])
+    local sub = UI.Text(panel, 11, "LEFT", UI.MUTED)
+    sub:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
+    sub:SetText(L["Only frames, with sample values. Off in combat."])
+    local groupLabel = UI.Text(panel, 11, "LEFT", UI.MUTED)
+    groupLabel:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -12)
+    groupLabel:SetText(L["Group"])
+    local SIZES = { { "solo", L["Solo"] }, { "group", L["Group 5"] }, { "raid", L["Raid 25"] }, { "raid40", L["Raid 40"] } }
+    local sizeButtons = {}
+    local segWidth = (340 - 28) / #SIZES
+    for i, size in ipairs(SIZES) do
+        local b = CreateFrame("Button", nil, panel)
+        b:SetSize(segWidth, 26)
+        b:SetPoint("TOPLEFT", groupLabel, "BOTTOMLEFT", (i - 1) * segWidth, -6)
+        b.bg = UI.Box(b)
+        b.text = UI.Text(b, 11, "CENTER")
+        b.text:SetPoint("CENTER", 0, -1)
+        b.text:SetText(size[2])
+        b:SetScript("OnClick", function()
+            ns.Preview.SetGroupKind(size[1])
+            window.UpdatePreviewPanel()
+        end)
+        sizeButtons[i] = b
+    end
+    local OPTIONS = { { "boss", L["Boss frames"] }, { "castbars", L["Cast bars"] }, { "arena", L["Arena"] } }
+    local optionBoxes = {}
+    local x = 0
+    for i, option in ipairs(OPTIONS) do
+        local b = CreateFrame("Button", nil, panel)
+        b:SetHeight(18)
+        local box = CreateFrame("Frame", nil, b)
+        box:SetSize(16, 16)
+        box:SetPoint("LEFT")
+        UI.CheckBg(box)
+        b.fill = UI.CheckFill(box)
+        local text = UI.Text(b, 12, "LEFT")
+        text:SetPoint("LEFT", box, "RIGHT", 7, 0)
+        text:SetText(option[2])
+        b:SetWidth(16 + 7 + text:GetUnboundedStringWidth() + 4)
+        b:SetPoint("TOPLEFT", sizeButtons[1], "BOTTOMLEFT", x, -12)
+        x = x + b:GetWidth() + 16
+        b:SetScript("OnClick", function()
+            local options = ns.Preview.Options()
+            ns.Preview.SetOption(option[1], not options[option[1]])
+            window.UpdatePreviewPanel()
+        end)
+        optionBoxes[i] = b
+    end
+    local runButton = UI.Button(panel, "", function()
+        ns.Preview.Toggle(PreviewTopic())
+        window.UpdatePreviewButton()
+    end, 340 - 28)
+    runButton:SetPoint("BOTTOMLEFT", 14, 14)
+    function window.UpdatePreviewPanel()
+        local kind = ns.Preview.GroupKind()
+        for i, b in ipairs(sizeButtons) do
+            local on = SIZES[i][1] == kind
+            b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
+            b.text:SetTextColor(unpack(on and UI.ACCENT or UI.MUTED))
         end
-        GameTooltip:Show()
-    end)
-    sizeButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    sizeButton:Hide()
-    window.sizeButton = sizeButton
+        local options = ns.Preview.Options()
+        for i, b in ipairs(optionBoxes) do b.fill:SetShown(options[OPTIONS[i][1]] and true or false) end
+        runButton.Text:SetText(ns.Preview.IsActive() and L["Stop preview"] or L["Start preview"])
+    end
+    window.previewPanel, window.previewChevron = panel, chevron
+    window:HookScript("OnHide", function() panel:Hide() end)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -2117,7 +2181,7 @@ local function CreateWindow()
         return items
     end, function() return ns.char.profile end, function(name) Profiles.Switch(name) end)
     profileDrop:SetPoint("BOTTOMRIGHT", layoutDrop, "BOTTOMLEFT", -8, 0)
-    for _, frame in ipairs({ close, collapse, previewButton, window.sizeButton, layoutDrop, profileDrop, window.startHeader, window.areaHeader }) do
+    for _, frame in ipairs({ close, collapse, previewButton, window.previewPanel, layoutDrop, profileDrop, window.startHeader, window.areaHeader }) do
         keep[frame] = true
     end
     window.KeepCollapsed = function(frame) hiddenChildren[#hiddenChildren + 1] = frame end

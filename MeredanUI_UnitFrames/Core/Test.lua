@@ -122,6 +122,14 @@ local function CreatePreviewAuras(unit, frame)
     return list
 end
 
+-- Preview options from the settings window (Core/Preview.lua): boss frames, cast bars, arena column
+local function Option(key, default)
+    local options = ns.Preview and ns.Preview.Options and ns.Preview.Options()
+    local value = options and options[key]
+    if value == nil then return default end
+    return value
+end
+
 -- Small frames (pet, target of target) and side frames (focus, bosses): name, health, power;
 -- side frames also get a castbar and raid marker (boss 1-5 show markers 1-5).
 local SMALL_ELEMENTS = { "Health", "Power", "Castbar", "RaidTargetIndicator" }
@@ -192,7 +200,7 @@ local function AnimateSmall(unit, frame, t)
     local castbar = frame.Castbar
     if castbar then
         local cycle = (t + phase) % (2 * CAST_TIME)
-        castbar:SetShown(cycle < CAST_TIME)
+        castbar:SetShown(cycle < CAST_TIME and Option("castbars", true))
         local progress = cycle / CAST_TIME
         castbar:SetValue(progress)
         castbar.Time:SetFormattedText("%.1f", math.max(1 - progress, 0) * CAST_TIME)
@@ -200,13 +208,21 @@ local function AnimateSmall(unit, frame, t)
     end
 end
 
--- Pet, target of target, focus and bosses
+-- Pet, target of target, focus and bosses (or the arena/flag carrier column: both share one column,
+-- previewing both would stack them on top of each other)
 local function SmallFrames()
     local list = {}
     for unit, frame in pairs(ns.smallFrames or {}) do list[unit] = frame end
+    local arena = Option("arena", false)
     for unit, frame in pairs(ns.sideFrames or {}) do
-        -- flag carriers share the boss column: previewing both would stack them on top of each other
-        if not unit:match("^arena%d$") then list[unit] = frame end
+        local isArena, isBoss = unit:match("^arena%d$"), unit:match("^boss%d$")
+        if isArena then
+            if arena then list[unit] = frame end
+        elseif isBoss then
+            if not arena and Option("boss", true) then list[unit] = frame end
+        else
+            list[unit] = frame
+        end
     end
     return list
 end
@@ -238,7 +254,7 @@ local function Animate()
         -- on the target every second one is uninterruptible (gray)
         local castbar = frame.Castbar
         local cycle = (t + phase) % (2 * CAST_TIME)
-        castbar:SetShown(cycle < CAST_TIME)
+        castbar:SetShown(cycle < CAST_TIME and Option("castbars", true))
         local progress = cycle / CAST_TIME
         castbar:SetValue(progress)
         castbar.Time:SetFormattedText("%.1f", math.max(1 - progress, 0) * CAST_TIME)

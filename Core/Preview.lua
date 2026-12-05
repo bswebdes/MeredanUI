@@ -6,6 +6,7 @@ local L = ns.L
 
 local active = false
 local groupKind = "group"
+local options = { boss = true, castbars = true, arena = false } -- unit frame preview (settings window)
 local topic -- nil: everything ("Show all"); else a settings page key (TOPICS)
 
 -- What each settings page previews (names of ns.*Demo parts; "TestMode" = unit and group frames)
@@ -99,6 +100,20 @@ ns.Preview = {
         end
     end,
     -- pages whose preview shows unit/group frames get the size choice at the button
+    Options = function() return options end,
+    -- boss frames / cast bars / arena: the running unit frame preview restarts with the new choice
+    SetOption = function(key, value)
+        options[key] = value
+        if active and WantsTestMode(topic) and ns.TestMode and ns.TestMode.IsActive() and not InCombatLockdown() then
+            ns.TestMode.Stop(true)
+            ns.TestMode.Start(true)
+            if groupKind == "solo" then
+                if ns.GroupDemoStop then ns.GroupDemoStop() end
+            elseif groupKind ~= "group" and ns.GroupDemo then
+                ns.GroupDemo(groupKind)
+            end
+        end
+    end,
     HasGroupSize = function(key) return key ~= nil and WantsTestMode(key) and ns.TestMode ~= nil end,
 }
 
