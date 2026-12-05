@@ -206,6 +206,7 @@ BossMods/BigWigsSkin.lua
 DamageMeter/DamageMeter.lua
 DamageMeter/DetailsSkin.lua
 CombatText/CombatText.lua
+CombatText/SpellIcons.lua
 AFK/AFK.lua
 AFK/HardcoreQuotes.lua
 AFK/Hardcore.lua
