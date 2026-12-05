@@ -113,10 +113,11 @@ end
 
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
 function ns.GoldTooltip()
-    local _, factionName = UnitFactionGroup("player")
+    local faction, factionName = UnitFactionGroup("player")
     local realm = ns.charKey and ns.charKey:match(" %- (.+)$")
-    local side = factionName and realm and realm ~= "" and (factionName .. " · " .. select(2, ns.ShortRealm(realm)))
-        or factionName
+    local color = PLAYER_FACTION_COLORS and PLAYER_FACTION_COLORS[faction == "Horde" and 0 or 1]
+    local side = factionName and color and color:WrapTextInColorCode(factionName) or factionName
+    if side and realm and realm ~= "" then side = side .. "|cff8c8c8c · " .. select(2, ns.ShortRealm(realm)) .. "|r" end
     Heading(L["Gold"])
     if side then GameTooltip:AddLine(side, 0.55, 0.55, 0.55) end
     local diff = GetMoney() - (sessionMoney or GetMoney())
