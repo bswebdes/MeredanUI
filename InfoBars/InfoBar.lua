@@ -96,6 +96,20 @@ local function ServerID()
     return guid:match("^Player%-(%d+)%-")
 end
 
+-- Ruleset name for display: the realm functions are empty on PvE, but our own Battle.net presence
+-- reads "Forever - Normal - Tirisfal Glades" (Blizzard calls PvE "Normal", like the realm list)
+local function Ruleset()
+    local guid = UnitGUID("player")
+    if not (guid and C_BattleNet and C_BattleNet.GetGameAccountInfoByGUID) then return nil end
+    if issecretvalue and issecretvalue(guid) then return nil end
+    local ok, info = pcall(C_BattleNet.GetGameAccountInfoByGUID, guid)
+    local text = ok and info and info.richPresence
+    if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return nil end
+    local ruleset = text:match("^[^-]+ %- (.-) %- ")
+    if ruleset == "Normal" then ruleset = "PvE" end
+    return ruleset
+end
+
 -- Remember gold of all characters (for the tooltip), with faction and server
 local function SaveMoney()
     ns.root.gold = ns.root.gold or {}
@@ -116,6 +130,8 @@ function ns.GoldTooltip()
     local faction, factionName = UnitFactionGroup("player")
     local color = PLAYER_FACTION_COLORS and PLAYER_FACTION_COLORS[faction == "Horde" and 0 or 1]
     local side = factionName and color and color:WrapTextInColorCode(factionName) or factionName
+    local ruleset = Ruleset()
+    if side and ruleset then side = side .. "|cff8c8c8c · " .. ruleset .. "|r" end
     Heading(L["Gold"])
     if side then GameTooltip:AddLine(side, 0.55, 0.55, 0.55) end
     local diff = GetMoney() - (sessionMoney or GetMoney())
