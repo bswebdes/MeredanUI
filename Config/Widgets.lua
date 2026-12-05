@@ -649,10 +649,19 @@ function UI.Page(parent)
     -- page.columns (set before building): sections flow into two columns like the design (header and
     -- its rows stay together, LayoutColumns places them after building). Rows then are one column wide.
     local COLUMN_GAP = 32
+    local LABEL_SHARE = 0.42 -- in a column the control starts here (label left, wider field right)
     function page:ColumnWidth()
         local width = self:GetParent():GetWidth()
         width = width > 1 and width or 760
         return self.columns and math.floor((width - COLUMN_GAP) / 2) or width
+    end
+    -- where a row's control starts: middle of the row, or 42 % of the column in two-column pages
+    function page:ControlLeft(control, row)
+        if self.columns then
+            control:SetPoint("LEFT", row, "LEFT", math.floor(self:ColumnWidth() * LABEL_SHARE), 0)
+        else
+            control:SetPoint("LEFT", row, "CENTER")
+        end
     end
     -- a label that may wrap: the row grows by the extra lines (and everything below moves down)
     local function FitHeight(self, row, text, minHeight)
@@ -765,7 +774,7 @@ function UI.Page(parent)
         name:SetText(label)
         if page and page.columns then
             -- the control starts in the middle of the column: a long name wraps instead of running into it
-            local room = math.floor(page:ColumnWidth() / 2) - 12 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
+            local room = math.floor(page:ColumnWidth() * LABEL_SHARE) - 12 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
             name:SetWordWrap(true)
             name:SetWidth(math.min(name:GetUnboundedStringWidth() + 2, room))
             FitHeight(page, row, name, row:GetHeight())
@@ -847,7 +856,7 @@ function UI.Page(parent)
         RowLabel(row, label, nil, self)
 
         local box = UI.EditBox(row)
-        box:SetPoint("LEFT", row, "CENTER")
+        self:ControlLeft(box, row)
         box:SetPoint("RIGHT", -128, 0)
         box:SetMaxLetters(32)
 
@@ -866,7 +875,7 @@ function UI.Page(parent)
         RowLabel(row, label, nil, self)
 
         local box = UI.EditBox(row)
-        box:SetPoint("LEFT", row, "CENTER")
+        self:ControlLeft(box, row)
         box:SetPoint("RIGHT")
         box:SetMaxLetters(maxLetters or 32)
         box:SetScript("OnEnterPressed", box.ClearFocus)
@@ -882,8 +891,8 @@ function UI.Page(parent)
     -- entry out and ignores clicks (e.g. a limit is reached)
     function page:AddCheckboxGrid(entries, columns)
         columns = columns or 3
-        local wide = self.columns and (columns >= 3 or #entries > 8)
-        if self.columns and not wide then columns = 1 end
+        local wide = self.columns and #entries > 8
+        if self.columns and not wide and columns < 3 then columns = 1 end -- 3 short ones still fit a column
         for first = 1, #entries, columns do
             local row = self:Row(20)
             local refreshers = {}
@@ -1008,7 +1017,7 @@ function UI.Page(parent)
         local slider = CreateFrame("Slider", nil, row)
         slider:SetOrientation("HORIZONTAL")
         slider:SetHeight(16)
-        slider:SetPoint("LEFT", row, "CENTER")
+        self:ControlLeft(slider, row)
         slider:SetPoint("RIGHT", value, "LEFT", -10, 0)
         slider:SetMinMaxValues(minValue, maxValue)
         slider:SetValueStep(step)
@@ -1096,7 +1105,7 @@ function UI.Page(parent)
         RowLabel(row, label, opts, self)
 
         local button = CreateFrame("Button", nil, row)
-        button:SetPoint("LEFT", row, "CENTER")
+        self:ControlLeft(button, row)
         button:SetPoint("RIGHT")
         button:SetHeight(24)
         local bg = UI.Box(button)
@@ -1220,6 +1229,13 @@ function UI.Page(parent)
             end
         end
         local columnY = { top, top }
+        for index = #sections, 1, -1 do -- a header whose rows are all hidden (Simple view): drop it
+            local section = sections[index]
+            if #section.rows == 1 and section.rows[1].muiHeader then
+                section.rows[1]:Hide()
+                table.remove(sections, index)
+            end
+        end
         for _, section in ipairs(sections) do
             local height = section.bottom - section.top + ROW_GAP + 6 -- a little air between sections
             if section.wide then
