@@ -256,6 +256,7 @@ end
 
 -- One row per action bar: visibility on the left, button texts on the right (+ button count)
 local function BarRows(page, keys) -- mui:needs ActionBars
+    local previousHadCount = false
     for _, key in ipairs(keys) do
         -- visibility on the left, button text checkboxes on the right
         local function Shown(what) return not ns.ActionBarTextShown or ns.ActionBarTextShown(key, what) end
@@ -291,15 +292,22 @@ local function BarRows(page, keys) -- mui:needs ActionBars
             lastRow.muiWide = true
             page.wideRows = nil
         end
-        -- one bar = one block: a soft background behind its rows (visibility + button count)
-        local block = CreateFrame("Frame", nil, page)
-        block:SetFrameLevel(page:GetFrameLevel())
-        block:SetPoint("TOPLEFT", barRow, "TOPLEFT", -4, 5)
-        block:SetPoint("BOTTOMRIGHT", lastRow, "BOTTOMRIGHT", 4, -5)
-        local shade = block:CreateTexture(nil, "BACKGROUND")
-        shade:SetAllPoints()
-        shade:SetColorTexture(1, 1, 1, 0.035)
-        page.y = page.y + 8 -- air between the blocks
+        -- a bar with a button count: a thin line above and below its two rows (no double line between
+        -- two such bars)
+        if lastRow ~= barRow then
+            local br, bg, bb = unpack(ns.BRONZE)
+            local function Line(anchorRow, point, y)
+                local line = anchorRow:CreateTexture(nil, "ARTWORK")
+                line:SetColorTexture(br, bg, bb, 0.3)
+                line:SetHeight(ns.PixelSize())
+                line:SetPoint("LEFT", anchorRow, point .. "LEFT", 0, y)
+                line:SetPoint("RIGHT", anchorRow, point .. "RIGHT", 0, y)
+            end
+            if not previousHadCount then Line(barRow, "TOP", 6) end
+            Line(lastRow, "BOTTOM", -6)
+            page.y = page.y + 4 -- room for the line
+        end
+        previousHadCount = lastRow ~= barRow
     end
 end
 
