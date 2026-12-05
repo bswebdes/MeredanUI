@@ -12,7 +12,7 @@
 local _, ns = ...
 
 local TICK_WINDOW = 0.45 -- measured: ticks land within +-0.2 s of the expected time
-local CAST_WINDOW = 0.6  -- melee/instant: hit right after the cast
+local CAST_WINDOW = 0.15 -- melee abilities: measured, the hit lands in the same moment as the cast
 local TRAVEL_WINDOW = 1.6 -- spells and shots in flight
 local RISE, LIFE = 60, 1.2
 local NEUTRAL_ICON = 134400 -- question mark
@@ -172,7 +172,7 @@ local function Match(guid, school, now)
     end
     if dueCount > 1 or (dueCount == 1 and fresh) then
         Note("AMBIG", short, school, "dots=" .. dueCount, "cast=" .. tostring(fresh and cast.spellID))
-        if due then due.next = now + due.interval end
+        -- no re-aligning here: if the hit was the cast, the DoT's real tick still comes (measured)
         return NEUTRAL_ICON -- two candidates: no guessing
     end
     if fresh then
