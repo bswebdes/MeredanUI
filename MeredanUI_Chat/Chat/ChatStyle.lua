@@ -66,7 +66,7 @@ local function ShowCopyWindow(title, text)
     local UI = ns.UI
     if not copyWindow then
         copyWindow = CreateFrame("Frame", "MeredanUIChatCopy", UIParent)
-        copyWindow:SetFrameStrata("DIALOG")
+        copyWindow:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (its rows have high frame levels)
         copyWindow:SetClampedToScreen(true)
         copyWindow:EnableMouse(true)
         copyWindow:SetMovable(true)
@@ -121,7 +121,7 @@ local function ShowLinkWindow(url)
     local UI = ns.UI
     if not linkWindow then
         linkWindow = CreateFrame("Frame", "MeredanUIChatLink", UIParent)
-        linkWindow:SetFrameStrata("DIALOG")
+        linkWindow:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window
         linkWindow:SetClampedToScreen(true)
         linkWindow:EnableMouse(true)
         linkWindow:SetMovable(true)
