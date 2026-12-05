@@ -160,10 +160,10 @@ local function AddGain(ctx, report)
         ArrowLine(ctx, pct, pct > 0 and L["Slightly better"] or L["Slightly worse"])
         return
     end
-    local name = report.replacedLink and C_Item.GetItemInfo(report.replacedLink) -- nil: empty slot
+    -- no "vs <item name>": the gain is always against what is worn (Benny)
     local text = FormatGain(report.gain)
     if not report.noPct then text = text .. " (" .. WholePercent(pct) .. ")" end -- noPct: vs a score of 0
-    ArrowLine(ctx, pct, text, name and L["vs %s"]:format(name) or "", COLORS.grey)
+    ArrowLine(ctx, pct, text)
 end
 -- Slot group the item ranks in and its score there, for the spec line and the rank alike. A
 -- one-hander ranks in the off hand when it is equipped there, fills the empty off hand or gains more

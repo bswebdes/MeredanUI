@@ -2006,7 +2006,6 @@ L["Spell crit"] = "Zauberkrit"
 
 -- Weights and BiS rank (Forever: Upgrades/ForeverTooltip.lua, Config/WeightsEditor.lua, settings)
 L["Equipped"] = "Angelegt"
-L["vs %s"] = "gegenüber %s"
 L["Usable at level %d"] = "Benutzbar ab Stufe %d"
 L["%s of best"] = "%s des Besten"
 L["Raid items are not counted in the BiS list"] = "Beute aus Schlachtzügen zählt nicht zur BiS-Liste"
