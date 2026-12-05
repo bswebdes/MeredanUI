@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eCombat|r
+## Notes: mUI module: Combat. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+BossMods/BossMods.lua
+BossMods/DBMSkin.lua
+BossMods/BigWigsSkin.lua
+DamageMeter/DamageMeter.lua
+DamageMeter/DetailsSkin.lua
+CombatText/CombatText.lua

@@ -2,6 +2,11 @@ package-as: MeredanUI
 
 # Modules: own addon folders next to the base in the zip
 move-folders:
+  MeredanUI/MeredanUI_Tooltip: MeredanUI_Tooltip
+  MeredanUI/MeredanUI_Loot: MeredanUI_Loot
+  MeredanUI/MeredanUI_Toasts: MeredanUI_Toasts
+  MeredanUI/MeredanUI_Combat: MeredanUI_Combat
+  MeredanUI/MeredanUI_Nameplates: MeredanUI_Nameplates
   MeredanUI/MeredanUI_Extras: MeredanUI_Extras
 
 # Changelog für CurseForge/GitHub: englisch, von Hand gepflegt (nicht aus Git-Nachrichten)

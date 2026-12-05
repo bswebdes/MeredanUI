@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: MeredanUI |cff8a918eNameplates|r
+## Notes: mUI module: Nameplates. Needs MeredanUI.
+## Author: Koratal
+## Version: @project-version@
+## Category: User Interface
+## Group: MeredanUI
+## AllowLoadGameType: camelot
+## Dependencies: MeredanUI
+## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
+
+NamePlates/NamePlates.lua
+NamePlates/PlaterProfile.lua
