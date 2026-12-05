@@ -19,26 +19,28 @@ local NEUTRAL_ICON = 134400 -- question mark
 local PHYSICAL = 1
 
 -- DoTs: first rank's spell ID (the name finds every rank), tick interval, duration, school
--- (1 physical, 4 fire, 8 nature, 32 shadow, 64 arcane). Classic values; channels tick like DoTs.
+-- (1 physical, 4 fire, 8 nature, 32 shadow, 64 arcane), and whether casting it also hits right away.
+-- A DoT without a hit of its own never claims the hit after its cast (measured: Rend took the melee
+-- swing that followed it). Classic values; channels tick like DoTs.
 local DOTS = {
-    { 172, 3, 18, 32 },     -- Corruption
-    { 980, 2, 24, 32 },     -- Curse of Agony
-    { 18265, 3, 30, 32 },   -- Siphon Life
-    { 348, 3, 15, 4 },      -- Immolate (periodic part)
-    { 689, 1, 5, 32 },      -- Drain Life (channel)
-    { 1120, 3, 15, 32 },    -- Drain Soul (channel)
-    { 589, 3, 18, 32 },     -- Shadow Word: Pain
-    { 15407, 1, 3, 32 },    -- Mind Flay (channel)
-    { 2944, 3, 24, 32 },    -- Devouring Plague
-    { 1978, 3, 15, 8 },     -- Serpent Sting
-    { 8921, 3, 12, 64 },    -- Moonfire (periodic part)
-    { 5570, 2, 12, 8 },     -- Insect Swarm
-    { 1822, 3, 9, 1 },      -- Rake
-    { 1079, 2, 12, 1 },     -- Rip
-    { 1943, 2, 16, 1 },     -- Rupture
-    { 703, 3, 18, 1 },      -- Garrote
-    { 772, 3, 21, 1 },      -- Rend
-    { 8050, 3, 12, 4 },     -- Flame Shock (periodic part)
+    { 172, 3, 18, 32 },           -- Corruption
+    { 980, 2, 24, 32 },           -- Curse of Agony
+    { 18265, 3, 30, 32 },         -- Siphon Life
+    { 348, 3, 15, 4, true },      -- Immolate (hit + periodic part)
+    { 689, 1, 5, 32 },            -- Drain Life (channel)
+    { 1120, 3, 15, 32 },          -- Drain Soul (channel)
+    { 589, 3, 18, 32 },           -- Shadow Word: Pain
+    { 15407, 1, 3, 32 },          -- Mind Flay (channel)
+    { 2944, 3, 24, 32 },          -- Devouring Plague
+    { 1978, 3, 15, 8 },           -- Serpent Sting
+    { 8921, 3, 12, 64, true },    -- Moonfire (hit + periodic part)
+    { 5570, 2, 12, 8 },           -- Insect Swarm
+    { 1822, 3, 9, 1, true },      -- Rake (hit + bleed)
+    { 1079, 2, 12, 1 },           -- Rip
+    { 1943, 2, 16, 1 },           -- Rupture
+    { 703, 3, 18, 1 },            -- Garrote
+    { 772, 3, 21, 1 },            -- Rend
+    { 8050, 3, 12, 4, true },     -- Flame Shock (hit + periodic part)
 }
 
 local dotByName = {}   -- spell name -> { interval, duration, school }
@@ -207,10 +209,11 @@ local function OnCast(_, unit, _, spellID)
     local guid = UnitGUID(unit == "pet" and "pettarget" or "target")
     if not guid or not Readable(guid) then return end
     local now = GetTime()
-    lastCast[guid] = { spellID = spellID, time = now }
-    Note("SPELL", guid:match("%-(%x+)$") or guid, spellID, C_Spell.GetSpellName(spellID))
     local name = C_Spell.GetSpellName(spellID)
     local dot = name and dotByName[name]
+    Note("SPELL", guid:match("%-(%x+)$") or guid, spellID, name)
+    -- a pure DoT has no hit of its own: the hit after it belongs to something else
+    if not dot or dot[4] then lastCast[guid] = { spellID = spellID, time = now } end
     if dot then
         dots[guid] = dots[guid] or {}
         dots[guid][name] = { spellID = spellID, next = now + dot[1], ends = now + dot[2],
@@ -227,7 +230,7 @@ end
 ns:On("PLAYER_LOGIN", function()
     for _, d in ipairs(DOTS) do
         local name = C_Spell.GetSpellName(d[1])
-        if name then dotByName[name] = { d[2], d[3], d[4] } end
+        if name then dotByName[name] = { d[2], d[3], d[4], d[5] } end
     end
     ns:On("UNIT_COMBAT", OnCombat)
     ns:On("UNIT_SPELLCAST_SUCCEEDED", function(event, unit, ...)
