@@ -1052,6 +1052,7 @@ function UI.Page(parent)
                 row:Refresh()
             end)
         end)
+        row.dropdown = button -- e.g. to make room for an icon button beside it
         return row
     end
 

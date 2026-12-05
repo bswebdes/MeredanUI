@@ -551,34 +551,20 @@ local PAGES = {
                 page:AddCheckbox(L["Mythic+ rating"], On("tooltipMythic"), Live("tooltipMythic"))
             end
             page:AddCheckbox(L["Target"], On("tooltipTarget"), Live("tooltipTarget"))
-            page:AddHeader(L["Items"])
-            page:AddDropdown(L["Upgrade rating"], UpgradeModeItems, ns.UpgradeMode,
+            -- Upgrade rating: everything about rating items in one group (Benny 05.12.2026)
+            page:AddHeader(L["Upgrade rating"])
+            local ratingRows = {}
+            page:AddDropdown(L["Show gain as"], UpgradeModeItems, ns.UpgradeMode,
                 Setter("upgrades", function()
                     if ns.RefreshBags then ns.RefreshBags() end
                     if ns.BisWarmUp then ns.BisWarmUp() end
+                    if page:IsVisible() then page:Refresh() end
                 end),
                 Help(ns.IS_FOREVER and L["Compares an item with what you wear. Forever weights come from WoWSims and the Forever Codex."]
                     or L["Compares an item with what you wear, like Pawn. Weights come from Bloodmallet."]))
-            page:AddDropdown(L["Position of mUI's lines"], LinesPositionItems,
-                Getter("tooltipLinesPosition"), Setter("tooltipLinesPosition"),
-                Help(L["Where mUI's lines go in item tooltips: upgrade rating, auction house price, wishlist and item count. Top: right after the item's own lines, above other addons. Bottom: below the lines of other addons."]))
             if ns.IS_FOREVER then
-                -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
-                page:AddDropdown(L["Weight source"], SourceItems, ns.WantedWeightSource, ns.SetWeightSource,
-                    Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
-                -- Only with Pawn as the source. Rows keep the spot they were built at, so this one greys
-                -- out (the LockRows look) instead of hiding; PawnScaleItems makes its entries inert.
-                local scaleRow = page:AddDropdown(L["Pawn scale"], PawnScaleItems, ns.PawnScaleName, ns.SetPawnScale,
-                    Help(L["Only with Pawn as the weight source."]))
-                hooksecurefunc(scaleRow, "Refresh", function(self)
-                    self:SetAlpha(ns.WantedWeightSource() == "pawn" and 1 or 0.35)
-                end)
-                page:AddDropdown(L["Weight profile"], ProfileItems, ns.WeightProfiles.Selected, ns.WeightProfiles.Select)
-                page:AddButton(L["Edit weights"], function()
-                    if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads after this file
-                end)
-                -- either the text line ("43% of best · #43 Back") or the bar, not both (Benny)
-                page:AddDropdown(L["Position in the BiS list"], function()
+                -- either the text line ("43% of best · #43 Back") or the bar, not both
+                ratingRows[#ratingRows + 1] = page:AddDropdown(L["Rank in the BiS list"], function()
                     return { { value = "text", label = L["As text"] }, { value = "bar", label = L["Progress bar"] },
                         { value = "off", label = L["Off"] } }
                 end, function()
@@ -590,13 +576,58 @@ local PAGES = {
                     if ns.BisWarmUp then ns.BisWarmUp() end
                 end,
                     Help(L["Shows where the item ranks among the items you can get at your level, and how close it is to the best one. Raid items are not counted."]))
-                page:Break() -- so "Item levels" and "Mark items" below stay a pair
+                -- each setter resets the scores itself (ns.WeightsChanged); the hook below redraws the page
+                ratingRows[#ratingRows + 1] = page:AddDropdown(L["Weights from"], SourceItems, ns.WantedWeightSource,
+                    ns.SetWeightSource,
+                    Help(L["Which weights rate the items: mUI's own, a Pawn scale or Forever Leveling BiS. If that addon is off, mUI uses its own profile."]))
+                -- One profile row that follows the source: mUI profile (+ pencil to edit), Pawn scale, or
+                -- nothing to pick for FLBiS (it keeps its own weights)
+                local function Source() return ns.WantedWeightSource() end
+                local profileRow = page:AddDropdown(L["Profile"], function()
+                    if Source() == "pawn" then return PawnScaleItems() end
+                    if Source() == "flbis" then return { { label = L["Set in Forever Leveling BiS"] } } end
+                    return ProfileItems()
+                end, function()
+                    if Source() == "pawn" then return ns.PawnScaleName() end
+                    if Source() == "flbis" then return L["Set in Forever Leveling BiS"] end
+                    return ns.WeightProfiles.Selected()
+                end, function(value)
+                    if Source() == "pawn" then return ns.SetPawnScale(value) end
+                    if Source() == "flbis" then return end
+                    ns.WeightProfiles.Select(value)
+                end)
+                ratingRows[#ratingRows + 1] = profileRow
+                profileRow.dropdown:SetPoint("RIGHT", -30, 0)
+                local edit = ns.UI.IconButton(profileRow, "Edit", function()
+                    if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads later
+                end, 24)
+                edit:SetPoint("RIGHT")
+                edit:HookScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(L["Edit weights"], 1, 1, 1)
+                    GameTooltip:Show()
+                end)
+                edit:HookScript("OnLeave", GameTooltip_Hide)
+                hooksecurefunc(profileRow, "Refresh", function(self)
+                    local flbis = Source() == "flbis"
+                    self.dropdown:SetAlpha(flbis and 0.35 or 1)
+                    edit:SetShown(Source() == "mui")
+                end)
                 -- Source, scale and profile also change in the weights window (both can be open) and
                 -- through Pawn or FLBiS; the source row names the profile in use while it falls back
                 hooksecurefunc(ns, "WeightsChanged", function()
                     if page:IsVisible() then page:Refresh() end
                 end)
             end
+            -- rating off: the rows below it don't apply, so they grey out
+            for _, row in ipairs(ratingRows) do
+                hooksecurefunc(row, "Refresh", function(self) self:SetAlpha(ns.UpgradeMode() == "off" and 0.35 or 1) end)
+            end
+            page:AddHeader(L["Items"])
+            page:AddDropdown(L["Position of mUI's lines"], LinesPositionItems,
+                Getter("tooltipLinesPosition"), Setter("tooltipLinesPosition"),
+                Help(L["Where mUI's lines go in item tooltips: upgrade rating, auction house price, wishlist and item count. Top: right after the item's own lines, above other addons. Bottom: below the lines of other addons."]))
+            page:Break() -- so "Item levels" and "Mark items" below stay a pair
             page:AddCheckbox(L["Item levels on the equipment slots"], On("characterItemLevels"), Setter("characterItemLevels"),
                 Help(L["Also when inspecting other players. Coloured by quality."]))
             page:AddCheckbox(L["Mark items for empty slots"], On("emptySlots"),
