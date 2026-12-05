@@ -34,12 +34,20 @@ local function DataObject(name)
     return ldb and ldb:GetDataObjectByName(name)
 end
 
+-- Name to show: the broker's label, else its registered name. A "data source" keeps a value in
+-- .text (BugSack: the error count "0"), so its text is never a name.
+local function BrokerLabel(object, name)
+    if object and object.label then return object.label end
+    if object and object.type ~= "data source" and object.text then return object.text end
+    return name
+end
+
 -- LibDataBroker object (addon with a minimap button). object: the button's own data object, as
 -- LibDBIcon keeps it. The registered button name can differ from the broker name (RareScanner:
 -- "RareScannerMinimapIcon" vs "RareScannerLDB"), so looking it up by name found nothing ("?").
 local function BrokerSource(name, object)
     local function Object() return object or DataObject(name) end
-    local label = object and (object.label or object.text) or name
+    local label = BrokerLabel(object, name)
     return {
         sortName = label,
         label = label,
@@ -54,7 +62,7 @@ local function BrokerSource(name, object)
             if object and object.OnTooltipShow then
                 object.OnTooltipShow(GameTooltip)
             else
-                GameTooltip:AddLine(object and (object.label or object.text) or name, 1, 1, 1)
+                GameTooltip:AddLine(BrokerLabel(object, name), 1, 1, 1)
             end
             GameTooltip:Show()
         end,
@@ -183,7 +191,7 @@ local function AdoptBroker(name, minimapButton)
     if minimapButton then minimapButton:SetParent(hidden) end
     local object = minimapButton and minimapButton.dataObject or DataObject(name)
     local key = Plain(name) -- the key the hide settings use
-    local labelKey = Plain(object and (object.label or object.text) or name)
+    local labelKey = Plain(BrokerLabel(object, name))
     brokerNames[key], brokerNames[labelKey] = true, true
     -- Already added from the compartment: replace with the minimap button version
     for _, k in ipairs({ key, labelKey }) do
