@@ -1599,7 +1599,7 @@ function SelectArea(area, key)
     -- one tab only (e.g. Combat): no tab row, the page starts higher
     local tabbed = #area.tabs > 1
     window.scroll:ClearAllPoints()
-    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -108 or -76)
+    window.scroll:SetPoint("TOPLEFT", PAD, tabbed and -94 or -62)
     window.scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16)
     window.scroll:Show()
     ShowPage(area, key or area.current or area.tabs[1])
@@ -1647,26 +1647,30 @@ local function TileGrid(parent, areas, y, width)
     return y + lines * (TILE_HEIGHT + TILE_GAP)
 end
 
--- Small dropdown in the header (profile, layout): caption above, current value, list on click
-local function HeaderDropdown(parent, caption, width, height, items, get, set)
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(width, height + 12)
-    local cap = UI.Text(holder, 9, "LEFT", UI.MUTED)
-    cap:SetPoint("TOPLEFT")
-    cap:SetText(caption:upper())
-    local button = CreateFrame("Button", nil, holder)
-    button:SetPoint("BOTTOMLEFT")
-    button:SetPoint("BOTTOMRIGHT")
-    button:SetHeight(height)
-    local bg = UI.Box(button)
-    local current = UI.Text(button, 12, "LEFT")
-    current:SetPoint("LEFT", 8, 0)
+-- Small dropdown in the header (profile, layout): an icon on the left says what it is (name in the
+-- tooltip, no caption above: Benny, keeps the header calm), current value, list on click
+local function HeaderDropdown(parent, caption, iconName, width, height, items, get, set)
+    local holder = CreateFrame("Button", nil, parent)
+    holder:SetSize(width, height)
+    local bg = UI.Box(holder)
+    local icon = UI.Icon(holder, iconName, 14, UI.MUTED)
+    icon:SetPoint("LEFT", 8, 0)
+    local current = UI.Text(holder, 12, "LEFT")
+    current:SetPoint("LEFT", icon, "RIGHT", 7, 0)
     current:SetPoint("RIGHT", -22, 0)
     current:SetWordWrap(false)
-    local arrow = UI.Icon(button, "ChevronDown", 14, UI.ACCENT)
+    local arrow = UI.Icon(holder, "ChevronDown", 14, UI.ACCENT)
     arrow:SetPoint("RIGHT", -5, 0)
-    button:SetScript("OnEnter", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
-    button:SetScript("OnLeave", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+    holder:SetScript("OnEnter", function(self)
+        bg:SetColorTexture(unpack(UI.HOVER))
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(caption, 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    holder:SetScript("OnLeave", function()
+        bg:SetColorTexture(unpack(UI.FIELD))
+        GameTooltip:Hide()
+    end)
     function holder:Refresh()
         local value = get()
         current:SetText(value or "")
@@ -1674,8 +1678,9 @@ local function HeaderDropdown(parent, caption, width, height, items, get, set)
             if item.value == value then current:SetText(item.label) end
         end
     end
-    button:SetScript("OnClick", function()
-        UI.OpenList(button, items(), get(), function(value)
+    holder:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        UI.OpenList(holder, items(), get(), function(value)
             set(value)
             holder:Refresh()
         end)
@@ -1703,7 +1708,7 @@ local function CreateWindow()
     window.startHeader = CreateFrame("Frame", nil, window)
     window.startHeader:SetAllPoints()
     local title = UI.Title(window.startHeader, 20, "LEFT")
-    title:SetPoint("TOPLEFT", 16, -27)
+    title:SetPoint("TOPLEFT", 16, -16)
     title:SetText("Meredan|cff8ecbb4UI|r")
     local version = UI.Text(window.startHeader, 11, "LEFT", UI.MUTED)
     version:SetPoint("LEFT", title, "RIGHT", 8, -1)
@@ -1713,7 +1718,7 @@ local function CreateWindow()
     window.areaHeader = CreateFrame("Frame", nil, window)
     window.areaHeader:SetAllPoints()
     local short = UI.Title(window.areaHeader, 18, "LEFT")
-    short:SetPoint("TOPLEFT", 16, -28)
+    short:SetPoint("TOPLEFT", 16, -17)
     short:SetText("m|cff8ecbb4UI|r")
     local back = CreateFrame("Button", nil, window.areaHeader)
     back:SetPoint("LEFT", short, "RIGHT", 14, 0)
@@ -1732,11 +1737,11 @@ local function CreateWindow()
     window.areaHeader:Hide()
 
     local close = UI.IconButton(window, "Close", function() window:Hide() end, 24)
-    close:SetPoint("TOPRIGHT", -10, -24)
+    close:SetPoint("TOPRIGHT", -10, -13)
 
     -- Collapse during preview: only the header stays, semi-transparent (opaque on mouseover)
     -- - so the whole preview is visible
-    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 64, 0.55
+    local COLLAPSED_HEIGHT, COLLAPSED_ALPHA = 50, 0.55
     local collapsed, fullHeight, hiddenChildren = false, nil, {}
     local collapse, previewButton
     local keep = {}
@@ -1794,7 +1799,7 @@ local function CreateWindow()
     local Profiles = ns.Profiles
     -- same height and bottom edge as "Show all" (Benny: one line)
     local rowHeight = previewButton:GetHeight()
-    local layoutDrop = HeaderDropdown(window, L["Layout"], 130, rowHeight, function()
+    local layoutDrop = HeaderDropdown(window, L["Layout"], "Square", 140, rowHeight, function()
         local items = {}
         for _, layout in ipairs(ns.LAYOUTS) do items[#items + 1] = { value = layout.id, label = layout.name } end
         return items
@@ -1803,7 +1808,7 @@ local function CreateWindow()
         UI.MarkReload(L["Screen layout"])
     end)
     layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", -12, 0)
-    local profileDrop = HeaderDropdown(window, L["Profile"], 150, rowHeight, function()
+    local profileDrop = HeaderDropdown(window, L["Profile"], "MicroCharacter", 170, rowHeight, function()
         local items = {}
         for _, name in ipairs(Profiles.List()) do items[#items + 1] = { value = name, label = name } end
         return items
@@ -1828,7 +1833,7 @@ local function CreateWindow()
 
     -- Content of an area page, scrolls for long pages
     local scroll = UI.ScrollArea(window)
-    scroll:SetPoint("TOPLEFT", PAD, -108)
+    scroll:SetPoint("TOPLEFT", PAD, -94)
     scroll:SetPoint("BOTTOMRIGHT", -28, 16)
     scroll.child:SetWidth(CONTENT_WIDTH) -- set before building so hints wrap correctly
     scroll:Hide()
@@ -1902,8 +1907,8 @@ local function CreateWindow()
     for _, area in ipairs(window.areas) do
         if #area.tabs > 1 then
             area.tabRow = CreateFrame("Frame", nil, window)
-            area.tabRow:SetPoint("TOPLEFT", PAD, -70)
-            area.tabRow:SetPoint("TOPRIGHT", -PAD, -70)
+            area.tabRow:SetPoint("TOPLEFT", PAD, -56)
+            area.tabRow:SetPoint("TOPRIGHT", -PAD, -56)
             area.tabRow:SetHeight(28)
             area.tabButtons = {}
             local prev
@@ -1920,7 +1925,7 @@ local function CreateWindow()
 
     -- Start page: tiles for mUI, then extensions, then the footer links
     local start = CreateFrame("Frame", nil, window)
-    start:SetPoint("TOPLEFT", PAD, -78)
+    start:SetPoint("TOPLEFT", PAD, -64)
     start:SetPoint("BOTTOMRIGHT", -PAD, 16)
     window.start = start
     local width = WIDTH - 2 * PAD
@@ -1960,7 +1965,7 @@ local function CreateWindow()
         prev = link
     end
     -- the window fits the start page (areas scroll their content)
-    local needed = 78 + y + 24 + 52 + 16
+    local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
     window:SetScript("OnShow", function()
