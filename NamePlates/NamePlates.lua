@@ -79,9 +79,11 @@ ns:On("SPELLS_CHANGED", UpdateKickSpell)
 UNIT_NAME_FONT = ns.DEFAULT_FONT
 
 local inInstance = false -- dungeon or raid: enemy type colors
+local inDungeon = false  -- dungeon only: a tank's alerts below enemy plates
 ns:On("PLAYER_ENTERING_WORLD", function()
     local _, instanceType = IsInInstance()
     inInstance = instanceType == "party" or instanceType == "raid"
+    inDungeon = instanceType == "party"
 end)
 
 -- Helpers ------------------------------------------------------------------------------------
@@ -125,21 +127,24 @@ for _, event in ipairs({ "PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_C
     ns:On(event, function() specTank = nil end)
 end
 
--- Other tanks in the group, rebuilt on roster/role changes instead of per threat check
-local otherTanks = {}
-local function UpdateOtherTanks()
+-- Other tanks (threat colors) and the healers (a tank's alerts) in the group, rebuilt on
+-- roster/role changes instead of per plate
+local otherTanks, healers = {}, {}
+local function UpdateGroupRoles()
     wipe(otherTanks)
+    wipe(healers)
     local raid = IsInRaid()
     for i = 1, GetNumGroupMembers() do
         local member = (raid and "raid" or "party") .. i
         if UnitExists(member) and not UnitIsUnit(member, "player") then
             local role = UnitGroupRolesAssigned(member)
             if Readable(role) and role == "TANK" then otherTanks[#otherTanks + 1] = member end
+            if Readable(role) and role == "HEALER" then healers[#healers + 1] = member end
         end
     end
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, UpdateOtherTanks)
+    ns:On(event, UpdateGroupRoles)
 end
 
 -- Enemy type: boss, lieutenant, caster (has mana), melee, trivial
@@ -689,38 +694,59 @@ local function PetOwner(unit)
     end
 end
 
--- Who an enemy is attacking, for the line below its plate: show, name, r, g, b, pet.
+-- For a tank in a dungeon: "you" when the enemy attacks them, "healer" when it attacks a healer
+-- of the group. nil for anyone else, and when the game keeps the answer secret.
+local function TankAlert(target)
+    if not inDungeon then return end
+    local role = UnitGroupRolesAssigned("player")
+    if not (IsTank() or (Readable(role) and role == "TANK")) then return end
+    if SameUnit(target, "player") then return "you" end
+    for _, healer in ipairs(healers) do
+        if SameUnit(target, healer) then return "healer" end
+    end
+end
+
+-- Who an enemy is attacking, for the line below its plate: show, name, r, g, b, kind.
 -- The name may be secret (instances): it is only handed on to SetText, never tested or measured.
--- Players in their class colour, your pet and your group's pets in their owner's. Everyone else, and
--- a unit the game keeps secret, white. pet: a unit a player controls that is not a player.
+-- A tank in a dungeon gets kind "you" in green and "healer" in red (TankAlert). Otherwise players
+-- in their class colour, your pet and your group's pets in their owner's. Everyone else, and a unit
+-- the game keeps secret, white. kind "pet": a unit a player controls that is not a player.
 local function PlateTargetName(unit)
     if ns.db.npTargetName == false then return false end
     local target = unit .. "target"
     local name = UnitName(target)
     if not issecretvalue(name) and name == nil then return false end
-    local isPlayer, owner, pet = UnitIsPlayer(target), nil, false
+    local alert = TankAlert(target)
+    local alertColor = alert == "you" and C.friendly or alert == "healer" and C.hostile
+    if alertColor then return true, name, alertColor[1], alertColor[2], alertColor[3], alert end
+    local isPlayer, owner, kind = UnitIsPlayer(target), nil, nil
     if Readable(isPlayer) then
         if isPlayer then
             owner = target
         else
             local controlled = UnitPlayerControlled(target)
-            pet = Readable(controlled) and controlled == true
-            owner = pet and PetOwner(target)
+            if Readable(controlled) and controlled == true then
+                kind = "pet"
+                owner = PetOwner(target)
+            end
         end
     end
     local class = owner and select(2, UnitClass(owner))
     local color = Readable(class) and class and RAID_CLASS_COLORS[class]
-    if color then return true, name, color.r, color.g, color.b, pet end
-    return true, name, 1, 1, 1, pet
+    if color then return true, name, color.r, color.g, color.b, kind end
+    return true, name, 1, 1, 1, kind
 end
 PlateTargetName = ns.PerfProbe("Plates: target name", PlateTargetName)
 ns.PlateTargetName = PlateTargetName
 
 -- ">> name <<", or ">> name (Pet) <<" with the game's word for a pet. The name alone when the client
--- refuses to format a secret name.
-local function SetPlateTargetText(text, name, pet)
+-- refuses to format a secret name. A tank's alerts replace the name, in capitals and in the game's
+-- words: ">>> YOU <<<" and ">>> !!! HEALER !!! <<<".
+local function SetPlateTargetText(text, name, kind)
+    if kind == "you" then return text:SetText(">>> " .. (YOU or "You"):upper() .. " <<<") end
+    if kind == "healer" then return text:SetText(">>> !!! " .. (HEALER or "Healer"):upper() .. " !!! <<<") end
     local ok
-    if pet then
+    if kind == "pet" then
         ok = pcall(text.SetFormattedText, text, ">> %s (%s) <<", name, PET or "Pet")
     else
         ok = pcall(text.SetFormattedText, text, ">> %s <<", name)
@@ -731,10 +757,10 @@ ns.SetPlateTargetText = SetPlateTargetText
 
 local function UpdateTargetName(frame)
     local unit = UnitOf(frame)
-    local show, name, r, g, b, pet = false
-    if unit and not frame.isFriendly then show, name, r, g, b, pet = PlateTargetName(unit) end
+    local show, name, r, g, b, kind = false
+    if unit and not frame.isFriendly then show, name, r, g, b, kind = PlateTargetName(unit) end
     if show then
-        SetPlateTargetText(frame.TargetName, name, pet)
+        SetPlateTargetText(frame.TargetName, name, kind)
         frame.TargetName:SetTextColor(r, g, b)
     end
     frame.TargetName:SetShown(show)
