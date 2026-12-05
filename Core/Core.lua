@@ -32,14 +32,16 @@ function ns.ModuleAddon(area)
     local name = ADDON_NAME .. "_" .. area
     return C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist(name) and name or nil
 end
--- mUI's modules in the order of the settings page, with their names (Config/Options.lua > Modules)
+-- mUI's modules in the order of the settings page: area, name (Config/Options.lua > Modules) and, for an
+-- integration, the addon it needs
 ns.MODULE_AREAS = {
     { "UnitFrames", "Unit frames" }, { "Nameplates", "Nameplates" }, { "ActionBars", "Action bars" },
     { "Combat", "Combat" }, { "BossMods", "Boss timers" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
     { "Tooltip", "Tooltip" }, { "Bags", "Bags & bank" }, { "Loot", "Loot" }, { "Upgrades", "Upgrades" },
     { "Map", "Map" }, { "Quests", "Quests" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
     { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
-    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie" }, { "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon" }, { "Details", "Details!" }, { "Plater", "Plater" }, { "Immersion", "Immersion" },
+    { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie", "Questie" }, { "RareScanner", "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon", "Bagnon" },
+    { "Details", "Details!", "Details" }, { "Plater", "Plater", "Plater" }, { "Immersion", "Immersion", "Immersion" },
     { "Themes", "Themes" }, { "Extras", "Extras" },
 }
 -- Module addon switched on for this character (true while the area still lives in the base)

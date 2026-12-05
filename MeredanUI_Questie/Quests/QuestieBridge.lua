@@ -61,7 +61,8 @@ local function HideQuestieTracker()
 end
 
 local function CheckTrackerConflict()
-    if not ns.IS_FOREVER then return end
+    -- only while mUI's own tracker runs (Quests module); without it Questie's tracker stays Questie's
+    if not ns.IS_FOREVER or not ns.ModuleLoaded("Quests") then return end
     local profile = Profile()
     if profile and profile.trackerEnabled then profile.trackerEnabled = false end
     HideQuestieTracker()

@@ -35,7 +35,7 @@ MAP = {
     "Chat": "MeredanUI_Chat", "Social": "MeredanUI_Chat",
     "Minimap": "MeredanUI_Minimap", "InfoBars": "MeredanUI_Minimap",
     "Toasts": "MeredanUI_Toasts",
-    "DamageMeter": "MeredanUI_Combat", "BossMods": "MeredanUI_Combat", "CombatText": "MeredanUI_Combat",
+    "DamageMeter": "MeredanUI_Combat", "CombatText": "MeredanUI_Combat",
     "AuctionHouse": "MeredanUI_AuctionHouse",
     "Tooltip": "MeredanUI_Tooltip",
     "Upgrades": "MeredanUI_Upgrades",
@@ -70,7 +70,7 @@ EXTERNAL_DEPS = {
 }
 # module -> other addons that load first when installed (TOC OptionalDeps)
 EXTERNAL_OPTIONAL = {
-    "MeredanUI_BossMods": ["DBM-Core", "BigWigs_Core"],
+    "MeredanUI_BossMods": ["DBM-Core", "BigWigs"],
 }
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {

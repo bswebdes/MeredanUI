@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: MeredanUI |cff8a918ePlater|r
-## Notes: mUI module: Plater in mUI. Needs MeredanUI and Plater. Needs MeredanUI.
+## Notes: mUI module: Plater in mUI. Needs MeredanUI and Plater.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface

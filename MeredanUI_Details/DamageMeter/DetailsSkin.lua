@@ -207,7 +207,8 @@ function ns.ApplyDetailsStyle()
                 -- mUI's "Hide out of combat" (damageMeterFade) through Details' context rule 2
                 -- ("while out of combat": window alpha in percent)
                 local rule = instance.hide_on_context and instance.hide_on_context[2]
-                if rule then
+                -- only while the Combat module (and with it the switch) is there; else Details' own rule stays
+                if rule and ns.ModuleLoaded("Combat") then
                     rule.enabled, rule.inverse, rule.value = ns.db.damageMeterFade ~= false, false, 0
                     if instance.AdjustAlphaByContext then instance:AdjustAlphaByContext() end
                 end

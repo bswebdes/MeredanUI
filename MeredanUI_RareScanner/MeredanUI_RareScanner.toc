@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: MeredanUI |cff8a918eRareScanner|r
-## Notes: mUI module: RareScanner in mUI. Needs MeredanUI and RareScanner. Needs MeredanUI.
+## Notes: mUI module: RareScanner in mUI. Needs MeredanUI and RareScanner.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface

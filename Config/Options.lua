@@ -1092,7 +1092,8 @@ local PAGES = {
         key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" },
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
-            page:AddTitle(L["Dungeons & raids"], ns.IS_FOREVER and L["Damage meter."] or L["Boss timers, damage meter and Mythic+."])
+            page:AddTitle(L["Dungeons & raids"], not ns.ModuleLoaded("Combat") and L["Boss timers"]
+                or ns.IS_FOREVER and L["Damage meter."] or L["Boss timers, damage meter and Mythic+."])
             if ns.ModuleLoaded("BossMods") and not ns.IS_FOREVER then -- Forever has no Blizzard boss timeline/warnings
                 page:AddHeader(L["Boss timers"])
                 page:AddCheckbox(ModuleLabel(L["mUI boss timers and warnings"], "bossMods"), On("bossMods"), Setter("bossMods"),
@@ -1189,7 +1190,9 @@ local PAGES = {
             local moduleEntries = {}
             for _, m in ipairs(ns.MODULE_AREAS) do
                 local area = m[1]
-                if ns.ModuleAddon(area) then
+                -- integration modules (Questie, Bagnon …) only when their addon is installed
+                local needs = m[3]
+                if ns.ModuleAddon(area) and (not needs or C_AddOns.DoesAddOnExist(needs)) then
                     local label = L[m[2]]
                     -- switched on but not running (failed to load, or switched on since the last reload)
                     if ns.ModuleEnabled(area) and not ns.ModuleLoaded(area) then
