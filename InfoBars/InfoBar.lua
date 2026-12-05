@@ -88,28 +88,51 @@ local function Heading(text, second)
 end
 local function Line(label, value) GameTooltip:AddDoubleLine(label, value, 0.8, 0.8, 0.8, 1, 1, 1) end
 
--- Remember gold of all characters (for the tooltip)
+-- Server number from the player GUID ("Player-6952-..."): Forever reports the same realm name on
+-- different servers, so the name alone can't tell characters apart
+local function ServerID()
+    local guid = UnitGUID("player")
+    if not guid or (issecretvalue and issecretvalue(guid)) then return nil end
+    return guid:match("^Player%-(%d+)%-")
+end
+
+-- Remember gold of all characters (for the tooltip), with faction and server
 local function SaveMoney()
     ns.root.gold = ns.root.gold or {}
     local _, class = UnitClass("player")
-    ns.root.gold[ns.charKey] = { money = GetMoney(), class = class }
+    ns.root.gold[ns.charKey] = { money = GetMoney(), class = class, faction = UnitFactionGroup("player"),
+        server = ServerID() }
+end
+
+-- Only characters of the current faction and server count (the current one always)
+local function SameSide(key, info)
+    if key == ns.charKey then return true end
+    return info.faction ~= nil and info.faction == UnitFactionGroup("player")
+        and info.server ~= nil and info.server == ServerID()
 end
 
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
 function ns.GoldTooltip()
+    local _, factionName = UnitFactionGroup("player")
+    local realm = ns.charKey and ns.charKey:match(" %- (.+)$")
+    local side = factionName and realm and realm ~= "" and (factionName .. " · " .. select(2, ns.ShortRealm(realm)))
+        or factionName
     Heading(L["Gold"])
+    if side then GameTooltip:AddLine(side, 0.55, 0.55, 0.55) end
     local diff = GetMoney() - (sessionMoney or GetMoney())
     Line(L["This session"], (diff < 0 and "|cffff6060-" or "|cff60ff60+") .. Gold(math.abs(diff)) .. "|r")
     GameTooltip:AddLine(" ")
     local list, total = {}, 0
     for name, info in pairs(ns.root.gold or {}) do
-        list[#list + 1] = { name = name, info = info }
-        total = total + info.money
+        if SameSide(name, info) then
+            list[#list + 1] = { name = name, info = info }
+            total = total + info.money
+        end
     end
     table.sort(list, function(a, b) return a.info.money > b.info.money end)
     for _, entry in ipairs(list) do
         local color = entry.info.class and RAID_CLASS_COLORS[entry.info.class]
-        local label = ns.CharDisplayName(entry.name) -- "Koratal (RP)" instead of the full realm name
+        local label = entry.name:match("^(.-) %- ") or entry.name -- all on one server: no realm suffix
         local name = color and color:WrapTextInColorCode(label) or label
         Line(name, Gold(entry.info.money))
     end
