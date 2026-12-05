@@ -19,12 +19,7 @@ ns.RegisterModule("ActionBars") -- module MeredanUI_ActionBars
 local LAB = LibStub("LibActionButton-1.0")
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
-local SIZE = 36        -- extra bar button size
-
--- Width of a horizontal 12-button bar (Shift/Alt); the info bar matches it
-function ns.ExtraBarWidth()
-    return 12 * ns.Snap(SIZE) + 11 * ns.MAIN_BAR.gapPixels * ns.PixelSize()
-end
+local SIZE = ns.EXTRA_BAR_BUTTON -- extra bar button size (Core/Shared.lua, with ns.ExtraBarWidth)
 local SMALL_SIZE = 26  -- stance bar
 local GAP_PIXELS = ns.MAIN_BAR.gapPixels -- in physical pixels, same for all bars
 
@@ -911,7 +906,7 @@ local function Setup()
 
     -- pet bar below the pet frame, same width
     local pet = ns.smallFrames and ns.smallFrames.pet
-    if PetActionBar and pet then
+    if PetActionBar and pet and ns.FrameWidth then
         local petSize = (ns.FrameWidth() - 9 * gap) / 10
         AdoptBlizzardBar(PetActionBar, petHolder, "PetActionButton", 10, 10, petSize, "petbar")
         -- clear of the pet frame's deep shell (4 lines + 2 units band)

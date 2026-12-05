@@ -24,11 +24,7 @@ local ITEM_STATS = {
 local PRIMARY = { [1] = "STRENGTH", [2] = "AGILITY", [4] = "INTELLECT" }
 local GRID_MIN, GRID_MAX = 0.1, 0.7 -- Bloodmallet simulates 10-70 % per stat
 local EPS = 0.01
-local GREEN = { 0.25, 0.9, 0.35 }
-local RED = { 1, 0.3, 0.3 }
-local GREY = { 0.62, 0.62, 0.62 } -- only after learning the weapon skill
-ns.UPGRADE_COLOR = GREEN
-ns.UPGRADE_COLORS = { green = GREEN, red = RED, grey = GREY } -- Forever tooltip (ForeverTooltip.lua)
+local GREEN, RED = ns.UPGRADE_COLORS.green, ns.UPGRADE_COLORS.red -- Core/Shared.lua
 
 local SLOTS = {
     INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },

@@ -143,7 +143,8 @@ local function CreateBagButton(bag)
         GameTooltip:Hide()
     end)
     button:SetScript("OnClick", function()
-        ns.ToggleBagWindow() -- own window: Blizzard's toggles would run tainted
+        -- own window: Blizzard's toggles would run tainted; without mUI's bags Blizzard's own
+        if ns.ToggleBagWindow then ns.ToggleBagWindow() else ToggleAllBags() end
     end)
     return button
 end

@@ -10,28 +10,7 @@ local ICON = 16
 local GAP = 8        -- gap to the player frame
 local ITEM_GAP = 4   -- between two reagents (stacked)
 
--- Per class: item ID (Classic) + icon + warn threshold; "ammo" = equipped ammo (always shown).
--- buy = default restock amount at vendors (Bags/AutoBuy.lua); missing = not sold by vendors.
--- spells = rank 1 spells that use the reagent; it is only shown once you know one of them.
-local CLASS_REAGENTS = {
-    HUNTER = { { ammo = true } },
-    WARLOCK = { { item = 6265, icon = "Shard", warn = 3,              -- Soul Shard
-                  spells = { 697, 6201, 693, 698, 6353, 17877 } } },  -- Voidwalker, Healthstone, Soulstone, Ritual, Soul Fire, Shadowburn
-    MAGE = { { item = 17020, icon = "Powder", warn = 5, buy = 20, spells = { 23028 } },  -- Arcane Powder: Arcane Brilliance
-             { item = 17031, icon = "Rune", warn = 2, buy = 5,                           -- Rune of Teleportation
-               spells = { 3561, 3562, 3565, 3567, 3563, 3566 } },
-             { item = 17032, icon = "Rune", warn = 2, buy = 5,                           -- Rune of Portals
-               spells = { 10059, 11416, 11419, 11417, 11418, 11420 } } },
-    PRIEST = { { item = 17029, icon = "Candle", warn = 5, buy = 20, spells = { 21562, 27681, 27683 } }, -- Sacred Candle
-               { item = 17028, icon = "Candle", warn = 5, buy = 20, spells = { 21562 } } },            -- Holy Candle
-    DRUID = { { item = 17026, icon = "Berries", warn = 5, buy = 20, spells = { 21849 } } }, -- Wild Thornroot: Gift of the Wild
-    PALADIN = { { item = 21177, icon = "Symbol", warn = 5, buy = 40,                     -- Symbol of Kings: greater blessings
-                  spells = { 25782, 25894, 25898, 25895, 25890, 25899 } },
-                { item = 17033, icon = "Symbol", warn = 2, buy = 5, spells = { 19752 } } }, -- Symbol of Divinity: Divine Intervention
-    SHAMAN = { { item = 17030, icon = "Ankh", warn = 2, buy = 5, spells = { 20608 } } },  -- Ankh: Reincarnation
-    ROGUE = { { item = 5140, icon = "Powder", warn = 5, buy = 10, spells = { 1856 } },    -- Flash Powder: Vanish
-              { item = 5530, icon = "Powder", warn = 5, spells = { 2094 } } },          -- Blinding Powder: Blind
-}
+local CLASS_REAGENTS = ns.CLASS_REAGENTS -- Core/Shared.lua (also used by the bags' restock)
 
 -- Do you know a spell that uses the reagent? (no list: always)
 local function Needed(reagent)
@@ -41,7 +20,6 @@ local function Needed(reagent)
     end
     return false
 end
-ns.CLASS_REAGENTS = CLASS_REAGENTS
 local DEMO_ORDER = { "HUNTER", "WARLOCK", "MAGE", "PRIEST", "DRUID", "PALADIN", "SHAMAN", "ROGUE" }
 local DEMO_COUNTS = { HUNTER = { 1240 }, WARLOCK = { 2 }, MAGE = { 38, 7, 0 }, PRIEST = { 12, 3 },
     DRUID = { 18 }, PALADIN = { 45, 1 }, SHAMAN = { 4 }, ROGUE = { 9, 15 } }
@@ -62,24 +40,7 @@ end
 
 local function ItemName(id) return C_Item.GetItemNameByID(id) or "" end
 
--- The ranged weapon decides the ammo type: bow/crossbow -> arrows (subclass 2), gun -> bullets (3).
--- If the ammo slot is empty or holds the wrong type, count matching ammo in the bags and equip
--- the best one (out of combat).
-local ARROWS, BULLETS = 2, 3
-local AMMO_FOR_WEAPON = {
-    [Enum.ItemWeaponSubclass.Bows] = ARROWS, [Enum.ItemWeaponSubclass.Crossbow] = ARROWS,
-    [Enum.ItemWeaponSubclass.Guns] = BULLETS,
-}
-local RANGED_SLOT = INVSLOT_RANGED or 18
-
--- Ammo subclass for the equipped weapon (nil = no ranged weapon that uses ammo)
-function ns.WantedAmmoClass()
-    local weapon = GetInventoryItemID("player", RANGED_SLOT)
-    if not weapon then return end
-    local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(weapon)
-    if classID ~= Enum.ItemClass.Weapon then return end
-    return AMMO_FOR_WEAPON[subClassID]
-end
+local BULLETS = 3 -- ammo subclass, see ns.WantedAmmoClass (Core/Shared.lua)
 
 local function AmmoClassOf(itemID)
     if not itemID then return end

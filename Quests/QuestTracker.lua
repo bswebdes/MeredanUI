@@ -829,7 +829,7 @@ ns.QuestDemo = {
             GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
             GameTooltip:SetText(L["Demo enemy"], 1, 0.25, 0.25)
             GameTooltip:AddLine(L["Level ?? Humanoid (Elite)"], 1, 1, 1)
-            ns.AddForcesTooltipLine(GameTooltip, "0.84")
+            if ns.AddForcesTooltipLine then ns.AddForcesTooltipLine(GameTooltip, "0.84") end
             GameTooltip:Show()
         else
             GameTooltip:Hide()

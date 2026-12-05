@@ -70,7 +70,7 @@ function ns.FlushTooltipSection(tooltip)
     else
         tooltip.muiSection = true
         tooltip:AddLine(" ")
-        ns.PlaceTooltipDivider(tooltip, tooltip:NumLines())
+        if ns.PlaceTooltipDivider then ns.PlaceTooltipDivider(tooltip, tooltip:NumLines()) end
     end
     for i = 1, #section do
         local c = section[i]

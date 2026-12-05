@@ -6,7 +6,7 @@
 --   ns.char.wishlist[itemID] = { instance = 43, source = encounterID or "rare:<npcID>" }
 local _, ns = ...
 local L = ns.L
-local Char = ns.Char
+local Char = ns.Char -- mui:optional (Character module; nil when it is off, every use checks it)
 
 local W = {}
 ns.Wishlist = W
@@ -35,7 +35,7 @@ function W.AddListener(fn) listeners[#listeners + 1] = fn end
 
 local function Changed()
     for _, fn in ipairs(listeners) do fn() end
-    if Char.window and Char.window:IsShown() and Char.Current() == "wishlist" then Char.Refresh() end
+    if Char and Char.window and Char.window:IsShown() and Char.Current() == "wishlist" then Char.Refresh() end
 end
 
 function W.Toggle(itemID, instance, source)
@@ -332,9 +332,9 @@ function W.ToggleWindow()
     PlaySound(win:IsShown() and SOUNDKIT.IG_CHARACTER_INFO_OPEN or SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
 end
 
--- Character window tab --------------------------------------------------------------------------
+-- Character window tab (Character module; Map's TOC lists it as OptionalDeps so it loads first) --
 
-Char.AddTab({
+if Char then Char.AddTab({
     key = "wishlist", order = 7, tip = L["Wishlist"], icon = "Interface\\Icons\\INV_Misc_Gift_02",
     Create = function(view)
         local UI = ns.UI
@@ -417,7 +417,7 @@ Char.AddTab({
     end,
     Refresh = function(view) view.Refresh() end,
     events = { "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED" },
-})
+}) end
 
 -- Tooltip line on wished items -------------------------------------------------------------------
 

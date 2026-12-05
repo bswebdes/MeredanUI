@@ -1,0 +1,155 @@
+-- Small pieces several modules use (base + modules split): data and helpers that must exist even
+-- when the module they came from is switched off.
+local _, ns = ...
+
+-- Upgrade colours: arrows and gains in bags, loot, character window, tooltips (Upgrades module)
+ns.UPGRADE_COLORS = {
+    green = { 0.25, 0.9, 0.35 },
+    red = { 1, 0.3, 0.3 },
+    grey = { 0.62, 0.62, 0.62 }, -- only after learning the weapon skill
+}
+ns.UPGRADE_COLOR = ns.UPGRADE_COLORS.green
+
+-- Top of the player/target frames below screen center: the action bars and layouts align to it, also
+-- when the unit frames module is off (then it is just the default spot)
+ns.FRAME_TOP_Y = 200
+
+-- Width of a horizontal 12-button bar (Shift/Alt): the action bars use it, the info bar matches it
+-- (also without the action bar module)
+ns.EXTRA_BAR_BUTTON = 36
+function ns.ExtraBarWidth()
+    return 12 * ns.Snap(ns.EXTRA_BAR_BUTTON) + 11 * ns.MAIN_BAR.gapPixels * ns.PixelSize()
+end
+
+-- Class reagents and ammo ------------------------------------------------------------------------
+-- Used by the reagent counter at the player frame (UnitFrames) and the vendor restock (Bags).
+
+-- Per class: item ID (Classic) + icon + warn threshold; "ammo" = equipped ammo (always shown).
+-- buy = default restock amount at vendors (Bags/AutoBuy.lua); missing = not sold by vendors.
+-- spells = rank 1 spells that use the reagent; it is only shown once you know one of them.
+ns.CLASS_REAGENTS = {
+    HUNTER = { { ammo = true } },
+    WARLOCK = { { item = 6265, icon = "Shard", warn = 3,              -- Soul Shard
+                  spells = { 697, 6201, 693, 698, 6353, 17877 } } },  -- Voidwalker, Healthstone, Soulstone, Ritual, Soul Fire, Shadowburn
+    MAGE = { { item = 17020, icon = "Powder", warn = 5, buy = 20, spells = { 23028 } },  -- Arcane Powder: Arcane Brilliance
+             { item = 17031, icon = "Rune", warn = 2, buy = 5,                           -- Rune of Teleportation
+               spells = { 3561, 3562, 3565, 3567, 3563, 3566 } },
+             { item = 17032, icon = "Rune", warn = 2, buy = 5,                           -- Rune of Portals
+               spells = { 10059, 11416, 11419, 11417, 11418, 11420 } } },
+    PRIEST = { { item = 17029, icon = "Candle", warn = 5, buy = 20, spells = { 21562, 27681, 27683 } }, -- Sacred Candle
+               { item = 17028, icon = "Candle", warn = 5, buy = 20, spells = { 21562 } } },            -- Holy Candle
+    DRUID = { { item = 17026, icon = "Berries", warn = 5, buy = 20, spells = { 21849 } } }, -- Wild Thornroot: Gift of the Wild
+    PALADIN = { { item = 21177, icon = "Symbol", warn = 5, buy = 40,                     -- Symbol of Kings: greater blessings
+                  spells = { 25782, 25894, 25898, 25895, 25890, 25899 } },
+                { item = 17033, icon = "Symbol", warn = 2, buy = 5, spells = { 19752 } } }, -- Symbol of Divinity: Divine Intervention
+    SHAMAN = { { item = 17030, icon = "Ankh", warn = 2, buy = 5, spells = { 20608 } } },  -- Ankh: Reincarnation
+    ROGUE = { { item = 5140, icon = "Powder", warn = 5, buy = 10, spells = { 1856 } },    -- Flash Powder: Vanish
+              { item = 5530, icon = "Powder", warn = 5, spells = { 2094 } } },          -- Blinding Powder: Blind
+}
+
+-- The ranged weapon decides the ammo type: bow/crossbow -> arrows (subclass 2), gun -> bullets (3).
+-- If the ammo slot is empty or holds the wrong type, count matching ammo in the bags and equip
+-- the best one (out of combat).
+local ARROWS, BULLETS = 2, 3
+local AMMO_FOR_WEAPON = {
+    [Enum.ItemWeaponSubclass.Bows] = ARROWS, [Enum.ItemWeaponSubclass.Crossbow] = ARROWS,
+    [Enum.ItemWeaponSubclass.Guns] = BULLETS,
+}
+local RANGED_SLOT = INVSLOT_RANGED or 18
+
+-- Ammo subclass for the equipped weapon (nil = no ranged weapon that uses ammo)
+function ns.WantedAmmoClass()
+    local weapon = GetInventoryItemID("player", RANGED_SLOT)
+    if not weapon then return end
+    local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(weapon)
+    if classID ~= Enum.ItemClass.Weapon then return end
+    return AMMO_FOR_WEAPON[subClassID]
+end
+
+-- Quests -------------------------------------------------------------------------------------------
+-- Shared by the quest tracker (Quests) and the map's quest log (Map).
+
+
+function ns.QuestColor(questID)
+    local difficulty = C_PlayerInfo.GetContentDifficultyQuestForPlayer and C_PlayerInfo.GetContentDifficultyQuestForPlayer(questID)
+    local color = difficulty and GetDifficultyColor and GetDifficultyColor(difficulty)
+    return color or { r = 1, g = 0.82, b = 0 }
+end
+
+-- Forever marks elite quests only through IsEliteQuest (Blizzard's log shows "[22+]"); the quest tag
+-- doesn't carry it
+function ns.IsEliteQuest(questID)
+    return C_QuestLog.IsEliteQuest and C_QuestLog.IsEliteQuest(questID) or false
+end
+
+-- "[22+]" in the quest's difficulty color - same in quest log and tracker
+function ns.QuestLevelText(info, color)
+    color = color or ns.QuestColor(info.questID)
+    return ("|cff%02x%02x%02x[%s%s]|r "):format(math.floor(color.r * 255), math.floor(color.g * 255),
+        math.floor(color.b * 255), info.difficultyLevel or info.level or 0, ns.IsEliteQuest(info.questID) and "+" or "")
+end
+
+function ns.IsGroupQuest(info)
+    if (info.suggestedGroup or 0) > 1 then return true end
+    if ns.IsEliteQuest(info.questID) then return true end
+    local tag = C_QuestLog.GetQuestTagInfo(info.questID)
+    if not tag then return false end
+    if tag.isElite then return true end
+    local T = Enum.QuestTag
+    return T ~= nil and (tag.tagID == T.Group or tag.tagID == T.Dungeon or tag.tagID == T.Raid or tag.tagID == T.Heroic)
+end
+
+-- Gold -----------------------------------------------------------------------------------------------
+-- The bags show gold like the info bar (Minimap module: ns.GoldDisplay, tooltip with all characters).
+-- Without that module a plain coin line with the same Update() call.
+function ns.SimpleGoldDisplay(parent)
+    local cell = CreateFrame("Frame", nil, parent)
+    cell.text = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
+    cell.text:SetPoint("LEFT")
+    function cell:Update()
+        self.text:SetText(GetCoinTextureString(GetMoney()))
+        self:SetSize(self.text:GetUnboundedStringWidth(), 16)
+    end
+    cell:Update()
+    return cell
+end
+
+-- Weapon skills (Forever) ------------------------------------------------------------------------------
+-- Shared by the weapon masters (Map) and the BiS rank (Upgrades).
+
+-- weapon subclass -> skill line (C_SkillInfo), to see what is already learned
+ns.WEAPON_SKILL_OF_SUBCLASS = {
+    [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55,
+    [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226,
+}
+
+function ns.WeaponSkillKnown(subclass)
+    local skillID = ns.WEAPON_SKILL_OF_SUBCLASS[subclass]
+    if not skillID then return false end
+    for i = 1, C_SkillInfo.GetNumSkillLines() do
+        local info = C_SkillInfo.GetSkillLineInfo(i)
+        if info and not info.isHeader and info.skillID == skillID then return true end
+    end
+    return false
+end
+
+-- Weapon skill learned? nil when the subclass has no skill line here (wand 19): the caller decides
+-- by the class (Upgrades/BisRank.lua)
+function ns.KnowsWeaponSkill(subclass)
+    if not ns.WEAPON_SKILL_OF_SUBCLASS[subclass] then return nil end
+    return ns.WeaponSkillKnown(subclass)
+end
+
+-- The weapon skills learned, as one string of skill line IDs (same set, same string). The BiS rank
+-- compares it to tell a new skill from a skill point (Upgrades/BisRank.lua).
+function ns.KnownWeaponSkills()
+    local weapon = {}
+    for _, skillID in pairs(ns.WEAPON_SKILL_OF_SUBCLASS) do weapon[skillID] = true end
+    local known = {}
+    for i = 1, C_SkillInfo.GetNumSkillLines() do
+        local info = C_SkillInfo.GetSkillLineInfo(i)
+        if info and not info.isHeader and weapon[info.skillID] then known[#known + 1] = info.skillID end
+    end
+    table.sort(known)
+    return table.concat(known, ",")
+end

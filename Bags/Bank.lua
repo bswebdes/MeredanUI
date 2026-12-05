@@ -467,7 +467,7 @@ local function CreateWindow()
     buyButton:HookScript("OnEnter", function(self) self.muiBevel("hover") end)
     buyButton:HookScript("OnLeave", function(self) self.muiBevel("normal") end)
 
-    goldText = ns.GoldDisplay(window) -- same as the info bar, tooltip with all characters
+    goldText = (ns.GoldDisplay or ns.SimpleGoldDisplay)(window) -- like the info bar (Minimap module), else plain
     goldText:SetPoint("BOTTOMLEFT", PAD, PAD)
 
     window:SetScript("OnShow", function()

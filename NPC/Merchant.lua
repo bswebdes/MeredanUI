@@ -510,7 +510,7 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         list:ScrollToTop()
         Layout()
-        ns.OpenBagWindow(window) -- bags open along, like Blizzard
+        if ns.OpenBagWindow then ns.OpenBagWindow(window) end -- bags open along, like Blizzard
     end)
     window:HookScript("OnHide", function()
         searchBox:SetText("")
@@ -520,7 +520,7 @@ local function CreateWindow()
         local splitOwner = StackSplitFrame:IsShown() and StackSplitFrame.owner
         if splitOwner and splitOwner.muiMerchantCard then StackSplitFrame:Hide() end
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
-        ns.CloseBagWindow(window)
+        if ns.CloseBagWindow then ns.CloseBagWindow(window) end
         -- Only close if our merchant interaction is still running; after switching to the next NPC,
         -- CloseMerchant would end the NEW interaction
         if ns.StillInteracting("Merchant", MerchantFrame) then CloseMerchant() end

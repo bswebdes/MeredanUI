@@ -104,7 +104,7 @@ local BIG_SIZE = 48
 local BIG_MARGIN = 24
 local bigDayNight
 local function UpdateBigDayNight(isDay)
-    if not bigDayNight then return end
+    if not (bigDayNight and ns.DayNightLook) then return end -- day/night look: Minimap module
     if isDay == nil then isDay = C_DateAndTime.IsDayTime() end
     local name, color = ns.DayNightLook(isDay)
     ns.SetIcon(bigDayNight.icon, name)

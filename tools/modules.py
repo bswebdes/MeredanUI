@@ -51,8 +51,10 @@ FILE_MAP = {
     "NPC/CraftData.lua": "MeredanUI_CraftQueue",
     "NPC/CraftQueue.lua": "MeredanUI_CraftQueue",
     "NPC/AutoQuest.lua": "MeredanUI_Quests",
-    "Character/Wishlist.lua": "MeredanUI_Map",
+    "Character/Wishlist.lua": "MeredanUI_Map",  # dungeon wishlist; its character window tab needs Character (OptionalDeps)
     "Skins/Kit.lua": BASE,
+    "Tooltip/Section.lua": BASE,
+    "Core/Test.lua": "MeredanUI_UnitFrames",  # unit frame test mode (preview of frames, group, threat)  # tooltip section helper used by many modules
     "NPC/NpcWindow.lua": BASE,  # shared window kit (parchment, header, drag, fixed spot)
     "Skins/Immersion.lua": "MeredanUI_AddonSkins",
     "Toasts/RareScanner.lua": "MeredanUI_AddonSkins",
@@ -60,6 +62,10 @@ FILE_MAP = {
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {
     "MeredanUI_CraftQueue": {"MeredanUI_Professions"},
+}
+# module -> modules that must load first when present (TOC OptionalDeps), for code at file load
+OPTIONAL_DEPS = {
+    "MeredanUI_Map": {"MeredanUI_Character"},  # wishlist tab in the character window
 }
 SKIP_DIRS = {"libs", "Libs", "tools", "Media", "docs", ".git", ".github"}
 
@@ -87,6 +93,7 @@ def strip_comment(line):
 
 
 MODULE_GUARD_RE = re.compile(r'ModuleLoaded\(\s*"(\w+)"\s*\)|\bmodule\s*=\s*"(\w+)"')
+NEEDS_RE = re.compile(r"mui:needs\s+(\w+)")
 PAGE_START_RE = re.compile(r'^\s*key\s*=\s*"\w+",\s*label\s*=')
 
 
@@ -94,6 +101,14 @@ def module_guarded(lines, i, defs):
     """True when the use sits under ns.ModuleLoaded("<Area>") of a module that defines it, or inside a
     settings page declared with module = "<Area>" (Config/Options.lua skips such pages)."""
     want = {d[len("MeredanUI_"):] for d in defs if d.startswith("MeredanUI_")}
+    # helper only called from guarded code: "-- mui:needs <Area>" on its top-level function line
+    for j in range(i, max(-1, i - 200), -1):
+        raw = lines[j]
+        m = NEEDS_RE.search(raw)
+        if m and m.group(1) in want:
+            return True
+        if re.match(r"^(local\s+)?function\b", raw):
+            break
     for j in range(i, max(-1, i - 400), -1):
         line = strip_comment(lines[j])
         for m in MODULE_GUARD_RE.finditer(line):
@@ -106,8 +121,10 @@ def module_guarded(lines, i, defs):
 
 def guarded(lines, i, name):
     """True when the use on line i is protected by a nil check on ns.name nearby."""
-    pat = re.compile(r"(\bif\s+(not\s+)?ns[.:]%s\b|\bns[.:]%s\s+and\b|\band\s+ns[.:]%s\b|\bns[.:]%s\s*~=\s*nil)"
-                     % ((re.escape(name),) * 4))
+    n = re.escape(name)
+    v = n + r"\b(?!\s*[.:(\[])"  # the value itself, not ns.X.y / ns.X() (those break when ns.X is nil)
+    pat = re.compile(r"(\b(else)?if\s+(not\s+)?\(?\s*ns[.:]%s|\bnot\s+ns[.:]%s|\bns[.:]%s\s+and\b|\band\s+ns[.:]%s"
+                     r"|\bns[.:]%s\s*~=\s*nil)" % (v, v, n, v, n))
     line = strip_comment(lines[i])
     if pat.search(line):
         return True
@@ -115,11 +132,70 @@ def guarded(lines, i, name):
     depth = 0
     for j in range(i - 1, max(-1, i - 80), -1):
         prev = strip_comment(lines[j])
-        if re.match(r"^\s*(local\s+)?function\b", prev) and depth == 0:
+        # closures inherit the guards around the code that creates them: only a top-level function ends
+        if re.match(r"^(local\s+)?function\b", prev) and depth == 0:
             return bool(pat.search(prev))
         if pat.search(prev):
             return True
     return False
+
+
+def risky(code, m):
+    """A missing ns.X only breaks when it is called, indexed, iterated or kept in a local for later.
+    Passing the (nil) value on, e.g. Setter("key", ns.Update), is harmless."""
+    after = code[m.end():].lstrip()
+    if after.startswith("or ") or after.startswith("or("):
+        return False  # ns.X or default
+    if after[:1] in ("(", ".", "[", ":", '"', "{"):
+        return True
+    before = code[:m.start()].rstrip()
+    if before.endswith(("ipairs(", "pairs(", "#", "unpack(")):
+        return True
+    if re.match(r"^\s*local\s+[\w, ]+=\s*$", code[:m.start()]) or re.search(r"\blocal\s+\w+\s*=\s*$", before):
+        return True
+    if re.match(r"^\s*local\s+[\w, ]+=", code):  # local a, b = x, ns.X
+        return True
+    return False
+
+
+def alias_checked(lines, i, code):
+    """`local q = ns.X` followed within 3 lines by a nil check on q (if not q / q and / if q), or marked
+    "-- mui:optional" when every use of q is checked (e.g. a module tab added only `if q then`)."""
+    if "mui:optional" in lines[i]:
+        return True
+    m = re.search(r"\blocal\s+(\w+)\s*=\s*ns[.:]\w+\s*$", code)
+    if not m:
+        return False
+    alias = re.escape(m.group(1))
+    check = re.compile(r"\bif\s+not\s*\(?\s*%s\b|\b%s\s+and\b|\bif\s+%s\b|\band\s+%s\b" % (alias, alias, alias, alias))
+    return any(check.search(strip_comment(l)) for l in lines[i + 1:i + 4])
+
+
+STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+TOKEN_RE = re.compile(r"\b(function|if|do|repeat|end|until)\b")
+HOOK_RE = re.compile(r'hooksecurefunc\(\s*ns\s*,\s*"(\w+)"')
+
+
+def load_time_uses(lines):
+    """(line index, name) of ns.X uses and hooks that run while the file loads, i.e. outside every
+    function body (inline functions on the same line count as function bodies)."""
+    stack, found = [], []
+    for i, raw in enumerate(lines):
+        code = STRING_RE.sub(lambda m: '"' + "_" * (len(m.group(0)) - 2) + '"', strip_comment(raw))
+        hooks = {m.start(): m.group(1) for m in HOOK_RE.finditer(strip_comment(raw))}
+        events = [(m.start(), "tok", m.group(1)) for m in TOKEN_RE.finditer(code)]
+        events += [(m.start(), "use", m.group(1)) for m in USE_RE.finditer(code)]
+        events += [(pos, "use", name) for pos, name in hooks.items()]
+        for _, kind, val in sorted(events, key=lambda e: e[0]):
+            if kind == "tok":
+                if val in ("end", "until"):
+                    if stack:
+                        stack.pop()
+                else:
+                    stack.append(val)
+            elif "function" not in stack:
+                found.append((i, val))
+    return found
 
 
 def main():
@@ -149,13 +225,46 @@ def main():
             code = strip_comment(raw)
             for m in USE_RE.finditer(code):
                 name = m.group(1)
+                if not risky(code, m):
+                    continue
+                if alias_checked(lines, i, code):
+                    continue
                 defs = owner.get(name)
                 if not defs or defs & allowed:
                     continue
                 if guarded(lines, i, name) or module_guarded(lines, i, defs):
                     continue
                 problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name))
+    # load order: code that runs while a file loads only sees modules that loaded before it. A module
+    # loads after the base and after its TOC (Optional)Dependencies - anything else is luck.
+    loadorder = []
+    for rel, text in texts.items():
+        mod = target(rel)
+        if mod == BASE:
+            continue
+        before = {BASE, mod} | DEPS.get(mod, set()) | OPTIONAL_DEPS.get(mod, set())
+        lines = text.split("\n")
+        for i, name in load_time_uses(lines):
+            defs = owner.get(name)
+            if defs and not defs & before:
+                loadorder.append((rel, i + 1, name, "/".join(sorted(defs))))
+    # hooks by name: hooksecurefunc(ns, "X") errors when ns.X does not exist
+    for rel, text in texts.items():
+        mod = target(rel)
+        allowed = {BASE, mod} | DEPS.get(mod, set())
+        lines = text.split("\n")
+        for i, raw in enumerate(lines):
+            for name in HOOK_RE.findall(strip_comment(raw)):
+                defs = owner.get(name)
+                if defs and not defs & allowed and not guarded(lines, i, name) and not module_guarded(lines, i, defs):
+                    problems[(mod, "/".join(sorted(defs)))].append((rel, i + 1, name + " (hook)"))
     total = sum(len(v) for v in problems.values())
+    if loadorder:
+        print("Load order (runs while the file loads, other module may not be there yet):")
+        for rel, ln, name, src in loadorder:
+            print(f"    {rel}:{ln}  ns.{name}  ({src})")
+        print()
+    total += len(loadorder)
     for (mod, src), items in sorted(problems.items(), key=lambda kv: -len(kv[1])):
         print(f"{mod} uses {src}: {len(items)}")
         if "--summary" not in args:

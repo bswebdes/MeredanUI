@@ -275,7 +275,7 @@ local function Setup()
     end
 
     -- Toggling the bag buttons moves the bar
-    hooksecurefunc(ns, "UpdateMicroMenu", ns.UpdateAddonBar)
+    if ns.UpdateMicroMenu then hooksecurefunc(ns, "UpdateMicroMenu", ns.UpdateAddonBar) end -- ActionBars module
     ns.OnLayout(ns.UpdateAddonBar)
 end
 

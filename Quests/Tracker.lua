@@ -32,36 +32,7 @@ local DONE = { 0.56, 0.8, 0.71 }
 local RED = { 1, 0.31, 0.31 }
 local GOALS = { 0.85, 0.84, 0.81 }  -- objectives: lighter than UI.MUTED, gray read as "no XP" next to difficulty colors
 
--- Shared with the map's quest log ----------------------------------------------------------------
-
-function ns.QuestColor(questID)
-    local difficulty = C_PlayerInfo.GetContentDifficultyQuestForPlayer and C_PlayerInfo.GetContentDifficultyQuestForPlayer(questID)
-    local color = difficulty and GetDifficultyColor and GetDifficultyColor(difficulty)
-    return color or { r = 1, g = 0.82, b = 0 }
-end
-
--- Forever marks elite quests only through IsEliteQuest (Blizzard's log shows "[22+]"); the quest tag
--- doesn't carry it
-local function IsElite(questID)
-    return C_QuestLog.IsEliteQuest and C_QuestLog.IsEliteQuest(questID) or false
-end
-
--- "[22+]" in the quest's difficulty color - same in quest log and tracker
-function ns.QuestLevelText(info, color)
-    color = color or ns.QuestColor(info.questID)
-    return ("|cff%02x%02x%02x[%s%s]|r "):format(math.floor(color.r * 255), math.floor(color.g * 255),
-        math.floor(color.b * 255), info.difficultyLevel or info.level or 0, IsElite(info.questID) and "+" or "")
-end
-
-function ns.IsGroupQuest(info)
-    if (info.suggestedGroup or 0) > 1 then return true end
-    if IsElite(info.questID) then return true end
-    local tag = C_QuestLog.GetQuestTagInfo(info.questID)
-    if not tag then return false end
-    if tag.isElite then return true end
-    local T = Enum.QuestTag
-    return T ~= nil and (tag.tagID == T.Group or tag.tagID == T.Dungeon or tag.tagID == T.Raid or tag.tagID == T.Heroic)
-end
+local IsElite = ns.IsEliteQuest -- Core/Shared.lua (quest helpers shared with the map's quest log)
 
 if not ns.IS_FOREVER then return end
 

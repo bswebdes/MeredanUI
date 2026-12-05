@@ -22,7 +22,7 @@ local function Start()
     if active then return end
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
     active = true
-    ns.TestMode.Start(true) -- unit frames, group, threat, swing timer, loot rolls
+    if ns.TestMode then ns.TestMode.Start(true) end -- unit frames, group, threat, swing timer, loot rolls
     if groupKind ~= "group" and ns.GroupDemo then ns.GroupDemo(groupKind) end
     for _, part in pairs(Parts()) do
         if part and part.Start then xpcall(part.Start, geterrorhandler()) end -- report errors, keep starting the rest
@@ -38,7 +38,7 @@ local function Stop()
         if part and part.Stop and (not part.IsActive or part.IsActive()) then xpcall(part.Stop, geterrorhandler()) end
     end
     if ns.GroupDemoStop then ns.GroupDemoStop() end
-    if ns.TestMode.IsActive() then ns.TestMode.Stop(true) end
+    if ns.TestMode and ns.TestMode.IsActive() then ns.TestMode.Stop(true) end
     ns.Print(L["Preview off."])
     if ns.OnPreviewChanged then ns.OnPreviewChanged() end
 end

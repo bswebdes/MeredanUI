@@ -82,5 +82,5 @@ ns:On("READY_CHECK", function()
     if #missing == 0 then return end
     local text = L["Missing: %s"]:format(table.concat(missing, ", "))
     local toast = { title = L["Ready check"], text = text, icon = 136000, color = { 0.95, 0.3, 0.25 } }
-    if not ns.AddToast(toast) then ns.Print(text) end
+    if not (ns.AddToast and ns.AddToast(toast)) then ns.Print(text) end
 end)

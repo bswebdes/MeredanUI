@@ -317,7 +317,7 @@ local FIELDS = {
     {
         key = "gold", label = L["Gold"], icon = "Gold",
         text = function() return GoldShort(GetMoney()) end,
-        click = function() ns.ToggleBagWindow() end,
+        click = function() if ns.ToggleBagWindow then ns.ToggleBagWindow() else ToggleAllBags() end end,
         rightClick = function(cell) ns.ForgetCharacterMenu(cell) end,
         tooltip = function() ns.GoldTooltip() end,
     },
@@ -327,7 +327,7 @@ local FIELDS = {
             local free = BagSlots()
             return FreeColor(free) .. free .. "|r"
         end,
-        click = function() ns.ToggleBagWindow() end,
+        click = function() if ns.ToggleBagWindow then ns.ToggleBagWindow() else ToggleAllBags() end end,
         tooltip = function()
             local free, total, special = BagSlots()
             Heading(L["Bags"])

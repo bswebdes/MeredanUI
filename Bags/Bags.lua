@@ -363,7 +363,7 @@ function ns.DecorateItemButton(button, info, showLevel, bag, slot)
     local fills = info and info.hyperlink and ns.FillsEmptySlot and ns.FillsEmptySlot(info.hyperlink)
     if button.muiFill then button.muiFill:SetShown(fills and true or false) end
     -- empty slot: marker instead of arrow (no meaningful percentage against nothing)
-    local upgrade = not fills and info and info.hyperlink and ns.UpgradePercent(info.hyperlink) -- also in "New"
+    local upgrade = not fills and info and info.hyperlink and ns.UpgradePercent and ns.UpgradePercent(info.hyperlink) -- also in "New"
     -- any gain counts, also "slightly better" (more stamina/armor while leveling)
     button.muiUpgrade:SetShown(upgrade and upgrade > 0 or false)
 end
@@ -1080,7 +1080,7 @@ local function CreateWindow()
     content:SetPoint("TOPLEFT", PAD, -PAD - 58)
     content:SetSize(1, 1)
 
-    goldText = ns.GoldDisplay(window) -- same as the info bar, tooltip with all characters
+    goldText = (ns.GoldDisplay or ns.SimpleGoldDisplay)(window) -- like the info bar (Minimap module), else plain
     goldText:SetPoint("BOTTOMLEFT", PAD, PAD + 4)
 
     -- bag bar bottom right: view bags, swap (drag onto), highlight contents

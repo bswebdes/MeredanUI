@@ -27,12 +27,6 @@ local MASTERS = {
     { id = 11870, name = "Archibald", faction = "Horde", map = 1458, x = 57.31, y = 32.77, skills = { 18, 15, 7, 8, 6 } },
 }
 
--- weapon subclass -> skill line (C_SkillInfo), to see what is already learned
-local SKILL_OF_SUBCLASS = {
-    [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55,
-    [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226,
-}
-
 local function MyMasters()
     local faction = UnitFactionGroup("player")
     local list = {}
@@ -45,36 +39,7 @@ local function Teaches(m, subclass)
     return false
 end
 
-local function Known(subclass)
-    local skillID = SKILL_OF_SUBCLASS[subclass]
-    if not skillID then return false end
-    for i = 1, C_SkillInfo.GetNumSkillLines() do
-        local info = C_SkillInfo.GetSkillLineInfo(i)
-        if info and not info.isHeader and info.skillID == skillID then return true end
-    end
-    return false
-end
-
--- Weapon skill learned? nil when the subclass has no skill line here (wand 19): the caller decides
--- by the class (Upgrades/BisRank.lua)
-function ns.KnowsWeaponSkill(subclass)
-    if not SKILL_OF_SUBCLASS[subclass] then return nil end
-    return Known(subclass)
-end
-
--- The weapon skills learned, as one string of skill line IDs (same set, same string). The BiS rank
--- compares it to tell a new skill from a skill point (Upgrades/BisRank.lua).
-function ns.KnownWeaponSkills()
-    local weapon = {}
-    for _, skillID in pairs(SKILL_OF_SUBCLASS) do weapon[skillID] = true end
-    local known = {}
-    for i = 1, C_SkillInfo.GetNumSkillLines() do
-        local info = C_SkillInfo.GetSkillLineInfo(i)
-        if info and not info.isHeader and weapon[info.skillID] then known[#known + 1] = info.skillID end
-    end
-    table.sort(known)
-    return table.concat(known, ",")
-end
+local Known = ns.WeaponSkillKnown -- Core/Shared.lua (also used by the BiS rank)
 
 -- world position of a master (continent ID + vector), computed once
 local function WorldPos(m)

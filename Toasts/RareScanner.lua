@@ -12,7 +12,8 @@ local BACKDROP = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "Botto
 
 local button
 
-local function Enabled() return ns.db and ns.db.toasts ~= false end
+-- needs mUI's toasts (Toasts module) for the column and the look
+local function Enabled() return ns.db and ns.db.toasts ~= false and ns.ModuleLoaded("Toasts") end
 
 -- Own height in UIParent units plus the gap: toasts start below it while it shows
 local function ReserveHeight()
@@ -33,7 +34,7 @@ local function MatchScale()
 end
 
 -- Toast size, and below the queue entry and the buff button
-local function Place()
+local function Place() -- mui:needs Toasts
     if not button or not Enabled() or InCombatLockdown() then return end
     local holder = ns.ToastHolder
     if not (holder and holder:GetLeft()) then return end
@@ -66,7 +67,7 @@ end
 
 -- Built like a toast (Toasts/Toasts.lua): icon left, title in Cinzel at the top, the text below it,
 -- the close X top right, shown while hovered (like the toasts; right-click closes as well)
-local function Style()
+local function Style() -- mui:needs Toasts
     local UI = ns.UI
     MatchScale() -- sizes below are toast sizes in UI units
     local U = ns.Snap

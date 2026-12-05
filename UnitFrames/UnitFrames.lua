@@ -103,7 +103,7 @@ local SIDE = {
 local SIDE_BUFFS = 3 -- important enemy buffs on the right of the aura row (the rest are debuffs)
 
 -- Default position: inner edge INNER_X from screen center, top edge TOP_Y below it.
-local INNER_X, TOP_Y = 220, 200
+local INNER_X, TOP_Y = 220, ns.FRAME_TOP_Y -- Core/Shared.lua
 
 -- Size steps: player + target together, pet, target of target and focus follow; boss frames have
 -- their own step. Anchors stay (inner edge, top edge), frames grow outwards and down.
@@ -119,7 +119,6 @@ local function FrameWidth()
     return ns.Snap(math.min(SIZE.width * FrameScale(), maxWidth))
 end
 ns.FrameWidth = FrameWidth
-ns.FRAME_TOP_Y = TOP_Y -- top of the unit frames below screen center (the action bar aligns to it)
 
 local BIG_DEBUFF_SIZE = 40 -- own debuffs in the tank layout (otherwise ~30)
 

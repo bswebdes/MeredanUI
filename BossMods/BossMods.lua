@@ -83,7 +83,7 @@ local function PlaceHolders()
     local h = UIParent:GetHeight()
     -- normal bars: right edge = column left of the player frame, icon stays 25 px from the edge
     local player = ns.frames and ns.frames.player
-    local edge = ns.LeftOfPlayerEdge()
+    local edge = ns.LeftOfPlayerEdge and ns.LeftOfPlayerEdge() -- nil without unit frames: default spot
     normalHolder:ClearAllPoints()
     if edge and player:GetTop() then
         barWidth = math.floor(math.min(BAR_WIDTH, edge - ns.SCREEN_MARGIN - BAR_HEIGHT - ICON_GAP))

@@ -490,7 +490,8 @@ local SOURCE_ICONS = {
 }
 
 local function SourceParts(itemID, withCraft)
-    local craft, parts = ns.Craft, {}
+    local parts = {}
+    local craft = ns.Craft
     if not craft then return parts end
     local bags = C_Item.GetItemCount(itemID, false) or 0
     local bank = (C_Item.GetItemCount(itemID, true) or bags) - bags
@@ -887,7 +888,9 @@ local function QueueHeader(i)
 end
 
 local function UpdateQueue(profession)
-    local UI, Q, q = ns.UI, ns.CraftQueue, recipe.queue
+    local Q = ns.CraftQueue
+    if not (Q and ns.Craft) then return end -- queue lives in the CraftQueue module
+    local UI, q = ns.UI, recipe.queue
     local openSkill = tradeOpen and profession and profession.skillLine
     local steps, shopping = Q.Plan()
     wipe(inQueue)
@@ -1077,7 +1080,7 @@ end
 
 -- Queue page (#60): its own side tab while a profession is open. Steps on the left, shopping list
 -- on the right, totals and the step button below.
-local function CreateQueuePage(top)
+local function CreateQueuePage(top) -- mui:needs CraftQueue
     local UI, Q = ns.UI, ns.CraftQueue
     local q = CreateFrame("Frame", nil, window)
     q:SetPoint("TOPLEFT", 0, -top)
@@ -1585,7 +1588,7 @@ local function LayoutRecipes()
                     row.count:SetText(entry.count > 0 and ("[" .. entry.count .. "]") or "")
                 end
                 if entry.profit then
-                    row.profit:SetText((entry.profit < 0 and "−" or "+") .. ns.Craft.Short(entry.profit))
+                    row.profit:SetText((entry.profit < 0 and "−" or "+") .. (ns.Craft and ns.Craft.Short(entry.profit) or ""))
                     row.profit:SetTextColor(unpack(entry.profit < 0 and LOSS_COLOR or PROFIT_COLOR))
                 else
                     row.profit:SetText("")
@@ -1645,7 +1648,7 @@ local function LayoutQueue()
         return false
     end
     local profession = tradeOpen and CurrentProfession() or nil
-    if profession then -- live data of the open profession (the others come from the recipe book)
+    if profession and ns.Craft then -- live data of the open profession (the others come from the recipe book)
         local all = Has("GetAllRecipeIDs") and C_TradeSkillUI.GetAllRecipeIDs() or C_TradeSkillUI.GetFilteredRecipeIDs()
         ns.Craft.BeginPass(all, profession.skillLine)
     end
@@ -1877,7 +1880,7 @@ local function CreateWindow()
     recipe.empty = UI.Text(panel, 13, "CENTER", UI.MUTED)
     recipe.empty:SetPoint("CENTER", 0, -30)
     recipe.empty:SetText(L["No recipes."])
-    CreateQueuePage(top)
+    if ns.CraftQueue then CreateQueuePage(top) end -- queue: CraftQueue module
     local d = recipe
     d.iconButton = CreateFrame("Button", nil, d.detail)
     d.iconButton:SetSize(56, 56)
