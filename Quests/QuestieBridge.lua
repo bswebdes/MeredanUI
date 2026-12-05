@@ -310,13 +310,20 @@ function Bridge.TurnIn(questID)
     return nil
 end
 
--- Usable quest item IDs from Questie's database (the quest log's special item comes first if owned)
+-- Usable quest item IDs from Questie's database (the quest log's special item comes first if owned).
+-- Database facts: cached per quest and state, the tracker asks on every rebuild for every quest.
+local itemsCache = {}
 function Bridge.QuestItems(questID, complete)
+    local key = questID .. (complete and "c" or "")
+    local cached = itemsCache[key]
+    if cached ~= nil then return cached or nil end
     local quest = Quest(questID)
     local utils = Module("TrackerUtils")
     if not (quest and utils and type(utils.GetQuestItemIds) == "function") then return nil end
     local ok, ids = pcall(utils.GetQuestItemIds, quest, complete and 1 or 0)
-    return ok and type(ids) == "table" and ids or nil
+    local result = ok and type(ids) == "table" and ids or nil
+    itemsCache[key] = result or false
+    return result
 end
 
 -- Objectives with map locations: { { index, text, name, zone, uiMapID, x, y, yards } } (nearest spawn each)

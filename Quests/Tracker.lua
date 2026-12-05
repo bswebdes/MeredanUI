@@ -1198,12 +1198,61 @@ local function Layout()
 end
 Layout = ns.PerfProbe("Tracker: layout", Layout)
 
--- Batched: quest/bag events come in bursts (kills, loot), one rebuild per 0.2 s is enough
-local function Refresh()
+-- Fingerprint of what the tracker shows: watched quests, their objectives and state, the focus
+-- quest, the zone and quest item counts. Quest and bag events fire on every kill and loot, mostly
+-- without any change; a rebuild costs several ms (measured, #126), so those events rebuild only
+-- when this differs. User actions and settings always rebuild (Refresh).
+local lastSig
+local function Signature()
+    local parts = { tostring(C_SuperTrack.GetSuperTrackedQuestID()), GetRealZoneText() or "" }
+    for i = 1, C_QuestLog.GetNumQuestWatches() do
+        parts[#parts + 1] = tostring(C_QuestLog.GetQuestIDForQuestWatchIndex(i))
+    end
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(i)
+        local questID = info and not info.isHeader and info.questID
+        if questID then
+            parts[#parts + 1] = questID .. (C_QuestLog.IsComplete(questID) and "c" or "")
+                .. (C_QuestLog.IsFailed and C_QuestLog.IsFailed(questID) and "f" or "")
+            for _, obj in ipairs(C_QuestLog.GetQuestObjectives(questID) or {}) do
+                parts[#parts + 1] = (obj.text or "") .. (obj.finished and "+" or "")
+            end
+        end
+    end
+    for _, item in ipairs(lastItems) do
+        parts[#parts + 1] = tostring(item.link and C_Item.GetItemCount(item.link) or 0)
+    end
+    return table.concat(parts, "\031")
+end
+Signature = ns.PerfProbe("Tracker: signature", Signature)
+
+local pendingForce = false
+local function Run()
+    local force = pendingForce
+    pendingForce = false
+    -- timers count down and tracked recipes count reagents: those need the full rebuild
+    local recipes = C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0
+    local sig = Signature()
+    if not force and not hasTimers and not recipes and sig == lastSig then
+        pending = false
+        return
+    end
+    lastSig = sig
+    Layout()
+end
+
+-- Batched: quest/bag events come in bursts (kills, loot), one rebuild per 0.2 s is enough.
+-- Refresh always rebuilds; RefreshIfChanged only when the fingerprint changed.
+local function Schedule()
     if pending or not tracker then return end
     pending = true
-    C_Timer.After(0.2, Layout)
+    C_Timer.After(0.2, Run)
 end
+local function Refresh()
+    pendingForce = true
+    Schedule()
+end
+local function RefreshIfChanged() Schedule() end
 
 -- Position: right edge left of the inner right bar, top edge level with that bar (at most below the buffs)
 local function PlaceAnchorDefault()
@@ -1398,9 +1447,12 @@ local function Setup()
         if hasTimers then Refresh() else PickBarItems(false) end
     end)
 
+    -- the frequent ones (every kill, every loot) only rebuild on a real change
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "SUPER_TRACKING_CHANGED", "QUEST_ACCEPTED",
-        "QUEST_REMOVED", "QUEST_TURNED_IN", "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE",
-        "ZONE_CHANGED_NEW_AREA" }) do
+        "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA" }) do
+        ns:On(event, RefreshIfChanged)
+    end
+    for _, event in ipairs({ "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE" }) do
         ns:On(event, Refresh)
     end
     -- Loot fires this constantly: only rebuild when bag contents are shown (quest items, recipe
@@ -1408,11 +1460,23 @@ local function Setup()
     ns:On("BAG_UPDATE_DELAYED", function()
         if #lastItems > 0 or QuestieOn("trackerQuestieItems")
             or (C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0) then
-            Refresh()
+            RefreshIfChanged()
         end
     end)
     -- Questie: turn-in NPC, distances and database items once it is ready and on its quest updates
-    if ns.Questie and ns.Questie.IsLoaded() then ns.Questie.OnQuestUpdate(Refresh) end
+    -- Questie reports every objective change too: rebuild only on a real change. Its first call
+    -- (Questie ready: turn-in, items, distances now known) always rebuilds.
+    if ns.Questie and ns.Questie.IsLoaded() then
+        local first = true
+        ns.Questie.OnQuestUpdate(function()
+            if first then
+                first = false
+                Refresh()
+            else
+                RefreshIfChanged()
+            end
+        end)
+    end
     ns:On("BAG_UPDATE_COOLDOWN", UpdateCooldowns)
     ns:On("UPDATE_BINDINGS", UpdateHotkey)
     ns:On("ENCOUNTER_END", function(_, encounterID, name, _, _, success)
