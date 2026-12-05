@@ -1958,9 +1958,15 @@ local function CreateWindow()
             local badge = CreateFrame("Frame", nil, link, "NewFeatureLabelTemplate")
             badge:SetScale(0.8)
             badge:SetPoint("LEFT", link.text, "RIGHT", 6 / 0.8, 0)
-            badge:SetShown(entry.badge())
-            link:HookScript("OnShow", function() badge:SetShown(entry.badge()) end)
-            link:SetWidth(link:GetWidth() + 40)
+            -- room for "NEW" only while it shows (else a gap before the next link)
+            local function Update()
+                local shown = entry.badge() and true or false
+                badge:SetShown(shown)
+                link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
+            end
+            Update()
+            link:HookScript("OnShow", Update)
+            link:HookScript("OnClick", function() C_Timer.After(0, Update) end)
         end
         prev = link
     end
