@@ -539,6 +539,58 @@ local function SkinMiniWindows()
     if addon.activeItemWindow then SkinMini(addon.activeItemWindow) end
 end
 
+-- Map and minimap icons (step numbers) in the mUI look: RestedXP draws each icon in its render();
+-- after it, the circle goes and a flat dark square with a thin edge takes its place, the number in
+-- mUI's font, the current step in the accent colour. Icons with a picture stay as they are.
+local function RestylePin(icon, pin, isMiniMapPin)
+    if not (icon and icon.text and pin) then return end
+    local label = icon.text:GetText() or ""
+    local UI = ns.UI
+    if not icon.muiBox then
+        icon.muiBox = CreateFrame("Frame", nil, icon)
+        icon.muiBox:SetAllPoints()
+        icon.muiBox:SetFrameLevel(icon:GetFrameLevel())
+        icon.muiBox.bg = icon.muiBox:CreateTexture(nil, "BACKGROUND")
+        icon.muiBox.bg:SetAllPoints()
+        icon.muiBox.edges = ns.AddBorder(icon.muiBox, true)
+        icon.text:SetDrawLayer("OVERLAY", 7)
+    end
+    if label:find("|T", 1, true) then icon.muiBox:Hide() return end -- a picture: RestedXP's own look
+    local element = pin.elements and pin.elements[1]
+    local step = element and (element.step or pin.step) or pin.step
+    local active = step and step.active
+    if icon.SetBackdropColor then icon:SetBackdropColor(0, 0, 0, 0) end
+    if icon.inner then icon.inner:Hide() end
+    icon.text:SetFont(ns.FontFor("bold"), active and 12 or 9, "OUTLINE")
+    icon.text:SetTextColor(unpack(active and UI.ACCENT or UI.TEXT))
+    icon.text:ClearAllPoints()
+    icon.text:SetPoint("CENTER", icon, "CENTER", 0, 0)
+    local size = math.max(icon.text:GetStringWidth(), icon.text:GetStringHeight()) + (active and 10 or 7)
+    icon:SetSize(size, size)
+    icon.muiBox.bg:SetColorTexture(0.06, 0.065, 0.07, active and 0.9 or 0.75)
+    local edge = active and UI.ACCENT or ns.Material().item
+    for _, e in ipairs(icon.muiBox.edges) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+    icon.muiBox:Show()
+end
+
+local function HookPin(icon)
+    if not icon or icon.muiPinHooked or type(icon.render) ~= "function" then return end
+    icon.muiPinHooked = true
+    hooksecurefunc(icon, "render", RestylePin)
+    if icon.activeObject then RestylePin(icon, icon.activeObject) end
+end
+
+local function SetupPins()
+    local pins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
+    local addon = RXP()
+    if not (pins and addon) then return end
+    for _, name in ipairs({ "AddWorldMapIconMap", "AddMinimapIconMap" }) do
+        if type(pins[name]) == "function" then
+            hooksecurefunc(pins, name, function(_, ref, icon) if ref == addon then HookPin(icon) end end)
+        end
+    end
+end
+
 -- Active Targets and Active Items docked right under mUI's tracker (side by side), so they belong to
 -- it instead of standing anywhere. They hold secure buttons: anchored out of combat only, never
 -- re-parented or resized. Re-docked whenever one shows, hides or the tracker moves.
@@ -623,6 +675,8 @@ ns:On("PLAYER_LOGIN", function()
         end
         Apply()
         if ns.db.rxpSkin ~= false then
+            pcall(SetupPins)
+            if addon and addon.UpdateMap then pcall(addon.UpdateMap, true) end -- redraw: icons get the look now
             pcall(SkinMiniWindows)
             -- the windows may be created later: skin them then
             local targeting = addon and addon.targeting
