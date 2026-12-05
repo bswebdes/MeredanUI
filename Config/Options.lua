@@ -1528,7 +1528,8 @@ local AREAS = {
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
-    { id = "windows", label = L["Windows"], text = L["Bags, professions"], tabs = { "bags", "professions" } },
+    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
+    { id = "professions", label = L["Professions"], text = L["Profession window and queue"], tabs = { "professions" } },
     { id = "combat", label = L["Combat"], text = L["Boss timers, damage meter"], tabs = { "dungeons" } },
 }
 local EXTENSIONS = {
