@@ -63,6 +63,12 @@ local MAIN_ONSTATE = ([[
         end
     end
     self:SetAttribute("state", newstate)
+    if self:GetAttribute("holdcast") then
+        for i = 1, 12 do
+            local blizzard = self:GetFrameRef("blizzard" .. i)
+            if blizzard then blizzard:SetAttribute("actionpage", newstate) end
+        end
+    end
     control:ChildUpdate("state", newstate)
 ]]):format(VEHICLE_PAGE, OVERRIDE_PAGE, TEMP_SHAPESHIFT_PAGE)
 
@@ -547,11 +553,79 @@ end
 ns:On("CVAR_UPDATE", function(_, name) if name == "lockActionBars" or name == "LOCK_ACTIONBAR" then ApplyButtonLock() end end)
 ns:On("PLAYER_ENTERING_WORLD", ApplyButtonLock)
 
--- Keys: Blizzard's binds (ACTIONBUTTON1, MULTIACTIONBAR1BUTTON1 ...) click our buttons.
+-- Blizzard's Press and Hold Casting (Options > Combat, CVar ActionButtonUseKeyHeldSpell) repeats a
+-- held spell only for a key that runs Blizzard's own binding (ActionButtonDown -> UseAction with
+-- isKeyPress); a click on an addon button never carries that flag. With the option on, the keys
+-- stay on Blizzard's hidden buttons: their main buttons follow our page (MAIN_ONSTATE) and our
+-- buttons only show the press. Limits while it is on: keys skip "Attack with abilities" (mouse
+-- clicks keep it), a key on a flyout opens Blizzard's flyout, and keys 7-12 do nothing while a
+-- vehicle shows its own bar.
+local function HoldCasting()
+    return C_CVar.GetCVarBool("ActionButtonUseKeyHeldSpell") == true
+end
+
+local function MainBar()
+    for _, bar in ipairs(bars) do
+        if bar.def.main then return bar end
+    end
+end
+
+-- Out of combat; in combat the page snippet keeps the page in step
+local function FollowMainPage(on)
+    local main = MainBar()
+    if not main then return end
+    main:SetAttribute("holdcast", on or nil)
+    for i = 1, 12 do
+        local blizzard = _G["ActionButton" .. i]
+        if blizzard then
+            main:SetFrameRef("blizzard" .. i, blizzard)
+            blizzard:SetAttribute("actionpage", on and main:GetAttribute("state") or nil)
+        end
+    end
+end
+
+-- Blizzard's binding (bar.def.binding) -> the bar its key presses (Bindings.xml)
+local BLIZZARD_BAR = {
+    ACTIONBUTTON = "MainActionBar",
+    MULTIACTIONBAR1BUTTON = "MultiBarBottomLeft", MULTIACTIONBAR2BUTTON = "MultiBarBottomRight",
+    MULTIACTIONBAR3BUTTON = "MultiBarRight", MULTIACTIONBAR4BUTTON = "MultiBarLeft",
+    MULTIACTIONBAR5BUTTON = "MultiBar5", MULTIACTIONBAR6BUTTON = "MultiBar6", MULTIACTIONBAR7BUTTON = "MultiBar7",
+}
+
+local function ShowPress(barName, id, down)
+    if not HoldCasting() then return end
+    for _, bar in ipairs(bars) do
+        if BLIZZARD_BAR[bar.def.binding] == barName then
+            local button = bar.buttons[id]
+            if not button then return end
+            local pushed = button:GetButtonState() == "PUSHED"
+            if down and not pushed then
+                button:SetButtonState("PUSHED")
+            elseif not down and pushed then
+                button:SetButtonState("NORMAL")
+            end
+            return
+        end
+    end
+end
+if ActionButtonDown and ActionButtonUp then
+    hooksecurefunc("ActionButtonDown", function(id) ShowPress("MainActionBar", id, true) end)
+    hooksecurefunc("ActionButtonUp", function(id) ShowPress("MainActionBar", id, false) end)
+end
+if MultiActionButtonDown and MultiActionButtonUp then
+    hooksecurefunc("MultiActionButtonDown", function(barName, id) ShowPress(barName, id, true) end)
+    hooksecurefunc("MultiActionButtonUp", function(barName, id) ShowPress(barName, id, false) end)
+end
+
+-- Keys: Blizzard's binds (ACTIONBUTTON1, MULTIACTIONBAR1BUTTON1 ...) click our buttons, unless
+-- Press and Hold Casting is on (see HoldCasting).
 local bindOwner = CreateFrame("Frame")
 local function UpdateBindings()
     if InCombatLockdown() then return ns.AfterCombat(UpdateBindings) end
     ClearOverrideBindings(bindOwner)
+    local holdCasting = HoldCasting()
+    FollowMainPage(holdCasting)
+    if holdCasting then return end
     for _, bar in ipairs(bars) do
         for i, button in ipairs(bar.buttons) do
             if button:GetParent() == bar then -- parked buttons (fewer buttons chosen) get no key
@@ -1029,6 +1103,7 @@ local function Setup()
 end
 
 ns:On("UPDATE_BINDINGS", UpdateBindings)
+ns:On("CVAR_UPDATE", function(_, name) if name == "ActionButtonUseKeyHeldSpell" then UpdateBindings() end end)
 -- Mouseover healing: Blizzard's toggle (Options > Combat) follows the mUI setting
 function ns.ApplyMouseoverCast()
     if GetCVar("enableMouseoverCast") == nil then return end
