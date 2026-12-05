@@ -440,6 +440,7 @@ local function CreateWindow()
     tabTitle:SetPoint("RIGHT", close, "LEFT", -8, 0)
 
     searchBox = UI.EditBox(window, 22)
+    UI.AddClearButton(searchBox)
     searchBox:SetPoint("TOPLEFT", PAD, -PAD - 24)
     searchBox:SetPoint("TOPRIGHT", -PAD, -PAD - 24)
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)

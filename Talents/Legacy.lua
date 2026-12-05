@@ -342,11 +342,12 @@ end
 local function BuildChallenges(page)
     local UI = ns.UI
     page.search = UI.EditBox(page, 28)
+    UI.AddClearButton(page.search)
     page.search:SetPoint("TOPLEFT", 0, 0)
     page.search:SetWidth(200)
     local hint = UI.Text(page.search, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
-    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search"])
     page.search:HookScript("OnTextChanged", function(self)

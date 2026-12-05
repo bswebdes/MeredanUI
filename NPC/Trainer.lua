@@ -519,6 +519,7 @@ local function CreateWindow()
 
     -- Left: search and list
     searchBox = UI.EditBox(window, 30)
+    UI.AddClearButton(searchBox)
     searchBox:SetPoint("TOPLEFT", PAD, -ns.NPC_HEADER_BOTTOM - 56)
     searchBox:SetWidth(LIST_W)
     local hint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)

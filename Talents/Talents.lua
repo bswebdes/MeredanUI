@@ -794,10 +794,11 @@ local function CreateWindow()
 
     -- header right: search and display options left of the X
     searchBox = UI.EditBox(window.header, 26)
+    UI.AddClearButton(searchBox)
     searchBox:SetWidth(220)
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
-    hint:SetPoint("RIGHT", -8, 0) -- long translations end with "…" inside the box
+    hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search talents"])
     searchBox:HookScript("OnTextChanged", function(self)
