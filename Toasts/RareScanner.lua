@@ -80,6 +80,22 @@ local function Style()
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
     ns.RuneFrame(button, { small = true })
+    -- hover: a soft accent glow from the left (it's a button: click targets the rare) instead of
+    -- RareScanner's light grey backdrop edge, which it sets on enter and we keep invisible
+    local glow = button:CreateTexture(nil, "BACKGROUND", nil, -7)
+    glow:SetAllPoints()
+    glow:SetColorTexture(1, 1, 1, 1)
+    local a = UI.ACCENT
+    glow:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 0.30), CreateColor(a[1], a[2], a[3], 0.04))
+    glow:Hide()
+    button:HookScript("OnEnter", function(self)
+        glow:Show()
+        if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
+    end)
+    button:HookScript("OnLeave", function(self)
+        glow:Hide()
+        if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
+    end)
 
     local size = ns.Snap(ns.TOAST_HEIGHT - 8)
     local icon = CreateFrame("Frame", nil, button)
