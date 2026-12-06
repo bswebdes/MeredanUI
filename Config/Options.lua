@@ -2489,7 +2489,8 @@ local function CreateWindow()
         if window.layoutDrop then -- no button: the dropdowns move up to the close button
             window.layoutDrop:ClearAllPoints()
             if shown then
-                window.layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", -12, 0)
+                -- while a preview runs the collapse button sits left of the preview button: room for it
+                window.layoutDrop:SetPoint("BOTTOMRIGHT", previewButton, "BOTTOMLEFT", active and -(12 + 24 + 6) or -12, 0)
             else
                 window.layoutDrop:SetPoint("RIGHT", close, "LEFT", -8, 0) -- centred on X, like the button
             end
