@@ -276,6 +276,7 @@ local function WrapAddMessage(frame)
             if ns.ChatLevels then text = ns.ChatLevels(text) end
             text = LinkURLs(text)
             text = LowerCoins(text)
+            if ns.ChatRoleAtlas then text = ns.ChatRoleAtlas(text) end
             if not issecretvalue(r) then RecordLine(self, text, r, g, b) end
         end
         original(self, text, r, g, b, ...)

@@ -31,18 +31,21 @@ local WORDS = {
 
 local prefix = {} -- role .. size -> icon + colour code
 
--- Icon follows the chat font size; yOffset -3: centred on the text in chat
-local function Prefix(role)
+-- Icon follows the chat font size; yOffset -3: centred on the text in chat. Icon set from the
+-- settings (flat/3D, like the group frames); 3D icons have their colour baked in.
+local function IconSize()
     local font = ChatFrame1 and select(2, ChatFrame1:GetFont())
-    local size = math.max(12, math.floor((font or 14) + 0.5))
-    -- icon set from the settings (flat/3D, like the group frames); 3D icons have their colour baked in
-    local is3D = ns.Icons3D()
-    local key = role .. size .. (is3D and "3D" or "")
-    if not prefix[key] then
-        local r = ROLES[role]
-        local icon = is3D and ns.UI.IconMarkup(r.icon .. "3D", size, { 1, 1, 1 }, -3) or ns.UI.IconMarkup(r.icon, size, r.color, -3)
-        prefix[key] = icon .. "|cff" .. r.hex
-    end
+    return math.max(12, math.floor((font or 14) + 0.5))
+end
+local function RoleIcon(role)
+    local r = ROLES[role]
+    if ns.Icons3D() then return ns.UI.IconMarkup(r.icon .. "3D", IconSize(), { 1, 1, 1 }, -3) end
+    return ns.UI.IconMarkup(r.icon, IconSize(), r.color, -3)
+end
+
+local function Prefix(role)
+    local key = role .. IconSize() .. (ns.Icons3D() and "3D" or "")
+    if not prefix[key] then prefix[key] = RoleIcon(role) .. "|cff" .. ROLES[role].hex end
     return prefix[key]
 end
 
@@ -92,6 +95,18 @@ local function Highlight(text)
 end
 
 local function Enabled() return ns.db.chatRoleWords ~= false end
+
+-- Blizzard's own role icon in system lines ("X is now [shield] Tank.", written straight into the
+-- chat, past the event filters): its atlas sits below the text. mUI's role icon instead, centred like
+-- the role words (only the icon, the word keeps Blizzard's colour). Called from the chat's AddMessage.
+local ATLAS_ROLE = { Tank = "TANK", Healer = "HEALER", DPS = "DAMAGER" }
+function ns.ChatRoleAtlas(text)
+    if not text:find("RoleIcon", 1, true) then return text end
+    return (text:gsub("|A:UI%-LFG%-RoleIcon%-(%a+)%-Micro%-GroupFinder:[^|]*|a", function(kind)
+        local role = ATLAS_ROLE[kind]
+        return role and RoleIcon(role) or nil
+    end))
+end
 
 function ns.ChatRoleWords(text)
     if not Enabled() or issecretvalue(text) or type(text) ~= "string" then return text end
