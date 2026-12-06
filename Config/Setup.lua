@@ -430,14 +430,13 @@ local TIER_TEXT = {
     comfort = { intro = L["Everything from Essentials, plus:"], items = {
         L["Info bar and flight time"], L["Swing timer and full cast bar"], L["Health bars in class colour"],
         L["Buff time in the icon"], L["Trainer, profession and buff reminders"], L["Item levels and missing enchants"],
-        L["Sell junk, repair, fast loot"], L["Zone levels on the map"],
-        L["Levels, reputation bar and spam brake in chat"], L["Damage meter"],
+        L["Sell junk, repair, fast loot"], L["Levels and reputation bar in chat"],
     } },
     complete = { intro = L["Everything from Comfort, plus:"], items = {
         L["Roles highlighted in chat"], L["Stat gains in tooltips"], L["All fine-tuning in the settings"],
     } },
 }
-local TIER_ITEMS = 10
+local TIER_ITEMS = 8 -- 4 rows of 2 below the mini screen: page 408 high, screen ends at 305, text at ~394
 local EXTRA_COLUMN_W = math.floor((WIDTH - 3 * 22) / 2) -- extras step: two columns, no mini screen
 
 -- Window --------------------------------------------------------------------------------------
@@ -653,15 +652,17 @@ local function CreateWindow()
     page.screen = screen
     page.caption = UI.Text(page, 11, "LEFT", UI.MUTED)
     page.caption:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -8)
-    -- tier step: no mini screen, the text takes its place (one column: page 408 high, text ends at ~260)
-    page.tierIntro = UI.Text(page, 13, "LEFT")
-    page.tierIntro:SetPoint("TOPLEFT", screen, "TOPLEFT", 0, 0)
+    -- tier step: one sentence and up to 4 rows of 2 below the mini screen
+    page.tierIntro = UI.Text(page, 12, "LEFT")
+    page.tierIntro:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -8)
     page.tierIntro:SetWidth(SHOT_W)
+    page.tierIntro:SetWordWrap(false)
     page.diff = {}
     for i = 1, TIER_ITEMS do
-        local text = UI.Text(page, 12, "LEFT")
-        text:SetPoint("TOPLEFT", page.tierIntro, "BOTTOMLEFT", 0, -12 - (i - 1) * 22)
-        text:SetWidth(SHOT_W)
+        local text = UI.Text(page, 11, "LEFT")
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        text:SetPoint("TOPLEFT", page.tierIntro, "BOTTOMLEFT", col * (SHOT_W / 2), -6 - row * 16)
+        text:SetWidth(SHOT_W / 2 - 8)
         text:SetWordWrap(false)
         page.diff[i] = text
     end
@@ -831,7 +832,7 @@ Render = function()
     -- Mini screen + differences for the style step; the extras step uses the whole width instead
     DrawScreen(page.screen)
     local isStyle = step.id == "style"
-    page.screen:SetShown(not step.extras and not isStyle)
+    page.screen:SetShown(not step.extras)
     page.caption:SetShown(not isStyle and not step.extras)
     page.caption:SetText(done and L["This is how your screen will look."] or L["Preview of your choice"])
     local tierText = TIER_TEXT[st.style] or TIER_TEXT.comfort
