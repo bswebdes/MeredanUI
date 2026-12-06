@@ -475,159 +475,6 @@ local PAGES = {
                 function() return ns.db.threatBar or "group" end,
                 function(value) ns.db.threatBar = value; if ns.UpdateThreatBar then ns.UpdateThreatBar() end end,
                 Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."]))
-            -- Unit frames: auras per row (icons grow or shrink so the row stays as wide as the frame) and
-            -- "only your debuffs". The preview below shows the frame last changed.
-            local FRAMES = {
-                { key = "Player", label = L["Player"] },
-                { key = "Target", label = L["Target"] },
-                { key = "ToT", label = L["Target of target"] },
-                { key = "Focus", label = L["Focus"] },
-                { key = "Boss", label = L["Boss frames"] },
-            }
-            local previewKey, preview = "Target", nil
-            local function AutoCount(key)
-                if not ns.AuraRowInfo then return 7 end
-                local _, auto = ns.AuraRowInfo(key)
-                return auto or 7
-            end
-            local function Count(key)
-                local value = ns.db["auraCount" .. key]
-                return type(value) == "number" and value or AutoCount(key)
-            end
-            page:AddHeader(L["Auras per row on the frames"])
-            for _, frame in ipairs(FRAMES) do
-                local key = frame.key
-                page:AddSlider(frame.label, 6, 12, 1, function() return Count(key) end, function(value)
-                    -- the count that fits the frame anyway stays "automatic" (follows the frame size)
-                    ns.db["auraCount" .. key] = value ~= AutoCount(key) and value or nil
-                    previewKey = key
-                    if preview then preview:Update() end
-                end, nil, AutoCount(key), RELOAD)
-            end
-            page:AddHeader(L["Only your debuffs"])
-            local own = {}
-            for _, frame in ipairs(FRAMES) do
-                if frame.key ~= "Player" then
-                    local key = frame.key
-                    own[#own + 1] = { label = frame.label, get = function() return ns.db["auraOwn" .. key] == true end,
-                        set = function(on)
-                            ns.db["auraOwn" .. key] = on or nil
-                            if ns.ApplyOwnDebuffs then ns.ApplyOwnDebuffs() end
-                            previewKey = key
-                            if preview then preview:Update() end
-                        end }
-                end
-            end
-            page:AddCheckboxGrid(own, 2, nil, "comfort")
-
-            if page:Visible("comfort") then -- preview of the frames section
-                -- Live preview of one frame: name, health bar, aura row(s) with sample icons
-                local SAMPLE = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- debuffs (first 5 = yours)
-                local SAMPLE_BUFFS = { 134, 6673, 467 }
-                local SAMPLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
-                local box = page:Row(172) -- fixed: rows below are placed once
-                preview = CreateFrame("Frame", nil, box)
-                preview:SetAllPoints()
-                UI.Inset(preview)
-                local caption = UI.Text(preview, 11, "LEFT", UI.MUTED)
-                caption:SetPoint("TOPLEFT", 10, -8)
-                local holder = CreateFrame("Frame", nil, preview)
-                local name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
-                local bar = CreateFrame("Frame", nil, holder)
-                UI.Groove(bar)
-                local fill = bar:CreateTexture(nil, "ARTWORK")
-                fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
-                fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
-                fill:SetTexture(ns.MEDIA .. "BarShade")
-                fill:SetVertexColor(0.79, 0.63, 0.48)
-                local icons = {}
-                local function Icon(i)
-                    if icons[i] then return icons[i] end
-                    local f = CreateFrame("Frame", nil, holder)
-                    f.tex = f:CreateTexture(nil, "ARTWORK")
-                    f.tex:SetAllPoints()
-                    f.edges = ns.AddItemFrame(f, 1, 2)
-                    ns.InsetItemIcon(f, f.tex, 1, 2)
-                    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-                    f.time = UI.Text(f, 11, "CENTER")
-                    f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
-                    ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
-                    icons[i] = f
-                    return f
-                end
-                local function Place(f, size, x, y, texture, mine, time)
-                    f:SetSize(size, size)
-                    f:ClearAllPoints()
-                    f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
-                    f.tex:SetTexture(texture or 134400)
-                    f.tex:SetDesaturated(not mine)
-                    local r, g, b, a = unpack(ns.ITEM_EDGE)
-                    if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
-                    for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
-                    f.time:SetText(time or "")
-                    f:Show()
-                end
-                function preview:Update()
-                    local key = previewKey
-                    local width, _, sideBuffs = 235, 7, 0
-                    if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
-                    local count = math.max(Count(key), 1)
-                    local px = ns.PixelSize()
-                    local gap = 4 * px
-                    local size = math.floor((width - (count - 1) * gap) / count / px) * px
-                    local enemy = key ~= "Player"
-                    local ownOnly = ns.db["auraOwn" .. key] == true
-                    local label
-                    for _, frame in ipairs(FRAMES) do if frame.key == key then label = frame.label end end
-                    caption:SetText(L["Preview: %s"]:format(label or key))
-                    holder:ClearAllPoints()
-                    holder:SetSize(width, 150)
-                    holder:SetPoint("TOP", preview, "TOP", 0, -26)
-                    for _, f in ipairs(icons) do f:Hide() end
-                    local y = 0
-                    local side = key == "Focus" or key == "Boss"
-                    local index = 0
-                    -- buffs above the name: player (short buffs) and target (enemy buffs)
-                    if key == "Player" or key == "Target" then
-                        for i = 1, 2 do
-                            index = index + 1
-                            Place(Icon(index), size, width - i * size - (i - 1) * gap, 0, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
-                        end
-                        y = -(size + 4)
-                    end
-                    name:ClearAllPoints()
-                    name:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
-                    name:SetText(key == "Player" and (UnitName("player") or "Koratal"):upper() or (key == "Boss" and "GNARLPINE AMBUSHER" or "L. FELGUARD"))
-                    y = y - 22
-                    local barHeight = side and ns.Snap(22) or ns.Snap(28)
-                    bar:ClearAllPoints()
-                    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
-                    bar:SetSize(width, barHeight)
-                    fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
-                    y = y - barHeight - ns.Snap(6)
-                    -- debuffs: yours first, then others (gray) unless "only yours"; side frames keep
-                    -- room for 3 buffs on the right
-                    local debuffSlots = side and math.max(count - sideBuffs, 1) or count
-                    local shown = 0
-                    for i = 1, #SAMPLE do
-                        local mine = i <= 5 or not enemy
-                        if shown < debuffSlots and (mine or not ownOnly) then
-                            shown = shown + 1
-                            index = index + 1
-                            Place(Icon(index), size, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SAMPLE[i]), mine, SAMPLE_TIME[i])
-                        end
-                    end
-                    if side then
-                        for i = 1, math.min(sideBuffs, 2) do
-                            index = index + 1
-                            Place(Icon(index), size, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
-                        end
-                    end
-                end
-                box.Refresh = function() preview:Update() end
-                preview:Update()
-            end
-
             -- Ammo & reagents only exist in Forever (preview everywhere)
             page:AddHeader(L["Class reagents"])
             if ns.IS_FOREVER then
@@ -655,6 +502,239 @@ local PAGES = {
             else
                 page:AddNote(L["Your class doesn't use reagents."])
             end
+        end,
+    },
+    {
+        -- Auras on the unit frames (Benny 06.12.2026, draft "Reiter Auras"): pick a frame on the left, see
+        -- it live on the right, below only that frame's settings
+        key = "unitauras", label = L["Auras"], module = "UnitFrames",
+        build = function(page)
+            local FRAMES = {
+                { key = "Player", label = L["Player"], info = L["Buffs above the name: your short buffs (potions, procs)."] },
+                { key = "Target", label = L["Target"], own = true, info = L["Buffs above the name: all buffs of enemies, removable ones first."] },
+                { key = "ToT", label = L["Target of target"], own = true, info = L["Only debuffs, one row below the frame."] },
+                { key = "Focus", label = L["Focus"], own = true, info = L["Debuffs left, up to 3 enemy buffs on the right of the same row."] },
+                { key = "Boss", label = L["Boss frames"], own = true, info = L["Debuffs left, up to 3 important buffs on the right."] },
+            }
+            local SAMPLE = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- debuffs (first 5 = yours)
+            local SAMPLE_BUFFS = { 134, 6673, 467 }
+            local SAMPLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
+            local LIST_W, GAP, PREVIEW_H = 200, 22, 230
+            local selected = FRAMES[2]
+            local function AutoCount(key)
+                if not ns.AuraRowInfo then return 7 end
+                local _, auto = ns.AuraRowInfo(key)
+                return auto or 7
+            end
+            local function Count(key)
+                local value = ns.db["auraCount" .. key]
+                return type(value) == "number" and value or AutoCount(key)
+            end
+            local function Own(key) return ns.db["auraOwn" .. key] == true end
+
+            -- one block for the whole tab: list | preview + settings (row height: list 5 x 50, right side
+            -- preview 230 + settings ~110)
+            local box = page:Row(PREVIEW_H + 130)
+            local list, buttons = CreateFrame("Frame", nil, box), {}
+            list:SetPoint("TOPLEFT")
+            list:SetSize(LIST_W, 5 * 50)
+            local right = CreateFrame("Frame", nil, box)
+            right:SetPoint("TOPLEFT", LIST_W + GAP, 0)
+            right:SetPoint("BOTTOMRIGHT")
+            local Update -- below
+
+            for i, frame in ipairs(FRAMES) do
+                local b = CreateFrame("Button", nil, list)
+                b:SetSize(LIST_W, 44)
+                b:SetPoint("TOPLEFT", 0, -(i - 1) * 50)
+                b.bg = UI.Box(b)
+                b.name = UI.Text(b, 13, "LEFT")
+                b.name:SetPoint("TOPLEFT", 12, -8)
+                b.name:SetText(frame.label)
+                b.sub = UI.Text(b, 11, "LEFT", UI.MUTED)
+                b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
+                b:SetScript("OnClick", function() selected = frame Update() end)
+                b.frame = frame
+                buttons[i] = b
+            end
+
+            -- preview: the chosen frame with sample auras
+            local preview = CreateFrame("Frame", nil, right)
+            preview:SetPoint("TOPLEFT")
+            preview:SetPoint("TOPRIGHT")
+            preview:SetHeight(PREVIEW_H)
+            UI.Inset(preview)
+            local caption = UI.Text(preview, 11, "LEFT", UI.MUTED)
+            caption:SetPoint("TOPLEFT", 10, -8)
+            local holder = CreateFrame("Frame", nil, preview)
+            local name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
+            local bar = CreateFrame("Frame", nil, holder)
+            UI.Groove(bar)
+            local fill = bar:CreateTexture(nil, "ARTWORK")
+            fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
+            fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
+            fill:SetTexture(ns.MEDIA .. "BarShade")
+            fill:SetVertexColor(0.79, 0.63, 0.48)
+            local icons = {}
+            local function Icon(i)
+                if icons[i] then return icons[i] end
+                local f = CreateFrame("Frame", nil, holder)
+                f.tex = f:CreateTexture(nil, "ARTWORK")
+                f.tex:SetAllPoints()
+                f.edges = ns.AddItemFrame(f, 1, 2)
+                ns.InsetItemIcon(f, f.tex, 1, 2)
+                f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                f.time = UI.Text(f, 11, "CENTER")
+                f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
+                ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
+                icons[i] = f
+                return f
+            end
+            local function Place(f, size, x, y, texture, mine, time)
+                f:SetSize(size, size)
+                f:ClearAllPoints()
+                f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
+                f.tex:SetTexture(texture or 134400)
+                f.tex:SetDesaturated(not mine)
+                local r, g, b, a = unpack(ns.ITEM_EDGE)
+                if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
+                for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
+                f.time:SetText(time or "")
+                f:Show()
+            end
+
+            -- settings of the chosen frame: auras per row (slider like the settings' own), only your debuffs, what its buffs show
+            local settings = CreateFrame("Frame", nil, right)
+            settings:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 0, -16)
+            settings:SetPoint("TOPRIGHT", preview, "BOTTOMRIGHT", 0, -16)
+            settings:SetHeight(100)
+            local countLabel = UI.Text(settings, 12, "LEFT")
+            countLabel:SetPoint("TOPLEFT", 0, -3)
+            countLabel:SetText(L["Auras per row"])
+            local countValue = UI.Text(settings, 12, "RIGHT", UI.ACCENT)
+            countValue:SetPoint("TOPRIGHT", 0, -3)
+            countValue:SetWidth(30)
+            local slider = CreateFrame("Slider", nil, settings)
+            slider:SetOrientation("HORIZONTAL")
+            slider:SetHeight(16)
+            slider:SetPoint("LEFT", countLabel, "LEFT", 170, 0)
+            slider:SetPoint("RIGHT", countValue, "LEFT", -12, 0)
+            slider:SetMinMaxValues(6, 12)
+            slider:SetValueStep(1)
+            slider:SetObeyStepOnDrag(true)
+            slider:EnableMouseWheel(false)
+            slider:SetHitRectInsets(0, 0, -4, -4)
+            local track = CreateFrame("Frame", nil, slider)
+            track:SetPoint("LEFT")
+            track:SetPoint("RIGHT")
+            track:SetHeight(ns.Snap(6))
+            track:SetFrameLevel(math.max(slider:GetFrameLevel() - 1, 0))
+            UI.Groove(track)
+            slider:SetThumbTexture(ns.MEDIA .. "GemBezel")
+            local thumb = slider:GetThumbTexture()
+            thumb:SetDrawLayer("OVERLAY", 1)
+            thumb:SetSize(17, 17)
+            ns.StyleOrnament(thumb)
+            local gem = slider:CreateTexture(nil, "OVERLAY", nil, 2)
+            gem:SetTexture(ns.MEDIA .. "Gem")
+            gem:SetVertexColor(unpack(UI.ACCENT))
+            gem:SetAllPoints(thumb)
+            local sliderFill = slider:CreateTexture(nil, "ARTWORK")
+            sliderFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+            sliderFill:SetPoint("LEFT", track, "LEFT", ns.PixelSize(), 0)
+            sliderFill:SetPoint("RIGHT", thumb, "CENTER")
+            sliderFill:SetHeight(ns.Snap(4))
+            local m = ns.Material()
+            sliderFill:SetGradient("VERTICAL", CreateColor(unpack(m.dark)), CreateColor(unpack(m.lit)))
+            local updating = false
+            slider:SetScript("OnValueChanged", function(_, value)
+                if updating then return end
+                value = math.floor(value + 0.5)
+                local key = selected.key
+                ns.db["auraCount" .. key] = value ~= AutoCount(key) and value or nil -- the fitting count stays "automatic"
+                UI.MarkReload(L["Auras per row"])
+                Update()
+            end)
+            local own = UI.LabelCheck(settings, L["Only your debuffs"], function(_, on)
+                ns.db["auraOwn" .. selected.key] = on or nil
+                if ns.ApplyOwnDebuffs then ns.ApplyOwnDebuffs() end
+                Update()
+            end)
+            own:SetPoint("TOPLEFT", countLabel, "BOTTOMLEFT", 0, -16)
+            local info = UI.Text(settings, 12, "LEFT", UI.MUTED)
+            info:SetWordWrap(true)
+            info:SetPoint("TOPLEFT", countLabel, "BOTTOMLEFT", 0, -48)
+            info:SetPoint("RIGHT", settings, "RIGHT")
+
+            function Update()
+                local key = selected.key
+                for _, b in ipairs(buttons) do
+                    local on = b.frame == selected
+                    b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
+                    b.name:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
+                    local k = b.frame.key
+                    b.sub:SetText(L["%d per row"]:format(Count(k)) .. ((b.frame.own and Own(k)) and (" · " .. L["only yours"]) or ""))
+                end
+                local count = math.max(Count(key), 1)
+                updating = true
+                slider:SetValue(count)
+                updating = false
+                countValue:SetText(count)
+                own:SetShown(selected.own == true)
+                own:SetChecked(Own(key))
+                info:SetText(selected.info)
+                -- the frame
+                local width, _, sideBuffs = 235, 7, 0
+                if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
+                local px = ns.PixelSize()
+                local gap = 4 * px
+                local size = math.floor((width - (count - 1) * gap) / count / px) * px
+                local side = key == "Focus" or key == "Boss"
+                local ownOnly = selected.own and Own(key)
+                caption:SetText(L["%s – live"]:format(selected.label))
+                for _, f in ipairs(icons) do f:Hide() end
+                local index, y = 0, 0
+                if key == "Player" or key == "Target" then
+                    for i = 1, 2 do
+                        index = index + 1
+                        Place(Icon(index), size, width - i * size - (i - 1) * gap, 0, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                    end
+                    y = -(size + 4)
+                end
+                name:ClearAllPoints()
+                name:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
+                name:SetText(key == "Player" and (UnitName("player") or ""):upper() or (key == "Boss" and "GNARLPINE AMBUSHER" or "L. FELGUARD"))
+                y = y - 22
+                local barHeight = side and ns.Snap(22) or ns.Snap(28)
+                bar:ClearAllPoints()
+                bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
+                bar:SetSize(width, barHeight)
+                fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
+                y = y - barHeight - ns.Snap(6)
+                local slots = side and math.max(count - sideBuffs, 1) or count
+                local shown = 0
+                for i = 1, #SAMPLE do
+                    local mine = i <= 5 or key == "Player"
+                    if shown < slots and (mine or not ownOnly) then
+                        shown = shown + 1
+                        index = index + 1
+                        Place(Icon(index), size, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SAMPLE[i]), mine, SAMPLE_TIME[i])
+                    end
+                end
+                if side then
+                    for i = 1, math.min(sideBuffs, 2) do
+                        index = index + 1
+                        Place(Icon(index), size, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                    end
+                end
+                -- centred in the preview (height: buffs + name + bar + debuffs)
+                local height = -y + size
+                holder:ClearAllPoints()
+                holder:SetSize(width, height)
+                holder:SetPoint("CENTER", preview, "CENTER", 0, -6)
+            end
+            box.Refresh = function() Update() end
+            Update()
         end,
     },
     {
@@ -1932,7 +2012,7 @@ end
 local AREAS = {
     { id = "look", label = L["Appearance"], text = L["Size, font, theme, frame"], tabs = { "appearance" } },
     { id = "frames", label = L["Unit frames"], text = L["Player, target, group, boss"],
-        tabs = { "unitframes", "groupframes" } },
+        tabs = { "unitframes", "unitauras", "groupframes" } },
     -- own areas: nameplates and buffs/debuffs are not part of the unit frames (Benny)
     { id = "nameplates", label = L["Nameplates"], text = L["Names and plates above characters"], tabs = { "nameplates" } },
     { id = "auras", label = L["Buffs & debuffs"], text = L["Size and time of your buffs and debuffs"], tabs = { "auras" } },
@@ -1963,8 +2043,7 @@ local TIERS = {
         complete = { "Heading font", "Use the mUI font in Blizzard windows too", "Screen margin", "Icons", "Accent colour",
             "Hardcore mode (just for fun)" } },
     unitframes = { comfort = { "Names", "Power text", "Cast bar", "Cast bar position", "3D portrait in the health bar",
-            "Execute line", "Show swing timer", "Buff nearby players", "Show pet helper", "Threat bar", "Show class reagents",
-            "Player", "Target", "Target of target", "Focus", "Boss frames" },
+            "Execute line", "Show swing timer", "Buff nearby players", "Show pet helper", "Threat bar", "Show class reagents" },
         complete = { "Power text colour" } },
     groupframes = { comfort = { "Show group frames when solo", "mUI group tools", "Confirm role checks with your spec role",
             "Accept summons", "Accept resurrections", "Decline duels", "Ready check: remind me of missing food, flask and rune" },
@@ -2023,7 +2102,7 @@ local function ViewRank()
     view = view or (ns.ProfileTier and ns.ProfileTier()) or "comfort"
     return ns.TIER_RANK and ns.TIER_RANK[view] or 3
 end
-local ONE_COLUMN = { skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
+local ONE_COLUMN = { unitauras = true, skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
 
 local pageByKey = {}
