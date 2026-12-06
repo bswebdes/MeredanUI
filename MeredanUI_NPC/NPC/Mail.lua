@@ -74,36 +74,103 @@ local function Wanted(h, i)
     return h.money > 0 or h.hasItem
 end
 
+local MAX_INBOX = 100 -- as Blizzard's mail frame: below this many mails, an inbox check can bring more
+
+-- A mail by what it holds: a refused mail stays known when other mails move it to another index
+local function Key(i, h)
+    local key = (h.sender or "") .. "\a" .. (h.subject or "") .. "\a" .. h.money
+    if h.hasItem then
+        for a = 1, MAX_RECEIVE do key = key .. "\a" .. (select(2, GetInboxItem(i, a)) or "") end
+    end
+    return key
+end
+
+local WaitForMore
+
+-- One take at a time, from the last mail up to the first: a mail that goes moves only the mails
+-- above it, which are done already, so the indices in opening.only stay right. "Open all" ends only
+-- after a pass that takes nothing, with no more mail waiting on the server.
 local function Step()
     if not opening then return end
-    opening.steps = opening.steps + 1
-    if opening.steps > 400 then return StopOpening() end
+    if C_Mail.IsCommandPending() then -- the server has not answered the last take yet
+        C_Timer.After(0.15, Step)
+        return
+    end
+    local num, total = GetInboxNumItems()
+    local taken = opening.taking
+    if taken and num == opening.count and Key(taken, Header(taken)) == opening.key then
+        -- answered, but nothing changed: leave the mail after 8 such takes (identical mails share a key,
+        -- so only takes that change nothing count)
+        opening.tries[opening.key] = (opening.tries[opening.key] or 0) + 1
+        if opening.tries[opening.key] >= 8 then opening.refused[opening.key] = true end
+    end
+    if taken and num < opening.count and opening.index == taken then
+        opening.index = opening.index - 1 -- the mail we took from is gone, a done mail from above has its index
+    end
+    opening.taking = nil
+    opening.index = math.min(opening.index, num)
     while opening.index >= 1 do
         local i = opening.index
         local h = Header(i)
-        opening.tries[i] = (opening.tries[i] or 0) + 1
-        if h.sender and opening.tries[i] <= 8 and Wanted(h, i) and (h.money > 0 or (h.hasItem and opening.mode ~= "money")) then
-            if h.money > 0 then
-                TakeInboxMoney(i)
-            else
-                -- Like Blizzard's "open all": stop when bags are full instead of failing silently
-                if C_Container.CalculateTotalNumberOfFreeBagSlots() == 0 then
-                    return StopOpening(ERR_INV_FULL or L["Your bags are full."])
+        if h.sender and Wanted(h, i) and (h.money > 0 or (h.hasItem and opening.mode ~= "money")) then
+            local key = Key(i, h)
+            if not opening.refused[key] then
+                if h.money > 0 then
+                    TakeInboxMoney(i)
+                else
+                    -- Like Blizzard's "open all": stop when bags are full instead of failing silently
+                    if C_Container.CalculateTotalNumberOfFreeBagSlots() == 0 then
+                        return StopOpening(ERR_INV_FULL or L["Your bags are full."])
+                    end
+                    AutoLootMailItem(i)
                 end
-                AutoLootMailItem(i)
+                opening.taking, opening.count, opening.key, opening.took = i, num, key, true
+                C_Timer.After(0.45, Step) -- give the server time; the same mail is checked again
+                return
             end
-            C_Timer.After(0.45, Step) -- give the server time; the same mail is checked again
-            return
         end
         opening.index = i - 1
+    end
+    if opening.only then return StopOpening() end -- picked by index: one pass only
+    if opening.took then -- mail can come in while we take: look over the inbox once more
+        opening.took, opening.index = nil, num
+        return Step()
+    end
+    if total and total > num and num < MAX_INBOX then
+        opening.waitFor, opening.checked = num, nil
+        return WaitForMore()
     end
     StopOpening()
 end
 
+-- The inbox shows only part of a big mailbox; the rest comes with the next inbox check, which the
+-- server allows only every so often. Ask for it when allowed and go on once more mail shows up.
+function WaitForMore()
+    if not opening then return end
+    local num = GetInboxNumItems()
+    if num > opening.waitFor then
+        opening.index = num
+        return Step()
+    end
+    if opening.checked then
+        opening.checked = opening.checked + 1
+        if opening.checked > 20 then return StopOpening() end -- nothing new 10 s after our check
+    elseif C_Mail.CanCheckInbox() then
+        CheckInbox()
+        opening.checked = 0
+    end
+    C_Timer.After(0.5, WaitForMore)
+end
+
+-- The game refused the take (MAIL_FAILED, or "You can't carry any more of those items." for a unique
+-- item): leave that mail and go on with the others, as Blizzard's own "open all" does
+local function SkipMail()
+    if opening and opening.key then opening.refused[opening.key] = true end
+end
+
 local function StartOpening(mode, only)
     if opening then return end
-    opening = { mode = mode, only = only, index = (GetInboxNumItems()), steps = 0,
-        tries = {} }
+    opening = { mode = mode, only = only, index = (GetInboxNumItems()), tries = {}, refused = {} }
     Step()
 end
 
@@ -870,10 +937,13 @@ ns:On("PLAYER_LOGIN", function()
             ResetSend()
             if window:IsShown() then Layout() end
         end)
-        ns:On("MAIL_FAILED", function() if opening then StopOpening() end end)
+        ns:On("MAIL_FAILED", SkipMail)
         ns:On("UI_ERROR_MESSAGE", function(_, _, message)
-            if opening and (message == ERR_INV_FULL or message == ERR_ITEM_MAX_COUNT) then
+            if not opening then return end
+            if message == ERR_INV_FULL then
                 StopOpening(L["Bags are full – stopped opening mail."])
+            elseif message == ERR_ITEM_MAX_COUNT then
+                SkipMail()
             end
         end)
     end)
