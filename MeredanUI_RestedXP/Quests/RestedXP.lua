@@ -595,7 +595,7 @@ end
 -- Map and minimap icons in the mUI look: finished shield pictures (Benny 06.12.2026, draft B, Media/Map/RXP*.tga
 -- from tools/map/*.svg) for what the step is about: yellow ! accept, ? turn in, a sword for killing, a
 -- bag for collecting, a flag for going somewhere. The current step large, bright bronze with a mint inner
--- line, later steps small, grey and a little faded. No numbers on the map: RestedXP's tooltip on the icon names the step. Icons with
+-- line, later steps small and grey. No numbers on the map: RestedXP's tooltip on the icon names the step. Icons with
 -- RestedXP's own picture keep that picture.
 local PRIORITY = { turnin = 1, accept = 2, complete = 3, combat = 3, collect = 4, collectmultiple = 4 }
 local PIN = { accept = "Accept", turnin = "TurnIn", complete = "Kill", combat = "Kill", collect = "Collect",
@@ -627,10 +627,10 @@ local function RestylePin(icon, pin)
     if icon.inner then icon.inner:Hide() end
     if icon.muiBox then icon.muiBox:Hide() end -- the square look of an earlier version
     icon.text:Hide()
-    local size = active and 26 or 12 -- the current step clearly bigger than the later ones (Benny)
+    local size = active and 26 or 14 -- the current step clearly bigger than the later ones (Benny)
     icon:SetSize(size, size)
     m:SetSize(size, size)
-    m:SetAlpha(active and 1 or 0.8)
+    m:SetAlpha(1)
     m:SetTexture(ns.MEDIA .. "Map\\RXP" .. (PIN[StepKind(step, pin)] or "Goto") .. (active and "" or "Later"), nil, nil, "TRILINEAR")
     m:Show()
 end
