@@ -25,27 +25,26 @@ local function FlattenMenu(style)
     end
 end
 
--- Radio/checkbox: flat dark box, selected mark in Surf Green (radio: square, checkbox: mUI check).
--- Blizzard recreates both textures per entry (leftTexture1 = box, leftTexture2 = only when selected).
-local BOX = 12
+-- Radio/checkbox like the settings' check boxes (UI.CheckBg / UI.CheckFill): a sunk dark box in
+-- the frame material's edge, selected = filled Surf Green square. One texture holds edge and fill
+-- (Media/CheckBox, tinted): Blizzard recreates both textures per entry and recycles the rows, so
+-- extra edge textures would linger on rows that show something else.
+-- (leftTexture1 = box, leftTexture2 = only when selected)
+local BOX = 14
 
 local function FlatSelection(frame, isCheckbox)
     local box, mark = frame.leftTexture1, frame.leftTexture2
     if box then
-        box:SetTexture(WHITE)
-        box:SetVertexColor(0.15, 0.15, 0.15, 1)
+        box:SetTexture(ns.MEDIA .. "CheckBox", nil, nil, "TRILINEAR")
+        box:SetVertexColor(unpack(ns.Material().item))
         box:SetSize(BOX, BOX)
     end
     if mark and box then
         mark:ClearAllPoints()
         mark:SetPoint("CENTER", box, "CENTER")
-        if isCheckbox then
-            ns.SetIcon(mark, "Check")
-            mark:SetSize(BOX, BOX)
-        else
-            mark:SetTexture(WHITE)
-            mark:SetSize(BOX - 6, BOX - 6)
-        end
+        mark:SetTexture(WHITE)
+        local inset = isCheckbox and 4 or 6 -- radio: a smaller square
+        mark:SetSize(BOX - inset, BOX - inset)
         mark:SetVertexColor(unpack(ns.UI.ACCENT))
     end
     -- Consistent gap between box and text (Blizzard uses 1px for radio, 7px for checkbox)
