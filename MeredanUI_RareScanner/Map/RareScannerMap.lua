@@ -150,13 +150,57 @@ end
 
 -- RareScanner's tooltips in the mUI tooltip look (Tooltip module). RareScanner brings its own renamed
 -- copy of LibQTip ("LibQTip-1.0RS"); its tooltip keys start with "Rs".
+-- Inside: separators as mUI's divider (thin bronze line, diamond in the middle) instead of the yellow
+-- line; item icons cropped (no glossy Blizzard edge), like mUI's flat icons. Fonts already are mUI's
+-- (GameTooltipText / GameTooltipHeaderText).
+local function StyleSeparator(tooltip)
+    local line = tooltip.lines and tooltip.lines[#tooltip.lines]
+    if not line then return end
+    local br, bg, bb = unpack(ns.BRONZE)
+    if line.SetBackdropColor then line:SetBackdropColor(br, bg, bb, 0.45) end
+    tooltip.muiGems = tooltip.muiGems or {}
+    tooltip.muiGemCount = (tooltip.muiGemCount or 0) + 1
+    local gem = tooltip.muiGems[tooltip.muiGemCount]
+    if not gem then
+        gem = ns.UI.Diamond(tooltip, 5)
+        tooltip.muiGems[tooltip.muiGemCount] = gem
+    end
+    gem:ClearAllPoints()
+    gem:SetPoint("CENTER", line, "CENTER")
+    gem:Show()
+end
+
+local function ClearGems(tooltip)
+    tooltip.muiGemCount = 0
+    for _, gem in ipairs(tooltip.muiGems or {}) do gem:Hide() end
+end
+
+local function CropIcons(tooltip)
+    for _, line in ipairs(tooltip.lines or {}) do
+        for _, cell in pairs(line.cells or {}) do
+            local text = cell.fontString and cell.fontString:GetText()
+            if text and text:find("|T%d+:%d+|t") then
+                cell.fontString:SetText((text:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:5:59:5:59|t")))
+            end
+        end
+    end
+end
+
 local function SkinTooltips()
     local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
     hooksecurefunc(qtip, "Acquire", function(lib, key)
         if type(key) ~= "string" or not key:find("^Rs") then return end
         local tooltip = lib.activeTooltips and lib.activeTooltips[key]
-        if tooltip and ns.SkinTooltip then pcall(ns.SkinTooltip, tooltip) end
+        if not tooltip then return end
+        if ns.SkinTooltip then pcall(ns.SkinTooltip, tooltip) end
+        if not tooltip.muiInnerHooked then
+            tooltip.muiInnerHooked = true
+            hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
+            hooksecurefunc(tooltip, "Clear", ClearGems)
+            tooltip:HookScript("OnShow", function(self) pcall(CropIcons, self) end)
+            tooltip:HookScript("OnHide", ClearGems)
+        end
     end)
 end
 
