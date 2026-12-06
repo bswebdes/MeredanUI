@@ -475,134 +475,6 @@ local PAGES = {
                 function() return ns.db.threatBar or "group" end,
                 function(value) ns.db.threatBar = value; if ns.UpdateThreatBar then ns.UpdateThreatBar() end end,
                 Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."]))
-            -- Ammo & reagents only exist in Forever (preview everywhere)
-            page:AddHeader(L["Class reagents"])
-            if ns.IS_FOREVER then
-                page:AddCheckbox(L["Show class reagents"], On("ammoCounter"), Setter("ammoCounter", ns.UpdateAmmoCounter),
-                    Help(L["Ammunition and spell reagents of your class (soul shards, runes, candles …) next to the player frame. Warns when they run low."]))
-            else
-                page:AddNote(L["Only in WoW Forever – Retail has no ammunition or reagents like these."])
-            end
-            -- which reagents are shown - own class only
-            local _, myClass = UnitClass("player")
-            local entries = {}
-            for index, reagent in ipairs(ns.CLASS_REAGENTS[myClass] or {}) do
-                local key = ns.ReagentKey(reagent)
-                entries[#entries + 1] = {
-                    label = reagent.ammo and L["Ammunition"] or (C_Item.GetItemNameByID(reagent.item) or ("Item " .. reagent.item)),
-                    get = function() return ns.ReagentShown(reagent, index) end,
-                    set = function(value)
-                        ns.db.reagentShow[key] = value
-                        if ns.UpdateAmmoCounter then ns.UpdateAmmoCounter() end
-                    end,
-                }
-            end
-            if #entries > 0 then
-                page:AddCheckboxGrid(entries, 2, nil, "complete")
-            else
-                page:AddNote(L["Your class doesn't use reagents."])
-            end
-        end,
-    },
-    {
-        key = "groupframes", label = L["Group & raid"], module = "UnitFrames",
-        build = function(page)
-            page:AddTitle(L["Group & raid"], L["Party and raids up to 15 players sit next to the player frame. Raids from 16 players sit bottom left above the chat."])
-            page:AddCheckbox(L["mUI group frames"], On("groupFrames"), Setter("groupFrames"),
-                Help(L["Each group a column, you included. Shows boss debuffs, debuffs you can dispel, aggro (red border), missing buffs of your class, absorbs, role, leader, ready check and range."], true))
-            page:AddCheckbox(L["Show group frames when solo"], Getter("groupSolo"), Setter("groupSolo"), RELOAD)
-            page:AddCheckbox(L["mUI group tools"], On("groupManager"), Setter("groupManager"),
-                Help(L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."], true))
-            page:AddHeader(L["Role icons"])
-            page:AddCheckboxGrid({
-                { label = L["Tank"], get = On("roleIconTank"), set = Setter("roleIconTank", ns.RefreshRoleIcons) },
-                { label = L["Healer"], get = On("roleIconHealer"), set = Setter("roleIconHealer", ns.RefreshRoleIcons) },
-                { label = L["DPS"], get = Getter("roleIconDamager"), set = Setter("roleIconDamager", ns.RefreshRoleIcons) },
-            }, 3, nil, "complete")
-            page:AddHeader(L["Helpers"])
-            page:AddCheckbox(L["Accept invites from friends and guild"], Getter("autoInvite"), Setter("autoInvite"),
-                Help(L["Battle.net friends, friends and guild members only. Invites from anyone else still ask."]))
-            page:AddCheckbox(L["Confirm role checks with your spec role"], On("autoRole"), Setter("autoRole"))
-            if ns.ModuleLoaded("Extras") then -- Core/Comfort.lua
-                page:AddCheckbox(L["Accept summons"], Getter("autoSummon"), Setter("autoSummon"),
-                    Help(L["Out of combat, after 5 seconds. Decline the pop-up to stop it."]))
-                page:AddCheckbox(L["Accept resurrections"], Getter("autoResurrect"), Setter("autoResurrect"),
-                    Help(L["Not while the caster is still fighting."]))
-                page:AddCheckbox(L["Decline duels"], Getter("declineDuels"), Setter("declineDuels"),
-                    Help(L["Friends and guild members can still ask."]))
-            end
-            page:AddCheckbox(L["Ready check: remind me of missing food, flask and rune"], On("readyCheckReminder"),
-                Setter("readyCheckReminder"))
-        end,
-    },
-    {
-        key = "nameplates", label = L["Nameplates"], module = "Nameplates",
-        build = function(page)
-            page:AddTitle(L["Nameplates"], ns.IS_FOREVER -- Forever: no Mythic+
-                and L["Enemy plates with priority colours, interrupt-ready cast bar and your debuffs. Friendly plates show names only."]
-                or L["Enemy plates with priority colours, interrupt-ready cast bar, Mythic+ percentage and your debuffs. Friendly plates show names only."])
-            page:AddCheckbox(ModuleLabel(L["mUI nameplates"], "nameplates"), On("nameplates"), Setter("nameplates"), RELOAD)
-            page:Break() -- the module switch stays on its own (never greyed out)
-            -- Display: Blizzard's own nameplate toggles in one place (take effect immediately)
-            page:AddHeader(L["Show"])
-            local rareRow = #page.items + 1
-            page:AddCheckbox(L["Rare and elite symbol"], On("plateClassification"), Setter("plateClassification"),
-                Help(L["Blizzard's star or dragon in front of the name. Elite only outside dungeons and raids – almost everything is elite there."]))
-            LockForOther(page, "nameplates", rareRow, rareRow)
-            -- one checkbox can set several Blizzard CVars (e.g. companions, guardians, minions, totems)
-            local function CVarCheck(label, ...)
-                local cvars = { ... }
-                return {
-                    label = label,
-                    get = function() return C_CVar.GetCVarBool(cvars[1]) end,
-                    set = function(on)
-                        ns.AfterCombat(function()
-                            for _, cvar in ipairs(cvars) do
-                                if C_CVar.GetCVar(cvar) then C_CVar.SetCVar(cvar, on and "1" or "0") end
-                            end
-                        end)
-                    end,
-                }
-            end
-            page:AddCheckboxGrid({
-                CVarCheck(L["Friendly players"], "nameplateShowFriendlyPlayers"),
-                CVarCheck(L["Friendly NPCs"], "nameplateShowFriendlyNpcs"),
-                CVarCheck(L["Players' companions"], "nameplateShowFriendlyPlayerPets"),
-                CVarCheck(L["Always show (otherwise only in combat)"], "nameplateShowAll"),
-                CVarCheck(L["Enemies"], "nameplateShowEnemies"),
-                CVarCheck(L["Enemy pets and minions"], "nameplateShowEnemyPets", "nameplateShowEnemyGuardians",
-                    "nameplateShowEnemyMinions", "nameplateShowEnemyTotems"),
-                CVarCheck(L["Minor enemies"], "nameplateShowEnemyMinus"),
-            }, 2)
-            -- Names above everything you can't attack
-            local namesFirst = #page.items + 1
-            page:AddHeader(L["Names"])
-            page:AddCheckbox(L["mUI names instead of Blizzard names"], On("npMuiNames"), function(on)
-                if ns.SetMuiNames then ns.SetMuiNames(on) end
-            end, Help(L["Off: Blizzard's own names above characters and NPCs, as in the original. Takes effect right away."]))
-            page:AddDropdown(L["Name size"], StageItems, function() return ns.db.npNameSize or "medium" end, function(value)
-                ns.db.npNameSize = value
-                if ns.RefreshNamePlates then ns.RefreshNamePlates() end
-            end)
-            page:AddCheckbox(L["Title below NPC names"], On("npNpcTitle"), Setter("npNpcTitle", ns.RefreshNamePlates))
-            page:AddCheckbox(L["Owner below companions"], On("npPetOwner"), Setter("npPetOwner", ns.RefreshNamePlates))
-            LockForOther(page, "nameplates", namesFirst)
-        end,
-    },
-    {
-        key = "auras", label = L["Buffs & debuffs"], module = "UnitFrames",
-        build = function(page)
-            local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
-            page:AddTitle(L["Buffs & debuffs"], L["Left of the minimap and on the unit frames. The previews show changes right away."])
-            page:AddHeader(L["Left of the minimap"])
-            -- buffs start at the smallest step: Standard, then two larger ones
-            page:AddDropdown(L["Buff size"], function()
-                return { { value = "small", label = L["Standard"] }, { value = "medium", label = L["Large"] },
-                    { value = "large", label = L["Very large"] } }
-            end, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
-            page:AddDropdown(L["Debuff size"], StageItems, Getter("auraDebuffSize"), Live("auraDebuffSize"), RELOAD)
-            page:AddDropdown(L["Time remaining"], AuraTimeItems, Getter("auraTime"), Live("auraTime"), RELOAD)
-
             -- Unit frames: auras per row (icons grow or shrink so the row stays as wide as the frame) and
             -- "only your debuffs". The preview below shows the frame last changed.
             local FRAMES = {
@@ -755,6 +627,134 @@ local PAGES = {
                 box.Refresh = function() preview:Update() end
                 preview:Update()
             end
+
+            -- Ammo & reagents only exist in Forever (preview everywhere)
+            page:AddHeader(L["Class reagents"])
+            if ns.IS_FOREVER then
+                page:AddCheckbox(L["Show class reagents"], On("ammoCounter"), Setter("ammoCounter", ns.UpdateAmmoCounter),
+                    Help(L["Ammunition and spell reagents of your class (soul shards, runes, candles …) next to the player frame. Warns when they run low."]))
+            else
+                page:AddNote(L["Only in WoW Forever – Retail has no ammunition or reagents like these."])
+            end
+            -- which reagents are shown - own class only
+            local _, myClass = UnitClass("player")
+            local entries = {}
+            for index, reagent in ipairs(ns.CLASS_REAGENTS[myClass] or {}) do
+                local key = ns.ReagentKey(reagent)
+                entries[#entries + 1] = {
+                    label = reagent.ammo and L["Ammunition"] or (C_Item.GetItemNameByID(reagent.item) or ("Item " .. reagent.item)),
+                    get = function() return ns.ReagentShown(reagent, index) end,
+                    set = function(value)
+                        ns.db.reagentShow[key] = value
+                        if ns.UpdateAmmoCounter then ns.UpdateAmmoCounter() end
+                    end,
+                }
+            end
+            if #entries > 0 then
+                page:AddCheckboxGrid(entries, 2, nil, "complete")
+            else
+                page:AddNote(L["Your class doesn't use reagents."])
+            end
+        end,
+    },
+    {
+        key = "groupframes", label = L["Group & raid"], module = "UnitFrames",
+        build = function(page)
+            page:AddTitle(L["Group & raid"], L["Party and raids up to 15 players sit next to the player frame. Raids from 16 players sit bottom left above the chat."])
+            page:AddCheckbox(L["mUI group frames"], On("groupFrames"), Setter("groupFrames"),
+                Help(L["Each group a column, you included. Shows boss debuffs, debuffs you can dispel, aggro (red border), missing buffs of your class, absorbs, role, leader, ready check and range."], true))
+            page:AddCheckbox(L["Show group frames when solo"], Getter("groupSolo"), Setter("groupSolo"), RELOAD)
+            page:AddCheckbox(L["mUI group tools"], On("groupManager"), Setter("groupManager"),
+                Help(L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."], true))
+            page:AddHeader(L["Role icons"])
+            page:AddCheckboxGrid({
+                { label = L["Tank"], get = On("roleIconTank"), set = Setter("roleIconTank", ns.RefreshRoleIcons) },
+                { label = L["Healer"], get = On("roleIconHealer"), set = Setter("roleIconHealer", ns.RefreshRoleIcons) },
+                { label = L["DPS"], get = Getter("roleIconDamager"), set = Setter("roleIconDamager", ns.RefreshRoleIcons) },
+            }, 3, nil, "complete")
+            page:AddHeader(L["Helpers"])
+            page:AddCheckbox(L["Accept invites from friends and guild"], Getter("autoInvite"), Setter("autoInvite"),
+                Help(L["Battle.net friends, friends and guild members only. Invites from anyone else still ask."]))
+            page:AddCheckbox(L["Confirm role checks with your spec role"], On("autoRole"), Setter("autoRole"))
+            if ns.ModuleLoaded("Extras") then -- Core/Comfort.lua
+                page:AddCheckbox(L["Accept summons"], Getter("autoSummon"), Setter("autoSummon"),
+                    Help(L["Out of combat, after 5 seconds. Decline the pop-up to stop it."]))
+                page:AddCheckbox(L["Accept resurrections"], Getter("autoResurrect"), Setter("autoResurrect"),
+                    Help(L["Not while the caster is still fighting."]))
+                page:AddCheckbox(L["Decline duels"], Getter("declineDuels"), Setter("declineDuels"),
+                    Help(L["Friends and guild members can still ask."]))
+            end
+            page:AddCheckbox(L["Ready check: remind me of missing food, flask and rune"], On("readyCheckReminder"),
+                Setter("readyCheckReminder"))
+        end,
+    },
+    {
+        key = "nameplates", label = L["Nameplates"], module = "Nameplates",
+        build = function(page)
+            page:AddTitle(L["Nameplates"], ns.IS_FOREVER -- Forever: no Mythic+
+                and L["Enemy plates with priority colours, interrupt-ready cast bar and your debuffs. Friendly plates show names only."]
+                or L["Enemy plates with priority colours, interrupt-ready cast bar, Mythic+ percentage and your debuffs. Friendly plates show names only."])
+            page:AddCheckbox(ModuleLabel(L["mUI nameplates"], "nameplates"), On("nameplates"), Setter("nameplates"), RELOAD)
+            page:Break() -- the module switch stays on its own (never greyed out)
+            -- Display: Blizzard's own nameplate toggles in one place (take effect immediately)
+            page:AddHeader(L["Show"])
+            local rareRow = #page.items + 1
+            page:AddCheckbox(L["Rare and elite symbol"], On("plateClassification"), Setter("plateClassification"),
+                Help(L["Blizzard's star or dragon in front of the name. Elite only outside dungeons and raids – almost everything is elite there."]))
+            LockForOther(page, "nameplates", rareRow, rareRow)
+            -- one checkbox can set several Blizzard CVars (e.g. companions, guardians, minions, totems)
+            local function CVarCheck(label, ...)
+                local cvars = { ... }
+                return {
+                    label = label,
+                    get = function() return C_CVar.GetCVarBool(cvars[1]) end,
+                    set = function(on)
+                        ns.AfterCombat(function()
+                            for _, cvar in ipairs(cvars) do
+                                if C_CVar.GetCVar(cvar) then C_CVar.SetCVar(cvar, on and "1" or "0") end
+                            end
+                        end)
+                    end,
+                }
+            end
+            page:AddCheckboxGrid({
+                CVarCheck(L["Friendly players"], "nameplateShowFriendlyPlayers"),
+                CVarCheck(L["Friendly NPCs"], "nameplateShowFriendlyNpcs"),
+                CVarCheck(L["Players' companions"], "nameplateShowFriendlyPlayerPets"),
+                CVarCheck(L["Always show (otherwise only in combat)"], "nameplateShowAll"),
+                CVarCheck(L["Enemies"], "nameplateShowEnemies"),
+                CVarCheck(L["Enemy pets and minions"], "nameplateShowEnemyPets", "nameplateShowEnemyGuardians",
+                    "nameplateShowEnemyMinions", "nameplateShowEnemyTotems"),
+                CVarCheck(L["Minor enemies"], "nameplateShowEnemyMinus"),
+            }, 2)
+            -- Names above everything you can't attack
+            local namesFirst = #page.items + 1
+            page:AddHeader(L["Names"])
+            page:AddCheckbox(L["mUI names instead of Blizzard names"], On("npMuiNames"), function(on)
+                if ns.SetMuiNames then ns.SetMuiNames(on) end
+            end, Help(L["Off: Blizzard's own names above characters and NPCs, as in the original. Takes effect right away."]))
+            page:AddDropdown(L["Name size"], StageItems, function() return ns.db.npNameSize or "medium" end, function(value)
+                ns.db.npNameSize = value
+                if ns.RefreshNamePlates then ns.RefreshNamePlates() end
+            end)
+            page:AddCheckbox(L["Title below NPC names"], On("npNpcTitle"), Setter("npNpcTitle", ns.RefreshNamePlates))
+            page:AddCheckbox(L["Owner below companions"], On("npPetOwner"), Setter("npPetOwner", ns.RefreshNamePlates))
+            LockForOther(page, "nameplates", namesFirst)
+        end,
+    },
+    {
+        key = "auras", label = L["Buffs & debuffs"], module = "UnitFrames",
+        build = function(page)
+            local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
+            page:AddTitle(L["Buffs & debuffs"], L["Your buffs and debuffs left of the minimap. The preview shows changes right away."])
+            page:AddHeader(L["Left of the minimap"])
+            -- buffs start at the smallest step: Standard, then two larger ones
+            page:AddDropdown(L["Buff size"], function()
+                return { { value = "small", label = L["Standard"] }, { value = "medium", label = L["Large"] },
+                    { value = "large", label = L["Very large"] } }
+            end, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
+            page:AddDropdown(L["Debuff size"], StageItems, Getter("auraDebuffSize"), Live("auraDebuffSize"), RELOAD)
+            page:AddDropdown(L["Time remaining"], AuraTimeItems, Getter("auraTime"), Live("auraTime"), RELOAD)
 
             -- Hidden spells: by ID or name, applied right away (candidate filters, Core/Style.lua)
             page:AddHeader(L["Hidden spells"])
@@ -1963,14 +1963,15 @@ local TIERS = {
         complete = { "Heading font", "Use the mUI font in Blizzard windows too", "Screen margin", "Icons", "Accent colour",
             "Hardcore mode (just for fun)" } },
     unitframes = { comfort = { "Names", "Power text", "Cast bar", "Cast bar position", "3D portrait in the health bar",
-            "Execute line", "Show swing timer", "Buff nearby players", "Show pet helper", "Threat bar", "Show class reagents" },
+            "Execute line", "Show swing timer", "Buff nearby players", "Show pet helper", "Threat bar", "Show class reagents",
+            "Player", "Target", "Target of target", "Focus", "Boss frames" },
         complete = { "Power text colour" } },
     groupframes = { comfort = { "Show group frames when solo", "mUI group tools", "Confirm role checks with your spec role",
             "Accept summons", "Accept resurrections", "Decline duels", "Ready check: remind me of missing food, flask and rune" },
         complete = { "Accept invites from friends and guild" } },
     nameplates = { comfort = { "Rare and elite symbol", "mUI names instead of Blizzard names" },
         complete = { "Name size", "Title below NPC names", "Owner below companions" } },
-    auras = { comfort = { "Time remaining", "Player", "Target", "Target of target", "Focus", "Boss frames" },
+    auras = { comfort = { "Time remaining" },
         complete = { "Spell ID or name" } },
     tooltip = { comfort = { "Hide in combat", "Show who cast buffs and debuffs", "Item count on your characters",
             "Auction house price", "Rare and elite behind NPC names", "Class icon", "Item level", "Target" },
