@@ -298,9 +298,39 @@ local function SkinTooltips()
     end)
 end
 
+-- RareScanner's plain game tooltips (minimap and map pins, alert buttons, loot items) only get text, so
+-- Blizzard's backdrop hook never dresses them and its golden border stays: dress them like mUI's
+-- tooltips, again on every show (the template brings its border back)
+local RS_GAME_TOOLTIPS = { "RSGameTooltip", "StopTooltip", "GoTooltip", "LootBarToolTip", "LootBarToolTipComp1",
+    "LootBarToolTipComp2", "RSMapItemToolTip", "RSMapItemToolTipComp1", "RSMapItemToolTipComp2", "RSMapInfoToolTip" }
+
+local function SkinGameTooltips()
+    if not ns.SkinTooltip then return end -- Tooltip module off: Blizzard's look everywhere
+    for _, name in ipairs(RS_GAME_TOOLTIPS) do
+        local tooltip = _G[name]
+        if tooltip and not tooltip.muiRSHooked then
+            tooltip.muiRSHooked = true
+            pcall(ns.SkinTooltip, tooltip)
+            tooltip:HookScript("OnShow", function(self) pcall(ns.SkinTooltip, self) end)
+        end
+    end
+end
+
+-- the alert's stop/go tooltips are only created on the first hover: dress them right then
+local function HookAlertTooltips()
+    local alert = _G.RARESCANNER_BUTTON
+    if not alert then return end
+    for _, key in ipairs({ "FilterEntityButton", "UnFilterEntityButton" }) do
+        local child = alert[key]
+        if child then child:HookScript("OnEnter", function() pcall(SkinGameTooltips) end) end
+    end
+end
+
 -- mUI's map canvas is built the first time the map opens (Map/WorldMap.lua calls AttachHBDPins)
 ns:On("PLAYER_LOGIN", function()
     pcall(SkinTooltips)
+    pcall(SkinGameTooltips)
+    pcall(HookAlertTooltips)
     if ns.AttachHBDPins then
         hooksecurefunc(ns, "AttachHBDPins", function(map) pcall(Attach, map) end)
     end
