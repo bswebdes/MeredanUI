@@ -377,7 +377,12 @@ local function QuestMenu(row)
         if value == "track" then
             if watched then C_QuestLog.RemoveQuestWatch(questID) else C_QuestLog.AddQuestWatch(questID) end
         elseif value == "share" then
-            QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questID))
+            -- Addons may not push quests in combat (ADDON_ACTION_BLOCKED, #148)
+            if InCombatLockdown() then
+                UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+            else
+                QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questID))
+            end
         elseif value == "abandon" then
             C_QuestLog.SetSelectedQuest(questID)
             C_QuestLog.SetAbandonQuest()
@@ -568,6 +573,10 @@ local function FillActions(row, anchor, questID)
         end)
         questActions.abandon:SetPoint("RIGHT")
         questActions.share = ActionButton(questActions, "Friends", ns.UI.TEXT, SHARE_QUEST_ABBREV or L["Share"], function()
+            if InCombatLockdown() then -- blocked for addons in combat (#148)
+                UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+                return
+            end
             QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questActions.questID))
         end)
         questActions.share:SetPoint("RIGHT", questActions.abandon, "LEFT", -6, 0)
