@@ -179,8 +179,8 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", "Perf.lua:178", FoldSession)
-ns:On("PLAYER_LOGIN", "Perf.lua:179", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:182", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:183", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
     BeginSession()

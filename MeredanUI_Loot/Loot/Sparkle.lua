@@ -342,9 +342,18 @@ ns:On("NAME_PLATE_UNIT_ADDED", "Sparkle.lua:340", function(_, unit)
     local same = UnitIsUnit(unit, UNIT)
     if Readable(same) and same then Update() end
 end)
-ns:On("NAME_PLATE_UNIT_REMOVED", "Sparkle.lua:345", function() ns.After("Timer Sparkle.lua:345", 0, Update) end)
-ns:On("PLAYER_REGEN_DISABLED", "Sparkle.lua:346", Hide)
-ns:On("PLAYER_REGEN_ENABLED", "Sparkle.lua:347", Update)
+-- a plate vanishing may be the sparkle's: check once per frame, not once per plate (cities remove many)
+local removePending
+ns:On("NAME_PLATE_UNIT_REMOVED", "Sparkle.lua:347", function()
+    if removePending then return end
+    removePending = true
+    ns.After("Timer Sparkle.lua:350", 0, function()
+        removePending = nil
+        Update()
+    end)
+end)
+ns:On("PLAYER_REGEN_DISABLED", "Sparkle.lua:355", Hide)
+ns:On("PLAYER_REGEN_ENABLED", "Sparkle.lua:356", Update)
 
 -- Preview (/mui t): one sample per kind plus a dimmed one --------------------------------------
 

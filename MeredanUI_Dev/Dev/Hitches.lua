@@ -248,7 +248,7 @@ local savedStartup
 ns:On("PLAYER_ENTERING_WORLD", function()
     if savedStartup then return end
     savedStartup = true
-    ns.After("Timer Hitches.lua:235", 1, function() pcall(SaveStartup) end) -- after every login handler ran
+    ns.After("Timer Hitches.lua:251", 1, function() pcall(SaveStartup) end) -- after every login handler ran
 end)
 
 ns.AddCommand("dev", nil, function(arg)

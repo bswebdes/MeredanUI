@@ -735,15 +735,23 @@ hiddenParent:Hide()
 -- click-through, including all children.
 local function NoMouse(frame)
     if frame.EnableMouse then pcall(frame.EnableMouse, frame, false) end
-    for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child) end
+    for i = 1, select("#", frame:GetChildren()) do NoMouse((select(i, frame:GetChildren()))) end
 end
+-- Blizzard reuses its plate frames: the whole tree once per frame, afterwards only the top one
+-- (no fields on Blizzard's frames: weak set)
+local parked = setmetatable({}, { __mode = "k" })
 
 local function ParkBlizzardFrame(frame)
     local nameplate = frame:GetParent()
     local blizz = nameplate and nameplate.UnitFrame
     if not blizz then return end
     blizz:SetAlpha(0)
-    NoMouse(blizz)
+    if parked[blizz] then
+        if blizz:IsMouseEnabled() then pcall(blizz.EnableMouse, blizz, false) end
+    else
+        NoMouse(blizz)
+        parked[blizz] = true
+    end
     -- Blizzard's "soft target" icon (sword/hand) gets attached to the plate by oUF - right on the name
     if blizz.SoftTargetFrame and blizz.SoftTargetFrame:GetParent() ~= hiddenParent then
         blizz.SoftTargetFrame:SetParent(hiddenParent)
@@ -806,7 +814,7 @@ local function NotSimplified(unit)
     end
 end
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateIsSimplified then
-    ns.Hook("Hook NamePlates.lua:809", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:817", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         if nameplate and nameplate.unitFrame and nameplate.unitFrame.isNamePlate then NotSimplified(blizzFrame.unit) end
     end)
@@ -815,7 +823,7 @@ end
 -- Blizzard's (hidden) plate frame resets the hit area to its own bar on every update - set ours
 -- again right after (same tick, allowed in combat too)
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateHitTestArea then
-    ns.Hook("Hook NamePlates.lua:818", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:826", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         local frame = nameplate and nameplate.unitFrame
         if frame and frame.isNamePlate and frame:IsShown() then SetHitBox(frame) end
@@ -900,7 +908,12 @@ local function ApplyFriendly(frame, unit)
     if ns.db.npPetOwner == false then owner = nil end
     local subline = owner and PetTitle(owner)
         or (friendly and not isPlayer and not controlled and ns.db.npNpcTitle ~= false and NpcTitle(unit)) or nil
-    ns.SetFont(frame.NameText, friendly and (FRIENDLY_NAME_SIZE[ns.db.npNameSize or "medium"] or 14) or 12, "OUTLINE")
+    -- SetFont re-measures the text: only when the size really changes
+    local nameSize = friendly and (FRIENDLY_NAME_SIZE[ns.db.npNameSize or "medium"] or 14) or 12
+    if frame.muiNameSize ~= nameSize then
+        frame.muiNameSize = nameSize
+        ns.SetFont(frame.NameText, nameSize, "OUTLINE")
+    end
     frame.SubText:SetShown(subline ~= nil)
     if subline then
         frame.SubText:ClearAllPoints()
@@ -953,20 +966,27 @@ oUF:Factory(function(self)
     -- Blizzard resets the plate size to its own on every options/window change (also on login),
     -- after which plates stack too tightly. Re-apply our size right away.
     if NamePlateDriverFrame and NamePlateDriverFrame.UpdateNamePlateSize then
-        ns.Hook("Hook NamePlates.lua:956", NamePlateDriverFrame, "UpdateNamePlateSize", function()
+        ns.Hook("Hook NamePlates.lua:969", NamePlateDriverFrame, "UpdateNamePlateSize", function()
             ns.AfterCombat(function() C_NamePlate.SetNamePlateSize(PLATE_W, PLATE_H) end)
         end)
     end
+    -- each step named for the stutter recorder: a plate appearing cost 30-130 ms in cities
+    local P = ns.PerfProbe
+    local park, hit, stack = P("Plate add: park Blizzard", ParkBlizzardFrame), P("Plate add: hit box", SetHitBox), P("Plate add: stack box", SetStackBox)
+    local simple, friendly = P("Plate add: not simplified", NotSimplified), P("Plate add: friendly look", ApplyFriendly)
+    local forces, prefix, alpha = P("Plate add: forces", UpdateForces), P("Plate add: name prefix", UpdateNamePrefix), P("Plate add: alpha", UpdateAlpha)
+    local questie = C_AddOns.IsAddOnLoaded("Questie")
     driver:SetAddedCallback(function(frame, _, unit)
-        ParkBlizzardFrame(frame)
-        SetHitBox(frame)
-        SetStackBox(frame)
-        NotSimplified(unit)
-        ApplyFriendly(frame, unit)
-        UpdateForces(frame)
-        UpdateNamePrefix(frame)
-        UpdateAlpha(frame)
-        ns.After("Timer NamePlates.lua:969", 0, function() PlaceQuestieIcon(frame) end) -- Questie adds its icon on the same event
+        park(frame)
+        hit(frame)
+        stack(frame)
+        simple(unit)
+        friendly(frame, unit)
+        forces(frame)
+        prefix(frame)
+        alpha(frame)
+        -- Questie adds its icon on the same event (only with Questie: no timer per plate otherwise)
+        if questie then ns.After("Timer NamePlates.lua:989", 0, function() PlaceQuestieIcon(frame) end) end
     end)
     driver:SetTargetCallback(function() end)
     -- oUF enlarges the hit area with huge negative insets, which makes plates unclickable.
@@ -978,7 +998,7 @@ oUF:Factory(function(self)
         end)
     end
     ResetInsets()
-    ns.After("Timer NamePlates.lua:981", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
+    ns.After("Timer NamePlates.lua:1001", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
     -- Stack enemy plates instead of overlapping (Blizzard option, set once; your later choice wins)
     if not ns.db.nameplatesStackSet and C_CVar.GetCVar("nameplateStackingTypes") then
         ns.AfterCombat(function()
@@ -1038,7 +1058,7 @@ function ns.SetMuiNames(useMui)
         ns.LookCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", useMui and "1" or nil)
     end)
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1041", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1061", function()
     if ns.db and ns.db.npMuiNames ~= false and ns.ModuleOn("nameplates") then ns.SetMuiNames(true) end
 end)
 
@@ -1053,7 +1073,7 @@ function ns.RefreshNamePlates()
     end
 end
 
-ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1056", function()
+ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1076", function()
     for frame in pairs(plates) do UpdateAlpha(frame) end
 end)
 -- Quest progress changed: update all plates once, batched (events arrive in bursts)
@@ -1061,23 +1081,23 @@ local questPending = false
 local function QueueQuestUpdate()
     if questPending then return end
     questPending = true
-    ns.After("Timer NamePlates.lua:1064", 0.2, function()
+    ns.After("Timer NamePlates.lua:1084", 0.2, function()
         questPending = false
         wipe(progressCache) -- progress changed: scan again
         for frame in pairs(plates) do if UnitOf(frame) then UpdateNamePrefix(frame) end end
     end)
 end
-ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1070", QueueQuestUpdate)
-ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1071", QueueQuestUpdate)
+ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1090", QueueQuestUpdate)
+ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1091", QueueQuestUpdate)
 -- level up of a mob (rare, but e.g. scaling): refresh its level text
-ns:On("UNIT_LEVEL", "NamePlates.lua:1073", function(_, unit)
+ns:On("UNIT_LEVEL", "NamePlates.lua:1093", function(_, unit)
     if type(unit) ~= "string" or not unit:find("^nameplate") then return end
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateNamePrefix(plate.unitFrame) end
 end)
-ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1078", QueueQuestUpdate)
-ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1079", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
-ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1080", function()
+ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1098", QueueQuestUpdate)
+ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1099", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
+ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1100", function()
     for frame in pairs(plates) do if UnitOf(frame) then UpdateForces(frame) end end
 end)
 local function RecolorAll()
@@ -1085,13 +1105,13 @@ local function RecolorAll()
         if UnitOf(frame) and not frame.isFriendly then UpdateHealthColor(frame) end
     end
 end
-ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1088", RecolorAll)
-ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1089", RecolorAll)
+ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1108", RecolorAll)
+ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1109", RecolorAll)
 -- Threat changes come per mob: recolor only that plate. Other tokens (target, boss1 ...) or
 -- events without unit: one batched pass over all plates (threat events are unreliable in
 -- Forever, so nothing is dropped).
 local recolorPending = false
-ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1094", function(_, unit)
+ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1114", function(_, unit)
     if unit and not issecretvalue(unit) then
         -- tokens like "target" or "boss1" never equal a plate's "nameplateN": ask the client for the plate
         -- some tokens are refused by the call (target-of-target and alike): then the batched pass below
@@ -1105,7 +1125,7 @@ ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1094", function(_, unit)
     end
     if recolorPending then return end
     recolorPending = true
-    ns.After("Timer NamePlates.lua:1108", 0.2, function()
+    ns.After("Timer NamePlates.lua:1128", 0.2, function()
         recolorPending = false
         RecolorAll()
     end)
@@ -1133,7 +1153,7 @@ local function UpdateHover()
         hoverTicker = nil
     end
 end
-ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1136", function()
+ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1156", function()
     UpdateHover()
-    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1138", 0.1, UpdateHover) end
+    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1158", 0.1, UpdateHover) end
 end)
