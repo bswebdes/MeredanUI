@@ -2297,3 +2297,5 @@ L["Never deleted or sold as junk."] = "Nunca se borra ni se vende como chatarra.
 L["%d junk items stay: they share a bag with protected ones."] = "Quedan %d objetos de chatarra: están en una bolsa con objetos protegidos."
 L["Grey items, one click each. Protected items stay."] = "Objetos grises, un clic cada uno. Los protegidos se quedan."
 L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Una escoba en la bolsa borra objetos grises, un clic cada uno. Los objetos marcados con \"Proteger\" (Alt+clic derecho), los favoritos y las herramientas se quedan y nunca se venden como chatarra."
+L["+%d talent point"] = "+%d punto de talento"
+L["+%d talent points"] = "+%d puntos de talento"

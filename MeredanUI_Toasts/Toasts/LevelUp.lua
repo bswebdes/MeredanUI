@@ -1,8 +1,9 @@
 -- Level-up display (rune look): replaces Blizzard's level-up banner and the level-up toast.
 -- Top centre, no box: a soft dark shadow, a bronze divider with a gem, "LEVEL UP" and the new level
--- in Cinzel, below up to four unlocks the game reports for that level (spells, dungeons ...) with
--- their icon in an item frame. Fades in, holds, fades out; hovering pauses it, right-click closes.
--- Follows the toast setting: toasts off = Blizzard's banner stays.
+-- in Cinzel; below what grew (health and power, then the attributes) and, glowing, the new talent
+-- point; then the few unlocks the game itself reports (a dungeon ...). No list of trainer spells:
+-- nobody learns them all, so it was mostly noise. Fades in, holds, fades out; hovering pauses it,
+-- right-click closes. Follows the toast setting: toasts off = Blizzard's banner stays.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 local L = ns.L
@@ -21,6 +22,7 @@ local function Enabled() return ns.db and ns.db.toasts ~= false end
 ns.LevelUpDisplayOn = Enabled
 
 local frame, rows, more
+local GOLD = { 1, 0.82, 0.35 }
 local state, timer -- "in", "hold", "out"; seconds in the current state
 local demo = false
 
@@ -60,7 +62,7 @@ local function Row(i)
     row.sub:SetPoint("TOPLEFT", row.holder, "RIGHT", 12, -2)
     row.sub:SetTextColor(unpack(ns.UI.MUTED))
     -- clickable rows (class quests: map pin); right-click still closes the display
-    ns.SetScript(row, "OnMouseUp", "OnMouseUp LevelUp.lua:63", function(self, button)
+    ns.SetScript(row, "OnMouseUp", "OnMouseUp LevelUp.lua:65", function(self, button)
         if button == "RightButton" then state, timer = "out", 0
         elseif self.onClick then self.onClick() end
     end)
@@ -97,13 +99,36 @@ local function Create()
     frame.bottom = Divider(frame, 60, false)
     frame.bottom:SetPoint("TOPLEFT", frame.level, "BOTTOM", -WIDTH / 2, -8)
     frame.bottom:SetPoint("TOPRIGHT", frame.level, "BOTTOM", WIDTH / 2, -8)
+    -- what grew: two centred lines (health and power, then the attributes)
+    frame.gain1 = ns.CreateText(frame, 15, "CENTER", "OUTLINE")
+    frame.gain1:SetPoint("TOP", frame.bottom, "BOTTOM", 0, -8)
+    frame.gain2 = ns.CreateText(frame, 14, "CENTER", "OUTLINE")
+    frame.gain2:SetPoint("TOP", frame.gain1, "BOTTOM", 0, -6)
+    -- the new talent point, glowing softly
+    frame.talent = CreateFrame("Frame", nil, frame)
+    frame.talent:SetSize(260, 34)
+    local glow = frame.talent:CreateTexture(nil, "BACKGROUND", nil, 1)
+    glow:SetTexture(ns.MEDIA .. "Glow")
+    glow:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.55)
+    glow:SetPoint("TOPLEFT", -40, 24)
+    glow:SetPoint("BOTTOMRIGHT", 40, -24)
+    local pulse = glow:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.35)
+    fade:SetDuration(1.1)
+    fade:SetSmoothing("IN_OUT")
+    frame.talent.pulse = pulse
+    frame.talent.text = ns.CreateText(frame.talent, 18, "CENTER", "OUTLINE", "display")
+    frame.talent.text:SetPoint("CENTER")
+    frame.talent.text:SetTextColor(unpack(GOLD))
     frame.list = CreateFrame("Frame", nil, frame)
-    frame.list:SetPoint("TOP", frame.bottom, "BOTTOM", 0, -8)
     more = ns.CreateText(frame, 12, "CENTER", "OUTLINE")
     more:SetTextColor(unpack(ns.UI.MUTED))
 
-    ns.SetScript(frame, "OnMouseUp", "OnMouseUp LevelUp.lua:105", function(_, button) if button == "RightButton" then state, timer = "out", 0 end end)
-    ns.SetOnUpdate(frame, "OnUpdate LevelUp.lua:106", function(self, elapsed)
+    ns.SetScript(frame, "OnMouseUp", "OnMouseUp LevelUp.lua:130", function(_, button) if button == "RightButton" then state, timer = "out", 0 end end)
+    ns.SetOnUpdate(frame, "OnUpdate LevelUp.lua:131", function(self, elapsed)
         if demo then self:SetAlpha(1) return end
         if state == "hold" and self:IsMouseOver() then return end -- hovering pauses it
         timer = timer + elapsed
@@ -119,14 +144,50 @@ local function Create()
     end)
 end
 
--- entries: { { icon, name, sub } ... }; restart = fade in again (else only the content changes)
+-- One line of gains: "+52 Health   +38 Mana" (value light, name muted)
+local function GainLine(parts)
+    local out = {}
+    for _, part in ipairs(parts) do
+        local value = part[2]
+        if value and not (issecretvalue and issecretvalue(value)) and value > 0 then
+            out[#out + 1] = ("|cfff3e6c4+%d|r |cffa7aaa8%s|r"):format(value, part[1])
+        end
+    end
+    return table.concat(out, "     ")
+end
+
+-- gains: { health, power, powerName, stats = { { name, delta } ... }, talents }
+-- entries: { { icon, name, sub } ... } (the game's own unlocks); keepFade = only the content changes
 -- While loot roll frames are open the list stays hidden: it would cover their buttons (rolling
 -- matters more); it shows up once the rolls are done (ns.LevelUpRefresh)
-local function Show(level, entries, keepFade)
+local function Show(level, gains, entries, keepFade)
     if not frame then Create() end
-    frame.shownLevel, frame.entries = level, entries
+    frame.shownLevel, frame.gains, frame.entries = level, gains, entries
     if ns.LootRollsActive and ns.LootRollsActive() then entries = {} end
     frame.level:SetText((LEVEL or "Level") .. " " .. level)
+    gains = gains or {}
+    local line1 = GainLine({ { HEALTH or "Health", gains.health }, { gains.powerName or MANA or "Mana", gains.power } })
+    local line2 = GainLine(gains.stats or {})
+    frame.gain1:SetText(line1)
+    frame.gain2:SetText(line2)
+    frame.gain1:SetShown(line1 ~= "")
+    frame.gain2:SetShown(line2 ~= "")
+    local talents = gains.talents or 0
+    if issecretvalue and issecretvalue(talents) then talents = 0 end
+    frame.talent:SetShown(talents > 0)
+    if talents > 0 then
+        frame.talent.text:SetText((talents == 1 and L["+%d talent point"] or L["+%d talent points"]):format(talents))
+        if not frame.talent.pulse:IsPlaying() then frame.talent.pulse:Play() end
+    end
+    -- stack: gains, talent, then the game's unlocks
+    local below, gainHeight = frame.bottom, 0
+    if line1 ~= "" then below, gainHeight = frame.gain1, gainHeight + 8 + 18 end
+    if line2 ~= "" then below, gainHeight = frame.gain2, gainHeight + 6 + 17 end
+    frame.talent:ClearAllPoints()
+    frame.talent:SetPoint("TOP", below, "BOTTOM", 0, -10)
+    if talents > 0 then below, gainHeight = frame.talent, gainHeight + 10 + 34 end
+    frame.list:ClearAllPoints()
+    frame.list:SetPoint("TOP", below, "BOTTOM", 0, -10)
     local width, height = 0, 0
     for i = 1, math.min(#entries, MAX_ROWS) do
         local e, row = entries[i], Row(i)
@@ -151,10 +212,10 @@ local function Show(level, entries, keepFade)
     more:SetPoint("TOP", frame.list, "BOTTOM", 0, -6)
     more:SetShown(#entries > MAX_ROWS)
     if #entries > MAX_ROWS then more:SetText(L["+%d more"]:format(#entries - MAX_ROWS)) end
-    frame.bottom:SetShown(#entries > 0)
-    -- height for the shadow and the mouse area: dividers, label, level, list, "+N more"
-    local listHeight = #entries > 0 and (8 + 16 + 8 + height + (#entries > MAX_ROWS and 20 or 0)) or 0
-    frame:SetHeight(16 + 10 + 18 + 6 + 56 + listHeight)
+    frame.bottom:SetShown(#entries > 0 or gainHeight > 0)
+    -- height for the shadow and the mouse area: dividers, label, level, gains, talent, list, "+N more"
+    local listHeight = #entries > 0 and (10 + height + (#entries > MAX_ROWS and 20 or 0)) or 0
+    frame:SetHeight(16 + 10 + 18 + 6 + 56 + ((gainHeight > 0 or #entries > 0) and 24 or 0) + gainHeight + listHeight)
     if keepFade and frame:IsShown() then return end
     -- in combat it must not block clicks on the world (hover/right-click work out of combat)
     frame:EnableMouse(not InCombatLockdown())
@@ -164,7 +225,7 @@ local function Show(level, entries, keepFade)
 end
 
 function ns.LevelUpRefresh()
-    if frame and frame:IsShown() and frame.entries then Show(frame.shownLevel, frame.entries, true) end
+    if frame and frame:IsShown() and frame.entries then Show(frame.shownLevel, frame.gains, frame.entries, true) end
 end
 
 -- What the game reports for this level, without the "level reached" entry itself
@@ -181,74 +242,41 @@ local function Entries(level)
     return list
 end
 
--- Plus what waits at the class trainer and the class quests: new spells first, then class quests,
--- then older spells not learned yet. From the class data (Talents/TrainerInfo.lua; ranks marked
--- "skip" and spells from class quests left out), else from the spellbook's future spells and the
--- trainer list remembered at the last visit (Talents/Spellbook.lua)
-local function SpellName(spell)
-    return spell.rank and ("%s |cffa89d86(%s)|r"):format(spell.name, spell.rank) or spell.name
+-- Spirit isn't in PLAYER_LEVEL_UP: its base value before and after the level
+local lastSpirit
+local function BaseSpirit()
+    local base = UnitStat and UnitStat("player", 5)
+    if issecretvalue and issecretvalue(base) then return nil end
+    return base
 end
 
-local function Unlocks(level)
-    local entries, seen = Entries(level), {}
-    for _, e in ipairs(entries) do seen[e.name or ""] = true end
-    local function Add(icon, name, sub, onClick)
-        if seen[name] then return end
-        seen[name] = true
-        entries[#entries + 1] = { icon = icon, name = name, sub = sub, onClick = onClick }
-    end
-    local info = ns.TrainerInfo
-    if info and info.Has() then
-        local older = {}
-        for _, spell in ipairs(info.Waiting(level)) do
-            if not spell.quest and spell.advice ~= "s" then
-                if spell.level == level then
-                    Add(spell.icon, SpellName(spell), L["New at the class trainer"])
-                else
-                    older[#older + 1] = spell
-                end
-            end
-        end
-        local _, class = UnitClass("player")
-        for _, quest in ipairs(info.OpenQuests(level)) do
-            local name = quest.rewardName and ("%s |cffa89d86(%s)|r"):format(quest.name, quest.rewardName) or quest.name
-            Add(quest.icon or ("Interface\\Icons\\ClassIcon_" .. class:sub(1, 1) .. class:sub(2):lower()), name,
-                quest.where and (L["Class quest"] .. " · " .. quest.where) or L["Class quest"],
-                quest.start and quest.start.m and function() info.SetPin(quest) end or nil)
-        end
-        table.sort(older, function(a, b) return a.level > b.level end)
-        for _, spell in ipairs(older) do Add(spell.icon, SpellName(spell), L["Still to learn at the class trainer"]) end
-        return entries
-    end
-    local spells = {}
-    for _, spell in ipairs(ns.NewTrainerSpells and ns.NewTrainerSpells(level) or {}) do
-        spell.level = level
-        spells[#spells + 1] = spell
-    end
-    for _, spell in ipairs(ns.TrainerWaiting and ns.TrainerWaiting(level) or {}) do spells[#spells + 1] = spell end
-    table.sort(spells, function(a, b) return (a.level or 0) > (b.level or 0) end)
-    for _, spell in ipairs(spells) do
-        Add(spell.icon, SpellName(spell),
-            spell.level == level and L["New at the class trainer"] or L["Still to learn at the class trainer"])
-    end
-    return entries
-end
+local STAT_NAMES = { SPELL_STAT1_NAME or "Strength", SPELL_STAT2_NAME or "Agility", SPELL_STAT3_NAME or "Stamina",
+    SPELL_STAT4_NAME or "Intellect", SPELL_STAT5_NAME or "Spirit" }
 
-ns:On("PLAYER_LEVEL_UP", "LevelUp.lua:237", function(_, level)
+ns:On("PLAYER_LOGIN", "LevelUp.lua:256", function() lastSpirit = BaseSpirit() end)
+ns:On("PLAYER_LEVEL_UP", "LevelUp.lua:257", function(_, level, health, power, talents, _, str, agi, sta, int)
     if not Enabled() or not level then return end
-    Show(level, Unlocks(level))
-    -- the spellbook knows the new trainer spells only a moment later: add them then
-    ns.After("Timer LevelUp.lua:241", 2, function()
-        if frame and frame:IsShown() then Show(level, Unlocks(level), true) end
+    local _, token = UnitPowerType("player")
+    local gains = {
+        health = health, power = power, powerName = token and _G[token] or MANA, talents = talents,
+        stats = { { STAT_NAMES[1], str }, { STAT_NAMES[2], agi }, { STAT_NAMES[3], sta }, { STAT_NAMES[4], int } },
+    }
+    Show(level, gains, Entries(level))
+    -- spirit (not in the event) and late unlocks: a moment later the new base values are in
+    ns.After("Timer LevelUp.lua:266", 1, function()
+        local now = BaseSpirit()
+        if now and lastSpirit and now > lastSpirit then gains.stats[5] = { STAT_NAMES[5], now - lastSpirit } end
+        lastSpirit = now or lastSpirit
+        if frame and frame:IsShown() then Show(level, gains, Entries(level), true) end
     end)
 end)
 
 -- Blizzard's level-up banner: invisible and click-through while it shows a level-up toast (the
 -- queue keeps running, so other event toasts still appear)
-ns:On("PLAYER_LOGIN", "LevelUp.lua:248", function()
+ns:On("PLAYER_LOGIN", "LevelUp.lua:276", function()
     local manager = EventToastManagerFrame
     if not (manager and manager.DisplayToast) then return end
-    ns.Hook("Hook LevelUp.lua:251", manager, "DisplayToast", function(self)
+    ns.Hook("Hook LevelUp.lua:279", manager, "DisplayToast", function(self)
         local toast = self.currentDisplayingToast
         local info = toast and toast.toastInfo
         local hide = Enabled() and info and LEVEL_TYPES[info.eventType] or false
@@ -257,20 +285,15 @@ ns:On("PLAYER_LOGIN", "LevelUp.lua:248", function()
     end)
 end)
 
--- Preview (/mui t): a sample level with unlocks, shown until the preview ends
+-- Preview (/mui t): a sample level with gains, a talent point and one unlock, until the preview ends
 ns.LevelUpDemo = {
     Start = function()
         if not Enabled() then return end
         demo = true
-        local function Spell(id) return C_Spell.GetSpellName(id) or "?" end
         Show(18, {
-            { icon = 132330, name = Spell(2643) .. " |cffa89d86(" .. (RANK or "Rank") .. " 2)|r", sub = L["New at the class trainer"] },
-            { icon = 136076, name = Spell(13165) .. " |cffa89d86(" .. (RANK or "Rank") .. " 2)|r", sub = L["New at the class trainer"] },
-            { icon = C_Spell.GetSpellTexture(1978), name = Spell(1978) .. " |cffa89d86(" .. (RANK or "Rank") .. " 1)|r", sub = L["Still to learn at the class trainer"] },
-            { icon = "Interface\\Icons\\ClassIcon_" .. select(2, UnitClass("player")):sub(1, 1) .. select(2, UnitClass("player")):sub(2):lower(),
-                name = L["Sample class quest"], sub = L["Class quest"] },
-            { icon = 136243, name = L["Sample dungeon"], sub = L["Dungeon unlocked"] },
-        })
+            health = 52, power = 38, powerName = MANA, talents = 1,
+            stats = { { STAT_NAMES[1], 1 }, { STAT_NAMES[2], 2 }, { STAT_NAMES[3], 2 }, { STAT_NAMES[4], 1 }, { STAT_NAMES[5], 1 } },
+        }, { { icon = 136243, name = L["Sample dungeon"], sub = L["Dungeon unlocked"] } })
     end,
     Stop = function()
         demo = false

@@ -2238,3 +2238,5 @@ L["Never deleted or sold as junk."] = "Jamais supprimé ni vendu comme camelote.
 L["%d junk items stay: they share a bag with protected ones."] = "%d objets de camelote restent : ils sont dans un sac avec des objets protégés."
 L["Grey items, one click each. Protected items stay."] = "Objets gris, un clic chacun. Les objets protégés restent."
 L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Un balai dans le sac supprime les objets gris, un clic chacun. Les objets marqués \"Protéger\" (Alt+clic droit), les favoris et les outils restent et ne sont jamais vendus comme camelote."
+L["+%d talent point"] = "+%d point de talent"
+L["+%d talent points"] = "+%d points de talent"

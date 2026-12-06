@@ -2296,3 +2296,5 @@ L["Never deleted or sold as junk."] = "Wird nie gelöscht oder als Ramsch verkau
 L["%d junk items stay: they share a bag with protected ones."] = "%d Ramsch-Items bleiben: Sie liegen in einer Tasche mit geschützten."
 L["Grey items, one click each. Protected items stay."] = "Graue Items, ein Klick pro Item. Geschützte bleiben."
 L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Ein Besen in der Tasche löscht graue Items, ein Klick pro Item. Mit \"Schützen\" markierte Items (Alt+Rechtsklick), Favoriten und Werkzeuge bleiben und werden nie als Ramsch verkauft."
+L["+%d talent point"] = "+%d Talentpunkt"
+L["+%d talent points"] = "+%d Talentpunkte"
