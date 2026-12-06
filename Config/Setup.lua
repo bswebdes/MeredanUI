@@ -423,18 +423,22 @@ local function DrawScreen(target)
     if comfort then Strip("flight", cx - U(160), margin, U(320), U(14), 0.56, 0.8, 0.71, 0.45) end
 end
 
--- Classic/Comfort differences (style step, below the mini screen)
-local DIFF = {
-    { L["Info bar"], false, true },
-    { L["Health bars"], L["sage"], L["class colour"] },
-    { L["Swing timer"], false, true },
-    { L["Cast bar"], L["Simple"], L["Full"] },
-    { L["Buff time"], L["Number"], L["Bar"] },
-    { L["Flight time"], false, true },
-    { L["Trainer reminders"], false, true },
-    { L["Emojis, reputation bar in chat"], false, true },
-    { L["Red error texts"], true, false },
+-- What each tier brings (tier step, below the mini screen): one sentence, then what it adds to the
+-- tier below. Keep it in step with Core/Presets.lua when a new feature gets a tier (Benny 06.12.2026).
+local TIER_TEXT = {
+    essentials = { intro = L["mUI's frames, bars, bags, map and chat in the vanilla style. No helpers."], items = {} },
+    comfort = { intro = L["Everything from Essentials, plus:"], items = {
+        L["Info bar and flight time"], L["Swing timer and full cast bar"], L["Health bars in class colour"],
+        L["Buff time in the icon"], L["Trainer, profession and buff reminders"], L["Item levels and missing enchants"],
+        L["Sell junk, repair, fast loot"], L["Zone levels on the map"],
+        L["Levels, reputation bar and spam brake in chat"], L["Damage meter"],
+    } },
+    complete = { intro = L["Everything from Comfort, plus:"], items = {
+        L["Roles highlighted in chat"], L["Stat gains in tooltips"], L["All fine-tuning in the settings"],
+    } },
 }
+local TIER_ITEMS = 10
+local EXTRA_COLUMN_W = math.floor((WIDTH - 3 * 22) / 2) -- extras step: two columns, no mini screen
 
 -- Window --------------------------------------------------------------------------------------
 
@@ -649,13 +653,15 @@ local function CreateWindow()
     page.screen = screen
     page.caption = UI.Text(page, 11, "LEFT", UI.MUTED)
     page.caption:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -8)
+    page.tierIntro = UI.Text(page, 12, "LEFT")
+    page.tierIntro:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -10)
+    page.tierIntro:SetWidth(SHOT_W)
     page.diff = {}
-    for i, entry in ipairs(DIFF) do
+    for i = 1, TIER_ITEMS do
         local text = UI.Text(page, 11, "LEFT")
         local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-        text:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", col * (SHOT_W / 2), -10 - row * 18)
+        text:SetPoint("TOPLEFT", page.tierIntro, "BOTTOMLEFT", col * (SHOT_W / 2), -8 - row * 18)
         text:SetWidth(SHOT_W / 2 - 8)
-        text.entry = entry
         page.diff[i] = text
     end
     window.page = page
@@ -751,14 +757,16 @@ Render = function()
             end)
             page.extraChecks[i] = check
         end
+        -- two columns over the whole width: this step has no mini screen
+        local perColumn = math.ceil(#extras / 2)
+        local column, row = math.floor((i - 1) / perColumn), (i - 1) % perColumn
         check.extra = extra
         check.Text:SetText(extra.label)
-        check:SetWidth(LEFT_W)
+        check:SetWidth(EXTRA_COLUMN_W - 10)
         check:ClearAllPoints()
-        check:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, i == 1 and -14 or -2)
+        check:SetPoint("TOPLEFT", page.text, "BOTTOMLEFT", column * EXTRA_COLUMN_W, -16 - row * 26)
         check:SetChecked(st.extras[extra.key] == true)
         check:Show()
-        anchor = check
     end
     for i = #extras + 1, #page.extraChecks do page.extraChecks[i]:Hide() end
 
@@ -819,20 +827,19 @@ Render = function()
         end
     end
 
-    -- Mini screen + differences for the style step
+    -- Mini screen + differences for the style step; the extras step uses the whole width instead
     DrawScreen(page.screen)
     local isStyle = step.id == "style"
-    page.caption:SetShown(not isStyle)
+    page.screen:SetShown(not step.extras)
+    page.caption:SetShown(not isStyle and not step.extras)
     page.caption:SetText(done and L["This is how your screen will look."] or L["Preview of your choice"])
-    local comfort = st.style ~= "essentials"
-    for _, text in ipairs(page.diff) do
-        text:SetShown(isStyle)
-        local name, classic, full = unpack(text.entry)
-        local value = comfort and full or classic
-        local on = value == true or (type(value) == "string" and comfort)
-        local shown = type(value) == "string" and value or (value and L["on"] or L["off"])
-        local color = on and "|cff8ecbb4" or "|cff99978f"
-        text:SetText(("%s%s|r  %s: %s"):format(color, on and "+" or "–", name, shown))
+    local tierText = TIER_TEXT[st.style] or TIER_TEXT.comfort
+    page.tierIntro:SetShown(isStyle)
+    page.tierIntro:SetText(tierText.intro)
+    for i, text in ipairs(page.diff) do
+        local item = tierText.items[i]
+        text:SetShown(isStyle and item ~= nil)
+        text:SetText(item and ("|cff8ecbb4•|r  " .. item) or "")
     end
 
     if done then
