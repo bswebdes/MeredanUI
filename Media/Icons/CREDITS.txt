@@ -137,6 +137,8 @@ License text: https://www.apache.org/licenses/LICENSE-2.0
   Map.tga         mdi:map
   Day.tga         mdi:white-balance-sunny
   Night.tga       mdi:weather-night
+  BellOff.tga     mdi:bell-off
+  Bell.tga        mdi:bell
 
 Own shapes (MeredanUI)
   Upgrade.tga     flat triangle up

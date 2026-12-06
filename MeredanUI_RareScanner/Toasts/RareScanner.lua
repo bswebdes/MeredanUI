@@ -20,7 +20,6 @@ local button
 local function Enabled() return ns.db and ns.db.toasts ~= false and ns.ModuleLoaded("Toasts") end
 
 -- Own height in UIParent units plus the gap: toasts start below it while it shows
-local LOOT_GAP = 6 -- UI units between the alert and its loot bar
 local LootReserve -- below, with the loot bar
 local function ReserveHeight()
     local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -101,8 +100,12 @@ local function Style() -- mui:needs Toasts
     local a = UI.ACCENT
     glow:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 0.30), CreateColor(a[1], a[2], a[3], 0.04))
     glow:Hide()
+    -- the X and the bell (stop / resume alerts for this one) only while hovered
+    local HOVER_ONLY = { "CloseButton", "FilterEntityButton", "UnFilterEntityButton" }
     local function ShowClose(on)
-        if button.CloseButton then button.CloseButton:SetAlpha(on and 1 or 0) end
+        for _, key in ipairs(HOVER_ONLY) do
+            if button[key] then button[key]:SetAlpha(on and 1 or 0) end
+        end
     end
     button:HookScript("OnEnter", function(self)
         glow:Show()
@@ -114,7 +117,9 @@ local function Style() -- mui:needs Toasts
         glow:Hide()
         ShowClose(false)
     end
-    if button.CloseButton then button.CloseButton:HookScript("OnLeave", Leave) end
+    for _, key in ipairs(HOVER_ONLY) do
+        if button[key] then button[key]:HookScript("OnLeave", Leave) end
+    end
     button:HookScript("OnLeave", function(self)
         Leave()
         if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
@@ -138,12 +143,16 @@ local function Style() -- mui:needs Toasts
         button.CloseButton:SetPoint("TOPRIGHT", -U(4), -U(4))
         button.CloseButton:SetAlpha(0)
     end
-    -- filter / unfilter (stop icon): left of the X instead of on the icon
-    for _, key in ipairs({ "FilterEntityButton", "UnFilterEntityButton" }) do
+    -- filter / unfilter: RareScanner's red stop and green go signs become mUI's bell (crossed out =
+    -- stop alerting this one, plain = alert again), left of the X; the text stays in its tooltip
+    for key, iconName in pairs({ FilterEntityButton = "BellOff", UnFilterEntityButton = "Bell" }) do
         local b = button[key]
         if b then
+            if ns.SkinKit then ns.SkinKit.IconButton(b, iconName, 14) end -- also fades its sign textures
             b:ClearAllPoints()
+            b:SetSize(U(18), U(18))
             b:SetPoint("RIGHT", button.CloseButton or button, "LEFT", -U(2), 0)
+            b:SetAlpha(0)
         end
     end
 
@@ -168,40 +177,80 @@ local function Style() -- mui:needs Toasts
     end
 end
 
--- Loot bar under the alert: RareScanner's own item frames (21 px, icons edge to edge) get mUI's item
--- frame like the loot icons in its map tooltip: 24 grid, 2 px gap, quality colour from Uncommon.
--- RareScanner positions the frames by their own width, so only their size changes; the frame and
--- icon sit on a box at UIParent's effective scale (the alert has its own scale, see MatchScale).
-local LOOT_PITCH, LOOT_BOX, LOOT_PAD = 24, 22, 1 -- UI units; ten in a row = a toast's width
+-- Loot bar docked under the alert: a strip in the toast look (same panel and frame), the alert's
+-- width, RareScanner's item frames inside it edge to edge with mUI's item frame (quality colour from
+-- Uncommon). RareScanner positions the frames by their own width, so only their size changes; the
+-- frame and icon sit on a box at UIParent's effective scale (the alert has its own, see MatchScale).
+local LOOT_PAD = 4 -- UI units: panel edge to the icons
+local ITEM_GAP, ITEM_PAD, MAX_PITCH = 2, 1, 30 -- between icons, icon inside its frame, largest icon
+local lootPanel
 
 local function LootRatio(frame) return frame:GetEffectiveScale() / UIParent:GetEffectiveScale() end
 
-function LootReserve()
+-- RareScanner's "items per row" setting (read only)
+local function LootPerRow()
+    local profile = _G.RareScanner and _G.RareScanner.db and _G.RareScanner.db.profile
+    local n = profile and profile.loot and profile.loot.numItemsPerRow
+    return (type(n) == "number" and n >= 1) and math.floor(n) or 10
+end
+
+-- one icon's share of the row in UI units: the row fills the panel from edge to edge
+-- (a full row ends with a gap, so the room counts one gap more); also what is left over on the right
+local function LootPitch()
+    local room = ns.Snap(ns.TOAST_WIDTH) - 2 * ns.Snap(LOOT_PAD) + ns.Snap(ITEM_GAP)
+    local pitch = math.min(math.floor(room / LootPerRow()), MAX_PITCH)
+    return pitch, room - pitch * LootPerRow()
+end
+
+local function LootActive()
     local bar = button and button.LootBar
     local pool = bar and bar.itemFramesPool
-    if not (bar and pool and bar:IsShown() and pool:GetNumActive() > 0) then return 0 end
-    return bar:GetHeight() * LootRatio(bar) + ns.Snap(LOOT_GAP)
+    return bar and pool and bar:IsShown() and pool:GetNumActive() > 0
+end
+
+function LootReserve()
+    if not (LootActive() and lootPanel) then return 0 end
+    return lootPanel:GetHeight() * LootRatio(lootPanel)
+end
+
+-- the strip follows the bar: shown with it, as many rows high as it holds
+local function UpdateLootPanel()
+    if not lootPanel then return end
+    if not LootActive() then return lootPanel:Hide() end
+    local bar = button.LootBar
+    local ratio = LootRatio(lootPanel)
+    local rows = math.ceil(bar.itemFramesPool:GetNumActive() / LootPerRow())
+    local pitch, rest = LootPitch()
+    lootPanel:SetHeight((rows * pitch - ns.Snap(ITEM_GAP) + 2 * ns.Snap(LOOT_PAD)) / ratio)
+    bar:ClearAllPoints()
+    -- the rounding rest split left and right; with capped (large) icons the row starts left
+    local left = ns.Snap(LOOT_PAD) + (rest < LootPerRow() and math.floor(rest / 2) or 0)
+    bar:SetPoint("TOPLEFT", lootPanel, "TOPLEFT", left / ratio, -ns.Snap(LOOT_PAD) / ratio)
+    bar:SetHeight(rows * pitch / ratio)
+    lootPanel:Show()
 end
 
 local function SizeLootItem(frame)
     local ratio = LootRatio(frame)
-    frame:SetSize(ns.Snap(LOOT_PITCH) / ratio, ns.Snap(LOOT_PITCH) / ratio)
+    local pitch = LootPitch()
+    frame:SetSize(pitch / ratio, pitch / ratio)
     local box = frame.muiBox
     if not box then
         box = CreateFrame("Frame", nil, frame)
-        box.edges = ns.AddItemFrame(box, nil, LOOT_PAD)
+        box.edges = ns.AddItemFrame(box, nil, ITEM_PAD)
         frame.muiBox = box
         frame.Icon:ClearAllPoints()
-        ns.InsetItemIcon(box, frame.Icon, nil, LOOT_PAD)
+        ns.InsetItemIcon(box, frame.Icon, nil, ITEM_PAD)
         frame.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
+    local size = pitch - ns.Snap(ITEM_GAP)
     box:SetScale(1 / ratio)
-    box:SetSize(ns.Snap(LOOT_BOX), ns.Snap(LOOT_BOX))
+    box:SetSize(size, size)
     box:ClearAllPoints()
-    box:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    box:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 end
 
-local function AfterAddItem(frame, itemID, numActive)
+local function AfterAddItem(frame, itemID)
     local r, g, b, a = unpack(ns.ITEM_EDGE)
     local quality = itemID and C_Item.GetItemQualityByID(itemID)
     if quality and quality >= Enum.ItemQuality.Uncommon then
@@ -209,12 +258,25 @@ local function AfterAddItem(frame, itemID, numActive)
         if qr then r, g, b, a = qr, qg, qb, 1 end
     end
     for _, edge in ipairs(frame.muiBox.edges) do edge:SetVertexColor(r, g, b, a) end
-    -- RareScanner sizes the bar for 20 px rows and hangs it 3 px below: rows of our size, toast gap
-    local bar = frame:GetParent()
-    local perRow = math.max(1, math.floor(bar:GetWidth() / frame:GetWidth() + 0.5))
-    bar:SetHeight(math.ceil((numActive or 1) / perRow) * frame:GetHeight())
-    bar:SetPoint("TOP", button, "BOTTOM", 0, -ns.Snap(LOOT_GAP) / LootRatio(bar))
+    -- RareScanner sizes the bar for 20 px rows and hangs it centred 3 px below: into our strip
+    UpdateLootPanel()
     UpdateReserve()
+end
+
+local function BuildLootPanel()
+    local bar = button.LootBar
+    if not bar or lootPanel then return end
+    lootPanel = CreateFrame("Frame", nil, button)
+    lootPanel:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, 0)
+    lootPanel:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, 0)
+    lootPanel:SetFrameLevel(math.max(bar:GetFrameLevel() - 1, 0))
+    local bg = lootPanel:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetAllPoints()
+    bg:SetColorTexture(unpack(ns.STYLE.panelColor))
+    ns.RuneFrame(lootPanel, { small = true })
+    lootPanel:Hide()
+    bar:HookScript("OnShow", function() UpdateLootPanel(); UpdateReserve() end)
+    bar:HookScript("OnHide", function() UpdateLootPanel(); UpdateReserve() end)
 end
 
 local function SkinLootBar()
@@ -230,7 +292,8 @@ local function SkinLootBar()
             pcall(SizeLootItem, frame)
         end
     end)
-    hooksecurefunc(pool, "ReleaseAll", function() UpdateReserve() end)
+    hooksecurefunc(pool, "ReleaseAll", function() UpdateLootPanel(); UpdateReserve() end)
+    BuildLootPanel()
 end
 
 local function Setup()
