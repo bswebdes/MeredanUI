@@ -139,8 +139,7 @@ local function BeginSession()
     events, probes = run.events, run.probes
     active = true
     startTime = GetTime()
-    collectgarbage("collect")
-    startGarbage = collectgarbage("count")
+    startGarbage = collectgarbage("count") -- no forced collect: it froze the login for ~150 ms
     startOver5 = Metric and AddonMetric(Metric.CountTimeOver5Ms) or 0
     startOver10 = Metric and AddonMetric(Metric.CountTimeOver10Ms) or 0
     wipe(startPer)
@@ -179,10 +178,15 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", "Perf.lua:182", FoldSession)
-ns:On("PLAYER_LOGIN", "Perf.lua:183", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:181", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:182", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
+    -- a forgotten run (the stutter recorder keeps its own targets now): end it after 30 min of play
+    if (run.seconds or 0) > 1800 then
+        ns.root.perfRun, run = nil, nil
+        return
+    end
     BeginSession()
     ns.Print(L["Performance measurement goes on (%d min so far). /mui perf stops it and shows the results."]
         :format(math.floor(run.seconds / 60)))
