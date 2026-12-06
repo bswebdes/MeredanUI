@@ -625,11 +625,14 @@ local function RestylePin(icon, pin, isMiniMapPin)
     local ring = active and UI.ACCENT or { 0.35, 0.36, 0.38 }
     m.ring:SetVertexColor(ring[1], ring[2], ring[3], 1)
     if kind == "accept" or kind == "turnin" then
-        m.symbol:Hide()
-        m.sign:SetFont(ns.FontFor("bold"), active and 14 or 9, "OUTLINE")
-        m.sign:SetTextColor(1, 0.82, 0)
-        m.sign:SetText(kind == "accept" and "!" or "?")
-        m.sign:Show()
+        -- an image, not a font glyph: glyphs never sit exactly in the middle of the ring
+        m.sign:Hide()
+        m.symbol:SetTexture(kind == "accept" and "Interface\\GossipFrame\\AvailableQuestIcon"
+            or "Interface\\GossipFrame\\ActiveQuestIcon")
+        m.symbol:SetTexCoord(0, 1, 0, 1)
+        m.symbol:SetSize(active and 14 or 9, active and 14 or 9)
+        m.symbol:SetVertexColor(1, 1, 1)
+        m.symbol:Show()
     else
         m.sign:Hide()
         local name = SYMBOL_ICON[kind] or "Flag"
