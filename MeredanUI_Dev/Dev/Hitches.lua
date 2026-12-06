@@ -28,15 +28,21 @@ local data
 local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0, garbage = 0 }
 -- mUI's own event handlers in this frame (Core.lua's dispatcher reports each one): the profiler books
 -- them all on the base addon, so this says which part of mUI it was. One table, wiped every frame.
-local frameEvents = {}
+-- two sets each, this frame's and the one before (swapped every frame): the profiler's numbers are
+-- for the last finished frame, which may be either set
+local frameEvents, prevEvents = {}, {}
 local function EventSink(event, ms) frameEvents[event] = (frameEvents[event] or 0) + ms end
 -- the same for mUI's probes (ns.PerfProbe): map layers and map events, tracker, nameplates and more.
 -- Probes nest (a map event contains the layer it refreshes), so the numbers overlap.
-local frameParts = {}
+local frameParts, prevParts = {}, {}
 local function ProbeSink(name, ms) frameParts[name] = (frameParts[name] or 0) + ms end
-local function TopOf(store)
+local merged = {}
+local function TopOf(store, prev)
+    wipe(merged)
+    for name, ms in pairs(prev) do merged[name] = ms end
+    for name, ms in pairs(store) do merged[name] = (merged[name] or 0) + ms end
     local list = {}
-    for event, ms in pairs(store) do
+    for event, ms in pairs(merged) do
         if ms >= 1 then list[#list + 1] = { event, ms } end
     end
     table.sort(list, function(a, b) return a[2] > b[2] end)
@@ -93,13 +99,14 @@ local function OnFrame(_, elapsed)
         local ok, line = pcall(function()
             local game = Profiler.GetApplicationMetric(Metric.LastTime)
             local addons = Profiler.GetOverallMetric(Metric.LastTime)
-            local events, parts = TopOf(frameEvents), TopOf(frameParts)
+            local events, parts = TopOf(frameEvents, prevEvents), TopOf(frameParts, prevParts)
             -- coverage: mUI's whole time (profiler) against what the probes named; the rest needs a new probe
             local cover = ""
             if frameSample and ns.PerfMuiTime then
                 local mui = ns.PerfMuiTime()
                 if mui >= 1 then
-                    cover = (" · mUI %s ms, unnamed %s ms"):format(Round(mui), Round(math.max(mui - frameSample.covered, 0)))
+                    local named = frameSample.covered + frameSample.coveredPrev
+                    cover = (" · mUI %s ms, unnamed %s ms"):format(Round(mui), Round(math.max(mui - named, 0)))
                 end
                 if frameSample.freed >= 256 then cover = cover .. (" · GC freed %d KB"):format(frameSample.freed) end
             end
@@ -109,6 +116,8 @@ local function OnFrame(_, elapsed)
         end)
         Push(data.hitches, ok and line or (date("%H:%M:%S") .. ("  frame %d ms · (details unreadable)"):format(math.floor(ms + 0.5))), MAX_HITCHES)
     end
+    frameEvents, prevEvents = prevEvents, frameEvents
+    frameParts, prevParts = prevParts, frameParts
     wipe(frameEvents)
     wipe(frameParts)
     if minute.time >= 60 then

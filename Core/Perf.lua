@@ -89,7 +89,10 @@ end
 --   covered = time in named mUI code (Core.lua), garbage made / freed (collectgarbage counts all
 --   addons). mUI's total from the profiler only when asked (31 addon lookups).
 local DEV_ADDON = ADDON_NAME .. "_Dev" -- the recorder itself: not part of what it measures
-local sample = { covered = 0, made = 0, freed = 0 }
+-- covered = named time since the last sample, coveredPrev the sample before: the profiler reports
+-- the last finished frame, so named work can sit in either (where in the frame the recorder runs
+-- decides which); the recorder counts both so none of it shows as "unnamed"
+local sample = { covered = 0, coveredPrev = 0, made = 0, freed = 0 }
 local lastSample, lastMemory = -1, collectgarbage("count")
 function ns.PerfMuiTime()
     if not (Profiler and Metric) then return 0 end
@@ -111,6 +114,7 @@ function ns.PerfSample(elapsed)
     local now = GetTime()
     if now == lastSample then return sample end
     lastSample = now
+    sample.coveredPrev = sample.covered
     sample.covered = ns.TakeCovered()
     local memory = collectgarbage("count")
     local delta = memory - lastMemory
@@ -121,7 +125,7 @@ function ns.PerfSample(elapsed)
         for f in pairs(statStores) do
             f.frames = f.frames + 1
             f.mui = f.mui + mui
-            f.covered = f.covered + math.min(sample.covered, mui)
+            f.covered = f.covered + math.min(sample.covered + sample.coveredPrev, mui)
             f.garbage = f.garbage + sample.made
             if mui > 16 then f.over16 = f.over16 + 1 end
             if mui > 50 then f.over50 = f.over50 + 1 end
