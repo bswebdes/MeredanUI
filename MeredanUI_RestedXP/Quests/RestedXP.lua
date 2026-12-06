@@ -568,38 +568,79 @@ local function SkinMiniWindows()
     if addon.activeItemWindow then SkinMini(addon.activeItemWindow) end
 end
 
--- Map and minimap icons (step numbers) in the mUI look: RestedXP draws each icon in its render();
--- after it, the circle goes and a flat dark square with a thin edge takes its place, the number in
--- mUI's font, the current step in the accent colour. Icons with a picture stay as they are.
+-- Map and minimap icons in the mUI look (Benny's pick): a symbol for what the step is about (yellow
+-- ! accept, ? turn in, a sword for killing, a bag for collecting, a flag for going somewhere), the
+-- current step large with a mint ring, later steps small and pale. No numbers on the map: RestedXP's
+-- tooltip on the icon names the step. Icons with RestedXP's own picture keep that picture.
+local RING = "Interface\\COMMON\\Indicator-Gray" -- fallback if RestedXP's circle is missing
+local PRIORITY = { turnin = 1, accept = 2, complete = 3, combat = 3, collect = 4, collectmultiple = 4 }
+local SYMBOL_ICON = { complete = "Combat", combat = "Combat", collect = "Bag", collectmultiple = "Bag" }
+
+local function StepKind(step, pin)
+    local best, bestRank
+    for _, element in ipairs((step and step.elements) or (pin and pin.elements) or {}) do
+        local rank = element.tag and PRIORITY[element.tag]
+        if rank and (not bestRank or rank < bestRank) then best, bestRank = element.tag, rank end
+    end
+    return best or "goto"
+end
+
 local function RestylePin(icon, pin, isMiniMapPin)
     if not (icon and icon.text and pin) then return end
     local label = icon.text:GetText() or ""
     local UI = ns.UI
-    if not icon.muiBox then
-        icon.muiBox = CreateFrame("Frame", nil, icon)
-        icon.muiBox:SetAllPoints()
-        icon.muiBox:SetFrameLevel(icon:GetFrameLevel())
-        icon.muiBox.bg = icon.muiBox:CreateTexture(nil, "BACKGROUND")
-        icon.muiBox.bg:SetAllPoints()
-        icon.muiBox.edges = ns.AddBorder(icon.muiBox, true)
-        icon.text:SetDrawLayer("OVERLAY", 7)
+    local addon = RXP()
+    if not icon.muiPin then
+        local circle = addon and addon.GetV1Texture and addon.GetV1Texture("white_circle") or RING
+        local m = CreateFrame("Frame", nil, icon)
+        m:SetPoint("CENTER")
+        m:SetFrameLevel(icon:GetFrameLevel() + 2)
+        m.ring = m:CreateTexture(nil, "ARTWORK", nil, 1)
+        m.ring:SetAllPoints()
+        m.ring:SetTexture(circle)
+        m.disc = m:CreateTexture(nil, "ARTWORK", nil, 2)
+        m.disc:SetPoint("TOPLEFT", 2, -2)
+        m.disc:SetPoint("BOTTOMRIGHT", -2, 2)
+        m.disc:SetTexture(circle)
+        m.disc:SetVertexColor(0.06, 0.065, 0.07, 1)
+        m.sign = m:CreateFontString(nil, "OVERLAY")
+        m.sign:SetPoint("CENTER", 0, 0)
+        m.symbol = m:CreateTexture(nil, "OVERLAY")
+        m.symbol:SetPoint("CENTER")
+        icon.muiPin = m
     end
-    if label:find("|T", 1, true) then icon.muiBox:Hide() return end -- a picture: RestedXP's own look
+    local m = icon.muiPin
+    if label:find("|T", 1, true) then m:Hide() icon.text:Show() return end -- RestedXP's own picture
     local element = pin.elements and pin.elements[1]
     local step = element and (element.step or pin.step) or pin.step
     local active = step and step.active
+    local kind = StepKind(step, pin)
     if icon.SetBackdropColor then icon:SetBackdropColor(0, 0, 0, 0) end
     if icon.inner then icon.inner:Hide() end
-    icon.text:SetFont(ns.FontFor("bold"), active and 12 or 9, "OUTLINE")
-    icon.text:SetTextColor(unpack(active and UI.ACCENT or UI.TEXT))
-    icon.text:ClearAllPoints()
-    icon.text:SetPoint("CENTER", icon, "CENTER", 0, 0)
-    local size = math.max(icon.text:GetStringWidth(), icon.text:GetStringHeight()) + (active and 10 or 7)
+    if icon.muiBox then icon.muiBox:Hide() end -- the square look of an earlier version
+    icon.text:Hide()
+    local size = active and 22 or 13
     icon:SetSize(size, size)
-    icon.muiBox.bg:SetColorTexture(0.06, 0.065, 0.07, active and 0.9 or 0.75)
-    local edge = active and UI.ACCENT or ns.Material().item
-    for _, e in ipairs(icon.muiBox.edges) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
-    icon.muiBox:Show()
+    m:SetSize(size, size)
+    local ring = active and UI.ACCENT or { 0.35, 0.36, 0.38 }
+    m.ring:SetVertexColor(ring[1], ring[2], ring[3], 1)
+    if kind == "accept" or kind == "turnin" then
+        m.symbol:Hide()
+        m.sign:SetFont(ns.FontFor("bold"), active and 14 or 9, "OUTLINE")
+        m.sign:SetTextColor(1, 0.82, 0)
+        m.sign:SetText(kind == "accept" and "!" or "?")
+        m.sign:Show()
+    else
+        m.sign:Hide()
+        local name = SYMBOL_ICON[kind] or "Flag"
+        local path = ns.IconPath and ns.IconPath(name)
+        if path then m.symbol:SetTexture(path) end
+        m.symbol:SetSize(active and 13 or 8, active and 13 or 8)
+        m.symbol:SetVertexColor(unpack(active and UI.TEXT or UI.MUTED))
+        m.symbol:Show()
+    end
+    m:SetAlpha(active and 1 or 0.7)
+    m:Show()
 end
 
 local function HookPin(icon)
