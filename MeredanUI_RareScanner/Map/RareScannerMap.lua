@@ -148,9 +148,10 @@ local function Attach(map)
     end
 end
 
--- RareScanner's tooltips (LibQTip, keys "Rs…") in the mUI tooltip look (Tooltip module)
+-- RareScanner's tooltips in the mUI tooltip look (Tooltip module). RareScanner brings its own renamed
+-- copy of LibQTip ("LibQTip-1.0RS"); its tooltip keys start with "Rs".
 local function SkinTooltips()
-    local qtip = LibStub and LibStub("LibQTip-1.0", true)
+    local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
     hooksecurefunc(qtip, "Acquire", function(lib, key)
         if type(key) ~= "string" or not key:find("^Rs") then return end
