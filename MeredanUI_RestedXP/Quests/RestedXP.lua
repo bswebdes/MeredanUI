@@ -501,6 +501,10 @@ local function RestyleMini(window)
     end
     if title then title:SetAlpha(0) title:EnableMouse(false) end
     if frame.shadow then frame.shadow:Hide() end
+    -- RestedXP's own layers (seen in /fstack): border, background, shadow
+    for _, key in ipairs({ "rxpBorder", "rxpBackground", "rxpShadow" }) do
+        if frame[key] and frame[key].SetAlpha then frame[key]:SetAlpha(0) end
+    end
     -- other child frames that are not buttons (edges, shadow layers): out of sight
     for _, child in ipairs({ frame:GetChildren() }) do
         if child ~= title and child:GetObjectType() ~= "Button" and child ~= window.content then child:SetAlpha(0) end
