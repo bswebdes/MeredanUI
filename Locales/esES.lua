@@ -2286,3 +2286,14 @@ L["Auction value, costs and profit of the selected recipe."] = "Valor en subasta
 L["Creating %d of %d"] = "Fabricando %d de %d"
 L["All (%d)"] = "Todo (%d)"
 L["Show profit"] = "Mostrar beneficio"
+
+-- Junk in the bags (protect, delete)
+L["Delete junk"] = "Borrar chatarra"
+L["%d grey items · worth %s"] = "%d objetos grises · valor %s"
+L["Delete (%d)"] = "Borrar (%d)"
+L["Each click deletes the cheapest one. Protected items, favorites, tools and quest items stay."] = "Cada clic borra el más barato. Los objetos protegidos, favoritos, herramientas y objetos de misión se quedan."
+L["Protect"] = "Proteger"
+L["Never deleted or sold as junk."] = "Nunca se borra ni se vende como chatarra."
+L["%d junk items stay: they share a bag with protected ones."] = "Quedan %d objetos de chatarra: están en una bolsa con objetos protegidos."
+L["Grey items, one click each. Protected items stay."] = "Objetos grises, un clic cada uno. Los protegidos se quedan."
+L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Una escoba en la bolsa borra objetos grises, un clic cada uno. Los objetos marcados con \"Proteger\" (Alt+clic derecho), los favoritos y las herramientas se quedan y nunca se venden como chatarra."

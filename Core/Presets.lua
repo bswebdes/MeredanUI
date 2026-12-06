@@ -47,7 +47,7 @@ local STYLE_VALUES = {
         chatEmoji = false, chatReputation = false, chatBubbles = false, lfgHighlight = false, chatRoleWords = false, chatInviteLinks = false, chatSpamFilter = false, chatLevels = false,
         trainerReminder = false, trainerAdvice = false, professionReminder = false, weaponSkillReminder = false, professionCraftInfo = false, professionQueue = false, toastsGroupLoot = false, combatAlert = false,
         hideErrors = false,
-        bagsAutoJunk = false, fastLoot = false,
+        bagsAutoJunk = false, bagsDeleteJunk = false, fastLoot = false,
         damageMeter = false,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = false,
         autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
@@ -63,7 +63,7 @@ local STYLE_VALUES = {
         chatEmoji = true, chatReputation = true, chatBubbles = true, lfgHighlight = true, chatRoleWords = true, chatInviteLinks = true, chatSpamFilter = true, chatLevels = true,
         trainerReminder = true, trainerAdvice = true, professionReminder = true, weaponSkillReminder = true, professionCraftInfo = true, professionQueue = true, toastsGroupLoot = true, combatAlert = true,
         hideErrors = true,
-        bagsAutoJunk = true, fastLoot = true,
+        bagsAutoJunk = true, bagsDeleteJunk = true, fastLoot = true,
         damageMeter = true,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = true, -- auto quests: opt-in only
         autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,

@@ -139,6 +139,7 @@ License text: https://www.apache.org/licenses/LICENSE-2.0
   Night.tga       mdi:weather-night
   BellOff.tga     mdi:bell-off
   Bell.tga        mdi:bell
+  Lock.tga        mdi:lock
 
 Own shapes (MeredanUI)
   Upgrade.tga     flat triangle up

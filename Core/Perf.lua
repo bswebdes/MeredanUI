@@ -182,8 +182,8 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", "Perf.lua:181", FoldSession)
-ns:On("PLAYER_LOGIN", "Perf.lua:182", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:185", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:186", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
     -- a forgotten run (the stutter recorder keeps its own targets now): end it after 30 min of play

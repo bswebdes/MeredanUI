@@ -2227,3 +2227,14 @@ L["Auction value, costs and profit of the selected recipe."] = "Valeur HV, coût
 L["Creating %d of %d"] = "Fabrication %d sur %d"
 L["All (%d)"] = "Tout (%d)"
 L["Show profit"] = "Afficher le profit"
+
+-- Junk in the bags (protect, delete)
+L["Delete junk"] = "Supprimer la camelote"
+L["%d grey items · worth %s"] = "%d objets gris · valeur %s"
+L["Delete (%d)"] = "Supprimer (%d)"
+L["Each click deletes the cheapest one. Protected items, favorites, tools and quest items stay."] = "Chaque clic supprime le moins cher. Les objets protégés, favoris, outils et objets de quête restent."
+L["Protect"] = "Protéger"
+L["Never deleted or sold as junk."] = "Jamais supprimé ni vendu comme camelote."
+L["%d junk items stay: they share a bag with protected ones."] = "%d objets de camelote restent : ils sont dans un sac avec des objets protégés."
+L["Grey items, one click each. Protected items stay."] = "Objets gris, un clic chacun. Les objets protégés restent."
+L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Un balai dans le sac supprime les objets gris, un clic chacun. Les objets marqués \"Protéger\" (Alt+clic droit), les favoris et les outils restent et ne sont jamais vendus comme camelote."
