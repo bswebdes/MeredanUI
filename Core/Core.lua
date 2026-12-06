@@ -43,7 +43,7 @@ ns.MODULE_AREAS = {
     { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie", "Questie" }, { "RareScanner", "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon", "Bagnon" },
     { "Details", "Details!", "Details" }, { "Plater", "Plater", "Plater" }, { "Immersion", "Immersion", "Immersion" },
     { "RestedXP", "RestedXP", "RXPGuides" },
-    { "Themes", "Themes" }, { "Extras", "Extras" },
+    { "Themes", "Themes" }, { "Extras", "Extras" }, { "Dev", "Developer tools" },
 }
 -- Module addon switched on for this character (true while the area still lives in the base)
 function ns.ModuleEnabled(area)

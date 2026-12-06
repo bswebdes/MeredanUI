@@ -86,7 +86,7 @@ ORDER = [
     "MeredanUI_Spellbook", "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue",
     "MeredanUI_Map", "MeredanUI_RestedXP", "MeredanUI_Chat", "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades",
     "MeredanUI_Tooltip", "MeredanUI_Nameplates", "MeredanUI_Plater", "MeredanUI_Toasts", "MeredanUI_RareScanner",
-    "MeredanUI_BossMods", "MeredanUI_Combat", "MeredanUI_Details",
+    "MeredanUI_BossMods", "MeredanUI_Combat", "MeredanUI_Details", "MeredanUI_Dev",
 ]
 
 

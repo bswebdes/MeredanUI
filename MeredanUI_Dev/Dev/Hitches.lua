@@ -1,0 +1,140 @@
+-- Frame drop recorder (module mUI Dev, off by default). While the module is on it records:
+--   - every frame that took longer than THRESHOLD ms: how long, how much of it the whole game spent
+--     (Blizzard's profiler, application metric: includes rendering, loading, the UI) against all addons
+--     together, the five addons with the most time in that frame, and where you were;
+--   - one line per minute: frames per second, number of drops, the slowest frame, the busiest addons;
+--   - a table of every loaded addon (average, peak, frames over 50/100 ms) when asked or at logout.
+-- Everything lives in MeredanUIDB.devPerf (survives reload and logout). /mui dev prints a summary,
+-- /mui dev clear starts over.
+local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
+if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+ns.RegisterModule("Dev") -- module MeredanUI_Dev
+local L = ns.L
+
+local THRESHOLD = 50 -- ms: a frame this long is a visible stutter (20 fps)
+local MAX_HITCHES, MAX_MINUTES = 400, 240
+local Profiler = C_AddOnProfiler
+local Metric = Enum.AddOnProfilerMetric
+
+local data
+local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0 }
+
+local function Round(value) return math.floor((value or 0) * 10 + 0.5) / 10 end
+
+local function Push(list, entry, max)
+    list[#list + 1] = entry
+    if #list > max then table.remove(list, 1) end
+end
+
+local function Top(metric, count)
+    local ok, results = pcall(Profiler.GetTopKAddOnsForMetric, metric, count)
+    local out = {}
+    if ok and type(results) == "table" then
+        for _, result in ipairs(results) do
+            if result.addOnName and (result.metricValue or 0) > 0 then
+                out[#out + 1] = result.addOnName .. " " .. Round(result.metricValue)
+            end
+        end
+    end
+    return table.concat(out, ", ")
+end
+
+local function Where()
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    local inInstance, kind = IsInInstance()
+    local bits = { zone }
+    if inInstance then bits[#bits + 1] = kind end
+    if InCombatLockdown() then bits[#bits + 1] = "combat" end
+    if (GetUnitSpeed("player") or 0) > 0 then bits[#bits + 1] = "moving" end
+    local muiMap = ns.ModuleLoaded("Map") and _G.MeredanUIMapCanvas -- mUI's map (Map module)
+    if (muiMap and muiMap:IsVisible()) or (WorldMapFrame and WorldMapFrame:IsVisible()) then bits[#bits + 1] = "map open" end
+    return table.concat(bits, " · ")
+end
+
+local function OnFrame(_, elapsed)
+    local ms = elapsed * 1000
+    minute.frames = minute.frames + 1
+    minute.time = minute.time + elapsed
+    if ms > minute.worst then minute.worst = ms end
+    if ms >= THRESHOLD then
+        minute.drops = minute.drops + 1
+        local game = Profiler.GetApplicationMetric(Metric.LastTime)
+        local addons = Profiler.GetOverallMetric(Metric.LastTime)
+        Push(data.hitches, ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s"):format(date("%H:%M:%S"),
+            math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5)), MAX_HITCHES)
+    end
+    if minute.time >= 60 then
+        Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · busiest: %s"):format(date("%H:%M"),
+            math.floor(minute.frames / minute.time + 0.5), minute.drops, math.floor(minute.worst + 0.5),
+            Top(Metric.RecentAverageTime, 3)), MAX_MINUTES)
+        minute.frames, minute.time, minute.drops, minute.worst = 0, 0, 0, 0
+    end
+end
+
+-- every loaded addon since the game started: average ms per frame, peak, frames over 50 and 100 ms
+local function SessionTable()
+    local rows = {}
+    for i = 1, C_AddOns.GetNumAddOns() do
+        local name = C_AddOns.GetAddOnInfo(i)
+        if name and C_AddOns.IsAddOnLoaded(i) then
+            local ok, avg = pcall(Profiler.GetAddOnMetric, name, Metric.SessionAverageTime)
+            if ok then
+                rows[#rows + 1] = {
+                    name = name, avg = avg or 0,
+                    peak = Profiler.GetAddOnMetric(name, Metric.PeakTime) or 0,
+                    over50 = Profiler.GetAddOnMetric(name, Metric.CountTimeOver50Ms) or 0,
+                    over100 = Profiler.GetAddOnMetric(name, Metric.CountTimeOver100Ms) or 0,
+                }
+            end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.over50 ~= b.over50 then return a.over50 > b.over50 end
+        return a.avg > b.avg
+    end)
+    local lines = {}
+    for _, row in ipairs(rows) do
+        lines[#lines + 1] = ("%s  avg %.3f ms · peak %s ms · >50 ms %d · >100 ms %d"):format(row.name, row.avg,
+            Round(row.peak), row.over50, row.over100)
+    end
+    data.session = { taken = date("%Y-%m-%d %H:%M:%S"), lines = lines,
+        game = ("avg %.2f ms · peak %s ms · >50 ms %d"):format(Profiler.GetApplicationMetric(Metric.SessionAverageTime) or 0,
+            Round(Profiler.GetApplicationMetric(Metric.PeakTime)), Profiler.GetApplicationMetric(Metric.CountTimeOver50Ms) or 0) }
+    return data.session
+end
+
+local function Report()
+    local session = SessionTable()
+    ns.Print(L["Frame drops since %s: %d recorded (last ones below). Whole game: %s"], data.started, #data.hitches, session.game)
+    for i = math.max(#data.hitches - 4, 1), #data.hitches do print("   " .. data.hitches[i]) end
+    print("   " .. L["Addons with the most slow frames:"])
+    for i = 1, math.min(5, #session.lines) do print("   " .. session.lines[i]) end
+    ns.Print(L["Everything is saved in MeredanUIDB.devPerf after /reload or logout."])
+end
+
+local function Reset()
+    ns.root.devPerf = { started = date("%Y-%m-%d %H:%M:%S"), hitches = {}, minutes = {} }
+    data = ns.root.devPerf
+end
+
+local frame = CreateFrame("Frame")
+ns:On("PLAYER_LOGIN", function()
+    if not (Profiler and Profiler.IsEnabled and Profiler.IsEnabled() and Metric) then
+        return ns.Print(L["The game's addon profiler is off: the frame drop recorder can't run."])
+    end
+    data = ns.root.devPerf
+    if type(data) ~= "table" or type(data.hitches) ~= "table" then Reset() end
+    data.minutes = data.minutes or {}
+    Push(data.hitches, date("%H:%M:%S") .. "  -- login / reload --", MAX_HITCHES)
+    frame:SetScript("OnUpdate", OnFrame)
+end)
+ns:On("PLAYER_LOGOUT", function() if data then pcall(SessionTable) end end)
+
+ns.AddCommand("dev", nil, function(arg)
+    if not data then return end
+    if (arg or ""):lower() == "clear" then
+        Reset()
+        return ns.Print(L["Frame drop recorder: started over."])
+    end
+    Report()
+end)
