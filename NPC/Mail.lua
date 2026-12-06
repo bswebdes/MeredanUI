@@ -73,15 +73,28 @@ local function Wanted(h, i)
     return h.money > 0 or h.hasItem
 end
 
+-- One take at a time, from the last mail up to the first: a mail that goes moves only the mails
+-- above it, which are done already, so the indices in opening.only stay right.
 local function Step()
     if not opening then return end
+    if C_Mail.IsCommandPending() then -- the server has not answered the last take yet
+        C_Timer.After(0.15, Step)
+        return
+    end
+    local num = GetInboxNumItems()
+    if opening.taking and num < opening.count and opening.index == opening.taking then
+        opening.index = opening.index - 1 -- the mail we took from is gone, a done mail from above has its index
+    end
+    opening.taking = nil
+    opening.index = math.min(opening.index, num)
     opening.steps = opening.steps + 1
     if opening.steps > 400 then return StopOpening() end
     while opening.index >= 1 do
         local i = opening.index
         local h = Header(i)
-        opening.tries[i] = (opening.tries[i] or 0) + 1
-        if h.sender and opening.tries[i] <= 8 and Wanted(h, i) and (h.money > 0 or (h.hasItem and opening.mode ~= "money")) then
+        if opening.triesAt ~= i then opening.triesAt, opening.tries = i, 0 end
+        opening.tries = opening.tries + 1
+        if h.sender and opening.tries <= 8 and Wanted(h, i) and (h.money > 0 or (h.hasItem and opening.mode ~= "money")) then
             if h.money > 0 then
                 TakeInboxMoney(i)
             else
@@ -91,6 +104,7 @@ local function Step()
                 end
                 AutoLootMailItem(i)
             end
+            opening.taking, opening.count = i, num
             C_Timer.After(0.45, Step) -- give the server time; the same mail is checked again
             return
         end
@@ -99,10 +113,16 @@ local function Step()
     StopOpening()
 end
 
+-- The game refused the take (MAIL_FAILED, or "You can't carry any more of those items." for a unique
+-- item): leave that mail and go on with the next one, as Blizzard's own "open all" does. One take can
+-- bring both, so this sets the index instead of counting down.
+local function SkipMail()
+    if opening and opening.taking then opening.index = opening.taking - 1 end
+end
+
 local function StartOpening(mode, only)
     if opening then return end
-    opening = { mode = mode, only = only, index = (GetInboxNumItems()), steps = 0,
-        tries = {} }
+    opening = { mode = mode, only = only, index = (GetInboxNumItems()), steps = 0 }
     Step()
 end
 
@@ -871,10 +891,13 @@ ns:On("PLAYER_LOGIN", function()
             ResetSend()
             if window:IsShown() then Layout() end
         end)
-        ns:On("MAIL_FAILED", function() if opening then StopOpening() end end)
+        ns:On("MAIL_FAILED", SkipMail)
         ns:On("UI_ERROR_MESSAGE", function(_, _, message)
-            if opening and (message == ERR_INV_FULL or message == ERR_ITEM_MAX_COUNT) then
+            if not opening then return end
+            if message == ERR_INV_FULL then
                 StopOpening(L["Bags are full – stopped opening mail."])
+            elseif message == ERR_ITEM_MAX_COUNT then
+                SkipMail()
             end
         end)
     end)
