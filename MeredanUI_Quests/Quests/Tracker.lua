@@ -279,7 +279,12 @@ local function QuestMenu(row)
         elseif value == "wowhead" then
             if ns.ShowLinkWindow then ns.ShowLinkWindow(WowheadURL(questID)) end
         elseif value == "share" then
-            QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questID))
+            -- Addons may not push quests in combat (ADDON_ACTION_BLOCKED, #148)
+            if InCombatLockdown() then
+                UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+            else
+                QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questID))
+            end
         elseif value == "untrack" then
             C_QuestLog.RemoveQuestWatch(questID)
         elseif value == "abandon" then
