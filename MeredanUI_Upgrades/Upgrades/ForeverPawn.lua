@@ -106,7 +106,9 @@ local function ParseEquipLine(text, stats, weapons)
     if Has(text, "wilder kampf", "feral combat") then return Put("feral", number) end
     -- weapon skill: "Axes +1." / "Increased Axes +1." / "Äxte +1."
     local name = text:gsub("^%s*increased%s+", ""):gsub("^%s*erhöhte%s+", ""):match("^%s*(.-)%s*%+%d+%.?%s*$")
-    if name and name ~= "" then
+    -- "Increased Fishing +20" on fishing poles is a profession skill, but "fishing" is also part of
+    -- the pole's own weapon type "Fishing Poles" and scored as 20 weapon skill (#146)
+    if name and name ~= "" and not Has(name, "fishing", "angeln") then
         local twoHand = Has(name, "two-hand", "zweihand")
         for _, weapon in ipairs(weapons or {}) do
             if weapon:find(name, 1, true) and twoHand == Has(weapon, "two-hand", "zweihand") then
