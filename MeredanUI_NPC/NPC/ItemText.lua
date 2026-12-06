@@ -95,22 +95,22 @@ local function CreateWindow()
     end, 30)
     prevButton:SetPoint("RIGHT", pageText, "LEFT", -4, 0)
 
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnHide", "OnHide ItemText.lua:98", function()
         if ItemTextFrame:IsShown() then CloseItemText() end
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ItemText.lua:103", function()
     if not Enabled() or not ItemTextFrame then return end
     CreateWindow()
     -- Park invisibly: Blizzard only checks IsShown
     ItemTextFrame:SetParent(hidden)
-    ns:On("ITEM_TEXT_READY", function()
+    ns:On("ITEM_TEXT_READY", "ItemText.lua:108", function()
         ns.After("Timer ItemText.lua:109", 0, function()
             if not ItemTextFrame:IsShown() then return end -- Blizzard did not open it
             if not window:IsShown() then window:Show() end
             Layout()
         end)
     end)
-    ns:On("ITEM_TEXT_CLOSED", function() if window:IsShown() then window:Hide() end end)
+    ns:On("ITEM_TEXT_CLOSED", "ItemText.lua:115", function() if window:IsShown() then window:Hide() end end)
 end)

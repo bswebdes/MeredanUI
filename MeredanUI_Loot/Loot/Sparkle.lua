@@ -189,8 +189,8 @@ local function Progress()
     if progress and id then questObjects[id] = true end
     return progress
 end
-ns:On("QUEST_REMOVED", function() wipe(questObjects) end)
-ns:On("QUEST_TURNED_IN", function() wipe(questObjects) end)
+ns:On("QUEST_REMOVED", "Sparkle.lua:192", function() wipe(questObjects) end)
+ns:On("QUEST_TURNED_IN", "Sparkle.lua:193", function() wipe(questObjects) end)
 
 -- the plate is registered under its "nameplateN" token, not "softinteract": search by unit
 local function FindPlate()
@@ -246,7 +246,7 @@ local function HasProfession(kind)
     return known[kind] or false
 end
 for _, event in ipairs({ "SKILL_LINES_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "SPELLS_CHANGED" }) do
-    ns:On(event, function() known = nil end)
+    ns:On(event, "Sparkle.lua:249", function() known = nil end)
 end
 
 -- Update -----------------------------------------------------------------------------------------
@@ -335,16 +335,16 @@ function ns.UpdateSparkle()
     Update()
 end
 
-ns:On("PLAYER_LOGIN", ApplyCVars)
-ns:On("PLAYER_SOFT_INTERACT_CHANGED", Update)
-ns:On("NAME_PLATE_UNIT_ADDED", function(_, unit)
+ns:On("PLAYER_LOGIN", "Sparkle.lua:338", ApplyCVars)
+ns:On("PLAYER_SOFT_INTERACT_CHANGED", "Sparkle.lua:339", Update)
+ns:On("NAME_PLATE_UNIT_ADDED", "Sparkle.lua:340", function(_, unit)
     if not unit then return end
     local same = UnitIsUnit(unit, UNIT)
     if Readable(same) and same then Update() end
 end)
-ns:On("NAME_PLATE_UNIT_REMOVED", function() ns.After("Timer Sparkle.lua:345", 0, Update) end)
-ns:On("PLAYER_REGEN_DISABLED", Hide)
-ns:On("PLAYER_REGEN_ENABLED", Update)
+ns:On("NAME_PLATE_UNIT_REMOVED", "Sparkle.lua:345", function() ns.After("Timer Sparkle.lua:345", 0, Update) end)
+ns:On("PLAYER_REGEN_DISABLED", "Sparkle.lua:346", Hide)
+ns:On("PLAYER_REGEN_ENABLED", "Sparkle.lua:347", Update)
 
 -- Preview (/mui t): one sample per kind plus a dimmed one --------------------------------------
 

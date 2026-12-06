@@ -159,7 +159,7 @@ local function CreatePanel()
     title:SetPoint("TOPLEFT", PAD, -PAD)
     title:SetText(L["Group keystones"])
     title:SetTextColor(unpack(ns.UI.ACCENT))
-    panel:SetScript("OnShow", function()
+    ns.SetScript(panel, "OnShow", "OnShow MythicPlus.lua:162", function()
         if LKS then LKS.Request("PARTY") end
         UpdatePanel()
     end)
@@ -177,10 +177,10 @@ if LKS then
     end)
 end
 
-ns:On("GROUP_ROSTER_UPDATE", UpdatePanel)
-ns:On("GOSSIP_SHOW", OnGossip)
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("GROUP_ROSTER_UPDATE", "MythicPlus.lua:180", UpdatePanel)
+ns:On("GOSSIP_SHOW", "MythicPlus.lua:181", OnGossip)
+ns:On("ADDON_LOADED", "MythicPlus.lua:182", function(_, name)
     if name ~= "Blizzard_ChallengesUI" then return end
-    if ChallengesKeystoneFrame then ChallengesKeystoneFrame:HookScript("OnShow", SlotKeystone) end
+    if ChallengesKeystoneFrame then ns.HookScript(ChallengesKeystoneFrame, "OnShow", "OnShow MythicPlus.lua:184", SlotKeystone) end
     if ChallengesFrame then CreatePanel() end
 end)

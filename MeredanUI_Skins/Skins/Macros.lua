@@ -84,7 +84,7 @@ local function HookScrollBox(box, fn)
     if type(box) ~= "table" or not box.ForEachFrame or not Once(box) then return end
     -- the list has no view until Blizzard fills it the first time (ForEachFrame would error)
     local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(fn) end end
-    if box.Update then hooksecurefunc(box, "Update", Each) end
+    if box.Update then ns.Hook("Hook Macros.lua:87", box, "Update", Each) end
     Each()
 end
 
@@ -100,9 +100,9 @@ local function SkinSlot(button)
     FadeRegions(button, { [button.Icon] = true })
     Fade(button.Highlight)
     Kit.Slot(button, button.Icon)
-    if button.UpdateSelectedTexture then hooksecurefunc(button, "UpdateSelectedTexture", UpdateSlot) end
+    if button.UpdateSelectedTexture then ns.Hook("Hook Macros.lua:103", button, "UpdateSelectedTexture", UpdateSlot) end
     if button.SelectedTexture then
-        hooksecurefunc(button.SelectedTexture, "SetShown", function() UpdateSlot(button) end)
+        ns.Hook("Hook Macros.lua:105", button.SelectedTexture, "SetShown", function() UpdateSlot(button) end)
     end
     UpdateSlot(button)
 end
@@ -419,25 +419,25 @@ local function Apply()
         end
     end
 
-    hooksecurefunc("PanelTemplates_UpdateTabs", function(owner) if owner == frame then UpdateTabs() end end)
-    if frame.ChangeTab then hooksecurefunc(frame, "ChangeTab", UpdateTabs) end
+    ns.Hook("Hook Macros.lua:422", "PanelTemplates_UpdateTabs", function(owner) if owner == frame then UpdateTabs() end end)
+    if frame.ChangeTab then ns.Hook("Hook Macros.lua:423", frame, "ChangeTab", UpdateTabs) end
     local popup = _G.MacroPopupFrame
     if popup then
         -- Blizzard re-sizes its UI panel slot when the popup opens; keep our spot and re-place neighbors
-        popup:HookScript("OnShow", function() ns.After("Timer Macros.lua:427", 0, function() Place() Reposition() UpdateTabs() end) end)
-        popup:HookScript("OnHide", function() ns.After("Timer Macros.lua:428", 0, function() Reposition() UpdateTabs() end) end)
+        ns.HookScript(popup, "OnShow", "OnShow Macros.lua:427", function() ns.After("Timer Macros.lua:427", 0, function() Place() Reposition() UpdateTabs() end) end)
+        ns.HookScript(popup, "OnHide", "OnHide Macros.lua:428", function() ns.After("Timer Macros.lua:428", 0, function() Reposition() UpdateTabs() end) end)
     end
-    frame:HookScript("OnShow", function()
+    ns.HookScript(frame, "OnShow", "OnShow Macros.lua:430", function()
         Place()
         UpdateTabs()
         ns.After("Timer Macros.lua:433", 0, function() Reposition(true) end)
     end)
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Macros.lua:437", function(_, name)
     if name == "Blizzard_MacroUI" then Apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Macros.lua:441", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_MacroUI") then Apply() end
 end)

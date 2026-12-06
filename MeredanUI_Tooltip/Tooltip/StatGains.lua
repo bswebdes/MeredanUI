@@ -171,7 +171,7 @@ local function Shopping(owner)
     end
 end
 if GameTooltip_ShowCompareItem then
-    hooksecurefunc("GameTooltip_ShowCompareItem", function(self)
+    ns.Hook("Hook StatGains.lua:174", "GameTooltip_ShowCompareItem", function(self)
         local owner = self or GameTooltip
         Shopping(owner)
         ns.After("Timer StatGains.lua:177", 0, function() Shopping(owner) end)

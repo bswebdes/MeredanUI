@@ -104,9 +104,9 @@ local function Row(i)
     row.text = UI.Text(row, 13, "LEFT")
     row.text:SetPoint("LEFT", 42, 0)
     row.text:SetPoint("RIGHT", row.right, "LEFT", -10, 0)
-    row:SetScript("OnEnter", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER)) end)
-    row:SetScript("OnLeave", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD)) end)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Gossip.lua:107", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER)) end)
+    ns.SetScript(row, "OnLeave", "OnLeave Gossip.lua:108", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD)) end)
+    ns.SetScript(row, "OnClick", "OnClick Gossip.lua:109", function(self)
         PlaySound(SOUNDKIT.IG_QUEST_LIST_SELECT)
         if self.onClick then self.onClick() end
     end)
@@ -193,12 +193,12 @@ local function CreateWindow()
     local goodbye = UI.Button(window, GOODBYE or "Goodbye", function() window:Hide() end, 110)
     goodbye:SetHeight(30)
     goodbye:SetPoint("BOTTOMRIGHT", -PAD, 16)
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow Gossip.lua:196", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN)
         list:ScrollToTop()
         Layout()
     end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnHide", "OnHide Gossip.lua:201", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE)
         -- The game already closed the gossip (an option opened the bank, a vendor ...): ending the
         -- interaction now would close that next window right away
@@ -225,25 +225,25 @@ local function ShowFor(kind, blizzard, unit)
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Gossip.lua:228", function()
     if not Enabled() or not GossipFrame then return end
     CreateWindow()
     -- Park invisibly: Blizzard only checks IsShown, and OnShow/OnHide do not fire while parked
     GossipFrame:SetParent(hidden)
-    ns:On("GOSSIP_SHOW", function() ShowFor("gossip", GossipFrame, "npc") end)
-    ns:On("GOSSIP_CLOSED", function()
+    ns:On("GOSSIP_SHOW", "Gossip.lua:233", function() ShowFor("gossip", GossipFrame, "npc") end)
+    ns:On("GOSSIP_CLOSED", "Gossip.lua:234", function()
         if source == "gossip" and window:IsShown() then
             serverClosed = true
             window:Hide()
         end
     end)
-    ns.OnQuestsChanged(function() if window:IsShown() then Layout() end end)
+    ns.OnQuestsChanged("Gossip.lua:240", function() if window:IsShown() then Layout() end end)
     -- Quest-only NPCs greet via Blizzard's QuestFrame, which NPC/Quest.lua parks
-    ns:On("QUEST_GREETING", function() ShowFor("greeting", QuestFrame, "questnpc") end)
-    ns:On("QUEST_FINISHED", function() if source == "greeting" and window:IsShown() then window:Hide() end end)
+    ns:On("QUEST_GREETING", "Gossip.lua:242", function() ShowFor("greeting", QuestFrame, "questnpc") end)
+    ns:On("QUEST_FINISHED", "Gossip.lua:243", function() if source == "greeting" and window:IsShown() then window:Hide() end end)
     for _, event in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE" }) do
         -- Quest picked: close the greeting without ending the quest interaction
-        ns:On(event, function()
+        ns:On(event, "Gossip.lua:246", function()
             if source == "greeting" and window:IsShown() then
                 source = nil
                 window:Hide()

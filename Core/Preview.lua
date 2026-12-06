@@ -117,6 +117,6 @@ ns.Preview = {
     HasGroupSize = function(key) return key ~= nil and WantsTestMode(key) and ns.TestMode ~= nil end,
 }
 
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("PLAYER_REGEN_DISABLED", "Preview.lua:120", function()
     if active then Stop() end
 end)

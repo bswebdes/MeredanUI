@@ -168,10 +168,10 @@ function Provider:RefreshAllData()
             pin.icon:SetAllPoints()
             pin.icon:SetTexture(PIN_ICON)
             pin:EnableMouse(true)
-            pin:SetScript("OnEnter", PinEnter)
-            pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            ns.SetScript(pin, "OnEnter", "OnEnter WeaponMasters.lua:171", PinEnter)
+            ns.SetScript(pin, "OnLeave", "OnLeave WeaponMasters.lua:172", function() GameTooltip:Hide() end)
             local provider = self
-            pin:SetScript("OnMouseUp", function(_, button)
+            ns.SetScript(pin, "OnMouseUp", "OnMouseUp WeaponMasters.lua:174", function(_, button)
                 if button == "RightButton" then provider:GetMap():NavigateToParentMap() end
             end)
             self.pins[self.used] = pin

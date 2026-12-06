@@ -42,10 +42,10 @@ local function Style(frame)
         text:SetDrawLayer("OVERLAY", 7)
     end
     ApplyBar(frame)
-    hooksecurefunc(frame, "Setup", ApplyBar)
+    ns.Hook("Hook MirrorTimers.lua:45", frame, "Setup", ApplyBar)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "MirrorTimers.lua:48", function()
     if not ns.IS_FOREVER or not MirrorTimerContainer then return end
     for _, frame in ipairs(MirrorTimerContainer.mirrorTimers or {}) do Style(frame) end
 end)

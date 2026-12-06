@@ -127,7 +127,7 @@ local function PlaceBigDayNight()
         frame.icon:SetAllPoints()
         frame:Hide()
         bigDayNight = frame
-        ns:On("DIEL_CYCLE_CHANGED", function(_, isDay) UpdateBigDayNight(isDay) end)
+        ns:On("DIEL_CYCLE_CHANGED", "RPMode.lua:130", function(_, isDay) UpdateBigDayNight(isDay) end)
     end
     bigDayNight:ClearAllPoints()
     bigDayNight:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -BIG_MARGIN, -BIG_MARGIN)
@@ -184,7 +184,7 @@ ns.AddCommand("rp", nil, function() ns.ToggleRPMode() end)
 fader = CreateFrame("Frame")
 
 -- Combat: restore everything immediately
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("PLAYER_REGEN_DISABLED", "RPMode.lua:187", function()
     if not active then return end
     active = false
     alpha = 1
@@ -201,4 +201,4 @@ ns:On("PLAYER_REGEN_DISABLED", function()
 end)
 
 -- Restore names after a /reload or crash during RP mode
-ns:On("PLAYER_LOGIN", function() ns.After("Timer RPMode.lua:204", 1, function() ns.AfterCombat(RestoreNames) end) end)
+ns:On("PLAYER_LOGIN", "RPMode.lua:204", function() ns.After("Timer RPMode.lua:204", 1, function() ns.AfterCombat(RestoreNames) end) end)

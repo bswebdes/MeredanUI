@@ -58,7 +58,7 @@ function ns.AttachHBDPins(map)
     Move()
     if not map.muiHBDHooked then
         map.muiHBDHooked = true
-        map:HookScript("OnShow", function()
+        ns.HookScript(map, "OnShow", "OnShow HBDPins.lua:61", function()
             Move()
             -- developer log only (DevLog is never in a release): is the provider here, how many icons?
             if DevLog then

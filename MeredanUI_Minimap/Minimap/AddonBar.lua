@@ -131,9 +131,9 @@ local function CreateButton(source)
     hover:SetAllPoints(button.icon)
     hover:SetColorTexture(1, 1, 1, 0.15)
     hover:Hide()
-    button:SetScript("OnEnter", function(self) hover:Show(); source.Enter(self) end)
-    button:SetScript("OnLeave", function(self) hover:Hide(); source.Leave(self) end)
-    button:SetScript("OnClick", function(self, mouse) source.Click(self, mouse) end)
+    ns.SetScript(button, "OnEnter", "OnEnter AddonBar.lua:134", function(self) hover:Show(); source.Enter(self) end)
+    ns.SetScript(button, "OnLeave", "OnLeave AddonBar.lua:135", function(self) hover:Hide(); source.Leave(self) end)
+    ns.SetScript(button, "OnClick", "OnClick AddonBar.lua:136", function(self, mouse) source.Click(self, mouse) end)
     UpdateIcon(button)
     return button
 end
@@ -277,16 +277,16 @@ local function Setup()
     -- The compartment fills on entering the world; later registrations go through UpdateDisplay
     AdoptCompartment()
     if AddonCompartmentFrame then
-        hooksecurefunc(AddonCompartmentFrame, "UpdateDisplay", function()
+        ns.Hook("Hook AddonBar.lua:280", AddonCompartmentFrame, "UpdateDisplay", function()
             AdoptCompartment()
             ns.UpdateAddonBar()
         end)
     end
 
     -- Toggling the bag buttons moves the bar
-    if ns.UpdateMicroMenu then hooksecurefunc(ns, "UpdateMicroMenu", ns.UpdateAddonBar) end -- ActionBars module
+    if ns.UpdateMicroMenu then ns.Hook("Hook AddonBar.lua:287", ns, "UpdateMicroMenu", ns.UpdateAddonBar) end -- ActionBars module
     ns.OnLayout(ns.UpdateAddonBar)
 end
 
 -- After the micro menu (which sets itself up one frame after login)
-ns:On("PLAYER_LOGIN", function() ns.After("Timer AddonBar.lua:292", 0.1, Setup) end)
+ns:On("PLAYER_LOGIN", "AddonBar.lua:292", function() ns.After("Timer AddonBar.lua:292", 0.1, Setup) end)

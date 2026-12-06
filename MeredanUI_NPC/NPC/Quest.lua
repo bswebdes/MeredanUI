@@ -70,7 +70,7 @@ local function Card(i)
     card.coin:SetAllPoints()
     card.coin:SetTexture(237618) -- interface/moneyframe/ui-goldicon
     card.coin:Hide()
-    card:SetScript("OnEnter", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Quest.lua:73", function(self)
         self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetQuestItem(self.kind, self.index)
@@ -79,11 +79,11 @@ local function Card(i)
         GameTooltip:Show()
         self.UpdateTooltip = self:GetScript("OnEnter") -- refresh compare when shift changes while hovering
     end)
-    card:SetScript("OnLeave", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave Quest.lua:82", function(self)
         self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD))
         GameTooltip:Hide()
     end)
-    card:SetScript("OnClick", function(self)
+    ns.SetScript(card, "OnClick", "OnClick Quest.lua:86", function(self)
         if HandleModifiedItemClick(GetQuestItemLink(self.kind, self.index)) then return end
         if self.kind == "choice" then
             choice = self.index
@@ -331,8 +331,8 @@ local function CreateWindow()
     footerNote = UI.Text(window, 12, "LEFT", UI.MUTED)
     footerNote:SetPoint("BOTTOMLEFT", PAD, 21)
 
-    window:HookScript("OnShow", function() PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnShow", "OnShow Quest.lua:334", function() PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end)
+    ns.HookScript(window, "OnHide", "OnHide Quest.lua:335", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE)
         GameTooltip:Hide()
         if ns.StillInteracting("QuestGiver", QuestFrame) then CloseQuest() end -- only our own, still running interaction
@@ -357,7 +357,7 @@ local function ShowMode(newMode)
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Quest.lua:360", function()
     if not Enabled() or not QuestFrame then return end
     CreateWindow()
     -- Park invisibly: Blizzard only checks IsShown, and OnShow/OnHide do not fire while parked
@@ -376,10 +376,10 @@ ns:On("PLAYER_LOGIN", function()
             frame:SetParent(hidden)
         end
     end
-    ns:On("QUEST_DETAIL", function() ShowMode("detail") end)
-    ns:On("QUEST_PROGRESS", function() ShowMode("progress") end)
-    ns:On("QUEST_COMPLETE", function() ShowMode("complete") end)
-    ns:On("QUEST_FINISHED", function() if window:IsShown() then window:Hide() end end)
-    ns:On("QUEST_ITEM_UPDATE", function() if window:IsShown() then Layout() end end)
-    ns:On("GET_ITEM_INFO_RECEIVED", function() if window:IsShown() then Layout() end end)
+    ns:On("QUEST_DETAIL", "Quest.lua:379", function() ShowMode("detail") end)
+    ns:On("QUEST_PROGRESS", "Quest.lua:380", function() ShowMode("progress") end)
+    ns:On("QUEST_COMPLETE", "Quest.lua:381", function() ShowMode("complete") end)
+    ns:On("QUEST_FINISHED", "Quest.lua:382", function() if window:IsShown() then window:Hide() end end)
+    ns:On("QUEST_ITEM_UPDATE", "Quest.lua:383", function() if window:IsShown() then Layout() end end)
+    ns:On("GET_ITEM_INFO_RECEIVED", "Quest.lua:384", function() if window:IsShown() then Layout() end end)
 end)

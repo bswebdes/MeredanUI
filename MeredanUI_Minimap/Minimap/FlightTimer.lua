@@ -198,7 +198,7 @@ ns.FlightTimerDemo = {
     IsActive = function() return flight ~= nil and flight.from == "Demo" end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "FlightTimer.lua:201", function()
     -- keep only our faction's table; the other one is never read
     local data, faction = ns.FLIGHT_TIME_DATA, UnitFactionGroup("player")
     if data and (faction == "Alliance" or faction == "Horde") then
@@ -210,7 +210,7 @@ ns:On("PLAYER_LOGIN", function()
     Place()
     -- Remember the destination when it is clicked (old and new taxi map)
     if TakeTaxiNode then
-        hooksecurefunc("TakeTaxiNode", function(index)
+        ns.Hook("Hook FlightTimer.lua:213", "TakeTaxiNode", function(index)
             pending = { from = CurrentNode(), to = TaxiNodeName(index), base = Enabled() and BaseTime(index) or nil }
         end)
     end
@@ -219,9 +219,9 @@ ns:On("PLAYER_LOGIN", function()
 end)
 
 -- Takeoff and landing: control lost/regained while on a taxi?
-ns:On("PLAYER_CONTROL_LOST", function()
+ns:On("PLAYER_CONTROL_LOST", "FlightTimer.lua:222", function()
     ns.After("Timer FlightTimer.lua:223", 0.2, function() if UnitOnTaxi("player") then Start() end end)
 end)
-ns:On("PLAYER_CONTROL_GAINED", function()
+ns:On("PLAYER_CONTROL_GAINED", "FlightTimer.lua:225", function()
     ns.After("Timer FlightTimer.lua:226", 0.2, function() if not UnitOnTaxi("player") then Land() end end)
 end)

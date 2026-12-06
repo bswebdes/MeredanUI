@@ -116,7 +116,7 @@ local function Create()
     screen:SetFrameStrata("FULLSCREEN_DIALOG")
     screen:EnableMouse(true) -- the world stays out of reach while the choice is open
     screen:EnableKeyboard(true)
-    screen:SetScript("OnKeyDown", function(self, key)
+    ns.SetScript(screen, "OnKeyDown", "OnKeyDown Hardcore.lua:119", function(self, key)
         -- Escape closes the test only; every other key reaches the game
         local close = test and key == "ESCAPE"
         if not InCombatLockdown() then self:SetPropagateKeyboardInput(not close) end
@@ -202,8 +202,8 @@ local function Create()
     keep = ns.UI.Button(screen, L["Keep playing"], function() Hide(true) end, 150)
     keep:SetPoint("BOTTOMRIGHT", -40, 40)
     keep:SetAlpha(0.45)
-    keep:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
-    keep:HookScript("OnLeave", function(self) self:SetAlpha(0.45) end)
+    ns.HookScript(keep, "OnEnter", "OnEnter Hardcore.lua:205", function(self) self:SetAlpha(1) end)
+    ns.HookScript(keep, "OnLeave", "OnLeave Hardcore.lua:206", function(self) self:SetAlpha(0.45) end)
 
     testLabel = screen:CreateFontString(nil, "OVERLAY")
     ns.SetFont(testLabel, 12, "")
@@ -305,7 +305,7 @@ function ns.HardcoreTest()
     Show(true)
 end
 
-ns:On("PLAYER_DEAD", function()
+ns:On("PLAYER_DEAD", "Hardcore.lua:308", function()
     if ns.char then ns.char.deaths = (ns.char.deaths or 0) + 1 end
     if not Enabled() or RealHardcore() then return end
     local _, instanceType = IsInInstance()
@@ -313,5 +313,5 @@ ns:On("PLAYER_DEAD", function()
     Show(false)
 end)
 -- brought back before the countdown ran out (resurrected, soulstone): stay in the game
-ns:On("PLAYER_ALIVE", function() if active and not test and not UnitIsDeadOrGhost("player") then Hide(true) end end)
-ns:On("PLAYER_UNGHOST", function() if active and not test then Hide(true) end end)
+ns:On("PLAYER_ALIVE", "Hardcore.lua:316", function() if active and not test and not UnitIsDeadOrGhost("player") then Hide(true) end end)
+ns:On("PLAYER_UNGHOST", "Hardcore.lua:317", function() if active and not test then Hide(true) end end)

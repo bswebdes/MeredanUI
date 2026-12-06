@@ -70,7 +70,7 @@ local function Glow(slot)
                     fade:SetDuration(0.5)
                     anim:SetLooping("BOUNCE")
                     local loops = 0
-                    anim:SetScript("OnLoop", function(self)
+                    ns.SetScript(anim, "OnLoop", "OnLoop AutoSpells.lua:73", function(self)
                         loops = loops + 1
                         if loops >= 6 then self:Stop() glow:Hide() end
                     end)
@@ -181,7 +181,7 @@ Process = function()
     if ns.RefreshSpellRanks then ns.RefreshSpellRanks() end
 end
 
-ns:On("LEARNED_SPELL_IN_SKILL_LINE", function(_, id, line, isGuildPerk)
+ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoSpells.lua:184", function(_, id, line, isGuildPerk)
     if not ready or isGuildPerk or not id or not (RanksOn() or PlaceOn()) then return end
     queue[#queue + 1] = { id = id, line = line }
     -- the spellbook (ranks, low-rank flags) is only up to date a moment later; "train all"
@@ -192,8 +192,8 @@ ns:On("LEARNED_SPELL_IN_SKILL_LINE", function(_, id, line, isGuildPerk)
     end
 end)
 
-ns:On("PLAYER_ENTERING_WORLD", function()
+ns:On("PLAYER_ENTERING_WORLD", "AutoSpells.lua:195", function()
     ready = false
     ns.After("Timer AutoSpells.lua:197", 10, function() ready = true end)
 end)
-ns:On("PLAYER_LEAVING_WORLD", function() ready = false end)
+ns:On("PLAYER_LEAVING_WORLD", "AutoSpells.lua:199", function() ready = false end)

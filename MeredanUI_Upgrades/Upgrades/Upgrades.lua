@@ -439,7 +439,7 @@ local function Rebuild()
 end
 -- Save memory: keep only the player's class specs (the table holds ~40 specs with ~70 trinkets
 -- each); the rest is garbage collected
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Upgrades.lua:442", function()
     local _, _, classID = UnitClass("player")
     if not classID or ns.IS_FOREVER then return end
     local keep = {}
@@ -454,10 +454,10 @@ ns:On("PLAYER_LOGIN", function()
         if not key:find("^" .. classID .. "%-") then DATA.fallback[key] = nil end
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", Rebuild)
-ns:On("PLAYER_EQUIPMENT_CHANGED", Rebuild)
-ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", Rebuild)
-ns:On("GET_ITEM_INFO_RECEIVED", function() if ns.RefreshBags then ns.RefreshBags() end end)
+ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:457", Rebuild)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:458", Rebuild)
+ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:459", Rebuild)
+ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:460", function() if ns.RefreshBags then ns.RefreshBags() end end)
 
 -- timed while /mui perf runs
 ns.AddUpgradeLine = ns.PerfProbe("Upgrades: tooltip", ns.AddUpgradeLine)

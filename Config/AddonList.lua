@@ -275,11 +275,11 @@ local function Row(i)
     row.title = UI.Text(row, 13, "LEFT")
     row.title:SetPoint("RIGHT", row.status, "LEFT", -10, 0)
     row.title:SetWordWrap(false)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter AddonList.lua:278", function(self)
         if not self.entry.header then ShowTooltip(self) end
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    row:SetScript("OnClick", function(self, button)
+    ns.SetScript(row, "OnLeave", "OnLeave AddonList.lua:281", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnClick", "OnClick AddonList.lua:282", function(self, button)
         if self.entry.header then HeaderClick(self, button) elseif button == "LeftButton" then Toggle(self) end
     end)
     rows[i] = row
@@ -421,9 +421,9 @@ local function CreateWindow()
     charButton.label:SetWordWrap(false)
     local chevron = UI.Icon(charButton, "ChevronDown", 10, UI.MUTED)
     chevron:SetPoint("RIGHT", -8, 0)
-    charButton:SetScript("OnEnter", function() charBg:SetColorTexture(unpack(UI.HOVER)) end)
-    charButton:SetScript("OnLeave", function() charBg:SetColorTexture(unpack(UI.FIELD)) end)
-    charButton:SetScript("OnClick", function(self)
+    ns.SetScript(charButton, "OnEnter", "OnEnter AddonList.lua:424", function() charBg:SetColorTexture(unpack(UI.HOVER)) end)
+    ns.SetScript(charButton, "OnLeave", "OnLeave AddonList.lua:425", function() charBg:SetColorTexture(unpack(UI.FIELD)) end)
+    ns.SetScript(charButton, "OnClick", "OnClick AddonList.lua:426", function(self)
         local items = {
             { value = "me", label = UnitName("player") or "" },
             { value = "all", label = ALL_CHARACTERS or L["All characters"] },
@@ -441,7 +441,7 @@ local function CreateWindow()
     searchHint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     searchHint:SetPoint("LEFT", 10, 0)
     searchHint:SetText(SEARCH or L["Search"])
-    searchBox:HookScript("OnTextChanged", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged AddonList.lua:444", function(self)
         searchHint:SetShown(self:GetText() == "")
         Refresh()
     end)
@@ -492,11 +492,11 @@ local function CreateWindow()
     reloadEdges = ns.AddBorder(reloadButton, true)
     for _, edge in ipairs(reloadEdges) do edge:SetVertexColor(unpack(UI.ACCENT)) end
 
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow AddonList.lua:495", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
         Refresh()
     end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnHide", "OnHide AddonList.lua:499", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
         UI.CloseList()
         C_AddOns.SaveAddOns()
@@ -510,7 +510,7 @@ local function Open()
 end
 ns.OpenAddonList = Open
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "AddonList.lua:513", function()
     if not Enabled() or not AddonList then return end
     Snapshot()
     -- Blizzard's list: no panel management (ShowUIPanel then just calls Show), parked invisibly.
@@ -522,7 +522,7 @@ ns:On("PLAYER_LOGIN", function()
     end
     Unmanage()
     AddonList:SetParent(hidden)
-    hooksecurefunc(AddonList, "Show", function(self)
+    ns.Hook("Hook AddonList.lua:525", AddonList, "Show", function(self)
         self:Hide()
         Open()
     end)

@@ -61,7 +61,7 @@ end
 local function Hook()
     if not GameMenuFrame or not GameMenuFrame.InitButtons or button ~= nil then return end
     button = false
-    hooksecurefunc(GameMenuFrame, "InitButtons", function(menu)
+    ns.Hook("Hook GameMenu.lua:64", GameMenuFrame, "InitButtons", function(menu)
         Fonts()
         SkinFrame(menu)
         if not button then Create(menu) end
@@ -89,12 +89,12 @@ end
 -- Blizzard's secure FramePositionDelegate, so calling it from addon code is safe. Windows the menu
 -- itself opens (Options, AddOns, Macros ...) hide the menu first, so they never get here.
 -- Smooth: the menu goes in the same frame (no flash of both).
-hooksecurefunc("ShowUIPanel", function(frame)
+ns.Hook("Hook GameMenu.lua:92", "ShowUIPanel", function(frame)
     if not GameMenuFrame or frame == GameMenuFrame or not GameMenuFrame:IsShown() then return end
     if not (frame and frame.IsShown and frame:IsShown()) then return end
     HideUIPanel(GameMenuFrame) -- the window itself fades in via ns.ResetWindowPosition
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "GameMenu.lua:98", function()
     if GameMenuFrame then Hook() else EventUtil.ContinueOnAddOnLoaded("Blizzard_GameMenu", Hook) end
 end)

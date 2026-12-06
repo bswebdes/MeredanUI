@@ -29,15 +29,44 @@ function ns.ModuleLoaded(area)
 end
 
 -------------------------------------------------------------------------------
---  Timers and OnUpdate scripts with a name (file:line), so the stutter recorder (module mUI Dev)
---  and /mui perf can say which one ran in a slow frame (ns.PerfProbe, Perf.lua). Without a
---  measurement a one-shot timer gets the bare function; tickers and OnUpdate scripts live long,
---  so they are always wrapped (one flag check per call).
+--  Every way mUI code gets run carries a name (file:line), so the stutter recorder (module mUI Dev)
+--  and /mui perf can say which part ran in a slow frame: event handlers (ns:On), timers, frame
+--  scripts, hooks (ns.PerfProbe, Perf.lua). Without a measurement a one-shot timer gets the bare
+--  function; everything long-lived is always wrapped (one flag check per call).
+--  Coverage: time in measured code, counted once at the outermost level (probes nest). The
+--  recorder compares it with the profiler's time for mUI: what is left is code nothing names yet.
 -------------------------------------------------------------------------------
+local probeDepth, covered = 0, 0
+function ns.ProbeEnter() probeDepth = probeDepth + 1 end
+function ns.ProbeLeave(ms)
+    probeDepth = probeDepth - 1
+    if probeDepth <= 0 then probeDepth, covered = 0, covered + ms end
+end
+-- per frame (recorder): measured time since the last call; also heals the depth after an error
+function ns.TakeCovered()
+    local value = covered
+    covered, probeDepth = 0, 0
+    return value
+end
+
 local function Probed(label, fn)
     if type(fn) ~= "function" or not ns.PerfProbe then return fn end
     return ns.PerfProbe(label, fn)
 end
+-- OnEvent: one name per event (made once, then cached)
+local function ProbedOnEvent(label, fn)
+    if type(fn) ~= "function" or not ns.PerfProbe then return fn end
+    local byEvent = {}
+    return function(self, event, ...)
+        local probe = byEvent[event]
+        if not probe then
+            probe = ns.PerfProbe(label .. " " .. tostring(event), fn)
+            byEvent[event] = probe
+        end
+        return probe(self, event, ...)
+    end
+end
+ns.ProbedOnEvent = ProbedOnEvent
 function ns.After(label, delay, fn)
     if ns.ProbesOn and ns.ProbesOn() then fn = Probed(label, fn) end
     return C_Timer.After(delay, fn)
@@ -51,6 +80,17 @@ function ns.NewTicker(label, interval, fn, iterations)
 end
 function ns.SetOnUpdate(frame, label, fn) frame:SetScript("OnUpdate", Probed(label, fn)) end
 function ns.HookOnUpdate(frame, label, fn) frame:HookScript("OnUpdate", Probed(label, fn)) end
+function ns.SetScript(frame, script, label, fn)
+    frame:SetScript(script, script == "OnEvent" and ProbedOnEvent(label, fn) or Probed(label, fn))
+end
+function ns.HookScript(frame, script, label, fn)
+    frame:HookScript(script, script == "OnEvent" and ProbedOnEvent(label, fn) or Probed(label, fn))
+end
+-- hooksecurefunc("Name", fn) or hooksecurefunc(table, "Name", fn)
+function ns.Hook(label, a, b, c)
+    if c ~= nil then return hooksecurefunc(a, b, Probed(label .. " " .. tostring(b), c)) end
+    return hooksecurefunc(a, Probed(label .. " " .. tostring(a), b))
+end
 -- Addon folder of a module, nil while the area still lives inside this addon
 function ns.ModuleAddon(area)
     local name = ADDON_NAME .. "_" .. area
@@ -146,23 +186,62 @@ local SafeCall = securecallfunction or function(fn, ...)
     local ok, err = pcall(fn, ...)
     if not ok then geterrorhandler()(err) end
 end
+local labels = {} -- [event][handler] = "EVENT file:line" (ns:On with a label)
+local function Label(event, fn)
+    local names = labels[event]
+    return names and names[fn] or event
+end
 local eventFrame = CreateFrame("Frame")
+
+-- Start-up: load time per addon (from the previous addon's ADDON_LOADED to this one's, so the time
+-- of its files) and every PLAYER_LOGIN / first PLAYER_ENTERING_WORLD handler. Always on: these
+-- events come once. The recorder (module mUI Dev) saves it.
+ns.startup = { addons = {}, login = {} }
+local lastLoaded = debugprofilestop() -- the base starts here (its locales before are tiny)
+local loadFrame = CreateFrame("Frame")
+loadFrame:RegisterEvent("ADDON_LOADED")
+loadFrame:SetScript("OnEvent", function(_, _, name)
+    local now = debugprofilestop()
+    local list = ns.startup.addons
+    if #list < 200 then list[#list + 1] = { name, now - lastLoaded } end
+    lastLoaded = now
+end)
+local startupEvents = { PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true }
+
 local function Dispatch(_, event, ...)
     local list = handlers[event]
     if not list then return end
+    if startupEvents[event] then
+        startupEvents[event] = nil
+        for i = 1, #list do
+            local start = debugprofilestop()
+            SafeCall(list[i], event, ...)
+            local login = ns.startup.login
+            login[#login + 1] = { Label(event, list[i]), debugprofilestop() - start }
+        end
+        return
+    end
     for i = 1, #list do SafeCall(list[i], event, ...) end
 end
 eventFrame:SetScript("OnEvent", Dispatch)
 
 -- Measurement (/mui perf, Core/Perf.lua): while a sink is set the dispatcher is swapped for a
 -- timed one; otherwise there is no extra cost at all.
+-- Each handler is timed on its own and named "EVENT file:line" (or just the event).
 local eventSink
-local function DispatchTimed(_, event, ...)
+local function DispatchTimed(frame, event, ...)
     local list = handlers[event]
     if not list then return end
-    local start = debugprofilestop()
-    for i = 1, #list do SafeCall(list[i], event, ...) end
-    eventSink(event, debugprofilestop() - start)
+    if startupEvents[event] then return Dispatch(frame, event, ...) end
+    for i = 1, #list do
+        local fn = list[i]
+        ns.ProbeEnter()
+        local start = debugprofilestop()
+        SafeCall(fn, event, ...)
+        local ms = debugprofilestop() - start
+        ns.ProbeLeave(ms)
+        eventSink(Label(event, fn), ms)
+    end
 end
 function ns.SetEventSink(sink)
     eventSink = sink
@@ -172,7 +251,14 @@ function ns.GetEventSink() return eventSink end
 -- set by the stutter recorder (module mUI Dev): /mui perf hands the dispatcher back to it when done
 ns.recorderEventSink = nil
 
-function ns:On(event, fn)
+-- ns:On(event, fn) or ns:On(event, "file:line", fn)
+function ns:On(event, label, fn)
+    if fn == nil then
+        fn = label
+    else
+        labels[event] = labels[event] or {}
+        labels[event][fn] = event .. " " .. label
+    end
     if not handlers[event] then
         -- events differ between Retail and Forever: an unknown one would throw and abort the calling file
         if C_EventUtils and C_EventUtils.IsEventValid and not C_EventUtils.IsEventValid(event) then
@@ -193,12 +279,14 @@ end
 -- "Quests changed": QUEST_LOG_UPDATE comes in bursts (every kill, loot, objective). Subscribers
 -- run once per burst, 0.2 s after the first event.
 local questSubscribers, questPending = {}, false
-function ns.OnQuestsChanged(fn)
+-- ns.OnQuestsChanged(fn) or ns.OnQuestsChanged("file:line", fn)
+function ns.OnQuestsChanged(label, fn)
+    if fn == nil then fn = label else fn = Probed("Quests changed " .. label, fn) end
     if #questSubscribers == 0 then
-        ns:On("QUEST_LOG_UPDATE", function()
+        ns:On("QUEST_LOG_UPDATE", "Core.lua:286", function()
             if questPending then return end
             questPending = true
-            ns.After("Timer Core.lua:201", 0.2, function()
+            ns.After("Timer Core.lua:289", 0.2, function()
                 questPending = false
                 for i = 1, #questSubscribers do SafeCall(questSubscribers[i]) end
             end)
@@ -250,7 +338,7 @@ function ns.AfterCombat(fn)
     if not InCombatLockdown() then return fn() end
     table.insert(afterCombat, fn)
 end
-ns:On("PLAYER_REGEN_ENABLED", function()
+ns:On("PLAYER_REGEN_ENABLED", "Core.lua:341", function()
     local queue = afterCombat
     afterCombat = {}
     -- each on its own: one failing callback (a module or a plugin) must not drop the rest
@@ -274,7 +362,7 @@ end
 local function QueueKeepers()
     if keepPending then return end
     keepPending = true
-    ns.After("Timer Core.lua:277", 0, RunKeepers) -- next frame: Blizzard's handler has finished
+    ns.After("Timer Core.lua:365", 0, RunKeepers) -- next frame: Blizzard's handler has finished
 end
 local KEEP_EVENTS = {
     "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED",
@@ -285,9 +373,9 @@ local keepTicker
 function ns.KeepPlaced(check, apply)
     keepers[#keepers + 1] = { check = check, apply = apply }
     if not keepTicker then
-        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, QueueKeepers) end -- skips unknown events
+        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, "Core.lua:376", QueueKeepers) end -- skips unknown events
         if EventRegistry then EventRegistry:RegisterCallback("EditMode.Exit", QueueKeepers, keepers) end
-        keepTicker = ns.NewTicker("Timer Core.lua:290", 1, RunKeepers)
+        keepTicker = ns.NewTicker("Timer Core.lua:378", 1, RunKeepers)
     end
     if not InCombatLockdown() then apply() end
 end
@@ -678,7 +766,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:769", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -823,7 +911,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Core.lua:914", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -922,7 +1010,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:925", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1013", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -955,4 +1043,4 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", function() ns.After("Timer Core.lua:958", 5, CheckModuleVersions) end)
+ns:On("PLAYER_LOGIN", "Core.lua:1046", function() ns.After("Timer Core.lua:1046", 5, CheckModuleVersions) end)

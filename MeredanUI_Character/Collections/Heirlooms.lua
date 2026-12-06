@@ -73,22 +73,22 @@ local function Refresh()
 end
 
 local function Wire(row)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnClick", "OnClick Heirlooms.lua:76", function(self)
         if not self.item then return end
         selectedID = self.item.id
         list:Render()
         ShowPreview()
     end)
-    row:SetScript("OnDoubleClick", function(self)
+    ns.SetScript(row, "OnDoubleClick", "OnDoubleClick Heirlooms.lua:82", function(self)
         if self.item and self.item.owned then C_Heirloom.CreateHeirloom(self.item.id) end
     end)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Heirlooms.lua:85", function(self)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.item.id)
         GameTooltip:Show()
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Heirlooms.lua:91", function() GameTooltip:Hide() end)
 end
 
 local function Create(p)
@@ -152,4 +152,4 @@ C.Register({
     end,
 })
 
-ns:On("HEIRLOOMS_UPDATED", function() C.RefreshTab("heirlooms") end)
+ns:On("HEIRLOOMS_UPDATED", "Heirlooms.lua:155", function() C.RefreshTab("heirlooms") end)

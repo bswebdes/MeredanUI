@@ -84,7 +84,7 @@ local function Filter(_, _, message, author, ...)
     return false, Tag(dungeon) .. message, author, ...
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "LFGHighlight.lua:87", function()
     if not ns.IS_FOREVER then return end
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
     for _, event in ipairs({ "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL" }) do addFilter(event, Filter) end

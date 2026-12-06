@@ -34,8 +34,10 @@ local probeSink
 function ns.SetProbeSink(sink) probeSink = sink end
 function ns.ProbesOn() return active or probeSink ~= nil end
 
+local ProbeEnter, ProbeLeave = ns.ProbeEnter, ns.ProbeLeave -- coverage (Core.lua)
 local function Finish(name, start, ...)
     local ms = debugprofilestop() - start
+    ProbeLeave(ms)
     if active then Record(probes, name, ms) end
     if probeSink then probeSink(name, ms) end
     return ...
@@ -45,6 +47,7 @@ end
 function ns.PerfProbe(name, fn)
     return function(...)
         if not (active or probeSink) then return fn(...) end
+        ProbeEnter()
         return Finish(name, debugprofilestop(), fn(...))
     end
 end
@@ -82,6 +85,51 @@ local function PerAddon(metric, name)
     return ok and type(value) == "number" and value or 0
 end
 
+-- Per frame (once, whoever asks first: the stutter recorder or a running measurement):
+--   covered = time in named mUI code (Core.lua), garbage made / freed (collectgarbage counts all
+--   addons). mUI's total from the profiler only when asked (31 addon lookups).
+local DEV_ADDON = ADDON_NAME .. "_Dev" -- the recorder itself: not part of what it measures
+local sample = { covered = 0, made = 0, freed = 0 }
+local lastSample, lastMemory = -1, collectgarbage("count")
+function ns.PerfMuiTime()
+    if not (Profiler and Metric) then return 0 end
+    local total = 0
+    for _, name in ipairs(MuiAddons()) do
+        if name ~= DEV_ADDON then
+            local ok, value = pcall(Profiler.GetAddOnMetric, name, Metric.LastTime)
+            if ok and type(value) == "number" and not (issecretvalue and issecretvalue(value)) then total = total + value end
+        end
+    end
+    return total
+end
+-- the measurement run's frame statistics (/mui perf): frames, mUI time, measured time, slow frames
+local frameStats
+local LOADING = 2 -- s: a frame this long is a loading screen, not a stutter
+function ns.PerfSample(elapsed)
+    local now = GetTime()
+    if now == lastSample then return sample end
+    lastSample = now
+    sample.covered = ns.TakeCovered()
+    local memory = collectgarbage("count")
+    local delta = memory - lastMemory
+    lastMemory = memory
+    sample.made, sample.freed = math.max(delta, 0), math.max(-delta, 0)
+    if frameStats and elapsed and elapsed < LOADING then
+        local mui = ns.PerfMuiTime()
+        frameStats.frames = frameStats.frames + 1
+        frameStats.mui = frameStats.mui + mui
+        frameStats.covered = frameStats.covered + math.min(sample.covered, mui)
+        frameStats.garbage = frameStats.garbage + sample.made
+        if mui > 16 then frameStats.over16 = frameStats.over16 + 1 end
+        if mui > 50 then frameStats.over50 = frameStats.over50 + 1 end
+        if mui > frameStats.worst then frameStats.worst = mui end
+    end
+    return sample
+end
+-- without the recorder a running measurement samples on its own
+local sampler = CreateFrame("Frame")
+local function SamplerOnUpdate(_, elapsed) ns.PerfSample(elapsed) end
+
 -- This session's part starts now (a new measurement or one resumed after a reload)
 local function BeginSession()
     events, probes = run.events, run.probes
@@ -98,6 +146,9 @@ local function BeginSession()
         end
     end
     ns.SetEventSink(EventSink)
+    run.frames = run.frames or { frames = 0, mui = 0, covered = 0, garbage = 0, over16 = 0, over50 = 0, worst = 0 }
+    frameStats = run.frames
+    sampler:SetScript("OnUpdate", SamplerOnUpdate)
 end
 
 local function Start()
@@ -124,8 +175,8 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", FoldSession)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:178", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:179", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
     BeginSession()
@@ -146,6 +197,8 @@ local function Report()
     if not active then return ns.Print(L["No measurement running. Start with /mui perf start."]) end
     FoldSession()
     active = false
+    frameStats = nil
+    sampler:SetScript("OnUpdate", nil)
     ns.SetEventSink(ns.recorderEventSink) -- the stutter recorder (module mUI Dev) gets it back, if it runs
     ns.root.perfRun = nil
     local seconds = math.max(run.seconds, 0.001)
@@ -193,6 +246,32 @@ local function Report()
                 P("  " .. L["Top addons (ms): %s"], table.concat(parts, ", "))
             end
         end
+    end
+
+    -- Targets (green / yellow / red): what "mUI runs smoothly" means, checked the same way every run
+    local f = run.frames
+    if f and f.frames > 0 then
+        local minutes = math.max(seconds / 60, 1 / 60)
+        local function Light(value, green, yellow)
+            return value <= green and "|cff40ff40OK|r" or value <= yellow and "|cffffd040WATCH|r" or "|cffff4040BAD|r"
+        end
+        local avg = f.mui / f.frames
+        local unmeasured = f.mui > 0 and (f.mui - f.covered) / f.mui * 100 or 0
+        P("Targets (%d frames, loading screens left out):", f.frames)
+        P("  %s  mUI per frame: %.2f ms (OK under 1, WATCH under 2.5)", Light(avg, 1, 2.5), avg)
+        P("  %s  frames over 16 ms by mUI: %d = %.1f per minute (OK 0, WATCH up to 1)", Light(f.over16 / minutes, 0, 1), f.over16, f.over16 / minutes)
+        P("  %s  slowest mUI frame: %.0f ms (OK under 16, WATCH under 50) · over 50 ms: %d", Light(f.worst, 16, 50), f.worst, f.over50)
+        P("  %s  not named by any probe: %.0f %% of mUI's time (OK under 5, WATCH under 20)", Light(unmeasured, 5, 20), unmeasured)
+        P("  garbage made (all addons): %.0f KB per minute", f.garbage / minutes)
+    end
+    local load = ns.startup and ns.startup.addons
+    if load and #load > 0 then
+        local total = 0
+        for _, entry in ipairs(load) do
+            if entry[1] == ADDON_NAME or entry[1]:find("^" .. ADDON_NAME .. "_") then total = total + entry[2] end
+        end
+        P("  load time of mUI at login: %.2f s (OK under 1.5, WATCH under 3) %s", total / 1000,
+            total <= 1500 and "|cff40ff40OK|r" or total <= 3000 and "|cffffd040WATCH|r" or "|cffff4040BAD|r")
     end
 
     -- Events (mUI dispatcher)

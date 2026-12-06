@@ -141,22 +141,22 @@ local function Create(petFrame)
     hl:SetPoint("TOPLEFT", ns.ItemInset(nil, 1), -ns.ItemInset(nil, 1))
     hl:SetPoint("BOTTOMRIGHT", -ns.ItemInset(nil, 1), ns.ItemInset(nil, 1))
     hl:SetColorTexture(1, 1, 1, 0.08)
-    button:SetScript("OnEnter", OnEnter)
-    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnEnter", "OnEnter PetHelper.lua:144", OnEnter)
+    ns.SetScript(button, "OnLeave", "OnLeave PetHelper.lua:145", function() GameTooltip:Hide() end)
     button:Hide()
 end
 
 function ns.UpdatePetHelper() Refresh() end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "PetHelper.lua:151", function()
     if not Supported() or select(2, UnitClass("player")) ~= "HUNTER" then return end
     local petFrame = ns.smallFrames and ns.smallFrames.pet
     if not petFrame then return end
     Create(petFrame)
     lastMood = HunterPet() and Mood() or nil
     Refresh()
-    ns:On("UNIT_PET", function(_, unit) if unit == "player" then lastMood = nil; Refresh(); lastMood = HunterPet() and Mood() or nil end end)
-    ns:On("UNIT_HAPPINESS", function(_, unit) if not unit or unit == "pet" then OnHappiness() end end)
-    ns:On("BAG_UPDATE_DELAYED", Refresh)
-    ns:On("LEARNED_SPELL_IN_SKILL_LINE", Refresh)
+    ns:On("UNIT_PET", "PetHelper.lua:158", function(_, unit) if unit == "player" then lastMood = nil; Refresh(); lastMood = HunterPet() and Mood() or nil end end)
+    ns:On("UNIT_HAPPINESS", "PetHelper.lua:159", function(_, unit) if not unit or unit == "pet" then OnHappiness() end end)
+    ns:On("BAG_UPDATE_DELAYED", "PetHelper.lua:160", Refresh)
+    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "PetHelper.lua:161", Refresh)
 end)

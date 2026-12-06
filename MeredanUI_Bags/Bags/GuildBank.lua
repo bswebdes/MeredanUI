@@ -361,16 +361,16 @@ local function CreateFachTab(i)
     tab.marker:SetPoint("TOPLEFT", tab.icon)
     tab.marker:SetPoint("BOTTOMLEFT", tab.icon)
     tab.marker:SetWidth(2 * ns.PixelSize())
-    tab:SetScript("OnClick", function(_, mouse)
+    ns.SetScript(tab, "OnClick", "OnClick GuildBank.lua:364", function(_, mouse)
         if not tab.usable then return end
         if mouse == "RightButton" then EditTab(i) else SelectTab(i) end
     end)
-    tab:SetScript("OnEnter", function(self)
+    ns.SetScript(tab, "OnEnter", "OnEnter GuildBank.lua:368", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.tooltip or "", 1, 1, 1, 1, true)
         GameTooltip:Show()
     end)
-    tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(tab, "OnLeave", "OnLeave GuildBank.lua:373", function() GameTooltip:Hide() end)
     tab:Hide()
     fachTabs[i] = tab
 end
@@ -426,7 +426,7 @@ local function CreateWindow()
         tab:SetSize(tab.text:GetUnboundedStringWidth() + 16, 22)
         tab.line = UI.Diamond(tab, 6) -- rune look: accent diamond marks the active tab
         tab.line:SetPoint("LEFT", 2, 0)
-        tab:SetScript("OnClick", function() if mode ~= key then SetMode(key) end end)
+        ns.SetScript(tab, "OnClick", "OnClick GuildBank.lua:429", function() if mode ~= key then SetMode(key) end end)
         if previous then
             tab:SetPoint("LEFT", previous, "RIGHT", 14, 0)
         else
@@ -447,7 +447,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(L["Search"])
-    searchBox:HookScript("OnTextChanged", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged GuildBank.lua:450", function(self)
         hint:SetShown(self:GetText() == "")
         ApplySearch()
     end)
@@ -468,16 +468,16 @@ local function CreateWindow()
     logFrame:SetMaxLines(500)
     logFrame:SetHyperlinksEnabled(true)
     logFrame:EnableMouseWheel(true)
-    logFrame:SetScript("OnMouseWheel", function(self, delta)
+    ns.SetScript(logFrame, "OnMouseWheel", "OnMouseWheel GuildBank.lua:471", function(self, delta)
         if delta > 0 then self:ScrollUp() else self:ScrollDown() end
     end)
-    logFrame:SetScript("OnHyperlinkEnter", function(self, link)
+    ns.SetScript(logFrame, "OnHyperlinkEnter", "OnHyperlinkEnter GuildBank.lua:474", function(self, link)
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
         GameTooltip:SetHyperlink(link)
         GameTooltip:Show()
     end)
-    logFrame:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
-    logFrame:SetScript("OnHyperlinkClick", function(_, link, text) HandleModifiedItemClick(text or link) end)
+    ns.SetScript(logFrame, "OnHyperlinkLeave", "OnHyperlinkLeave GuildBank.lua:479", function() GameTooltip:Hide() end)
+    ns.SetScript(logFrame, "OnHyperlinkClick", "OnHyperlinkClick GuildBank.lua:480", function(_, link, text) HandleModifiedItemClick(text or link) end)
 
     local infoArea = CreateFrame("Frame", nil, area)
     infoArea:SetAllPoints()
@@ -490,7 +490,7 @@ local function CreateWindow()
     infoBox:SetMaxLetters(500)
     infoBox:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     infoBox:SetTextColor(unpack(UI.TEXT))
-    infoBox:SetScript("OnEscapePressed", infoBox.ClearFocus)
+    ns.SetScript(infoBox, "OnEscapePressed", "OnEscapePressed GuildBank.lua:493", infoBox.ClearFocus)
     infoSave = UI.Button(infoArea, SAVE_CHANGES or "Save", function()
         SaveInfo()
         infoBox:ClearFocus()
@@ -542,7 +542,7 @@ local function CreateWindow()
 
     for i = 1, MaxTabs() do CreateFachTab(i) end
 
-    window:SetScript("OnShow", function()
+    ns.SetScript(window, "OnShow", "OnShow GuildBank.lua:545", function()
         ns.WindowOpened(window)
         ns.ResetWindowPosition(window, "guildbank", true)
         mode = "bank"
@@ -551,7 +551,7 @@ local function CreateWindow()
         Update()
         ns.OpenBagWindow(window) -- open the bags too, like the bank
     end)
-    window:SetScript("OnHide", function()
+    ns.SetScript(window, "OnHide", "OnHide GuildBank.lua:554", function()
         SaveInfo()
         searchBox:SetText("")
         searchBox:ClearFocus()
@@ -582,7 +582,7 @@ end
 local function Park()
     if not GuildBankFrame:GetScript("OnHide") then return end
     -- remove OnHide first, else parking closes the guild bank on the server
-    GuildBankFrame:SetScript("OnHide", nil)
+    ns.SetScript(GuildBankFrame, "OnHide", "OnHide GuildBank.lua:585", nil)
     GuildBankFrame:SetParent(hidden)
 end
 
@@ -609,42 +609,42 @@ local function Open(retried)
     window:Show()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "GuildBank.lua:612", function()
     if not Enabled() or C_AddOns.IsAddOnLoaded("BetterBags") then return end
     -- create the window now (slots on open: Blizzard's template loads with the guild bank)
     CreateWindow()
     ns.layoutFrames.guildbank = window
     -- runs after Blizzard's interaction manager (registered earlier), which loads and shows the frame
-    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(_, kind)
+    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "GuildBank.lua:618", function(_, kind)
         if kind == Enum.PlayerInteractionType.GuildBanker then Open() end
     end)
-    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", function(_, kind)
+    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "GuildBank.lua:621", function(_, kind)
         if kind ~= Enum.PlayerInteractionType.GuildBanker then return end
         if window then window:Hide() end
         Unpark()
     end)
     for _, event in ipairs({ "GUILDBANKBAGSLOTS_CHANGED", "GUILDBANK_ITEM_LOCK_CHANGED", "GUILDBANK_UPDATE_MONEY",
         "GUILDBANK_UPDATE_WITHDRAWMONEY" }) do
-        ns:On(event, Refresh)
+        ns:On(event, "GuildBank.lua:628", Refresh)
     end
     for _, event in ipairs({ "GUILDBANK_UPDATE_TABS", "GUILD_ROSTER_UPDATE" }) do
-        ns:On(event, function()
+        ns:On(event, "GuildBank.lua:631", function()
             if not (window and window:IsShown()) then return end
             SelectAvailableTab()
             Refresh()
         end)
     end
-    ns:On("GUILDBANKLOG_UPDATE", function()
+    ns:On("GUILDBANKLOG_UPDATE", "GuildBank.lua:637", function()
         if not (window and window:IsShown()) then return end
         if mode == "log" then FillItemLog() elseif mode == "moneylog" then FillMoneyLog() end
     end)
-    ns:On("GUILDBANK_UPDATE_TEXT", function(_, tab)
+    ns:On("GUILDBANK_UPDATE_TEXT", "GuildBank.lua:641", function(_, tab)
         if not (window and window:IsShown()) or tab ~= GetCurrentGuildBankTab() then return end
         local text = GetGuildBankText(tab) or ""
         infoBox:SetText(text)
         infoBox.original = text
     end)
-    ns:On("GUILDBANK_TEXT_CHANGED", function(_, tab)
+    ns:On("GUILDBANK_TEXT_CHANGED", "GuildBank.lua:647", function(_, tab)
         if window and window:IsShown() and tonumber(tab) == GetCurrentGuildBankTab() then QueryGuildBankText(tab) end
     end)
 end)

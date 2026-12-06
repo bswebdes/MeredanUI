@@ -25,7 +25,7 @@ local function Round(value)
 end
 
 local data
-local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0 }
+local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0, garbage = 0 }
 -- mUI's own event handlers in this frame (Core.lua's dispatcher reports each one): the profiler books
 -- them all on the base addon, so this says which part of mUI it was. One table, wiped every frame.
 local frameEvents = {}
@@ -81,6 +81,9 @@ end
 local function OnFrame(_, elapsed)
     if not ns.Dev.Recording("stutters") then return end
     local ms = elapsed * 1000
+    -- every frame: named mUI time and garbage (Perf.lua); takes this frame's numbers off the counters
+    local frameSample = ns.PerfSample and ns.PerfSample(elapsed)
+    if frameSample then minute.garbage = minute.garbage + frameSample.made end
     minute.frames = minute.frames + 1
     minute.time = minute.time + elapsed
     if ms > minute.worst then minute.worst = ms end
@@ -91,8 +94,17 @@ local function OnFrame(_, elapsed)
             local game = Profiler.GetApplicationMetric(Metric.LastTime)
             local addons = Profiler.GetOverallMetric(Metric.LastTime)
             local events, parts = TopOf(frameEvents), TopOf(frameParts)
-            return ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s%s%s"):format(date("%H:%M:%S"),
-                math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5),
+            -- coverage: mUI's whole time (profiler) against what the probes named; the rest needs a new probe
+            local cover = ""
+            if frameSample and ns.PerfMuiTime then
+                local mui = ns.PerfMuiTime()
+                if mui >= 1 then
+                    cover = (" · mUI %s ms, unnamed %s ms"):format(Round(mui), Round(math.max(mui - frameSample.covered, 0)))
+                end
+                if frameSample.freed >= 256 then cover = cover .. (" · GC freed %d KB"):format(frameSample.freed) end
+            end
+            return ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s%s%s%s"):format(date("%H:%M:%S"),
+                math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5), cover,
                 events ~= "" and (" · mUI events: " .. events) or "", parts ~= "" and (" · mUI parts: " .. parts) or "")
         end)
         Push(data.hitches, ok and line or (date("%H:%M:%S") .. ("  frame %d ms · (details unreadable)"):format(math.floor(ms + 0.5))), MAX_HITCHES)
@@ -100,10 +112,10 @@ local function OnFrame(_, elapsed)
     wipe(frameEvents)
     wipe(frameParts)
     if minute.time >= 60 then
-        Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · busiest: %s"):format(date("%H:%M"),
+        Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · garbage %d KB (all addons) · busiest: %s"):format(date("%H:%M"),
             math.floor(minute.frames / minute.time + 0.5), minute.drops, math.floor(minute.worst + 0.5),
-            Top(Metric.RecentAverageTime, 3)), MAX_MINUTES)
-        minute.frames, minute.time, minute.drops, minute.worst = 0, 0, 0, 0
+            math.floor(minute.garbage + 0.5), Top(Metric.RecentAverageTime, 3)), MAX_MINUTES)
+        minute.frames, minute.time, minute.drops, minute.worst, minute.garbage = 0, 0, 0, 0, 0
     end
 end
 
@@ -188,6 +200,40 @@ ns:On("PLAYER_LOGIN", function()
     frame:SetScript("OnUpdate", OnFrame)
 end)
 ns:On("PLAYER_LOGOUT", function() if data then pcall(SessionTable) end end)
+
+-- Start-up breakdown (Core.lua ns.startup): load time per addon and the slowest login handlers.
+-- Kept for the last 5 logins/reloads.
+local function SortedTop(list, count, filter)
+    local copy = {}
+    for _, entry in ipairs(list) do if not filter or filter(entry[1]) then copy[#copy + 1] = entry end end
+    table.sort(copy, function(a, b) return a[2] > b[2] end)
+    local out, total = {}, 0
+    for _, entry in ipairs(copy) do total = total + entry[2] end
+    for i = 1, math.min(count, #copy) do out[i] = ("%s %d ms"):format(copy[i][1], math.floor(copy[i][2] + 0.5)) end
+    return out, total
+end
+local function SaveStartup()
+    local startup = ns.startup
+    if not (data and startup) then return end
+    local function IsMui(name) return name == "MeredanUI" or name:find("^MeredanUI_") ~= nil end
+    local muiLoad, muiTotal = SortedTop(startup.addons, 12, IsMui)
+    local otherLoad = SortedTop(startup.addons, 8, function(name) return not IsMui(name) end)
+    local handlers, handlerTotal = SortedTop(startup.login, 15)
+    data.logins = data.logins or {}
+    table.insert(data.logins, 1, {
+        taken = date("%Y-%m-%d %H:%M:%S"),
+        load = ("mUI files %d ms: %s"):format(math.floor(muiTotal + 0.5), table.concat(muiLoad, ", ")),
+        others = "other addons: " .. table.concat(otherLoad, ", "),
+        handlers = ("login handlers %d ms: %s"):format(math.floor(handlerTotal + 0.5), table.concat(handlers, ", ")),
+    })
+    while #data.logins > 5 do table.remove(data.logins) end
+end
+local savedStartup
+ns:On("PLAYER_ENTERING_WORLD", function()
+    if savedStartup then return end
+    savedStartup = true
+    ns.After("Timer Hitches.lua:235", 1, function() pcall(SaveStartup) end) -- after every login handler ran
+end)
 
 ns.AddCommand("dev", nil, function(arg)
     if not data then return end

@@ -391,7 +391,7 @@ local function AllEntrances()
     return list
 end
 
-ns:On("PLAYER_LEAVING_WORLD", function()
+ns:On("PLAYER_LEAVING_WORLD", "MapExtras.lua:394", function()
     lastOutside = nil
     if IsInInstance() then return end
     local mapID = C_Map.GetBestMapForUnit("player")
@@ -403,7 +403,7 @@ ns:On("PLAYER_LEAVING_WORLD", function()
     lastOutside = { continent, x, y, GetTime() }
 end)
 
-ns:On("PLAYER_ENTERING_WORLD", function()
+ns:On("PLAYER_ENTERING_WORLD", "MapExtras.lua:406", function()
     local spot = lastOutside
     lastOutside = nil
     if not spot or GetTime() - spot[4] > 120 or not MeredanUIDB then return end
@@ -536,11 +536,11 @@ function EntranceProvider:RefreshAllData()
                 pin:EnableMouse(true)
                 local provider = self
                 -- left-click opens the dungeon map (Map/DungeonMap.lua), right-click: zone up like the map
-                pin:SetScript("OnMouseUp", function(pinFrame, button)
+                ns.SetScript(pin, "OnMouseUp", "OnMouseUp MapExtras.lua:539", function(pinFrame, button)
                     if button == "LeftButton" and ns.OpenDungeonMap and ns.OpenDungeonMap(pinFrame.instance) then return end
                     if button == "RightButton" then provider:GetMap():NavigateToParentMap() end
                 end)
-                pin:SetScript("OnEnter", function(self)
+                ns.SetScript(pin, "OnEnter", "OnEnter MapExtras.lua:543", function(self)
                     -- above left: the entrance hints sit below their rings
                     GameTooltip:SetOwner(self, "ANCHOR_NONE")
                     GameTooltip:ClearAllPoints()
@@ -572,7 +572,7 @@ function EntranceProvider:RefreshAllData()
                     end
                     GameTooltip:Show()
                 end)
-                pin:SetScript("OnLeave", function()
+                ns.SetScript(pin, "OnLeave", "OnLeave MapExtras.lua:575", function()
                     GameTooltip:Hide()
                     provider:HidePaths()
                 end)
@@ -609,5 +609,5 @@ function ns.AttachMapExtras(canvas, areaLabelProvider)
     if areaLabelProvider and areaLabelProvider.Label then PatchAreaLabel(canvas, areaLabelProvider.Label) end
     local events = CreateFrame("Frame")
     events:RegisterEvent("MAP_EXPLORATION_UPDATED")
-    events:SetScript("OnEvent", function() if canvas:IsVisible() then RefreshReveal(canvas) end end)
+    ns.SetScript(events, "OnEvent", "OnEvent MapExtras.lua:612", function() if canvas:IsVisible() then RefreshReveal(canvas) end end)
 end

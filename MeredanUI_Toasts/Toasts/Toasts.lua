@@ -169,12 +169,12 @@ local function CreateToast()
         self.timer:Hide()
         self.timerBase:Hide()
     end
-    toast.close:HookScript("OnLeave", function(self)
+    ns.HookScript(toast.close, "OnLeave", "OnLeave Toasts.lua:172", function(self)
         local parent = self:GetParent()
         if not StillOver(parent) then parent:GetScript("OnLeave")(parent) end
     end)
     -- roll results: the item tooltip sits on the icon, the toast itself shows the rolls
-    toast.icon:SetScript("OnEnter", function(self)
+    ns.SetScript(toast.icon, "OnEnter", "OnEnter Toasts.lua:177", function(self)
         local parent = self:GetParent()
         local data = parent.data
         if not (data and data.rolls and data.link) then return end
@@ -183,13 +183,13 @@ local function CreateToast()
         if data.link:find("|Hitem:") then ns.ShowItemCompare(GameTooltip) end
         GameTooltip:Show()
     end)
-    toast.icon:SetScript("OnLeave", function(self)
+    ns.SetScript(toast.icon, "OnLeave", "OnLeave Toasts.lua:186", function(self)
         GameTooltip:Hide()
         local parent = self:GetParent()
         if not StillOver(parent) then parent:GetScript("OnLeave")(parent) end
     end)
 
-    toast:SetScript("OnEnter", function(self)
+    ns.SetScript(toast, "OnEnter", "OnEnter Toasts.lua:192", function(self)
         self.hovered = true
         self.seen = true -- roll results: their time only runs once you've looked at them
         self:StopTimer() -- the close button takes the countdown's place
@@ -209,7 +209,7 @@ local function CreateToast()
         end
     end)
     -- Toasts with an action (data.onClick): click runs it, then the toast fades out
-    toast:SetScript("OnMouseUp", function(self, button)
+    ns.SetScript(toast, "OnMouseUp", "OnMouseUp Toasts.lua:212", function(self, button)
         local data = self.data
         if button == "LeftButton" and data and data.onClick and not data.demo then
             data.onClick()
@@ -217,7 +217,7 @@ local function CreateToast()
             self.age = math.max(self.age, HOLD)
         end
     end)
-    toast:SetScript("OnLeave", function(self)
+    ns.SetScript(toast, "OnLeave", "OnLeave Toasts.lua:220", function(self)
         if StillOver(self) then return end -- moved onto the close button or the icon
         self.hovered = false
         if self.data and self.data.hold then
@@ -426,7 +426,7 @@ end
 
 -- Own loot from chat (mobs, chests, quest rewards): link and quantity parsed locale-independently,
 -- player via GUID. In instances the text may be a secret value -> skip.
-ns:On("CHAT_MSG_LOOT", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
+ns:On("CHAT_MSG_LOOT", "Toasts.lua:429", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
     if not Enabled() or issecretvalue(text) or issecretvalue(guid) then return end
     local link = text:match("|c.-|Hitem:.-|h.-|h|r") or text:match("|Hitem:.-|h.-|h")
     if not link then return end
@@ -568,7 +568,7 @@ local function Quality(link)
     return Readable(quality) and quality or nil
 end
 
-ns:On("LOOT_HISTORY_UPDATE_DROP", function(_, encounterID, lootListKey)
+ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:571", function(_, encounterID, lootListKey)
     if not GroupLootEnabled() or not C_LootHistory then return end
     local info = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
     if not info or not (info.winner or info.allPassed) or not Readable(info.itemHyperlink) then return end
@@ -617,8 +617,8 @@ local function MoneyText(copper)
     return C_CurrencyInfo.GetCoinTextureString(copper)
 end
 
-ns:On("PLAYER_ENTERING_WORLD", function() lastMoney = GetMoney() end)
-ns:On("PLAYER_MONEY", function()
+ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:620", function() lastMoney = GetMoney() end)
+ns:On("PLAYER_MONEY", "Toasts.lua:621", function()
     local money = GetMoney()
     local gain = lastMoney and money - lastMoney or 0
     lastMoney = money
@@ -631,7 +631,7 @@ ns:On("PLAYER_MONEY", function()
 end)
 
 -- Currencies
-ns:On("CURRENCY_DISPLAY_UPDATE", function(_, currencyID, _, change)
+ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:634", function(_, currencyID, _, change)
     if not Enabled() or not currencyID or not change or change <= 0 then return end
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     if not info or info.isHeader or not info.discovered or not info.name or info.name == "" then return end
@@ -646,7 +646,7 @@ ns:On("CURRENCY_DISPLAY_UPDATE", function(_, currencyID, _, change)
     })
 end)
 
-ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", function(_, factionID, level)
+ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:649", function(_, factionID, level)
     if not Enabled() then return end
     local data = C_MajorFactions.GetMajorFactionData(factionID)
     if not data then return end
@@ -727,19 +727,19 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", function() ns.After("Timer Toasts.lua:730", 0.5, Pump) end)
-ns:On("PLAYER_REGEN_ENABLED", Pump)
+ns:On("ENCOUNTER_END", "Toasts.lua:730", function() ns.After("Timer Toasts.lua:730", 0.5, Pump) end)
+ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:731", Pump)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Toasts.lua:733", function()
     if not Enabled() then return end
     PlaceHolder()
     if DamageMeterSessionWindow1 then
         -- Meter moved/resized -> toasts follow (position is only recomputed on show)
-        DamageMeterSessionWindow1:HookScript("OnShow", PlaceHolder)
+        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:738", PlaceHolder)
     end
     for _, event in ipairs(TAKEN_OVER) do
         if AlertFrame then AlertFrame:UnregisterEvent(event) end
-        ns:On(event, function(_, ...) HANDLERS[event](...) end)
+        ns:On(event, "Toasts.lua:742", function(_, ...) HANDLERS[event](...) end)
     end
 end)
 
@@ -887,7 +887,7 @@ local function AnchorHidden(region)
 end
 
 if HelpTip and HelpTip.Show then
-    hooksecurefunc(HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:890", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text

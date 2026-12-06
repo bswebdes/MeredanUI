@@ -82,7 +82,7 @@ local function BuildRewards(page)
     -- Blizzard's Legacy art, dimmed, as background
     page.art = page:CreateTexture(nil, "BACKGROUND")
     page.art:SetAllPoints()
-    page:SetScript("OnSizeChanged", function() CoverAtlas(page.art, "Legacy-Rewards-Tracker-background", 28) end)
+    ns.SetScript(page, "OnSizeChanged", "OnSizeChanged Legacy.lua:85", function() CoverAtlas(page.art, "Legacy-Rewards-Tracker-background", 28) end)
     page.art:SetVertexColor(0.45, 0.45, 0.45)
     -- top center: large score, label and next reward below
     page.big = UI.Text(page, 52, "CENTER")
@@ -151,14 +151,14 @@ local function RewardCard(page, i)
     card.need = UI.Text(card, 13, "CENTER", UI.MUTED)
     card.need:SetPoint("TOP", card.name, "BOTTOM", 0, -10)
     card:EnableMouse(true)
-    card:SetScript("OnEnter", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Legacy.lua:154", function(self)
         if not self.title then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.title, 1, 1, 1)
         if self.desc and self.desc ~= "" then GameTooltip:AddLine(self.desc, nil, nil, nil, true) end
         GameTooltip:Show()
     end)
-    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(card, "OnLeave", "OnLeave Legacy.lua:161", function() GameTooltip:Hide() end)
     page.cards[i] = card
     return card
 end
@@ -351,7 +351,7 @@ local function BuildChallenges(page)
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search"])
-    page.search:HookScript("OnTextChanged", function(self)
+    ns.HookScript(page.search, "OnTextChanged", "OnTextChanged Legacy.lua:354", function(self)
         local text = self:GetText()
         hint:SetShown(text == "")
         if text == "" then searchSet = nil; Refresh() else SetAchievementSearchString(text) end
@@ -403,7 +403,7 @@ local function BuildChallenges(page)
     page:RegisterEvent("ACHIEVEMENT_EARNED")
     page:RegisterEvent("CRITERIA_UPDATE")
     page:RegisterEvent("CONTENT_TRACKING_UPDATE")
-    page:SetScript("OnEvent", function(_, event)
+    ns.SetScript(page, "OnEvent", "OnEvent Legacy.lua:406", function(_, event)
         if event == "ACHIEVEMENT_SEARCH_UPDATED" then
             if page.search:GetText() == "" then searchSet = nil else
                 searchSet = {}
@@ -435,9 +435,9 @@ local function CategoryRow(page, i)
     row.count = UI.Text(row, 11, "RIGHT", UI.MUTED)
     row.count:SetPoint("RIGHT", -8, 0)
     row.sign = UI.Text(row, 13, "RIGHT", UI.MUTED)
-    row:SetScript("OnEnter", function() hover:Show() end)
-    row:SetScript("OnLeave", function() hover:Hide() end)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Legacy.lua:438", function() hover:Show() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Legacy.lua:439", function() hover:Hide() end)
+    ns.SetScript(row, "OnClick", "OnClick Legacy.lua:440", function(self)
         if self.top and self.hasKids then collapsed[self.id] = not collapsed[self.id] end
         if self.top and self.hasKids and #CategoryChallenges(self.id) == 0 then Refresh() return end
         selectedCategory, expanded = self.id, nil
@@ -456,8 +456,8 @@ local function ChallengeRow(page, i)
     bg:SetAllPoints()
     bg:SetColorTexture(0.078, 0.094, 0.094, 1)
     row.edges = ns.AddBorder(row, true)
-    row:SetScript("OnEnter", function() bg:SetColorTexture(0.1, 0.12, 0.12, 1) end)
-    row:SetScript("OnLeave", function() bg:SetColorTexture(0.078, 0.094, 0.094, 1) end)
+    ns.SetScript(row, "OnEnter", "OnEnter Legacy.lua:459", function() bg:SetColorTexture(0.1, 0.12, 0.12, 1) end)
+    ns.SetScript(row, "OnLeave", "OnLeave Legacy.lua:460", function() bg:SetColorTexture(0.078, 0.094, 0.094, 1) end)
     local holder = CreateFrame("Frame", nil, row)
     holder:SetSize(40, 40)
     holder:SetPoint("TOPLEFT", 10, -10)
@@ -473,13 +473,13 @@ local function ChallengeRow(page, i)
     row.track:SetPoint("RIGHT", row.shield, "LEFT", -12, 0)
     UI.CheckBg(row.track)
     row.track.tick = UI.CheckFill(row.track) -- filled box when on, like the settings
-    row.track:SetScript("OnClick", function(self) self:GetParent():ToggleTrack() end)
-    row.track:SetScript("OnEnter", function(self)
+    ns.SetScript(row.track, "OnClick", "OnClick Legacy.lua:476", function(self) self:GetParent():ToggleTrack() end)
+    ns.SetScript(row.track, "OnEnter", "OnEnter Legacy.lua:477", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(TRACK_ACHIEVEMENT or L["Track"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    row.track:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row.track, "OnLeave", "OnLeave Legacy.lua:482", function() GameTooltip:Hide() end)
     row.title = UI.Text(row, 14, "LEFT")
     row.title:SetPoint("TOPLEFT", holder, "TOPRIGHT", 12, -2)
     row.title:SetPoint("RIGHT", row.track, "LEFT", -10, 0)
@@ -506,7 +506,7 @@ local function ChallengeRow(page, i)
         end
         Refresh()
     end
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnClick", "OnClick Legacy.lua:509", function(self)
         if IsModifiedClick("CHATLINK") and self.challenge then
             local link = GetAchievementLink(self.challenge.id)
             if link then ChatEdit_InsertLink(link) end
@@ -517,7 +517,7 @@ local function ChallengeRow(page, i)
         Refresh()
     end)
     row.shield:EnableMouse(true)
-    row.shield:SetScript("OnEnter", function(self)
+    ns.SetScript(row.shield, "OnEnter", "OnEnter Legacy.lua:520", function(self)
         local c = row.challenge
         if not c then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -525,7 +525,7 @@ local function ChallengeRow(page, i)
         if c.reward and c.reward ~= "" then GameTooltip:AddLine(c.reward, nil, nil, nil, true) end
         GameTooltip:Show()
     end)
-    row.shield:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row.shield, "OnLeave", "OnLeave Legacy.lua:528", function() GameTooltip:Hide() end)
     page.listRows[i] = row
     return row
 end
@@ -695,7 +695,7 @@ local function BuildTree(page)
         b.name:SetPoint("RIGHT", -6, 0)
         b.sub = UI.Text(b, 12, "LEFT", UI.MUTED)
         b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -4)
-        b:SetScript("OnClick", function()
+        ns.SetScript(b, "OnClick", "OnClick Legacy.lua:698", function()
             selectedTree = i
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Refresh()
@@ -709,7 +709,7 @@ local function BuildTree(page)
     page.boardArt = page.board:CreateTexture(nil, "BACKGROUND", nil, 1)
     page.boardArt:SetAllPoints()
     page.boardArt:SetVertexColor(0.5, 0.5, 0.5)
-    page.board:SetScript("OnSizeChanged", function() CoverAtlas(page.boardArt, "Legacy-Tree-Frame-background", BOARD_CROP) end)
+    ns.SetScript(page.board, "OnSizeChanged", "OnSizeChanged Legacy.lua:712", function() CoverAtlas(page.boardArt, "Legacy-Tree-Frame-background", BOARD_CROP) end)
     -- large tree icon on the left with spent points below (as in Blizzard's UI)
     page.bigIcon = page.board:CreateTexture(nil, "ARTWORK")
     page.bigIcon:SetSize(96, 96)
@@ -762,7 +762,7 @@ local function BuildTree(page)
         pcall(page.RegisterEvent, page, event)
     end
     local pending
-    page:SetScript("OnEvent", function()
+    ns.SetScript(page, "OnEvent", "OnEvent Legacy.lua:765", function()
         if pending then return end
         pending = true
         ns.After("Timer Legacy.lua:768", 0, function()
@@ -801,7 +801,7 @@ local function NodeButton(page, i)
     UI.Box(b.rank, { 0.03, 0.04, 0.04, 1 })
     b.rank.text = UI.Text(b.rank, 11, "CENTER")
     b.rank.text:SetPoint("CENTER")
-    b:SetScript("OnClick", function(self, button)
+    ns.SetScript(b, "OnClick", "OnClick Legacy.lua:804", function(self, button)
         local configID, info = page.configID, self.info
         if not (configID and info) then return end
         if InCombatLockdown() then return UIErrorsFrame:AddMessage(L["Not possible in combat."], 1, 0.1, 0.1) end
@@ -817,7 +817,7 @@ local function NodeButton(page, i)
         if ok == false then UIErrorsFrame:AddExternalErrorMessage(GENERIC_TRAIT_FRAME_INTERNAL_ERROR or "") end
         Refresh()
     end)
-    b:SetScript("OnEnter", function(self)
+    ns.SetScript(b, "OnEnter", "OnEnter Legacy.lua:820", function(self)
         local info = self.info
         if not info then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -841,7 +841,7 @@ local function NodeButton(page, i)
         end
         GameTooltip:Show()
     end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(b, "OnLeave", "OnLeave Legacy.lua:844", function() GameTooltip:Hide() end)
     page.nodes[i] = b
     return b
 end
@@ -963,14 +963,14 @@ local function CreateWindow()
     -- Positioned like all mUI windows (above the chat, else beside it), not centered, so it does not
     -- cover other windows
     window.extraRight = 46 -- tabs on the right (40 + 6): neighbor windows keep extra distance
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow Legacy.lua:966", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         -- the client drops search results on every loading screen: re-run the search
         local text = pages.challenges and pages.challenges.search:GetText() or ""
         if text ~= "" then SetAchievementSearchString(text) end
         Refresh()
     end)
-    window:HookScript("OnHide", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE) end)
+    ns.HookScript(window, "OnHide", "OnHide Legacy.lua:973", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE) end)
 
     local top = ns.NPC_HEADER_BOTTOM + 18
     for key, build in pairs({ rewards = BuildRewards, challenges = BuildChallenges, tree = BuildTree }) do
@@ -995,13 +995,13 @@ local function CreateWindow()
         tab.active = ns.AddBorder(tab, true, 2)
         for _, e in ipairs(tab.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
         tab.key = t.key
-        tab:SetScript("OnEnter", function(self)
+        ns.SetScript(tab, "OnEnter", "OnEnter Legacy.lua:998", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L[t.label], 1, 1, 1)
             GameTooltip:Show()
         end)
-        tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        tab:SetScript("OnClick", function()
+        ns.SetScript(tab, "OnLeave", "OnLeave Legacy.lua:1003", function() GameTooltip:Hide() end)
+        ns.SetScript(tab, "OnClick", "OnClick Legacy.lua:1004", function()
             current = t.key
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Refresh()
@@ -1022,11 +1022,11 @@ local function Toggle(force)
 end
 ns.ToggleLegacy = Toggle
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Legacy.lua:1025", function()
     if not Enabled() then return end
     -- key binding (TOGGLELEGACYSYSTEM) and micro button open this window
     local toggle = CreateFrame("Button", "MeredanUILegacyToggle", UIParent)
-    toggle:SetScript("OnClick", function() Toggle() end)
+    ns.SetScript(toggle, "OnClick", "OnClick Legacy.lua:1029", function() Toggle() end)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1035,6 +1035,6 @@ ns:On("PLAYER_LOGIN", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", BindKeys)
-    if LegacyMicroButton then LegacyMicroButton:SetScript("OnClick", function() Toggle() end) end
+    ns:On("UPDATE_BINDINGS", "Legacy.lua:1038", BindKeys)
+    if LegacyMicroButton then ns.SetScript(LegacyMicroButton, "OnClick", "OnClick Legacy.lua:1039", function() Toggle() end) end
 end)

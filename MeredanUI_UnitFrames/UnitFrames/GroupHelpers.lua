@@ -14,7 +14,7 @@ local function Trusted(guid)
         or (IsInGuild() and IsGuildMember(guid))
 end
 
-ns:On("PARTY_INVITE_REQUEST", function(_, name, _, _, _, _, _, guid, questSessionActive)
+ns:On("PARTY_INVITE_REQUEST", "GroupHelpers.lua:17", function(_, name, _, _, _, _, _, guid, questSessionActive)
     if ns.db.autoInvite ~= true or questSessionActive or not Trusted(guid) then return end
     AcceptGroup()
     ns.After("Timer GroupHelpers.lua:20", 0, function() StaticPopup_Hide("PARTY_INVITE") end)
@@ -23,7 +23,7 @@ end)
 
 -- Role poll ----------------------------------------------------------------------------------
 
-ns:On("ROLE_POLL_BEGIN", function()
+ns:On("ROLE_POLL_BEGIN", "GroupHelpers.lua:26", function()
     if ns.db.autoRole == false then return end
     local spec = C_SpecializationInfo.GetSpecialization()
     local role = spec and GetSpecializationRoleEnum(spec)
@@ -77,7 +77,7 @@ local function MissingConsumables()
     return missing
 end
 
-ns:On("READY_CHECK", function()
+ns:On("READY_CHECK", "GroupHelpers.lua:80", function()
     if ns.db.readyCheckReminder == false or InCombatLockdown() then return end
     local missing = MissingConsumables()
     if #missing == 0 then return end

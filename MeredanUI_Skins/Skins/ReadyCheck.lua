@@ -126,7 +126,7 @@ local function CreateWindow()
     bar:SetPoint("BOTTOMLEFT", PAD, PAD + 28 + 14)
     bar:SetPoint("BOTTOMRIGHT", -PAD, PAD + 28 + 14)
 
-    window:SetScript("OnHide", function() demo = false end)
+    ns.SetScript(window, "OnHide", "OnHide ReadyCheck.lua:129", function() demo = false end)
 end
 
 -- Height by text length (difficulty = second line)
@@ -161,20 +161,20 @@ ns.ReadyCheckDemo = {
     IsActive = function() return demo end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ReadyCheck.lua:164", function()
     if not Enabled() or not ReadyCheckFrame then return end
     ReadyCheckFrame:SetParent(hidden) -- park invisibly, events keep running
-    ns:On("READY_CHECK", function(_, initiator, timeLeft)
+    ns:On("READY_CHECK", "ReadyCheck.lua:167", function(_, initiator, timeLeft)
         if not initiator or UnitIsUnit("player", initiator) then return end -- started by ourselves: no window
         Show(initiator, timeLeft)
     end)
     local function Close()
         if window and window:IsShown() and not demo then window:Hide() end
     end
-    ns:On("READY_CHECK_FINISHED", Close)
-    ns:On("GROUP_LEFT", Close)
+    ns:On("READY_CHECK_FINISHED", "ReadyCheck.lua:174", Close)
+    ns:On("GROUP_LEFT", "ReadyCheck.lua:175", Close)
     -- answered elsewhere (e.g. via the group frames): close the window
-    ns:On("READY_CHECK_CONFIRM", function(_, unit)
+    ns:On("READY_CHECK_CONFIRM", "ReadyCheck.lua:177", function(_, unit)
         if unit and UnitIsUnit(unit, "player") then Close() end
     end)
 end)

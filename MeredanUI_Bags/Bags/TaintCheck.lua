@@ -135,8 +135,8 @@ local function OnBlocked(_, addon, func)
     reported = true -- once per session; the state stays until reload anyway
     Report(func)
 end
-ns:On("ADDON_ACTION_FORBIDDEN", OnBlocked)
-ns:On("ADDON_ACTION_BLOCKED", OnBlocked)
+ns:On("ADDON_ACTION_FORBIDDEN", "TaintCheck.lua:138", OnBlocked)
+ns:On("ADDON_ACTION_BLOCKED", "TaintCheck.lua:139", OnBlocked)
 
 -- hidden from /mui help, but usable by players when asked for it
 ns.AddCommand("taint", nil, function() Report("manual") end)

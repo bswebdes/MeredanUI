@@ -83,7 +83,7 @@ end)
 function Kit.WatchHover(widget, fn)
     watched[widget] = { fn = fn, hover = false }
     fn(widget, false)
-    widget:HookScript("OnShow", function() watcher:Show() end)
+    ns.HookScript(widget, "OnShow", "OnShow Kit.lua:86", function() watcher:Show() end)
     if widget:IsVisible() then watcher:Show() end
 end
 
@@ -156,8 +156,8 @@ function Kit.Field(target, focus)
         e:Hide()
         edges[i] = e
     end
-    focus:HookScript("OnEditFocusGained", function() for _, e in ipairs(edges) do e:Show() end end)
-    focus:HookScript("OnEditFocusLost", function() for _, e in ipairs(edges) do e:Hide() end end)
+    ns.HookScript(focus, "OnEditFocusGained", "OnEditFocusGained Kit.lua:159", function() for _, e in ipairs(edges) do e:Show() end end)
+    ns.HookScript(focus, "OnEditFocusLost", "OnEditFocusLost Kit.lua:160", function() for _, e in ipairs(edges) do e:Hide() end end)
     return fill
 end
 
@@ -218,8 +218,8 @@ function Kit.EditField(box, l, t, r, b, from, to)
         e:Hide()
         focus[i] = e
     end
-    box:HookScript("OnEditFocusGained", function() for _, e in ipairs(focus) do e:Show() end end)
-    box:HookScript("OnEditFocusLost", function() for _, e in ipairs(focus) do e:Hide() end end)
+    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained Kit.lua:221", function() for _, e in ipairs(focus) do e:Show() end end)
+    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Kit.lua:222", function() for _, e in ipairs(focus) do e:Hide() end end)
     return area
 end
 
@@ -375,7 +375,7 @@ function Kit.ScrollBar(bar)
         local on = not bar.HasScrollableExtent or bar:HasScrollableExtent()
         for _, part in ipairs(parts) do part:SetShown(on and true or false) end
     end
-    if bar.Update then hooksecurefunc(bar, "Update", Refresh) end
+    if bar.Update then ns.Hook("Hook Kit.lua:378", bar, "Update", Refresh) end
     Refresh()
 end
 

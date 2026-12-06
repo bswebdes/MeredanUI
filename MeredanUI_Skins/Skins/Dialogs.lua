@@ -30,8 +30,8 @@ local function SkinCloseButton(button)
     bg:SetColorTexture(unpack(UI.FIELD))
     local icon = UI.Icon(button, "Close", 14)
     icon:SetPoint("CENTER")
-    button:HookScript("OnEnter", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
-    button:HookScript("OnLeave", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter Dialogs.lua:33", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave Dialogs.lua:34", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
 end
 
 -- sunk field (groove) with an accent outline on focus (Skins/Kit.lua)
@@ -59,7 +59,7 @@ local function SkinProgressBar(popup)
     bg:SetColorTexture(0.04, 0.04, 0.05, 1)
     ns.AddBorder(back)
     local function Sync() back:SetShown(border:IsShown()) end
-    for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(border, method, Sync) end
+    for _, method in ipairs({ "Show", "Hide", "SetShown" }) do ns.Hook("Hook Dialogs.lua:62", border, method, Sync) end
     Sync()
 end
 
@@ -109,10 +109,10 @@ local function SkinPopup(popup)
     SkinProgressBar(popup)
     if popup.ItemFrame and popup.ItemFrame.NameFrame then popup.ItemFrame.NameFrame:SetAlpha(0) end
     IgnoreNew(popup, before)
-    popup:HookScript("OnShow", ApplyText)
+    ns.HookScript(popup, "OnShow", "OnShow Dialogs.lua:112", ApplyText)
     -- Wider edit boxes: Blizzard's default (130 px) is too narrow for names and notes
     -- (e.g. "Add guild member"). Applied one frame after Blizzard's setup.
-    popup:HookScript("OnShow", function(self)
+    ns.HookScript(popup, "OnShow", "OnShow Dialogs.lua:115", function(self)
         ns.After("Timer Dialogs.lua:116", 0, function()
             local edit = self.EditBox
             if self:IsShown() and edit and edit:IsShown() and edit:GetWidth() < 240 then
@@ -179,8 +179,8 @@ local function SkinStackSplit(frame)
         x:SetPoint("CENTER")
         local red = { 0.85, 0.35, 0.35 }
         x:SetVertexColor(unpack(red))
-        cancel:HookScript("OnEnter", function() x:SetVertexColor(1, 0.5, 0.5) end)
-        cancel:HookScript("OnLeave", function() x:SetVertexColor(unpack(red)) end)
+        ns.HookScript(cancel, "OnEnter", "OnEnter Dialogs.lua:182", function() x:SetVertexColor(1, 0.5, 0.5) end)
+        ns.HookScript(cancel, "OnLeave", "OnLeave Dialogs.lua:183", function() x:SetVertexColor(unpack(red)) end)
         okay:SetSize(72, 24)
         local function Place()
             okay:ClearAllPoints()
@@ -190,11 +190,11 @@ local function SkinStackSplit(frame)
         end
         Place()
         -- Blizzard re-anchors both buttons for single/multi stack mode
-        if frame.ChooseFrameType then hooksecurefunc(frame, "ChooseFrameType", Place) end
+        if frame.ChooseFrameType then ns.Hook("Hook Dialogs.lua:193", frame, "ChooseFrameType", Place) end
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Dialogs.lua:197", function()
     if not Enabled() then return end
     for i = 1, 4 do SkinPopup(_G["StaticPopup" .. i]) end
     SkinStackSplit(_G.StackSplitFrame)

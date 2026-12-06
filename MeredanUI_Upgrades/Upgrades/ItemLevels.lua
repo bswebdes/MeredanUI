@@ -28,7 +28,7 @@ end
 
 -- Own character frame (Blizzard_UIPanels_Game is usually loaded already - then runs immediately)
 EventUtil.ContinueOnAddOnLoaded("Blizzard_UIPanels_Game", function()
-    hooksecurefunc("PaperDollItemSlotButton_Update", function(button)
+    ns.Hook("Hook ItemLevels.lua:31", "PaperDollItemSlotButton_Update", function(button)
         local slot = button:GetID()
         if NO_LEVEL[slot] or not GetInventoryItemLink("player", slot) then return Show(button) end
         local level = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromEquipmentSlot(slot))
@@ -38,7 +38,7 @@ end)
 
 -- Inspect frame (load-on-demand)
 EventUtil.ContinueOnAddOnLoaded("Blizzard_InspectUI", function()
-    hooksecurefunc("InspectPaperDollItemSlotButton_Update", function(button)
+    ns.Hook("Hook ItemLevels.lua:41", "InspectPaperDollItemSlotButton_Update", function(button)
         local unit = InspectFrame and InspectFrame.unit
         local slot = button:GetID()
         local link = unit and GetInventoryItemLink(unit, slot)

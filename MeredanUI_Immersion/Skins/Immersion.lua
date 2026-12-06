@@ -115,8 +115,8 @@ local function Plate(button)
         fill:SetGradient("VERTICAL", CreateColor(c[2][1], c[2][2], c[2][3], 1), CreateColor(c[1][1], c[1][2], c[1][3], 1))
     end
     State(false)
-    button:HookScript("OnEnter", function() State(true) end)
-    button:HookScript("OnLeave", function() State(false) end)
+    ns.HookScript(button, "OnEnter", "OnEnter Immersion.lua:118", function() State(true) end)
+    ns.HookScript(button, "OnLeave", "OnLeave Immersion.lua:119", function() State(false) end)
     return outline
 end
 
@@ -158,7 +158,7 @@ local function SkinTalkBox(talkbox)
         local kit = backgroundFrame.OverlayKit
         if kit then
             kit:Hide()
-            hooksecurefunc(kit, "Show", function(self) self:Hide() end)
+            ns.Hook("Hook Immersion.lua:161", kit, "Show", function(self) self:Hide() end)
         end
     end
     if talkbox.PortraitFrame then Hide(talkbox.PortraitFrame.Portrait) end
@@ -184,7 +184,7 @@ local function SkinTalkBox(talkbox)
             local ring = ItemRing(model, model)
             if portraitBG then
                 ring:SetShown(portraitBG:IsShown())
-                hooksecurefunc(portraitBG, "SetShown", function(_, shown) ring:SetShown(shown and true or false) end)
+                ns.Hook("Hook Immersion.lua:187", portraitBG, "SetShown", function(_, shown) ring:SetShown(shown and true or false) end)
             end
         end
         if main.CloseButton and ns.SkinKit then ns.SkinKit.IconButton(main.CloseButton, "Close", 12) end
@@ -297,7 +297,7 @@ local function SkinElements(talkbox)
     if elements.SetBackdrop then
         elements:SetBackdrop(nil)
         -- Immersion's "solid background" option sets it again
-        hooksecurefunc(elements, "SetBackdrop", function(self, backdrop)
+        ns.Hook("Hook Immersion.lua:300", elements, "SetBackdrop", function(self, backdrop)
             if backdrop then self:SetBackdrop(nil) end
         end)
     end
@@ -342,12 +342,12 @@ local function SkinElements(talkbox)
     end
     Headers()
     -- SetMaterial recolours the headers whenever the material changes
-    if elements.SetMaterial then hooksecurefunc(elements, "SetMaterial", Headers) end
+    if elements.SetMaterial then ns.Hook("Hook Immersion.lua:345", elements, "SetMaterial", Headers) end
     if elements.Display then
-        hooksecurefunc(elements, "Display", function() SkinItemButtons("ImmersionQuestInfoItem", true) end)
+        ns.Hook("Hook Immersion.lua:347", elements, "Display", function() SkinItemButtons("ImmersionQuestInfoItem", true) end)
     end
     if elements.ShowProgress then
-        hooksecurefunc(elements, "ShowProgress", function() SkinItemButtons("ImmersionProgressItem", false) end)
+        ns.Hook("Hook Immersion.lua:350", elements, "ShowProgress", function() SkinItemButtons("ImmersionProgressItem", false) end)
     end
     -- Immersion sizes its reward block by counting every item as its own row, although two sit side
     -- by side: the panel got a large empty strip at the bottom. Shrink each shown block to its lowest
@@ -385,7 +385,7 @@ local function SkinElements(talkbox)
         elements:AdjustToChildren(8, 8)
     end
     if elements.UpdateBoundaries then
-        hooksecurefunc(elements, "UpdateBoundaries", function() ns.After("Timer Immersion.lua:388", 0.05, Tighten) end)
+        ns.Hook("Hook Immersion.lua:388", elements, "UpdateBoundaries", function() ns.After("Timer Immersion.lua:388", 0.05, Tighten) end)
     end
 end
 
@@ -401,10 +401,10 @@ local function Setup()
     end
     if titles and titles.GetButton then
         for _, button in pairs(titles.Buttons or {}) do SkinTitleButton(button) end
-        hooksecurefunc(titles, "GetButton", function(self, index) SkinTitleButton(self.Buttons[index]) end)
+        ns.Hook("Hook Immersion.lua:404", titles, "GetButton", function(self, index) SkinTitleButton(self.Buttons[index]) end)
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Immersion.lua:408", function()
     if C_AddOns.IsAddOnLoaded("Immersion") then Setup() end
 end)

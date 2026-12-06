@@ -136,10 +136,10 @@ function ns.InstallTooltipSectionFlush()
         registering = false
     end
     Register()
-    hooksecurefunc(TooltipDataProcessor, "AddTooltipPostCall", function(kind)
+    ns.Hook("Hook Section.lua:139", TooltipDataProcessor, "AddTooltipPostCall", function(kind)
         if registering or kind ~= itemKind then return end
         Register()
     end)
 end
 
-ns:On("PLAYER_LOGIN", function() ns.InstallTooltipSectionFlush() end)
+ns:On("PLAYER_LOGIN", "Section.lua:145", function() ns.InstallTooltipSectionFlush() end)

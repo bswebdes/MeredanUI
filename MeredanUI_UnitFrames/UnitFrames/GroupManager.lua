@@ -39,12 +39,12 @@ local function PingsEnabled() return C_Ping and C_Ping.IsPingSystemEnabled and C
 -- Widgets ------------------------------------------------------------------------------------------
 
 local function Tooltip(frame, text)
-    frame:HookScript("OnEnter", function(self)
+    ns.HookScript(frame, "OnEnter", "OnEnter GroupManager.lua:42", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(type(text) == "function" and text() or text, 1, 1, 1)
         GameTooltip:Show()
     end)
-    frame:HookScript("OnLeave", GameTooltip_Hide)
+    ns.HookScript(frame, "OnLeave", "OnLeave GroupManager.lua:47", GameTooltip_Hide)
 end
 
 local function SectionLabel(text)
@@ -65,8 +65,8 @@ local function Cell(button)
         local c = on and ns.UI.ACCENT or normal
         for _, e in ipairs(edges) do e:SetVertexColor(c[1], c[2], c[3], 1) end
     end
-    button:HookScript("OnEnter", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
-    button:HookScript("OnLeave", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter GroupManager.lua:68", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave GroupManager.lua:69", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
     button:SetMarked(false)
 end
 
@@ -80,7 +80,7 @@ local function Dropdown(parent, width, height, onClick)
     local arrow = ns.UI.Icon(button, "ChevronDown", 12, ns.UI.MUTED)
     arrow:SetPoint("RIGHT", -8, 0)
     button.arrow = arrow
-    button:SetScript("OnClick", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:83", onClick)
     return button
 end
 
@@ -90,7 +90,7 @@ local function IconButton(parent, icon, tip, onClick)
     Cell(button)
     button.icon = ns.UI.Icon(button, icon, 18)
     button.icon:SetPoint("CENTER")
-    button:SetScript("OnClick", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:93", onClick)
     Tooltip(button, tip)
     return button
 end
@@ -103,8 +103,8 @@ local function TextButton(parent, label, color, onClick)
     button.Text:SetPoint("CENTER")
     button.Text:SetText(label)
     button.color = color or ns.UI.TEXT
-    button:SetScript("OnClick", onClick)
-    hooksecurefunc(button, "SetEnabled", function(self, on)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:106", onClick)
+    ns.Hook("Hook GroupManager.lua:107", button, "SetEnabled", function(self, on)
         self.Text:SetTextColor(unpack(on and self.color or { 0.36, 0.39, 0.38 }))
     end)
     return button
@@ -310,7 +310,7 @@ local function MarkerTab(parent, label, key, x)
         local which = self:GetAttribute("which")
         if which == "unit" then unit:Show(); world:Hide() else world:Show(); unit:Hide() end
     ]=])
-    t:HookScript("OnClick", function()
+    ns.HookScript(t, "OnClick", "OnClick GroupManager.lua:313", function()
         ns.db.groupManagerTab = key
         ShowTabVisual(key)
     end)
@@ -445,17 +445,17 @@ local function Build()
         self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", p:IsShown() and ]=] .. (WIDTH - 1) .. [=[ or 0, 0)
         self:SetAttribute("open", p:IsShown())
     ]=])
-    tab:SetScript("OnAttributeChanged", function(self, name, value)
+    ns.SetScript(tab, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:448", function(self, name, value)
         if name ~= "open" then return end
         self.icon:SetRotation(value and -math.pi / 2 or math.pi / 2) -- < open, > closed
         ns.db.groupManagerOpen = value and true or false
     end)
-    tab:HookScript("OnEnter", function(self)
+    ns.HookScript(tab, "OnEnter", "OnEnter GroupManager.lua:453", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L["Group tools"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    tab:HookScript("OnLeave", GameTooltip_Hide)
+    ns.HookScript(tab, "OnLeave", "OnLeave GroupManager.lua:458", GameTooltip_Hide)
 
     local open = ns.db.groupManagerOpen ~= false
     panel:SetShown(open)
@@ -476,7 +476,7 @@ local function HideBlizzard()
     manager:Hide()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "GroupManager.lua:479", function()
     if not Enabled() then return end
     ns.AfterCombat(function()
         Build()
@@ -493,9 +493,9 @@ local function OnRoster()
     UpdateLeave()
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, OnRoster)
+    ns:On(event, "GroupManager.lua:496", OnRoster)
 end
-ns:On("RAID_TARGET_UPDATE", function() if panel then UpdateUnitMarks() end end)
-ns:On("PLAYER_TARGET_CHANGED", function() if panel then UpdateUnitMarks() end end)
-ns:On("UNIT_FLAGS", function() if panel and panel:IsVisible() then UpdateCount() end end)
-ns:On("PLAYER_FLAGS_CHANGED", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:498", function() if panel then UpdateUnitMarks() end end)
+ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:499", function() if panel then UpdateUnitMarks() end end)
+ns:On("UNIT_FLAGS", "GroupManager.lua:500", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:501", function() if panel and panel:IsVisible() then UpdateCount() end end)

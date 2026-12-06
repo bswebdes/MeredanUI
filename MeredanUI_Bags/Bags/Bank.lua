@@ -143,8 +143,8 @@ local function GetButton(bag, slot)
     -- Like Bagnon: drop the template's OnShow/OnEvent. They would run Blizzard code (item-context
     -- callback registration, item-info updates) in our tainted execution whenever we show the button;
     -- UpdateButton refreshes everything itself.
-    button:SetScript("OnShow", nil)
-    button:SetScript("OnEvent", nil)
+    ns.SetScript(button, "OnShow", "OnShow Bank.lua:146", nil)
+    ns.SetScript(button, "OnEvent", "OnEvent Bank.lua:147", nil)
     ns.StyleBagButton(button)
     buttons[bag][slot] = button
     return button
@@ -190,17 +190,17 @@ local function UpdatePageTabs(numPages)
                 tab.marker:SetPoint("TOPLEFT", tab.icon)
                 tab.marker:SetPoint("BOTTOMLEFT", tab.icon)
                 tab.marker:SetWidth(2 * ns.PixelSize())
-                tab:SetScript("OnClick", function()
+                ns.SetScript(tab, "OnClick", "OnClick Bank.lua:193", function()
                     page = i
                     PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
                     window.Layout()
                 end)
-                tab:SetScript("OnEnter", function(self)
+                ns.SetScript(tab, "OnEnter", "OnEnter Bank.lua:198", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:SetText(PAGE_NUMBER and PAGE_NUMBER:format(i) or ("Page " .. i), 1, 1, 1)
                     GameTooltip:Show()
                 end)
-                tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                ns.SetScript(tab, "OnLeave", "OnLeave Bank.lua:203", function() GameTooltip:Hide() end)
                 pageTabs[i] = tab
             end
             local active = i == page
@@ -320,10 +320,10 @@ local function BagSlot(bagNum)
         if slotButton.bought then C_Container.PickupContainerItem(Enum.BagIndex.Characterbanktab, bagNum) end
     end
     slotButton:RegisterForDrag("LeftButton")
-    slotButton:SetScript("OnClick", Pickup)
-    slotButton:SetScript("OnDragStart", Pickup)
-    slotButton:SetScript("OnReceiveDrag", Pickup)
-    slotButton:SetScript("OnEnter", function(self)
+    ns.SetScript(slotButton, "OnClick", "OnClick Bank.lua:323", Pickup)
+    ns.SetScript(slotButton, "OnDragStart", "OnDragStart Bank.lua:324", Pickup)
+    ns.SetScript(slotButton, "OnReceiveDrag", "OnReceiveDrag Bank.lua:325", Pickup)
+    ns.SetScript(slotButton, "OnEnter", "OnEnter Bank.lua:326", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         if not (self.bought and GameTooltip:SetBagItem(Enum.BagIndex.Characterbanktab, bagNum)) then
             GameTooltip:SetText(self.bought and (BANK_BAG or "Bank bag") or (BANK_BAG_PURCHASE or "Purchasable bag slot"), 1, 1, 1)
@@ -337,7 +337,7 @@ local function BagSlot(bagNum)
             end
         end
     end)
-    slotButton:SetScript("OnLeave", function()
+    ns.SetScript(slotButton, "OnLeave", "OnLeave Bank.lua:340", function()
         GameTooltip:Hide()
         ApplySearch()
     end)
@@ -392,23 +392,23 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.UI_BAG_SORTING_01 or SOUNDKIT.IG_BACKPACK_OPEN)
     end, 22)
     sort:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    sort:HookScript("OnEnter", function(self)
+    ns.HookScript(sort, "OnEnter", "OnEnter Bank.lua:395", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(BAG_CLEANUP_BANK or L["Sort bags"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    sort:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.HookScript(sort, "OnLeave", "OnLeave Bank.lua:400", function() GameTooltip:Hide() end)
     local deposit = UI.Button(window, "+ " .. L["Reagents"], DepositMaterials, 10)
     deposit:SetHeight(22)
     deposit:SetWidth(deposit.Text:GetUnboundedStringWidth() + 20)
     deposit:SetPoint("RIGHT", sort, "LEFT", -4, 0)
-    deposit:HookScript("OnEnter", function(self)
+    ns.HookScript(deposit, "OnEnter", "OnEnter Bank.lua:405", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Deposit reagents"], 1, 1, 1)
         GameTooltip:AddLine(L["Puts all trade goods and profession materials from your bags into the bank. Class reagents stay."], nil, nil, nil, true)
         GameTooltip:Show()
     end)
-    deposit:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.HookScript(deposit, "OnLeave", "OnLeave Bank.lua:411", function() GameTooltip:Hide() end)
     freeText = UI.Text(window, 12, "RIGHT", UI.MUTED)
     freeText:SetPoint("RIGHT", deposit, "LEFT", -8, 0)
 
@@ -419,7 +419,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(L["Search"])
-    searchBox:HookScript("OnTextChanged", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bank.lua:422", function(self)
         hint:SetShown(self:GetText() == "")
         ApplySearch()
     end)
@@ -465,13 +465,13 @@ local function CreateWindow()
     local buyText = UI.Text(buyButton, 12, "CENTER")
     buyText:SetPoint("CENTER")
     buyText:SetText(BANKSLOTPURCHASE or "Purchase")
-    buyButton:HookScript("OnEnter", function(self) self.muiBevel("hover") end)
-    buyButton:HookScript("OnLeave", function(self) self.muiBevel("normal") end)
+    ns.HookScript(buyButton, "OnEnter", "OnEnter Bank.lua:468", function(self) self.muiBevel("hover") end)
+    ns.HookScript(buyButton, "OnLeave", "OnLeave Bank.lua:469", function(self) self.muiBevel("normal") end)
 
     goldText = (ns.GoldDisplay or ns.SimpleGoldDisplay)(window) -- like the info bar (Minimap module), else plain
     goldText:SetPoint("BOTTOMLEFT", PAD, PAD)
 
-    window:SetScript("OnShow", function()
+    ns.SetScript(window, "OnShow", "OnShow Bank.lua:474", function()
         ns.WindowOpened(window)
         ns.ResetWindowPosition(window, "bank", true)
         page = 1
@@ -479,7 +479,7 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
         ns.OpenBagWindow(window) -- like Blizzard's bank: open the bags too
     end)
-    window:SetScript("OnHide", function()
+    ns.SetScript(window, "OnHide", "OnHide Bank.lua:482", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
@@ -501,28 +501,28 @@ local function Refresh()
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Bank.lua:504", function()
     if not Enabled() or C_AddOns.IsAddOnLoaded("BetterBags") then return end
     CreateWindow()
     ns.layoutFrames.bank = window
     -- park Blizzard's bank frame invisibly (don't close it, see above)
     if BankFrame then BankFrame:SetParent(hidden) end
 
-    ns:On("BANKFRAME_OPENED", function() window:Show() end)
-    ns:On("BANKFRAME_CLOSED", function() window:Hide() end)
-    ns:On("BAG_UPDATE_DELAYED", Refresh)
-    ns:On("PLAYERBANKSLOTS_CHANGED", Refresh)
-    ns:On("BANK_TABS_CHANGED", Refresh)
-    ns:On("BAG_CONTAINER_UPDATE", Refresh)
-    ns:On("PLAYER_MONEY", Refresh)
-    ns:On("ITEM_LOCK_CHANGED", function(_, bag, slot)
+    ns:On("BANKFRAME_OPENED", "Bank.lua:511", function() window:Show() end)
+    ns:On("BANKFRAME_CLOSED", "Bank.lua:512", function() window:Hide() end)
+    ns:On("BAG_UPDATE_DELAYED", "Bank.lua:513", Refresh)
+    ns:On("PLAYERBANKSLOTS_CHANGED", "Bank.lua:514", Refresh)
+    ns:On("BANK_TABS_CHANGED", "Bank.lua:515", Refresh)
+    ns:On("BAG_CONTAINER_UPDATE", "Bank.lua:516", Refresh)
+    ns:On("PLAYER_MONEY", "Bank.lua:517", Refresh)
+    ns:On("ITEM_LOCK_CHANGED", "Bank.lua:518", function(_, bag, slot)
         local button = bag and slot and buttons[bag] and buttons[bag][slot]
         if button and button:IsShown() then
             local info = C_Container.GetContainerItemInfo(bag, slot)
             SetItemButtonDesaturated(button, info and info.isLocked)
         end
     end)
-    ns:On("BAG_UPDATE_COOLDOWN", function()
+    ns:On("BAG_UPDATE_COOLDOWN", "Bank.lua:525", function()
         if not window:IsShown() then return end
         for _, list in pairs(buttons) do
             for _, button in pairs(list) do

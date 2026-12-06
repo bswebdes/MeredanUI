@@ -32,8 +32,9 @@ Locales/esES.lua
 Locales/itIT.lua
 Locales/ptBR.lua
 Core/Core.lua
-Core/Shared.lua
 Core/Perf.lua
+Core/PerfLibs.lua
+Core/Shared.lua
 Core/OtherAddons.lua
 Core/SharedFeatures.lua
 Core/Style.lua

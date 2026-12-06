@@ -75,9 +75,9 @@ local function CreateButton(frame, kind)
     button.kind = kind
     button.icon = ns.UI.Icon(button, kind.icon, BUTTON - 4, ns.UI.TEXT)
     button.icon:SetPoint("CENTER")
-    button:SetScript("OnEnter", ButtonEnter)
-    button:SetScript("OnLeave", ButtonLeave)
-    button:SetScript("OnClick", ButtonClick)
+    ns.SetScript(button, "OnEnter", "OnEnter LootRoll.lua:78", ButtonEnter)
+    ns.SetScript(button, "OnLeave", "OnLeave LootRoll.lua:79", ButtonLeave)
+    ns.SetScript(button, "OnClick", "OnClick LootRoll.lua:80", ButtonClick)
     return button
 end
 
@@ -120,9 +120,9 @@ local function CreateFrameRow(index)
     frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     frame.count = ns.CreateText(frame.iconFrame, 12, "RIGHT", "OUTLINE")
     frame.count:SetPoint("BOTTOMRIGHT", -1, 2)
-    frame.iconFrame:SetScript("OnEnter", IconEnter)
-    frame.iconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    frame.iconFrame:SetScript("OnClick", function()
+    ns.SetScript(frame.iconFrame, "OnEnter", "OnEnter LootRoll.lua:123", IconEnter)
+    ns.SetScript(frame.iconFrame, "OnLeave", "OnLeave LootRoll.lua:124", function() GameTooltip:Hide() end)
+    ns.SetScript(frame.iconFrame, "OnClick", "OnClick LootRoll.lua:125", function()
         local link = frame.demo and select(2, C_Item.GetItemInfo(frame.demo)) or (frame.rollID and GetLootRollItemLink(frame.rollID))
         if link and IsModifiedClick() then HandleModifiedItemClick(link) end
     end)
@@ -316,7 +316,7 @@ local function PlaceDefault()
     ns.PlaceFromCenter(holder, "TOP", 0, cy * 0.55)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "LootRoll.lua:319", function()
     if not Enabled() then return end
     holder = CreateFrame("Frame", "MeredanUILootRolls", UIParent)
     holder:SetSize(ns.Snap(WIDTH), ns.Snap(HEIGHT))
@@ -327,9 +327,9 @@ ns:On("PLAYER_LOGIN", function()
     HideBlizzard()
     for _, demo in ipairs(DEMO) do C_Item.RequestLoadItemDataByID(demo.item) end -- preload names for the demo
 
-    ns:On("START_LOOT_ROLL", function(_, rollID, duration) AddRoll(rollID, duration) end)
-    ns:On("CANCEL_LOOT_ROLL", function(_, rollID) RemoveRoll(rollID) end)
-    ns:On("CANCEL_ALL_LOOT_ROLLS", RemoveAll)
+    ns:On("START_LOOT_ROLL", "LootRoll.lua:330", function(_, rollID, duration) AddRoll(rollID, duration) end)
+    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:331", function(_, rollID) RemoveRoll(rollID) end)
+    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:332", RemoveAll)
     -- rolls already in progress (e.g. after /reload)
     for _, rollID in ipairs(GetActiveLootRollIDs and GetActiveLootRollIDs() or {}) do
         AddRoll(rollID, C_Loot.GetLootRollDuration(rollID))

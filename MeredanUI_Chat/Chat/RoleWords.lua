@@ -119,7 +119,7 @@ local function Filter(_, _, message, ...)
 end
 
 -- Loads after the other chat files (TOC): LFGHighlight and the spam brake must see the plain words
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "RoleWords.lua:122", function()
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
     for _, event in ipairs(EVENTS) do addFilter(event, Filter) end
 end)

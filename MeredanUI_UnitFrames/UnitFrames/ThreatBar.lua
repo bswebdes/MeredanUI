@@ -198,7 +198,7 @@ local function StopTicker()
     Update()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ThreatBar.lua:201", function()
     Create()
     ns.layoutFrames.threat = bar
     -- After the action bars (they set up on login)
@@ -208,10 +208,10 @@ ns:On("PLAYER_LOGIN", function()
     end)
 end)
 
-ns:On("PLAYER_REGEN_DISABLED", function() StartTicker(); Update() end)
-ns:On("PLAYER_REGEN_ENABLED", StopTicker)
-ns:On("PLAYER_TARGET_CHANGED", Update)
+ns:On("PLAYER_REGEN_DISABLED", "ThreatBar.lua:211", function() StartTicker(); Update() end)
+ns:On("PLAYER_REGEN_ENABLED", "ThreatBar.lua:212", StopTicker)
+ns:On("PLAYER_TARGET_CHANGED", "ThreatBar.lua:213", Update)
 -- Threat events come for every mob/member: only the target's matter (the 0.2 s combat ticker
 -- covers the rest, threat events are unreliable in Forever anyway)
-ns:On("UNIT_THREAT_LIST_UPDATE", function(_, unit) if unit == "target" then Update() end end)
-ns:On("UNIT_THREAT_SITUATION_UPDATE", function(_, unit) if unit == "player" then Update() end end)
+ns:On("UNIT_THREAT_LIST_UPDATE", "ThreatBar.lua:216", function(_, unit) if unit == "target" then Update() end end)
+ns:On("UNIT_THREAT_SITUATION_UPDATE", "ThreatBar.lua:217", function(_, unit) if unit == "player" then Update() end end)

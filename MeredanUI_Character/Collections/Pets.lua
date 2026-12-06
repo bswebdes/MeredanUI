@@ -88,7 +88,7 @@ local function Summon(item)
 end
 
 local function Wire(row)
-    row:SetScript("OnClick", function(self, button)
+    ns.SetScript(row, "OnClick", "OnClick Pets.lua:91", function(self, button)
         local item = self.item
         if not item then return end
         if button == "RightButton" then ToggleFavorite(item) return end
@@ -96,12 +96,12 @@ local function Wire(row)
         list:Render()
         ShowPreview()
     end)
-    row:SetScript("OnDoubleClick", function(self) Summon(self.item) end)
-    row:SetScript("OnDragStart", function(self)
+    ns.SetScript(row, "OnDoubleClick", "OnDoubleClick Pets.lua:99", function(self) Summon(self.item) end)
+    ns.SetScript(row, "OnDragStart", "OnDragStart Pets.lua:100", function(self)
         local item = self.item
         if item and item.petID then C_PetJournal.PickupPet(item.petID) end
     end)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Pets.lua:104", function(self)
         local item = self.item
         if not item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -110,7 +110,7 @@ local function Wire(row)
         if source and source ~= "" then GameTooltip:AddLine(source, nil, nil, nil, true) end
         GameTooltip:Show()
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Pets.lua:113", function() GameTooltip:Hide() end)
 end
 
 local function Create(p)
@@ -177,8 +177,8 @@ C.Register({
 })
 
 local function Changed() C.RefreshTab("pets") end
-ns:On("PET_JOURNAL_LIST_UPDATE", Changed)
-ns:On("COMPANION_UPDATE", Changed)
-ns:On("NEW_PET_ADDED", Changed)
-ns:On("PLAYER_REGEN_DISABLED", Changed)
-ns:On("PLAYER_REGEN_ENABLED", Changed)
+ns:On("PET_JOURNAL_LIST_UPDATE", "Pets.lua:180", Changed)
+ns:On("COMPANION_UPDATE", "Pets.lua:181", Changed)
+ns:On("NEW_PET_ADDED", "Pets.lua:182", Changed)
+ns:On("PLAYER_REGEN_DISABLED", "Pets.lua:183", Changed)
+ns:On("PLAYER_REGEN_ENABLED", "Pets.lua:184", Changed)

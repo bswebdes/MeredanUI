@@ -240,9 +240,9 @@ local function Watcher(source, after)
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "WeightSources.lua:243", function()
     if PawnResetTooltips then
-        hooksecurefunc("PawnResetTooltips", Watcher("pawn"))
+        ns.Hook("Hook WeightSources.lua:245", "PawnResetTooltips", Watcher("pawn"))
     end
     if FLBiSReady() and ForeverLevelingBiS_API.OnChanged then
         pcall(ForeverLevelingBiS_API.OnChanged, Watcher("flbis"))

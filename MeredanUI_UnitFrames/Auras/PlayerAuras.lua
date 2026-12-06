@@ -337,7 +337,7 @@ function ns.RefreshAurasDemo()
     if demoActive then StartDemo() end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "PlayerAuras.lua:340", function()
     if not AuraContainerSortMethod then return end -- client without AuraContainer: Blizzard's frame stays
     HideBlizzard()
     local buffSize, buffSpacing, buffLines, buffWidth, buffHeight = BuffMetrics()

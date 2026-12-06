@@ -41,7 +41,7 @@ end
 -- Name -> faction ID from FACTION_STANDING_CHANGED; works even when the faction's header is
 -- collapsed in the reputation pane
 local idByName = {}
-ns:On("FACTION_STANDING_CHANGED", function(_, factionID)
+ns:On("FACTION_STANDING_CHANGED", "Reputation.lua:44", function(_, factionID)
     local data = factionID and C_Reputation.GetFactionDataByID(factionID)
     if data and data.name then idByName[data.name] = factionID end
 end)
@@ -113,14 +113,14 @@ local function Print(text)
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Reputation.lua:116", function()
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
     addFilter("CHAT_MSG_COMBAT_FACTION_CHANGE", function(_, _, text)
         return Enabled() and Parse(text) ~= nil -- our line replaces Blizzard's
     end)
 end)
 
-ns:On("CHAT_MSG_COMBAT_FACTION_CHANGE", function(_, text)
+ns:On("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation.lua:123", function(_, text)
     if not Enabled() then return end
     local faction, amount = Parse(text)
     if not faction then return end

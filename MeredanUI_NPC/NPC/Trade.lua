@@ -65,24 +65,24 @@ local function Card(side, id, x, y)
         if side == "player" then return GetTradePlayerItemLink(id) end
         return GetTradeTargetItemLink(id)
     end
-    card:SetScript("OnEnter", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Trade.lua:68", function(self)
         ns.UI.CardTintState(self.tint, false, true)
         if not self.filled then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if side == "player" then GameTooltip:SetTradePlayerItem(id) else GameTooltip:SetTradeTargetItem(id) end
         GameTooltip:Show()
     end)
-    card:SetScript("OnLeave", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave Trade.lua:75", function(self)
         ns.UI.CardTintState(self.tint, false, false)
         GameTooltip:Hide()
     end)
-    card:SetScript("OnClick", function()
+    ns.SetScript(card, "OnClick", "OnClick Trade.lua:79", function()
         if IsModifiedClick() and HandleModifiedItemClick(Link()) then return end
         if side == "player" then ClickTradeButton(id) end -- target enchant slot: Blizzard's button on top (KeepTargetEnchantSlot)
     end)
     if side == "player" then
-        card:SetScript("OnDragStart", function() ClickTradeButton(id) end)
-        card:SetScript("OnReceiveDrag", function() ClickTradeButton(id) end)
+        ns.SetScript(card, "OnDragStart", "OnDragStart Trade.lua:84", function() ClickTradeButton(id) end)
+        ns.SetScript(card, "OnReceiveDrag", "OnReceiveDrag Trade.lua:85", function() ClickTradeButton(id) end)
     end
     cards[side][id] = card
     return card
@@ -170,7 +170,7 @@ local function CreateMoneyFields(parent, x, y)
     end)
     -- Fake the focus: the real input is unreadable for addons, so track where the user clicked
     overlay:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    overlay:SetScript("OnEvent", function()
+    ns.SetScript(overlay, "OnEvent", "OnEvent Trade.lua:173", function()
         if not window:IsVisible() then return end
         focusField = nil
         for i, field in ipairs(fields) do
@@ -303,7 +303,7 @@ local function CreateWindow()
     window.warning:SetText(L["The other player changed the offer."])
     window.warning:Hide()
 
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow Trade.lua:306", function()
         focusField = nil
         SetAccept(0, 0)
         Refresh()
@@ -352,18 +352,18 @@ local function KeepTargetEnchantSlot()
     button:SetFrameLevel(slot:GetFrameLevel() + 1)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Trade.lua:355", function()
     if not Enabled() then return end
     CreateWindow()
     HideBlizzard()
     KeepTargetEnchantSlot()
     PinTradeFrame()
-    hooksecurefunc(TradeFrame, "SetPoint", function() if not pinning then PinTradeFrame() end end)
+    ns.Hook("Hook Trade.lua:361", TradeFrame, "SetPoint", function() if not pinning then PinTradeFrame() end end)
     for _, event in ipairs({ "TRADE_SHOW", "TRADE_UPDATE", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED",
         "GET_ITEM_INFO_RECEIVED", "TRADE_UPDATE_WARNINGS" }) do
-        ns:On(event, function() ns.After("Timer Trade.lua:364", 0, Refresh) end)
+        ns:On(event, "Trade.lua:364", function() ns.After("Timer Trade.lua:364", 0, Refresh) end)
     end
-    ns:On("PLAYER_TRADE_MONEY", function() if window:IsVisible() then UpdateMoney() end end)
-    ns:On("TRADE_MONEY_CHANGED", function() if window:IsVisible() then UpdateMoney() end end)
-    ns:On("TRADE_ACCEPT_UPDATE", function(_, player, target) SetAccept(player, target) end)
+    ns:On("PLAYER_TRADE_MONEY", "Trade.lua:366", function() if window:IsVisible() then UpdateMoney() end end)
+    ns:On("TRADE_MONEY_CHANGED", "Trade.lua:367", function() if window:IsVisible() then UpdateMoney() end end)
+    ns:On("TRADE_ACCEPT_UPDATE", "Trade.lua:368", function(_, player, target) SetAccept(player, target) end)
 end)

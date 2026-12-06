@@ -114,7 +114,7 @@ local function CheckSpec()
     end
 end
 
-ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", CheckSpec)
-ns:On("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
+ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Profiles.lua:117", CheckSpec)
+ns:On("PLAYER_ENTERING_WORLD", "Profiles.lua:118", function(_, isLogin, isReload)
     if isLogin or isReload then CheckSpec() end
 end)

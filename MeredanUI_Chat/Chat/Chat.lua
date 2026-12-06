@@ -201,7 +201,7 @@ local function RestoreChat()
 end
 
 for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA" }) do
-    ns:On(event, function() if pendingRestore then RestoreChat() end end)
+    ns:On(event, "Chat.lua:204", function() if pendingRestore then RestoreChat() end end)
 end
 
 -- Incoming "(Name): text" -> tint Name in the sender's class color.
@@ -253,19 +253,19 @@ local function LocalizeTabNames()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Chat.lua:256", function()
     LocalizeTabNames()
     local count = Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows or NUM_CHAT_WINDOWS
     for i = 1, count do
         local editBox = _G["ChatFrame" .. i .. "EditBox"]
         if editBox then
-            editBox:HookScript("OnKeyDown", RecordSent) -- before OnKeyDown adds the nickname
-            editBox:HookScript("OnArrowPressed", OnArrow)
-            editBox:HookScript("OnHide", ResetHistoryPos)
-            editBox:HookScript("OnKeyDown", OnKeyDown)
-            editBox:HookScript("OnKeyDown", OnHistory)
-            editBox:HookScript("OnKeyDown", RememberChat)
-            if editBox.UpdateHeader then hooksecurefunc(editBox, "UpdateHeader", ShortHeader) end
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:262", RecordSent) -- before OnKeyDown adds the nickname
+            ns.HookScript(editBox, "OnArrowPressed", "OnArrowPressed Chat.lua:263", OnArrow)
+            ns.HookScript(editBox, "OnHide", "OnHide Chat.lua:264", ResetHistoryPos)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:265", OnKeyDown)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:266", OnHistory)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:267", RememberChat)
+            if editBox.UpdateHeader then ns.Hook("Hook Chat.lua:268", editBox, "UpdateHeader", ShortHeader) end
         end
     end
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter

@@ -39,7 +39,7 @@ local function KeepFont(fontObject, color)
         fontObject:SetShadowOffset(1, -1)
         if color then fontObject:SetTextColor(unpack(color)) end
     end
-    hooksecurefunc(fontObject, "SetFontObject", Apply)
+    ns.Hook("Hook QuestTracker.lua:42", fontObject, "SetFontObject", Apply)
     Apply()
 end
 
@@ -61,8 +61,8 @@ local function SkinMinimizeButton(button)
     icon:SetPoint("CENTER")
     icon:SetVertexColor(unpack(ns.UI.ACCENT))
     button.muiIcon = icon
-    button:HookScript("OnEnter", function() icon:SetVertexColor(1, 1, 1) end)
-    button:HookScript("OnLeave", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter QuestTracker.lua:64", function() icon:SetVertexColor(1, 1, 1) end)
+    ns.HookScript(button, "OnLeave", "OnLeave QuestTracker.lua:65", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
 end
 
 -- - = expanded, + = collapsed (after Blizzard's SetCollapsed)
@@ -90,7 +90,7 @@ local function SkinHeader(header, textColor)
     line:SetColorTexture(r, g, b, 0.5)
     SkinMinimizeButton(header.MinimizeButton)
     UpdateCollapsedIcon(header, header.isCollapsed)
-    hooksecurefunc(header, "SetCollapsed", UpdateCollapsedIcon)
+    ns.Hook("Hook QuestTracker.lua:93", header, "SetCollapsed", UpdateCollapsedIcon)
 end
 
 -- Quest item button, visuals only: slightly larger, cropped edge, 1 px border, flat cooldown (dark
@@ -178,12 +178,12 @@ local function SkinLine(line)
     line.muiSkinned = true
     for _, text in ipairs({ line.Text, line.Dash }) do
         if text then
-            hooksecurefunc(text, "SetTextColor", RecolorObjective)
+            ns.Hook("Hook QuestTracker.lua:181", text, "SetTextColor", RecolorObjective)
             RecolorObjective(text, text:GetTextColor())
         end
     end
     if line.Icon then
-        hooksecurefunc(line.Icon, "SetAtlas", FlatObjectiveIcon)
+        ns.Hook("Hook QuestTracker.lua:186", line.Icon, "SetAtlas", FlatObjectiveIcon)
         FlatObjectiveIcon(line.Icon, line.Icon:GetAtlas())
     end
     if line.CheckGlow then line.CheckGlow:SetTexture(nil) end -- glow on completion
@@ -243,7 +243,7 @@ local function SkinPOIButton(button)
     if not button then return end
     if not button.muiHooked then
         button.muiHooked = true
-        hooksecurefunc(button, "UpdateButtonStyle", FlattenPOI)
+        ns.Hook("Hook QuestTracker.lua:246", button, "UpdateButtonStyle", FlattenPOI)
     end
     FlattenPOI(button)
 end
@@ -289,8 +289,8 @@ local function AddBlockHover(block)
     hover:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT", 0, -ns.Snap(3))
     hover:SetColorTexture(1, 1, 1, 0.06)
     hover:Hide()
-    hooksecurefunc(block, "OnHeaderEnter", function() hover:Show() end)
-    hooksecurefunc(block, "OnHeaderLeave", function() hover:Hide() end)
+    ns.Hook("Hook QuestTracker.lua:292", block, "OnHeaderEnter", function() hover:Show() end)
+    ns.Hook("Hook QuestTracker.lua:293", block, "OnHeaderLeave", function() hover:Hide() end)
 end
 
 local function OnAddBlock(_, block)
@@ -302,13 +302,13 @@ local function OnAddBlock(_, block)
     if block.HeaderText then
         titleTexts[block.HeaderText] = true
         ApplyTitleFont(block.HeaderText)
-        hooksecurefunc(block.HeaderText, "SetTextColor", RecolorTitle)
+        ns.Hook("Hook QuestTracker.lua:305", block.HeaderText, "SetTextColor", RecolorTitle)
         RecolorTitle(block.HeaderText, block.HeaderText:GetTextColor())
     end
-    if block.AddObjective then hooksecurefunc(block, "AddObjective", OnAddObjective) end
+    if block.AddObjective then ns.Hook("Hook QuestTracker.lua:308", block, "AddObjective", OnAddObjective) end
     for _, line in pairs(block.usedLines or {}) do SkinLine(line) end
     if block.AddPOIButton then
-        hooksecurefunc(block, "AddPOIButton", function(self) SkinPOIButton(self.poiButton) end)
+        ns.Hook("Hook QuestTracker.lua:311", block, "AddPOIButton", function(self) SkinPOIButton(self.poiButton) end)
         SkinPOIButton(block.poiButton)
     end
 end
@@ -341,8 +341,8 @@ local function FlattenBar(bar)
         frame:SetAllPoints(icon)
         ns.AddBorder(frame, true)
         frame:SetShown(icon:IsShown())
-        hooksecurefunc(icon, "Show", function() frame:Show() end)
-        hooksecurefunc(icon, "Hide", function() frame:Hide() end)
+        ns.Hook("Hook QuestTracker.lua:344", icon, "Show", function() frame:Show() end)
+        ns.Hook("Hook QuestTracker.lua:345", icon, "Hide", function() frame:Hide() end)
     end
     if bar.Label then
         ns.SetFont(bar.Label, 11, "OUTLINE")
@@ -383,7 +383,7 @@ local function OnProgressBar(module, key)
     FlattenBar(progress.Bar)
     if module == ScenarioObjectiveTracker and not progress.muiForces and progress.SetValue then
         progress.muiForces = true
-        hooksecurefunc(progress, "SetValue", OnForcesValue)
+        ns.Hook("Hook QuestTracker.lua:386", progress, "SetValue", OnForcesValue)
     end
 end
 
@@ -449,7 +449,7 @@ local function LayoutAffixes(block, frames)
             affix.Portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             ns.AddBorder(affix, true)
             -- tooltip at the cursor (Blizzard anchors it to the right)
-            affix:HookScript("OnEnter", function()
+            ns.HookScript(affix, "OnEnter", "OnEnter QuestTracker.lua:452", function()
                 if GameTooltip:IsOwned(affix) then GameTooltip:SetAnchorType("ANCHOR_CURSOR") end
             end)
         end
@@ -520,7 +520,7 @@ local function SkinChallengeBlock(block, header)
         mark:SetPoint("TOP")
         mark:SetPoint("BOTTOM")
         mark:SetPoint("LEFT", bar, "LEFT", bar:GetWidth() * share, 0)
-        bar:HookScript("OnSizeChanged", function(self) mark:SetPoint("LEFT", self, "LEFT", self:GetWidth() * share, 0) end)
+        ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged QuestTracker.lua:523", function(self) mark:SetPoint("LEFT", self, "LEFT", self:GetWidth() * share, 0) end)
     end
 end
 
@@ -604,7 +604,7 @@ local function SkinStageBlock()
         KeepFace(self.Stage, ns.UI.ACCENT)
         KeepFace(self.Name, ns.UI.TEXT)
     end
-    hooksecurefunc(block, "UpdateStageBlock", Restyle)
+    ns.Hook("Hook QuestTracker.lua:607", block, "UpdateStageBlock", Restyle)
     Restyle(block) -- already built (e.g. /reload inside a scenario)
 end
 
@@ -638,7 +638,7 @@ local function SkinScenarioHeaderWidget(widget)
     -- parts (affixes, lives) are created in Setup after this hook: own hook per widget
     if not skinnedParts[widget] and widget.Setup then
         skinnedParts[widget] = true
-        hooksecurefunc(widget, "Setup", SkinHeaderParts)
+        ns.Hook("Hook QuestTracker.lua:641", widget, "Setup", SkinHeaderParts)
     end
     SkinHeaderParts(widget)
     widget.Frame:SetAlpha(0)
@@ -656,7 +656,7 @@ end
 local function SetupScenarioHeader()
     if ScenarioObjectiveTracker then SkinStageBlock() end
     if UIWidgetBaseScenarioHeaderTemplateMixin and UIWidgetBaseScenarioHeaderTemplateMixin.Setup then
-        hooksecurefunc(UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
+        ns.Hook("Hook QuestTracker.lua:659", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
     end
     -- existing header widgets (e.g. /reload inside a delve: Blizzard builds them before our hook and
     -- only rebuilds on the next change)
@@ -669,9 +669,9 @@ end
 
 local function SetupSplits()
     if not (ScenarioObjectiveTracker and ScenarioObjectiveTracker.UpdateCriteria) then return end
-    hooksecurefunc(ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
+    ns.Hook("Hook QuestTracker.lua:672", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
     if ObjectiveTrackerManager and ObjectiveTrackerManager.ReleaseFrame then
-        hooksecurefunc(ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
+        ns.Hook("Hook QuestTracker.lua:674", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
             if frame and frame.muiSplit then frame.muiSplit:Hide() end
         end)
     end
@@ -682,16 +682,16 @@ local function SetupSplits()
             if info and info.completed then splits[i] = true end
         end
     end
-    ns:On("CHALLENGE_MODE_START", function() wipe(splits) end)
-    ns:On("CHALLENGE_MODE_RESET", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:685", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:686", function() wipe(splits) end)
 end
 
 local function SetupChallengeBlock()
     local block = ScenarioObjectiveTracker and ScenarioObjectiveTracker.ChallengeModeBlock
     if not block then return end
     SkinChallengeBlock(block, ScenarioObjectiveTracker.Header)
-    hooksecurefunc(block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
-    hooksecurefunc(block, "SetUpAffixes", function(self, affixes)
+    ns.Hook("Hook QuestTracker.lua:693", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
+    ns.Hook("Hook QuestTracker.lua:694", block, "SetUpAffixes", function(self, affixes)
         local frames = {}
         for affix in self.affixPool:EnumerateActive() do frames[#frames + 1] = affix end
         local order = {}
@@ -917,7 +917,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    hooksecurefunc(ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:920", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -927,8 +927,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    watcher:SetScript("OnHide", HideForBoss)
-    watcher:SetScript("OnShow", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:930", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:931", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -939,7 +939,7 @@ local function Setup()
     if not tracker or ns.IS_FOREVER then return end -- Forever: own tracker (Quests/Tracker.lua)
 
     KeepFont(ObjectiveTrackerLineFont)
-    hooksecurefunc(ObjectiveTrackerLineFont, "SetFontObject", function()
+    ns.Hook("Hook QuestTracker.lua:942", ObjectiveTrackerLineFont, "SetFontObject", function()
         for text in pairs(titleTexts) do ApplyTitleFont(text) end
     end)
     KeepFont(ObjectiveTrackerHeaderFont, ns.UI.TEXT)
@@ -949,7 +949,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then hooksecurefunc(module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:952", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -961,8 +961,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then hooksecurefunc(module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then hooksecurefunc(module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:964", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:965", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -970,7 +970,7 @@ local function Setup()
     -- (RightManagedFrameContainer) is not screen-high and shrinks e.g. when targeting, leaving almost no
     -- room so the tracker hid itself. Hence always compute from UIParent.
     if tracker.UpdateHeight then
-        hooksecurefunc(tracker, "UpdateHeight", function(self)
+        ns.Hook("Hook QuestTracker.lua:973", tracker, "UpdateHeight", function(self)
             -- base height: from UIParent in Blizzard's default position (the parent is not screen-high in
             -- Forever), otherwise whatever Blizzard set (moved in Edit Mode)
             local height = self:GetHeight()
@@ -982,11 +982,11 @@ local function Setup()
         end)
     end
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    hooksecurefunc(tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:985", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    hooksecurefunc(anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:989", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:989", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:989", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1000,5 +1000,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", function() ns.After("Timer QuestTracker.lua:1003", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1003", function() ns.After("Timer QuestTracker.lua:1003", 0.2, Setup) end)
 

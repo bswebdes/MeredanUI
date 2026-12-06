@@ -223,15 +223,15 @@ end
 
 -- only once per vendor visit (a second run would not count purchases still in transit)
 local ranThisVisit
-ns:On("MERCHANT_SHOW", function()
+ns:On("MERCHANT_SHOW", "AutoBuy.lua:226", function()
     if not Enabled() or ranThisVisit then return end
     ranThisVisit = true
     ns.After("Timer AutoBuy.lua:229", 0.3, function() Run(false) end)
 end)
-ns:On("MERCHANT_CLOSED", function() ranThisVisit = nil end)
+ns:On("MERCHANT_CLOSED", "AutoBuy.lua:231", function() ranThisVisit = nil end)
 
 -- equip new ammo once it arrives in the bags (out of combat)
-ns:On("BAG_UPDATE_DELAYED", function()
+ns:On("BAG_UPDATE_DELAYED", "AutoBuy.lua:234", function()
     if not equipAfter or InCombatLockdown() or C_Item.GetItemCount(equipAfter) == 0 then return end
     local itemID, ammoClass = equipAfter, discardAfter
     equipAfter, discardAfter = nil, nil

@@ -245,10 +245,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:248", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:249", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:250", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:251", RefreshMissingBuffs)
 
 local function Style(self, unit)
     ns.SnapBarsOnUnitChange(self)
@@ -262,13 +262,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    self:SetScript("OnEnter", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:265", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    self:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:271", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -962,4 +962,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:965", function() ns.GroupDemoStop() end)

@@ -227,7 +227,7 @@ local function Skin(tooltip)
     if tooltip.muiSkinned then return end
     tooltip.muiSkinned = true
     if tooltip:GetObjectType() == "GameTooltip" then
-        tooltip:HookScript("OnShow", ApplyPadding)
+        ns.HookScript(tooltip, "OnShow", "OnShow Tooltip.lua:230", ApplyPadding)
         ApplyPadding(tooltip)
     end
     -- Own border holder offset by PAD from the tooltip edge (negative = inset)
@@ -289,7 +289,7 @@ local function StyleHealthBar()
     bar:SetStatusBarTexture(ns.MEDIA .. "BarShade")
     ns.UI.Groove(bar)
     -- Blizzard colors green->red by health percent; reapply our color
-    bar:HookScript("OnValueChanged", function(self)
+    ns.HookScript(bar, "OnValueChanged", "OnValueChanged Tooltip.lua:292", function(self)
         if self.muiColor then self:SetStatusBarColor(unpack(self.muiColor)) end
     end)
 end
@@ -1034,7 +1034,7 @@ local function OnAnyTooltip(tooltip, data)
 end
 
 -- Inspect done: cache it and rebuild the tooltip if the same unit is still under the mouse
-ns:On("INSPECT_READY", function(_, guid)
+ns:On("INSPECT_READY", "Tooltip.lua:1037", function(_, guid)
     if not Readable(guid) or guid ~= pendingGUID then return end
     pendingGUID = nil
     local mouseGUID = ns.Plain(UnitExists("mouseover")) and ns.Plain(UnitGUID("mouseover"))
@@ -1060,7 +1060,7 @@ ns:On("INSPECT_READY", function(_, guid)
 end)
 
 -- Drop the pending request if no answer comes (otherwise inspecting waits forever)
-GameTooltip:HookScript("OnHide", function() pendingGUID = nil end)
+ns.HookScript(GameTooltip, "OnHide", "OnHide Tooltip.lua:1063", function() pendingGUID = nil end)
 -- New content: border back to black, forget grouping
 local function ResetBorder(self)
     SetBorderColor(self)
@@ -1127,11 +1127,11 @@ local function StyleItemRef()
     local bg = UI.Box(close)
     local icon = UI.Icon(close, "Close", 10)
     icon:SetPoint("CENTER")
-    close:HookScript("OnEnter", function()
+    ns.HookScript(close, "OnEnter", "OnEnter Tooltip.lua:1130", function()
         bg:SetColorTexture(unpack(UI.HOVER))
         icon:SetVertexColor(unpack(UI.ACCENT))
     end)
-    close:HookScript("OnLeave", function()
+    ns.HookScript(close, "OnLeave", "OnLeave Tooltip.lua:1134", function()
         bg:SetColorTexture(unpack(UI.FIELD))
         icon:SetVertexColor(unpack(UI.TEXT))
     end)
@@ -1146,13 +1146,13 @@ local function SoftTargetTooltipsOff()
     ns.LookCVar("SoftTargetTooltipFriend", "0")
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Tooltip.lua:1149", function()
     SoftTargetTooltipsOff()
     StyleItemRef()
     StyleFonts()
     StyleHealthBar()
     StyleAuraTooltip()
-    hooksecurefunc("SharedTooltip_SetBackdropStyle", Skin)
+    ns.Hook("Hook Tooltip.lua:1155", "SharedTooltip_SetBackdropStyle", Skin)
     -- More Blizzard tooltips in MUI style (most already go through SharedTooltip_SetBackdropStyle)
     ns.SkinExtraTooltips = function()
         for _, path in ipairs(EXTRA_TOOLTIPS) do
@@ -1164,25 +1164,25 @@ ns:On("PLAYER_LOGIN", function()
     ns.SkinExtraTooltips()
     for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do
         Skin(tooltip)
-        tooltip:HookScript("OnTooltipCleared", ResetBorder)
+        ns.HookScript(tooltip, "OnTooltipCleared", "OnTooltipCleared Tooltip.lua:1167", ResetBorder)
     end
     for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
-        hooksecurefunc(tooltip, "AddLine", AfterOwnLines)
-        hooksecurefunc(tooltip, "AddDoubleLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1170", tooltip, "AddLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1171", tooltip, "AddDoubleLine", AfterOwnLines)
     end
     -- SetText without a color = Blizzard's yellow default (calendar hints, many UI buttons): our text
     -- color instead. Explicit colors (item quality, titles) stay untouched.
-    hooksecurefunc(GameTooltip, "SetText", function(self, _, r)
+    ns.Hook("Hook Tooltip.lua:1175", GameTooltip, "SetText", function(self, _, r)
         if issecretvalue and issecretvalue(r) then return end -- check first: even r == nil errors on a secret
         if r ~= nil then return end
         local line = _G[self:GetName() .. "TextLeft1"]
         if line then line:SetTextColor(unpack(ns.UI.TEXT)) end
     end)
-    hooksecurefunc("GameTooltip_SetDefaultAnchor", PlaceDefault)
-    hooksecurefunc("ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
+    ns.Hook("Hook Tooltip.lua:1181", "GameTooltip_SetDefaultAnchor", PlaceDefault)
+    ns.Hook("Hook Tooltip.lua:1182", "ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
     -- Blizzard recalculates its padding on show and for embedded item tooltips
-    hooksecurefunc("GameTooltip_CalculatePadding", ApplyPadding)
-    if ItemRefTooltip.ItemRefSetHyperlink then hooksecurefunc(ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
+    ns.Hook("Hook Tooltip.lua:1184", "GameTooltip_CalculatePadding", ApplyPadding)
+    if ItemRefTooltip.ItemRefSetHyperlink then ns.Hook("Hook Tooltip.lua:1185", ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
     SkinCompareHeader(ShoppingTooltip1)
     SkinCompareHeader(ShoppingTooltip2)
     ns.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
@@ -1196,6 +1196,6 @@ ns:On("PLAYER_LOGIN", function()
 end)
 
 -- Also catch tooltips from load-on-demand Blizzard addons (collections, garrison ...)
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Tooltip.lua:1199", function(_, name)
     if ns.SkinExtraTooltips and name:find("^Blizzard_") then ns.SkinExtraTooltips() end
 end)

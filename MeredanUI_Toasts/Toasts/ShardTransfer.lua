@@ -45,13 +45,13 @@ local function Create()
     now:SetWidth(now.Text:GetUnboundedStringWidth() + 24)
     now:SetPoint("RIGHT", close, "LEFT", -6, 0)
     now.Text:SetTextColor(unpack(UI.ACCENT))
-    now:HookScript("OnEnter", function(self)
+    ns.HookScript(now, "OnEnter", "OnEnter ShardTransfer.lua:48", function(self)
         if not UnitAffectingCombat("player") then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(SHARD_TRANSFER_COMBAT or L["Not possible in combat."], 1, 0.3, 0.3, 1, true)
         GameTooltip:Show()
     end)
-    now:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.HookScript(now, "OnLeave", "OnLeave ShardTransfer.lua:54", function() GameTooltip:Hide() end)
     frame.now = now
 
     frame.text = UI.Text(frame, 13, "LEFT")
@@ -88,7 +88,7 @@ local function Hide()
     if frame then frame:Hide() end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ShardTransfer.lua:91", function()
     if not ns.IS_FOREVER then return end
     -- Park Blizzard's notice and minimize button hidden (they stay functional, just invisible)
     local hidden = CreateFrame("Frame")
@@ -97,7 +97,7 @@ ns:On("PLAYER_LOGIN", function()
         local blizzard = _G[name]
         if blizzard then blizzard:SetParent(hidden) end
     end
-    ns:On("SHARD_TRANSFER_IMMINENT", function()
+    ns:On("SHARD_TRANSFER_IMMINENT", "ShardTransfer.lua:100", function()
         dismissed = nil
         Show()
     end)
@@ -105,8 +105,8 @@ ns:On("PLAYER_LOGIN", function()
     ns.After("Timer ShardTransfer.lua:105", 2, function()
         if GetEvictionTimeRemaining and (GetEvictionTimeRemaining() or 0) > 0 then Show() end
     end)
-    ns:On("SHARD_TRANSFER_CANCELLED", Hide)
-    ns:On("SHARD_TRANSFER", Hide)
+    ns:On("SHARD_TRANSFER_CANCELLED", "ShardTransfer.lua:108", Hide)
+    ns:On("SHARD_TRANSFER", "ShardTransfer.lua:109", Hide)
 end)
 
 -- Preview (Core/Preview.lua): announcement with a sample time; real announcements are left alone

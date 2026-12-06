@@ -260,8 +260,8 @@ local function LearnMerchant()
         end
     end
 end
-ns:On("MERCHANT_SHOW", function() ns.After("Timer CraftData.lua:263", 0.3, LearnMerchant) end)
-ns:On("MERCHANT_UPDATE", LearnMerchant)
+ns:On("MERCHANT_SHOW", "CraftData.lua:263", function() ns.After("Timer CraftData.lua:263", 0.3, LearnMerchant) end)
+ns:On("MERCHANT_UPDATE", "CraftData.lua:264", LearnMerchant)
 
 -- Short money text for list rows: the two biggest units with coin icons ("1g 12s", "35s", "80c")
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:1:0|t"

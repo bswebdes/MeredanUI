@@ -82,7 +82,7 @@ local function CreateButton(token)
     local bg = ns.UI.Box(button, ns.STYLE.panelColor)
     button.icon = ns.UI.Icon(button, "Emote" .. token, SIZE - 8, EmoteColor())
     button.icon:SetPoint("CENTER")
-    button:SetScript("OnEnter", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:85", function(self)
         bg:SetColorTexture(unpack(ns.UI.HOVER))
         self.icon:SetVertexColor(unpack(ns.UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -92,12 +92,12 @@ local function CreateButton(token)
         end
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:95", function(self)
         bg:SetColorTexture(unpack(ns.STYLE.panelColor))
         self.icon:SetVertexColor(unpack(EmoteColor()))
         GameTooltip:Hide()
     end)
-    button:SetScript("OnClick", function() Perform(token) end)
+    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:100", function() Perform(token) end)
     buttons[token] = button
     return button
 end
@@ -124,7 +124,7 @@ local function RPButton()
         if on then bg:SetColorTexture(a[1], a[2], a[3], 0.45) else bg:SetColorTexture(unpack(ns.STYLE.panelColor)) end
     end
     button.UpdateColor = Color
-    button:SetScript("OnEnter", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:127", function(self)
         bg:SetColorTexture(unpack(ns.UI.HOVER))
         self.icon:SetVertexColor(1, 1, 1)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -132,11 +132,11 @@ local function RPButton()
         GameTooltip:AddLine(L["Hides everything except chat and emotes. Again to show it all. Also: /rp"], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function()
+    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:135", function()
         Color()
         GameTooltip:Hide()
     end)
-    button:SetScript("OnClick", function() if ns.ToggleRPMode then ns.ToggleRPMode() end end)
+    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:139", function() if ns.ToggleRPMode then ns.ToggleRPMode() end end)
     Color()
     ns.rpButton = button
     return button
@@ -198,7 +198,7 @@ function ns.EmoteBarReserve()
     return ns.Snap(SIZE) + ns.Snap(28) -- gap to the chat
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "EmoteBar.lua:201", function()
     bar = CreateFrame("Frame", "MeredanUIEmoteBar", UIParent)
     bar:SetFrameStrata("LOW")
     Layout()
@@ -210,6 +210,6 @@ ns:On("PLAYER_LOGIN", function()
 end)
 
 -- Chat colors changed: recolor icons
-ns:On("UPDATE_CHAT_COLOR", function(_, chatType)
+ns:On("UPDATE_CHAT_COLOR", "EmoteBar.lua:213", function(_, chatType)
     if chatType == "EMOTE" or chatType == "TEXT_EMOTE" then ns.UpdateEmoteBar() end
 end)

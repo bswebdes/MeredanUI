@@ -56,7 +56,7 @@ local function SkinMicroButton(button, iconName)
     button:SetAlpha(0)
     -- Blizzard resets alpha on enable/disable (OnEnable -> 1, OnDisable -> 0.5), which lets its
     -- background peek out behind our tile. Reset to 0 immediately.
-    hooksecurefunc(button, "SetAlpha", function(self, alpha)
+    ns.Hook("Hook MicroMenu.lua:59", button, "SetAlpha", function(self, alpha)
         if alpha ~= 0 then self:SetAlpha(0) end
     end)
     local overlay = ns.CreateButtonOverlay(button)
@@ -71,8 +71,8 @@ local function SkinMicroButton(button, iconName)
     local color = ClassColor()
     local icon = ns.UI.Icon(overlay, iconName, math.floor(size * 0.6), color, true) -- flat: easier to tell apart than painted
     icon:SetPoint("CENTER")
-    button:HookScript("OnEnter", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
-    button:HookScript("OnLeave", function() icon:SetVertexColor(unpack(color)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter MicroMenu.lua:74", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave MicroMenu.lua:75", function() icon:SetVertexColor(unpack(color)) end)
     button.muiOverlay = overlay
     overlays[#overlays + 1] = overlay
 end
@@ -125,7 +125,7 @@ local function CreateBagButton(bag)
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.15)
     hover:Hide()
-    button:SetScript("OnEnter", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter MicroMenu.lua:128", function(self)
         hover:Show()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         if bag == 0 then
@@ -139,11 +139,11 @@ local function CreateBagButton(bag)
         end
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function()
+    ns.SetScript(button, "OnLeave", "OnLeave MicroMenu.lua:142", function()
         hover:Hide()
         GameTooltip:Hide()
     end)
-    button:SetScript("OnClick", function()
+    ns.SetScript(button, "OnClick", "OnClick MicroMenu.lua:146", function()
         -- own window: Blizzard's toggles would run tainted; without mUI's bags Blizzard's own
         if ns.ToggleBagWindow then ns.ToggleBagWindow() else ToggleAllBags() end
     end)
@@ -166,8 +166,8 @@ local function CreateBagBar(anchor)
     UpdateBagButtons()
 end
 
-ns:On("BAG_UPDATE_DELAYED", UpdateBagButtons)
-ns:On("PLAYER_EQUIPMENT_CHANGED", UpdateBagButtons)
+ns:On("BAG_UPDATE_DELAYED", "MicroMenu.lua:169", UpdateBagButtons)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "MicroMenu.lua:170", UpdateBagButtons)
 
 -- Lay out the micro buttons in one row (Blizzard's order), same size and spacing as the
 -- action bars. Reruns after every Blizzard layout pass.
@@ -261,7 +261,7 @@ local function Setup()
         ns.RegisterMouseover(container)
         -- The tiles aren't parented to the (invisible) Blizzard buttons, so they don't inherit the
         -- menu's alpha. Pass mouseover fading on to them explicitly.
-        hooksecurefunc(container, "SetAlpha", function(_, alpha)
+        ns.Hook("Hook MicroMenu.lua:264", container, "SetAlpha", function(_, alpha)
             for _, overlay in ipairs(overlays) do overlay:SetAlpha(alpha) end
         end)
     end
@@ -272,4 +272,4 @@ local function Setup()
     ns.UpdateMicroMenu()
 end
 
-ns:On("PLAYER_LOGIN", function() ns.AfterCombat(Setup) end) -- immediately: also works on /reload in combat
+ns:On("PLAYER_LOGIN", "MicroMenu.lua:275", function() ns.AfterCombat(Setup) end) -- immediately: also works on /reload in combat

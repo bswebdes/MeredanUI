@@ -134,10 +134,10 @@ end
 
 local function CheckSoon(delay) ns.After("Timer BuffReminder.lua:135", delay, Check) end
 
-ns:On("PLAYER_ENTERING_WORLD", function() CheckSoon(8) end)
-ns:On("PLAYER_REGEN_ENABLED", function() CheckSoon(3) end)
-ns:On("ZONE_CHANGED_NEW_AREA", function() CheckSoon(5) end)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_ENTERING_WORLD", "BuffReminder.lua:137", function() CheckSoon(8) end)
+ns:On("PLAYER_REGEN_ENABLED", "BuffReminder.lua:138", function() CheckSoon(3) end)
+ns:On("ZONE_CHANGED_NEW_AREA", "BuffReminder.lua:139", function() CheckSoon(5) end)
+ns:On("PLAYER_LOGIN", "BuffReminder.lua:140", function()
     -- weapon enchants expire silently: a slow poll out of combat (cheap: two small API calls)
     ns.NewTicker("Timer BuffReminder.lua:142", CHECK_EVERY, function()
         if Enabled() and not InCombatLockdown() then

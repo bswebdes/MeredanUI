@@ -50,7 +50,7 @@ function ns.ApplyErrorMessages()
     ns.db.errorSpeechByUs = nil
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Quiet.lua:53", function()
     ns.ApplyErrorMessages()
     local head = TalkingHeadFrame
     if head and head.PlayCurrent then
@@ -63,8 +63,8 @@ ns:On("PLAYER_LOGIN", function()
             local model = self.MainFrame and self.MainFrame.Model
             if model then model:SetShown(not hidden) end
         end
-        hooksecurefunc(head, "PlayCurrent", Hide)
-        head:HookScript("OnShow", Hide)
+        ns.Hook("Hook Quiet.lua:66", head, "PlayCurrent", Hide)
+        ns.HookScript(head, "OnShow", "OnShow Quiet.lua:67", Hide)
     end
 end)
 

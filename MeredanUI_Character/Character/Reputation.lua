@@ -67,10 +67,10 @@ local function Refresh(view)
                             GameTooltip:AddLine(REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL, 0.51, 0.77, 1)
                         end
                         GameTooltip:Show()
-                        row:SetScript("OnLeave", function(self)
+                        ns.SetScript(row, "OnLeave", "OnLeave Reputation.lua:70", function(self)
                             self.bar.text:SetText(standing)
                             GameTooltip:Hide()
-                            self:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                            ns.SetScript(self, "OnLeave", "OnLeave Reputation.lua:73", function() GameTooltip:Hide() end)
                         end)
                     end,
                 }

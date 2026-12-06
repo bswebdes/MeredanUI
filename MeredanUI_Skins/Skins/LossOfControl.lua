@@ -94,8 +94,8 @@ local function Skin()
         layer:SetAlpha(frame:GetAlpha())
         layer.icon:SetTexture(frame.Icon:GetTexture()) -- a secret texture may be passed on, not compared
     end
-    frame:HookScript("OnShow", Sync)
-    frame:HookScript("OnHide", function() layer:Hide() end)
+    ns.HookScript(frame, "OnShow", "OnShow LossOfControl.lua:97", Sync)
+    ns.HookScript(frame, "OnHide", "OnHide LossOfControl.lua:98", function() layer:Hide() end)
     ns.HookOnUpdate(layer, "OnUpdate LossOfControl.lua:99", function()
         layer:SetAlpha(frame:GetAlpha())
         local texture = frame.Icon:GetTexture()
@@ -109,7 +109,7 @@ local function Skin()
     Sync()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "LossOfControl.lua:112", function()
     if Enabled() then Skin() end
 end)
 

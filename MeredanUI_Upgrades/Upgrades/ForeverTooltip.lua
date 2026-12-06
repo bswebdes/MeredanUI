@@ -282,7 +282,7 @@ local function NewBox(tooltip)
     local ruler = tooltip:CreateFontString(nil, "ARTWORK", "GameTooltipText")
     ruler:Hide()
     local state = { fill = fill, borders = borders, arrows = {}, ruler = ruler }
-    tooltip:HookScript("OnTooltipCleared", function() HideBox(state) end)
+    ns.HookScript(tooltip, "OnTooltipCleared", "OnTooltipCleared ForeverTooltip.lua:285", function() HideBox(state) end)
     return state
 end
 

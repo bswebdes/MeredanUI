@@ -30,7 +30,7 @@ local function Create()
     fadeOut:SetStartDelay(HOLD)
     fadeOut:SetDuration(FADE_OUT)
     fadeOut:SetOrder(2)
-    anim:SetScript("OnFinished", function() frame:Hide() end)
+    ns.SetScript(anim, "OnFinished", "OnFinished CombatAlert.lua:33", function() frame:Hide() end)
 end
 
 local function Show(entering)
@@ -48,8 +48,8 @@ local function Show(entering)
     anim:Play()
 end
 
-ns:On("PLAYER_REGEN_DISABLED", function() Show(true) end)
-ns:On("PLAYER_REGEN_ENABLED", function() Show(false) end)
+ns:On("PLAYER_REGEN_DISABLED", "CombatAlert.lua:51", function() Show(true) end)
+ns:On("PLAYER_REGEN_ENABLED", "CombatAlert.lua:52", function() Show(false) end)
 
 -- Preview (Core/Preview.lua): alternates "+ Combat" and "- Combat" every 3 seconds
 local demoTicker

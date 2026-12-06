@@ -120,9 +120,9 @@ local function HookFrame(name)
     local frame = _G[name]
     if not frame or hooked[frame] then return end
     hooked[frame] = true
-    frame:HookScript("OnHyperlinkEnter", OnLinkEnter)
-    frame:HookScript("OnHyperlinkLeave", OnLinkLeave)
-    frame:HookScript("OnMouseWheel", OnWheel)
+    ns.HookScript(frame, "OnHyperlinkEnter", "OnHyperlinkEnter ChatExtras.lua:123", OnLinkEnter)
+    ns.HookScript(frame, "OnHyperlinkLeave", "OnHyperlinkLeave ChatExtras.lua:124", OnLinkLeave)
+    ns.HookScript(frame, "OnMouseWheel", "OnMouseWheel ChatExtras.lua:125", OnWheel)
     local editBox = _G[name .. "EditBox"]
     ApplyArrowKeys(editBox)
 end
@@ -315,12 +315,12 @@ function ns.ChatExtrasDemo(frame)
 end
 
 -- Setup -------------------------------------------------------------------------------------------
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ChatExtras.lua:318", function()
     HookAll()
-    if FCF_OpenTemporaryWindow then hooksecurefunc("FCF_OpenTemporaryWindow", HookAll) end
+    if FCF_OpenTemporaryWindow then ns.Hook("Hook ChatExtras.lua:320", "FCF_OpenTemporaryWindow", HookAll) end
     for _, event in ipairs(INV_EVENTS) do AddFilter(event, InviteFilter) end
     AddFilter("CHAT_MSG_CHANNEL", SpamFilter)
-    for event, fn in pairs(LEVEL_EVENTS) do ns:On(event, fn) end
+    for event, fn in pairs(LEVEL_EVENTS) do ns:On(event, "ChatExtras.lua:323", fn) end
     ScanGroup()
     ScanFriends()
     if IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end

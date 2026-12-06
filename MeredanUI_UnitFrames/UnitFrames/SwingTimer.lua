@@ -126,7 +126,7 @@ function ns.UpdateSwingTimer()
     if ns.UpdateThreatBar then ns.UpdateThreatBar() end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "SwingTimer.lua:129", function()
     if not C_SwingTimer or not Enum.PlayerSwingType then return end -- Forever only
     Create()
     ns.layoutFrames.swing = holder
@@ -135,7 +135,7 @@ ns:On("PLAYER_LOGIN", function()
         Place()
         if ns.UpdateThreatBar then ns.UpdateThreatBar() end -- threat bar moves below
     end)
-    ns:On("PLAYER_SWING", function(_, duration, swingType)
+    ns:On("PLAYER_SWING", "SwingTimer.lua:138", function(_, duration, swingType)
         if Enabled() and not demo then StartSwing(swingType, duration) end
     end)
 end)

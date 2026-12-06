@@ -171,19 +171,19 @@ function ns.ApplySecondChat()
     Relayout()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "SecondChat.lua:174", function()
     ns.After("Timer SecondChat.lua:175", 0, function()
         if Enabled() or FindWindow() then ns.ApplySecondChat() end
     end)
     -- Blizzard restores the saved window names after login (UPDATE_CHAT_WINDOWS): rename again
-    ns:On("UPDATE_CHAT_WINDOWS", function()
+    ns:On("UPDATE_CHAT_WINDOWS", "SecondChat.lua:179", function()
         if frame and Enabled() and frame.name ~= WindowName() and not InCombatLockdown() then
             FCF_SetWindowName(frame, WindowName())
         end
     end)
     -- Trade is only joined in cities: move it once it shows up
     local pending
-    ns:On("CHANNEL_UI_UPDATE", function()
+    ns:On("CHANNEL_UI_UPDATE", "SecondChat.lua:186", function()
         if not (Enabled() and frame) or pending then return end
         pending = true
         ns.After("Timer SecondChat.lua:189", 1, function()
@@ -194,7 +194,7 @@ ns:On("PLAYER_LOGIN", function()
 end)
 
 -- Something else moved the window (Blizzard restores saved positions): put it back
-ns:On("UI_SCALE_CHANGED", function() ns.After("Timer SecondChat.lua:197", 0, Place) end)
-hooksecurefunc("FCF_RestorePositionAndDimensions", function(chatFrame)
+ns:On("UI_SCALE_CHANGED", "SecondChat.lua:197", function() ns.After("Timer SecondChat.lua:197", 0, Place) end)
+ns.Hook("Hook SecondChat.lua:198", "FCF_RestorePositionAndDimensions", function(chatFrame)
     if chatFrame == frame and not placing then ns.After("Timer SecondChat.lua:199", 0, Place) end
 end)

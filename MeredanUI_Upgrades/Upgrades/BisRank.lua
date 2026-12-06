@@ -701,7 +701,7 @@ local function ItemLoaded(_, itemID, success)
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BisRank.lua:704", function()
     proficiency = Proficiency()
     StartWarm(WARM_START)
     pcall(ns.On, ns, "QUEST_TURNED_IN", ns.BisRankReset)

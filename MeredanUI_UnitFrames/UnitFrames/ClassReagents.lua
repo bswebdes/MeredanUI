@@ -197,8 +197,8 @@ local function Cell(index)
     cell.icon:SetPoint("LEFT")
     cell.text = ns.CreateText(cell, 13, "LEFT", "OUTLINE")
     cell.text:SetPoint("LEFT", cell.icon, "RIGHT", 4, 0)
-    cell:SetScript("OnEnter", CellEnter)
-    cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(cell, "OnEnter", "OnEnter ClassReagents.lua:200", CellEnter)
+    ns.SetScript(cell, "OnLeave", "OnLeave ClassReagents.lua:201", function() GameTooltip:Hide() end)
     cells[index] = cell
     return cell
 end
@@ -311,7 +311,7 @@ ns.ReagentsDemo = {
     IsActive = function() return demoClass ~= nil end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ClassReagents.lua:314", function()
     local ok, slot = pcall(GetInventorySlotInfo, "AmmoSlot")
     if ok then ammoSlot = slot end
     Create()
@@ -327,9 +327,9 @@ ns:On("PLAYER_LOGIN", function()
         Place()
         Update()
     end)
-    ns:On("BAG_UPDATE", RequestUpdate)
-    ns:On("SPELLS_CHANGED", RequestUpdate) -- new spell learned: reagent may be needed now
-    ns:On("BAG_UPDATE_DELAYED", RequestUpdate)
-    ns:On("PLAYER_EQUIPMENT_CHANGED", RequestUpdate)
-    ns:On("UNIT_INVENTORY_CHANGED", function(_, unit) if unit == "player" then RequestUpdate() end end)
+    ns:On("BAG_UPDATE", "ClassReagents.lua:330", RequestUpdate)
+    ns:On("SPELLS_CHANGED", "ClassReagents.lua:331", RequestUpdate) -- new spell learned: reagent may be needed now
+    ns:On("BAG_UPDATE_DELAYED", "ClassReagents.lua:332", RequestUpdate)
+    ns:On("PLAYER_EQUIPMENT_CHANGED", "ClassReagents.lua:333", RequestUpdate)
+    ns:On("UNIT_INVENTORY_CHANGED", "ClassReagents.lua:334", function(_, unit) if unit == "player" then RequestUpdate() end end)
 end)

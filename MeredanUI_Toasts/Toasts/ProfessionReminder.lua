@@ -57,9 +57,9 @@ local function Request()
     ns.After("Timer ProfessionReminder.lua:57", 1, function() pending = false; Check() end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ProfessionReminder.lua:60", function()
     if not ns.IS_FOREVER then return end
     ns.After("Timer ProfessionReminder.lua:62", 5, Check) -- after login, once toasts are ready
-    ns:On("SKILL_LINES_CHANGED", Request)
-    ns:On("PLAYER_LEVEL_UP", Request)
+    ns:On("SKILL_LINES_CHANGED", "ProfessionReminder.lua:63", Request)
+    ns:On("PLAYER_LEVEL_UP", "ProfessionReminder.lua:64", Request)
 end)

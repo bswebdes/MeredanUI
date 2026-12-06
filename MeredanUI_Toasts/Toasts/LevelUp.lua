@@ -60,7 +60,7 @@ local function Row(i)
     row.sub:SetPoint("TOPLEFT", row.holder, "RIGHT", 12, -2)
     row.sub:SetTextColor(unpack(ns.UI.MUTED))
     -- clickable rows (class quests: map pin); right-click still closes the display
-    row:SetScript("OnMouseUp", function(self, button)
+    ns.SetScript(row, "OnMouseUp", "OnMouseUp LevelUp.lua:63", function(self, button)
         if button == "RightButton" then state, timer = "out", 0
         elseif self.onClick then self.onClick() end
     end)
@@ -102,7 +102,7 @@ local function Create()
     more = ns.CreateText(frame, 12, "CENTER", "OUTLINE")
     more:SetTextColor(unpack(ns.UI.MUTED))
 
-    frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then state, timer = "out", 0 end end)
+    ns.SetScript(frame, "OnMouseUp", "OnMouseUp LevelUp.lua:105", function(_, button) if button == "RightButton" then state, timer = "out", 0 end end)
     ns.SetOnUpdate(frame, "OnUpdate LevelUp.lua:106", function(self, elapsed)
         if demo then self:SetAlpha(1) return end
         if state == "hold" and self:IsMouseOver() then return end -- hovering pauses it
@@ -234,7 +234,7 @@ local function Unlocks(level)
     return entries
 end
 
-ns:On("PLAYER_LEVEL_UP", function(_, level)
+ns:On("PLAYER_LEVEL_UP", "LevelUp.lua:237", function(_, level)
     if not Enabled() or not level then return end
     Show(level, Unlocks(level))
     -- the spellbook knows the new trainer spells only a moment later: add them then
@@ -245,10 +245,10 @@ end)
 
 -- Blizzard's level-up banner: invisible and click-through while it shows a level-up toast (the
 -- queue keeps running, so other event toasts still appear)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "LevelUp.lua:248", function()
     local manager = EventToastManagerFrame
     if not (manager and manager.DisplayToast) then return end
-    hooksecurefunc(manager, "DisplayToast", function(self)
+    ns.Hook("Hook LevelUp.lua:251", manager, "DisplayToast", function(self)
         local toast = self.currentDisplayingToast
         local info = toast and toast.toastInfo
         local hide = Enabled() and info and LEVEL_TYPES[info.eventType] or false

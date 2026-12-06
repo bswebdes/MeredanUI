@@ -105,9 +105,9 @@ local function CreateRow(window)
     row.name:SetPoint("RIGHT", row.value, "LEFT", -ns.Snap(6), 0)
     row.window = window
     row:EnableMouse(true)
-    row:SetScript("OnEnter", function(self) if ShowDetail then ShowDetail(self) end end)
+    ns.SetScript(row, "OnEnter", "OnEnter DamageMeter.lua:108", function(self) if ShowDetail then ShowDetail(self) end end)
     -- Mouse wheel over a row scrolls the window
-    row:SetScript("OnMouseWheel", function(_, delta)
+    ns.SetScript(row, "OnMouseWheel", "OnMouseWheel DamageMeter.lua:110", function(_, delta)
         local scroll = window:GetScript("OnMouseWheel")
         if scroll then scroll(window, delta) end
     end)
@@ -424,13 +424,13 @@ local function OpenSessionMenu(window)
 end
 
 local function Tooltip(button, text)
-    button:SetScript("OnEnter", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter DamageMeter.lua:427", function(self)
         if self.icon then self.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(text)
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave DamageMeter.lua:433", function(self)
         if self.icon then self.icon:SetVertexColor(unpack(ns.UI.MUTED)) end
         GameTooltip:Hide()
     end)
@@ -469,16 +469,16 @@ local function CreateWindow(index)
     chevron:SetSize(10, 10)
     chevron:SetPoint("LEFT", window.title, "RIGHT", ns.Snap(4), 0)
     chevron:SetVertexColor(unpack(ns.UI.MUTED))
-    typeButton:SetScript("OnClick", function() OpenTypeMenu(window) end)
-    typeButton:SetScript("OnEnter", function()
+    ns.SetScript(typeButton, "OnClick", "OnClick DamageMeter.lua:472", function() OpenTypeMenu(window) end)
+    ns.SetScript(typeButton, "OnEnter", "OnEnter DamageMeter.lua:473", function()
         window.title:SetTextColor(unpack(ns.UI.ACCENT))
         chevron:SetVertexColor(unpack(ns.UI.ACCENT))
     end)
-    typeButton:SetScript("OnLeave", function()
+    ns.SetScript(typeButton, "OnLeave", "OnLeave DamageMeter.lua:477", function()
         window.title:SetTextColor(unpack(ns.UI.TITLE))
         chevron:SetVertexColor(unpack(ns.UI.MUTED))
     end)
-    hooksecurefunc(window.title, "SetText", function()
+    ns.Hook("Hook DamageMeter.lua:481", window.title, "SetText", function()
         typeButton:SetWidth(window.title:GetStringWidth() + ns.Snap(18))
     end)
     window.typeButton = typeButton
@@ -492,7 +492,7 @@ local function CreateWindow(index)
     reset.icon:SetSize(12, 12)
     reset.icon:SetPoint("CENTER")
     reset.icon:SetVertexColor(unpack(ns.UI.MUTED))
-    reset:SetScript("OnClick", function()
+    ns.SetScript(reset, "OnClick", "OnClick DamageMeter.lua:495", function()
         if demoActive then return end
         C_DamageMeter.ResetAllCombatSessions()
     end)
@@ -508,17 +508,17 @@ local function CreateWindow(index)
     window.session = ns.CreateText(sessionButton, 12, "CENTER", nil, "bold")
     window.session:SetPoint("CENTER", 0, 0)
     window.session:SetTextColor(unpack(ns.UI.MUTED))
-    hooksecurefunc(window.session, "SetText", function()
+    ns.Hook("Hook DamageMeter.lua:511", window.session, "SetText", function()
         sessionButton:SetWidth(math.max(ns.Snap(HEADER - 6), window.session:GetStringWidth() + ns.Snap(8)))
     end)
-    sessionButton:SetScript("OnClick", function() OpenSessionMenu(window) end)
-    sessionButton:SetScript("OnEnter", function(self)
+    ns.SetScript(sessionButton, "OnClick", "OnClick DamageMeter.lua:514", function() OpenSessionMenu(window) end)
+    ns.SetScript(sessionButton, "OnEnter", "OnEnter DamageMeter.lua:515", function(self)
         window.session:SetTextColor(unpack(ns.UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(SessionName(window))
         GameTooltip:Show()
     end)
-    sessionButton:SetScript("OnLeave", function()
+    ns.SetScript(sessionButton, "OnLeave", "OnLeave DamageMeter.lua:521", function()
         window.session:SetTextColor(unpack(ns.UI.MUTED))
         GameTooltip:Hide()
     end)
@@ -526,7 +526,7 @@ local function CreateWindow(index)
 
     -- Mouse wheel: scroll
     window:EnableMouseWheel(true)
-    window:SetScript("OnMouseWheel", function(self, delta)
+    ns.SetScript(window, "OnMouseWheel", "OnMouseWheel DamageMeter.lua:529", function(self, delta)
         self.offset = (self.offset or 0) - delta
         if demoActive then
             if ns.DamageMeterDemo.Update then ns.DamageMeterDemo.Update() end
@@ -603,7 +603,7 @@ local function HideBlizzard()
     local meter = DamageMeter
     if not meter then return end
     local function Hide(self) self:Hide() end
-    meter:HookScript("OnShow", Hide)
+    ns.HookScript(meter, "OnShow", "OnShow DamageMeter.lua:606", Hide)
     meter:Hide()
 end
 
@@ -616,7 +616,7 @@ function ns.SyncDamageMeterCVar()
     ns.LookCVar("damageMeterEnabled", Enabled() and "1" or "0")
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "DamageMeter.lua:619", function()
     if not Enabled() or not C_DamageMeter then return end
     if not GetCVarBool("damageMeterEnabled") then ns.SyncDamageMeterCVar() end
     holder = CreateFrame("Frame", "MeredanUIDamageMeter", UIParent)
@@ -626,7 +626,7 @@ ns:On("PLAYER_LOGIN", function()
     ns.layoutFrames.damagemeter = holder
     ns.OnLayout(Place)
     local combatEnd, wheel = 0, nil
-    ns:On("PLAYER_REGEN_ENABLED", function() combatEnd = GetTime() end)
+    ns:On("PLAYER_REGEN_ENABLED", "DamageMeter.lua:629", function() combatEnd = GetTime() end)
     local want, wantElapsed = 1, 1
     ns.SetOnUpdate(holder, "OnUpdate DamageMeter.lua:631", function(self, delta)
         -- Fade in/out, alpha only - no Show/Hide, so the mouse can still find it. The target is
@@ -668,9 +668,9 @@ ns:On("PLAYER_LOGIN", function()
     end)
     HideBlizzard()
     UpdateShown()
-    ns:On("DAMAGE_METER_COMBAT_SESSION_UPDATED", MarkDirty)
-    ns:On("DAMAGE_METER_CURRENT_SESSION_UPDATED", MarkDirty)
-    ns:On("DAMAGE_METER_RESET", function()
+    ns:On("DAMAGE_METER_COMBAT_SESSION_UPDATED", "DamageMeter.lua:671", MarkDirty)
+    ns:On("DAMAGE_METER_CURRENT_SESSION_UPDATED", "DamageMeter.lua:672", MarkDirty)
+    ns:On("DAMAGE_METER_RESET", "DamageMeter.lua:673", function()
         for _, window in ipairs(windows) do
             -- A selected old session no longer exists after a reset
             window.sessionID, window.sessionName, window.offset = nil, nil, 0
@@ -680,22 +680,22 @@ ns:On("PLAYER_LOGIN", function()
     end)
     -- Party -> raid: more rows (our frames are not protected, so this works in combat)
     local wasRaid = IsInRaid()
-    ns:On("GROUP_ROSTER_UPDATE", function()
+    ns:On("GROUP_ROSTER_UPDATE", "DamageMeter.lua:683", function()
         if IsInRaid() ~= wasRaid then
             wasRaid = IsInRaid()
             Place()
         end
     end)
-    ns:On("PLAYER_REGEN_DISABLED", function()
+    ns:On("PLAYER_REGEN_DISABLED", "DamageMeter.lua:689", function()
         MarkDirty()
         if detail then detail:Hide() end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", MarkDirty)
-    ns:On("CVAR_UPDATE", function(_, name)
+    ns:On("PLAYER_REGEN_ENABLED", "DamageMeter.lua:693", MarkDirty)
+    ns:On("CVAR_UPDATE", "DamageMeter.lua:694", function(_, name)
         if name == "damageMeterEnabled" then UpdateShown() end
     end)
-    ns:On("PLAYER_ENTERING_WORLD", UpdateShown)
-    ns:On("PLAYER_LEVEL_UP", UpdateShown)
+    ns:On("PLAYER_ENTERING_WORLD", "DamageMeter.lua:697", UpdateShown)
+    ns:On("PLAYER_LEVEL_UP", "DamageMeter.lua:698", UpdateShown)
 end)
 
 -- Preview (/mui t): sample group like the group preview, values count up --------------------
@@ -789,7 +789,7 @@ ns.DamageMeterDemo = {
     Update = UpdateDemo,
 }
 
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("PLAYER_REGEN_DISABLED", "DamageMeter.lua:792", function()
     if demoActive then ns.DamageMeterDemo.Stop() end
 end)
 

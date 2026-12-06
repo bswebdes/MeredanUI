@@ -39,7 +39,7 @@ end
 
 -- Fires once per item -> batch the check
 local pending = false
-ns:On("UPDATE_INVENTORY_DURABILITY", function()
+ns:On("UPDATE_INVENTORY_DURABILITY", "Extras.lua:42", function()
     if pending then return end
     pending = true
     ns.After("Timer Extras.lua:45", 1, function()
@@ -48,7 +48,7 @@ ns:On("UPDATE_INVENTORY_DURABILITY", function()
     end)
 end)
 
-ns:On("ACHIEVEMENT_EARNED", function()
+ns:On("ACHIEVEMENT_EARNED", "Extras.lua:51", function()
     if ns.db.achievementScreenshot == false then return end
     -- Forever does not expose Screenshot() to addons (nil)
     if type(Screenshot) ~= "function" then return end

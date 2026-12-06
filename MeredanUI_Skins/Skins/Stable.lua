@@ -152,8 +152,8 @@ local function SkinSceneControls(control)
             own[icon] = true
             icon:SetPoint("CENTER", bg)
             if def[2] then icon:SetRotation(def[2]) end
-            button:HookScript("OnEnter", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
-            button:HookScript("OnLeave", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
+            ns.HookScript(button, "OnEnter", "OnEnter Stable.lua:155", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
+            ns.HookScript(button, "OnLeave", "OnLeave Stable.lua:156", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
         end
     end
 end
@@ -216,9 +216,9 @@ local function SkinSlot(slot)
         ns.SetFont(slot.Text, 12, "", "bold")
         slot.Text:SetTextColor(unpack(UI.MUTED))
     end
-    if slot.Update then hooksecurefunc(slot, "Update", UpdateSlot) end
+    if slot.Update then ns.Hook("Hook Stable.lua:219", slot, "Update", UpdateSlot) end
     -- CheckButtons toggle themselves on click (also while swapping); re-read the state afterwards
-    slot:HookScript("OnClick", function() UpdateSlots() end)
+    ns.HookScript(slot, "OnClick", "OnClick Stable.lua:221", function() UpdateSlots() end)
     UpdateSlot(slot)
 end
 
@@ -242,7 +242,7 @@ local function SkinExpBar(bar)
         fill:SetShown(p > 0 and w > 0)
         fill:SetWidth(math.max(1, p * w))
     end
-    if bar.SetFillPercent then hooksecurefunc(bar, "SetFillPercent", SetFill) end
+    if bar.SetFillPercent then ns.Hook("Hook Stable.lua:245", bar, "SetFillPercent", SetFill) end
     if bar.Text then
         ns.SetFont(bar.Text, 11, "OUTLINE")
         bar.Text:SetTextColor(unpack(UI.TEXT))
@@ -463,13 +463,13 @@ local function Apply()
     Try(Place)
 
     if frame.Update then
-        hooksecurefunc(frame, "Update", function()
+        ns.Hook("Hook Stable.lua:466", frame, "Update", function()
             PlaceSlots()
             UpdateSlots()
         end)
     end
-    if frame.SelectPet then hooksecurefunc(frame, "SelectPet", UpdateSlots) end
-    frame:HookScript("OnShow", function()
+    if frame.SelectPet then ns.Hook("Hook Stable.lua:471", frame, "SelectPet", UpdateSlots) end
+    ns.HookScript(frame, "OnShow", "OnShow Stable.lua:472", function()
         Place()
         UpdateHeader()
         UpdateSlots()
@@ -477,10 +477,10 @@ local function Apply()
     end)
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Stable.lua:480", function(_, name)
     if name == "Blizzard_StableUI" then Apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Stable.lua:484", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_StableUI") then Apply() end
 end)

@@ -170,7 +170,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:173", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)

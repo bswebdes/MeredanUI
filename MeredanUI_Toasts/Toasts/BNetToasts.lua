@@ -101,7 +101,7 @@ local EVENTS = {
     CLUB_INVITATION_ADDED_FOR_SELF = function(invitation) Show(T.CLUB_INVITATION, invitation) end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BNetToasts.lua:104", function()
     if ns.db.toasts == false then return end
     local frame = BNToastFrame
     if frame then
@@ -110,7 +110,7 @@ ns:On("PLAYER_LOGIN", function()
     end
     local listener = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(listener.RegisterEvent, listener, event) end
-    listener:SetScript("OnEvent", function(_, event, ...)
+    ns.SetScript(listener, "OnEvent", "OnEvent BNetToasts.lua:113", function(_, event, ...)
         Trace("BNet-Ereignis %s %s %s", event, tostring((...)), tostring((select(2, ...))))
         EVENTS[event](...)
     end)

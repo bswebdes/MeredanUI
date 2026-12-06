@@ -93,7 +93,7 @@ local function ApplyStyle(bar)
     bar.muiFit = Fit
     if not holder.muiSized then
         holder.muiSized = true
-        bar:HookScript("OnSizeChanged", function(self, _, h) if self.muiFit then self.muiFit(h) end end)
+        ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged BigWigsSkin.lua:96", function(self, _, h) if self.muiFit then self.muiFit(h) end end)
     end
     holder:SetFrameLevel(bar:GetFrameLevel() + 2)
     if right then
@@ -204,7 +204,7 @@ function ns.ApplyBigWigsProfile(force)
 end
 
 -- BigWigs loads its plugins on demand (in instances or with /bw): style and profile then
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
     if name == "BigWigs" or name == "BigWigs_Core" then RegisterStyle() end
     if name == "BigWigs_Plugins" then
         RegisterStyle()
@@ -219,7 +219,7 @@ ns:On("ADDON_LOADED", function(_, name)
         ns.After("Timer BigWigsSkin.lua:219", 0, Try)
     end
 end)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BigWigsSkin.lua:222", function()
     RegisterStyle()
     if C_AddOns.IsAddOnLoaded("BigWigs_Plugins") then ns.After("Timer BigWigsSkin.lua:224", 2, function() ns.ApplyBigWigsProfile() end) end
 end)

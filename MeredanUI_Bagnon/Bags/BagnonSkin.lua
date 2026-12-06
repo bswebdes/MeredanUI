@@ -140,8 +140,8 @@ local function StyleButton(b)
         b.Icon:SetAlpha(0)
         local glyph = ns.UI.Icon(b, mui, 14, ns.UI.TEXT)
         glyph:SetPoint("CENTER")
-        b:HookScript("OnEnter", function() glyph:SetVertexColor(unpack(ns.UI.ACCENT)) end)
-        b:HookScript("OnLeave", function() glyph:SetVertexColor(unpack(ns.UI.TEXT)) end)
+        ns.HookScript(b, "OnEnter", "OnEnter BagnonSkin.lua:143", function() glyph:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+        ns.HookScript(b, "OnLeave", "OnLeave BagnonSkin.lua:144", function() glyph:SetVertexColor(unpack(ns.UI.TEXT)) end)
     end
     local normal = b:GetNormalTexture()
     if normal then normal:SetAlpha(0) end
@@ -173,8 +173,8 @@ local function StyleClose(close)
     close:SetSize(24, 24)
     local icon = ns.UI.Icon(close, "Close", 18, ns.UI.TEXT)
     icon:SetPoint("CENTER")
-    close:HookScript("OnEnter", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
-    close:HookScript("OnLeave", function() icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
+    ns.HookScript(close, "OnEnter", "OnEnter BagnonSkin.lua:176", function() icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(close, "OnLeave", "OnLeave BagnonSkin.lua:177", function() icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
 end
 
 -- Search field: flat mUI input instead of the tooltip backdrop
@@ -213,7 +213,7 @@ end
 local function HookClasses(Bagnon)
     local Bag, Search = Bagnon.Bag, Bagnon.SearchBar
     if Bag and rawget(Bag, "Update") then
-        hooksecurefunc(Bag, "Update", function(self)
+        ns.Hook("Hook BagnonSkin.lua:216", Bag, "Update", function(self)
             if not Styled() then return end
             StyleButton(self)
             if self.Icon then self.Icon:SetTexCoord(unpack(BAG_CROP)) end
@@ -255,10 +255,10 @@ local function HookClasses(Bagnon)
             end
         end
     end
-    if Search and rawget(Search, "OnShow") then hooksecurefunc(Search, "OnShow", StyleSearch) end
+    if Search and rawget(Search, "OnShow") then ns.Hook("Hook BagnonSkin.lua:258", Search, "OnShow", StyleSearch) end
     for _, class in ipairs({ Bagnon.Item, Bagnon.ContainerItem }) do
-        if class and rawget(class, "Update") then hooksecurefunc(class, "Update", UpdateItem) end
-        if class and rawget(class, "UpdateBorder") then hooksecurefunc(class, "UpdateBorder", ColorItem) end
+        if class and rawget(class, "Update") then ns.Hook("Hook BagnonSkin.lua:260", class, "Update", UpdateItem) end
+        if class and rawget(class, "UpdateBorder") then ns.Hook("Hook BagnonSkin.lua:261", class, "UpdateBorder", ColorItem) end
     end
 end
 
@@ -289,7 +289,7 @@ local function Register(Bagnon)
             end
             if frame and not frame.muiHooked then
                 frame.muiHooked = true
-                frame:HookScript("OnShow", function(self) ns.After("Timer BagnonSkin.lua:292", 0, function() StyleFrame(self) end) end)
+                ns.HookScript(frame, "OnShow", "OnShow BagnonSkin.lua:292", function(self) ns.After("Timer BagnonSkin.lua:292", 0, function() StyleFrame(self) end) end)
             end
             if frame then ns.After("Timer BagnonSkin.lua:294", 0, function() StyleFrame(frame) end) end
         end,
@@ -396,6 +396,6 @@ local function Setup()
     ns.After("Timer BagnonSkin.lua:396", 1, ns.ApplyBagnonStyle) -- after mUI has placed the chat (bank spot)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BagnonSkin.lua:399", function()
     if C_AddOns.IsAddOnLoaded("Bagnon") then Setup() end
 end)

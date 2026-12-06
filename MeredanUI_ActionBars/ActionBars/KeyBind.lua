@@ -83,14 +83,14 @@ local function CreateCatcher()
     fill:SetAllPoints()
     fill:SetColorTexture(ns.UI.ACCENT[1], ns.UI.ACCENT[2], ns.UI.ACCENT[3], 0.2)
     for _, edge in ipairs(ns.AddBorder(catcher, true, 2)) do edge:SetVertexColor(unpack(ns.UI.ACCENT)) end
-    catcher:SetScript("OnKeyDown", function(_, key)
+    ns.SetScript(catcher, "OnKeyDown", "OnKeyDown KeyBind.lua:86", function(_, key)
         if not IGNORE[key] then Bind(key) end
     end)
-    catcher:SetScript("OnMouseDown", function(_, button)
+    ns.SetScript(catcher, "OnMouseDown", "OnMouseDown KeyBind.lua:89", function(_, button)
         if MOUSE[button] then Bind(MOUSE[button]) end -- left/right stay free
     end)
-    catcher:SetScript("OnMouseWheel", function(_, delta) Bind(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN") end)
-    catcher:SetScript("OnLeave", function(self)
+    ns.SetScript(catcher, "OnMouseWheel", "OnMouseWheel KeyBind.lua:92", function(_, delta) Bind(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN") end)
+    ns.SetScript(catcher, "OnLeave", "OnLeave KeyBind.lua:93", function(self)
         self:Hide()
         self.target, self.command = nil, nil
         GameTooltip:Hide()
@@ -110,7 +110,7 @@ end
 local function Hook(button, command)
     if not button or hooked[button] then return end
     hooked[button] = command
-    button:HookScript("OnEnter", OnButtonEnter)
+    ns.HookScript(button, "OnEnter", "OnEnter KeyBind.lua:113", OnButtonEnter)
 end
 
 -- All bindable buttons: MUI bars, Blizzard's pet, stance and extra buttons
@@ -137,8 +137,8 @@ local function CreatePanel()
     panel:SetMovable(true)
     panel:SetClampedToScreen(true)
     panel:RegisterForDrag("LeftButton")
-    panel:SetScript("OnDragStart", panel.StartMoving)
-    panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
+    ns.SetScript(panel, "OnDragStart", "OnDragStart KeyBind.lua:140", panel.StartMoving)
+    ns.SetScript(panel, "OnDragStop", "OnDragStop KeyBind.lua:141", panel.StopMovingOrSizing)
     UI.Box(panel, ns.STYLE.panelColor, true)
     ns.RuneFrame(panel, { small = true })
 
@@ -191,7 +191,7 @@ end
 ns.ToggleKeyBind = Start
 
 -- Combat starts: end the mode, keep changes made so far (saved)
-ns:On("PLAYER_REGEN_DISABLED", function() if active then Stop(true) end end)
+ns:On("PLAYER_REGEN_DISABLED", "KeyBind.lua:194", function() if active then Stop(true) end end)
 
 ns.AddCommand("kb", L["Key bindings: hover a button, press a key"], Start)
 SLASH_MEREDANUIKB1 = "/kb"

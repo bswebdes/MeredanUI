@@ -200,7 +200,7 @@ local function Style(widget, info, container)
     end
     if not hidden[widget] then
         hidden[widget] = team
-        widget:HookScript("OnHide", function(self)
+        ns.HookScript(widget, "OnHide", "OnHide TopWidgets.lua:203", function(self)
             local t = hidden[self]
             if t and data[t] and data[t].widget == self then data[t] = nil; Render() end
         end)
@@ -227,23 +227,23 @@ local function Style(widget, info, container)
     Render()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "TopWidgets.lua:230", function()
     if not UIWidgetTopCenterContainerFrame then return end
     if UIWidgetTemplateIconAndTextMixin and UIWidgetTemplateIconAndTextMixin.Setup then
-        hooksecurefunc(UIWidgetTemplateIconAndTextMixin, "Setup", Style)
+        ns.Hook("Hook TopWidgets.lua:233", UIWidgetTemplateIconAndTextMixin, "Setup", Style)
     end
     -- widgets built before our hook (/reload inside a battleground)
     -- (they copied the unhooked Setup at creation, so hook them directly)
     for _, widget in pairs(UIWidgetTopCenterContainerFrame.widgetFrames or {}) do
-        if widget.Icon and widget.Text and widget.Setup then hooksecurefunc(widget, "Setup", Style) end
+        if widget.Icon and widget.Text and widget.Setup then ns.Hook("Hook TopWidgets.lua:238", widget, "Setup", Style) end
         Style(widget, nil, UIWidgetTopCenterContainerFrame)
     end
     -- the XP and pet bars come and go (level, pet, visibility mode)
     for _, name in ipairs({ "MeredanUIXPBar", "MeredanUIPetXPBar" }) do
         local bar = _G[name]
         if bar then
-            bar:HookScript("OnShow", Place)
-            bar:HookScript("OnHide", Place)
+            ns.HookScript(bar, "OnShow", "OnShow TopWidgets.lua:245", Place)
+            ns.HookScript(bar, "OnHide", "OnHide TopWidgets.lua:246", Place)
         end
     end
     ns.OnLayout(Place)

@@ -142,5 +142,5 @@ end
 
 for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_ACCEPT_CONFIRM",
     "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_AUTOCOMPLETE" }) do
-    ns:On(event, function(_, arg1) OnEvent(event, arg1) end)
+    ns:On(event, "AutoQuest.lua:145", function(_, arg1) OnEvent(event, arg1) end)
 end

@@ -178,8 +178,8 @@ local function SkinIconButton(button, iconName, iconSize, keepIcon)
     end
     if icon and button.IsEnabled then
         local function Reflect() icon:SetAlpha(button:IsEnabled() and 1 or 0.35) end
-        button:HookScript("OnEnable", Reflect)
-        button:HookScript("OnDisable", Reflect)
+        ns.HookScript(button, "OnEnable", "OnEnable GroupFinder.lua:181", Reflect)
+        ns.HookScript(button, "OnDisable", "OnDisable GroupFinder.lua:182", Reflect)
         Reflect()
     end
     return icon
@@ -203,8 +203,8 @@ local function CheckBox(check, size)
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.08)
     hover:Hide()
-    check:HookScript("OnEnter", function() hover:Show() end)
-    check:HookScript("OnLeave", function() hover:Hide() end)
+    ns.HookScript(check, "OnEnter", "OnEnter GroupFinder.lua:206", function() hover:Show() end)
+    ns.HookScript(check, "OnLeave", "OnLeave GroupFinder.lua:207", function() hover:Hide() end)
     return { box = box, tick = tick, partial = partial, hover = hover }
 end
 
@@ -218,11 +218,11 @@ local function SkinCheck(check)
         parts.tick:SetShown(check:GetChecked() and true or false)
         parts.tick:SetVertexColor(unpack(check:IsEnabled() and UI.ACCENT or UI.MUTED))
     end
-    check:HookScript("OnClick", Update)
-    check:HookScript("OnShow", Update)
-    check:HookScript("OnEnable", Update)
-    check:HookScript("OnDisable", Update)
-    hooksecurefunc(check, "SetChecked", Update)
+    ns.HookScript(check, "OnClick", "OnClick GroupFinder.lua:221", Update)
+    ns.HookScript(check, "OnShow", "OnShow GroupFinder.lua:222", Update)
+    ns.HookScript(check, "OnEnable", "OnEnable GroupFinder.lua:223", Update)
+    ns.HookScript(check, "OnDisable", "OnDisable GroupFinder.lua:224", Update)
+    ns.Hook("Hook GroupFinder.lua:225", check, "SetChecked", Update)
     Update()
     return parts
 end
@@ -250,7 +250,7 @@ local function SkinScrollBar(bar) ns.SkinKit.ScrollBar(bar) end
 local function HookScrollBox(box, fn)
     if type(box) ~= "table" or not box.ForEachFrame or not Once(box) then return end
     local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(fn) end end -- no view until Blizzard fills the list
-    if box.Update then hooksecurefunc(box, "Update", Each) end
+    if box.Update then ns.Hook("Hook GroupFinder.lua:253", box, "Update", Each) end
     Each()
 end
 
@@ -273,9 +273,9 @@ local function FlatRowTextures(row, bg, highlight, selected)
         stripe:SetWidth(2)
         own[stripe] = true
         stripe:SetShown(selected:IsShown())
-        hooksecurefunc(selected, "Show", function() stripe:Show() end)
-        hooksecurefunc(selected, "Hide", function() stripe:Hide() end)
-        hooksecurefunc(selected, "SetShown", function(_, shown) stripe:SetShown(shown and true or false) end)
+        ns.Hook("Hook GroupFinder.lua:276", selected, "Show", function() stripe:Show() end)
+        ns.Hook("Hook GroupFinder.lua:277", selected, "Hide", function() stripe:Hide() end)
+        ns.Hook("Hook GroupFinder.lua:278", selected, "SetShown", function(_, shown) stripe:SetShown(shown and true or false) end)
     end
 end
 
@@ -323,7 +323,7 @@ local function SkinSideTab(tab)
         Fade(tab.Icon)
         Fade(tab.SelectedTexture)
     end
-    hooksecurefunc(tab, "SetChecked", Update)
+    ns.Hook("Hook GroupFinder.lua:326", tab, "SetChecked", Update)
     Update(nil, tab:GetID() == (frame.selectedTab or 1))
 end
 
@@ -360,8 +360,8 @@ local function SkinActivityRow(row)
     local check = row.CheckButton
     FadeButtonTextures(check)
     partOf[row] = { check = CheckBox(check) }
-    check:HookScript("OnMouseUp", function() RefreshAfterClick(row) end)
-    if row.NameButton then row.NameButton:HookScript("OnClick", function() RefreshAfterClick(row) end) end
+    ns.HookScript(check, "OnMouseUp", "OnMouseUp GroupFinder.lua:363", function() RefreshAfterClick(row) end)
+    if row.NameButton then ns.HookScript(row.NameButton, "OnClick", "OnClick GroupFinder.lua:364", function() RefreshAfterClick(row) end) end
     local toggle = row.ExpandOrCollapseButton
     if toggle then
         FadeButtonTextures(toggle)
@@ -369,8 +369,8 @@ local function SkinActivityRow(row)
         own[sign] = true
         sign:SetPoint("CENTER", 2, 0)
         partOf[row].sign = sign
-        toggle:HookScript("OnEnter", function() sign:SetVertexColor(unpack(UI.ACCENT)) end)
-        toggle:HookScript("OnLeave", function() sign:SetVertexColor(unpack(UI.MUTED)) end)
+        ns.HookScript(toggle, "OnEnter", "OnEnter GroupFinder.lua:372", function() sign:SetVertexColor(unpack(UI.ACCENT)) end)
+        ns.HookScript(toggle, "OnLeave", "OnLeave GroupFinder.lua:373", function() sign:SetVertexColor(unpack(UI.MUTED)) end)
     end
 end
 
@@ -441,8 +441,8 @@ local function SkinCategoryButton(button)
         button:SetNormalFontObject(f.category)
         button:SetHighlightFontObject(f.categoryHover)
     end
-    button:HookScript("OnEnter", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
-    button:HookScript("OnLeave", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter GroupFinder.lua:444", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave GroupFinder.lua:445", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
 end
 
 local function UpdateCategoryButtons(view)
@@ -487,7 +487,7 @@ local function SkinListing(page)
     SkinButton(page.PostButton)
 
     UpdateCategoryButtons(page.CategoryView)
-    hooksecurefunc("LFGListingCategorySelection_UpdateCategoryButtons", UpdateCategoryButtons)
+    ns.Hook("Hook GroupFinder.lua:490", "LFGListingCategorySelection_UpdateCategoryButtons", UpdateCategoryButtons)
 
     local view = page.ActivityView
     if view then
@@ -503,12 +503,12 @@ local function SkinListing(page)
             SkinScrollBar(view.Comment.ScrollBar)
         end
     end
-    hooksecurefunc("LFGListingActivityView_InitActivityGroupButton", function(row, data, collapsed)
+    ns.Hook("Hook GroupFinder.lua:506", "LFGListingActivityView_InitActivityGroupButton", function(row, data, collapsed)
         local partial = data and data.activityGroupID and LFGListingFrame
             and not LFGListingFrame:AreAllActivitiesForActivityGroupSelected(data.activityGroupID)
         UpdateActivityRow(row, partial, collapsed and true or false)
     end)
-    hooksecurefunc("LFGListingActivityView_InitActivityButton", function(row) UpdateActivityRow(row, false, nil) end)
+    ns.Hook("Hook GroupFinder.lua:511", "LFGListingActivityView_InitActivityButton", function(row) UpdateActivityRow(row, false, nil) end)
 end
 
 -- Browse result rows (solo, group, nested) and the "Groups"/"Solo players" headers
@@ -781,8 +781,8 @@ local function Apply()
     -- Side tabs hang on the outer right: neighboring windows move behind them
     if ns.EXTRA_RIGHT then ns.EXTRA_RIGHT[frame] = 6 + TAB_SIZE end
 
-    if frame.UpdateTabs then hooksecurefunc(frame, "UpdateTabs", UpdateHeader) end
-    frame:HookScript("OnShow", function()
+    if frame.UpdateTabs then ns.Hook("Hook GroupFinder.lua:784", frame, "UpdateTabs", UpdateHeader) end
+    ns.HookScript(frame, "OnShow", "OnShow GroupFinder.lua:785", function()
         Place()
         UpdateHeader()
         ns.After("Timer GroupFinder.lua:788", 0, function() Reposition(true) end)
@@ -792,10 +792,10 @@ local function Apply()
     UpdateHeader()
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "GroupFinder.lua:795", function(_, name)
     if name == "Blizzard_GroupFinder_VanillaStyle" then Apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "GroupFinder.lua:799", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle") then Apply() end
 end)

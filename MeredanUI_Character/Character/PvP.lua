@@ -82,13 +82,13 @@ local function Create(view)
     reward.text:SetPoint("LEFT", reward.icon, "RIGHT", 10, 0)
     reward.text:SetPoint("RIGHT", -8, 0)
     reward:EnableMouse(true)
-    reward:SetScript("OnEnter", function(self)
+    ns.SetScript(reward, "OnEnter", "OnEnter PvP.lua:85", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    reward:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(reward, "OnLeave", "OnLeave PvP.lua:91", function() GameTooltip:Hide() end)
     reward.vendor = UI.Text(view.detail, 11, "LEFT", UI.MUTED)
     reward.vendor:SetWordWrap(true)
     view.reward = reward
@@ -189,11 +189,11 @@ Char.AddTab({
     Create = function(view)
         Create(view)
         -- Season countdown: update every minute, only while the tab is open
-        view:HookScript("OnShow", function()
+        ns.HookScript(view, "OnShow", "OnShow PvP.lua:192", function()
             if ticker then ticker:Cancel() end
             ticker = ns.NewTicker("Timer PvP.lua:194", 60, function() UpdateSeason(view) end)
         end)
-        view:HookScript("OnHide", function() if ticker then ticker:Cancel() ticker = nil end end)
+        ns.HookScript(view, "OnHide", "OnHide PvP.lua:196", function() if ticker then ticker:Cancel() ticker = nil end end)
         if ticker then ticker:Cancel() end
         ticker = ns.NewTicker("Timer PvP.lua:198", 60, function() UpdateSeason(view) end)
     end,

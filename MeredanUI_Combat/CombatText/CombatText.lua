@@ -18,11 +18,11 @@ end
 ns.ApplyCombatTextFont = ApplyCombatTextFont
 
 -- Numbers over enemies: must be set before entering the world (ADDON_LOADED is early enough)
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "CombatText.lua:21", function(_, name)
     if name == ADDON_NAME and Enabled() then DAMAGE_TEXT_FONT = ns.DEFAULT_FONT end
     -- Blizzard_CombatText loads on demand and sets its own font then
     if name == "Blizzard_CombatText" then ApplyCombatTextFont() end
 end)
-ns:On("PLAYER_LOGIN", ApplyCombatTextFont)
+ns:On("PLAYER_LOGIN", "CombatText.lua:26", ApplyCombatTextFont)
 
 function ns.HasCVar(name) return GetCVar(name) ~= nil end

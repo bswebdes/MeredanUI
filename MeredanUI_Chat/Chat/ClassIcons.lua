@@ -57,7 +57,7 @@ function ns.ChatClassIcons(text)
     end, 1))
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ClassIcons.lua:60", function()
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
     for _, event in ipairs(EVENTS) do addFilter(event, Remember) end
 end)

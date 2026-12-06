@@ -96,22 +96,22 @@ local function Soon(kind, fn)
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "AltItems.lua:99", function()
     if not Enabled() then return end
     Soon("bags", ScanBags)
     Soon("equip", ScanEquip)
 end)
-ns:On("BAG_UPDATE_DELAYED", function()
+ns:On("BAG_UPDATE_DELAYED", "AltItems.lua:104", function()
     Soon("bags", ScanBags)
     if bankOpen then Soon("bank", ScanBank) end
 end)
-ns:On("PLAYER_EQUIPMENT_CHANGED", function() Soon("equip", ScanEquip) end)
-ns:On("BANKFRAME_OPENED", function() bankOpen = true Soon("bank", ScanBank) end)
-ns:On("PLAYERBANKSLOTS_CHANGED", function() if bankOpen then Soon("bank", ScanBank) end end)
-ns:On("BANKFRAME_CLOSED", function() bankOpen = false end)
-ns:On("MAIL_SHOW", function() mailOpen = true end)
-ns:On("MAIL_INBOX_UPDATE", function() if mailOpen then Soon("mail", ScanMail) end end)
-ns:On("MAIL_CLOSED", function()
+ns:On("PLAYER_EQUIPMENT_CHANGED", "AltItems.lua:108", function() Soon("equip", ScanEquip) end)
+ns:On("BANKFRAME_OPENED", "AltItems.lua:109", function() bankOpen = true Soon("bank", ScanBank) end)
+ns:On("PLAYERBANKSLOTS_CHANGED", "AltItems.lua:110", function() if bankOpen then Soon("bank", ScanBank) end end)
+ns:On("BANKFRAME_CLOSED", "AltItems.lua:111", function() bankOpen = false end)
+ns:On("MAIL_SHOW", "AltItems.lua:112", function() mailOpen = true end)
+ns:On("MAIL_INBOX_UPDATE", "AltItems.lua:113", function() if mailOpen then Soon("mail", ScanMail) end end)
+ns:On("MAIL_CLOSED", "AltItems.lua:114", function()
     if mailOpen then ScanMail() end -- last state when leaving (taken items are gone)
     mailOpen = false
 end)
@@ -151,7 +151,7 @@ local function AddLines(tooltip, itemID)
     if #rows > 1 then tooltip:AddDoubleLine(L["Total"], total, 0.56, 0.8, 0.71, 0.56, 0.8, 0.71) end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "AltItems.lua:154", function()
     ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
         if not Enabled() or not data then return end
         -- main tooltips only: comparison tooltips are built in a secure context

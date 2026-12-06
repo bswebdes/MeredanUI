@@ -148,7 +148,7 @@ local function Create()
     since:SetPoint("TOPRIGHT", bottomBar, "RIGHT", -MARGIN, -6)
 
     -- click hides the screen (AFK stays until the player moves)
-    screen:SetScript("OnMouseDown", function() ns.StopAFKScreen() end)
+    ns.SetScript(screen, "OnMouseDown", "OnMouseDown AFK.lua:151", function() ns.StopAFKScreen() end)
 end
 
 local function FillCharacter()
@@ -196,16 +196,16 @@ function ns.StopAFKScreen(instant)
     end
 end
 
-ns:On("PLAYER_FLAGS_CHANGED", function(_, unit)
+ns:On("PLAYER_FLAGS_CHANGED", "AFK.lua:199", function(_, unit)
     if unit ~= "player" then return end
     local afk = UnitIsAFK("player")
     if issecretvalue(afk) then return end -- secret in battlegrounds
     if afk then Start() else ns.StopAFKScreen() end
 end)
-ns:On("PLAYER_REGEN_DISABLED", function() ns.StopAFKScreen(true) end)
-ns:On("PLAYER_LEAVING_WORLD", function() ns.StopAFKScreen(true) end)
+ns:On("PLAYER_REGEN_DISABLED", "AFK.lua:205", function() ns.StopAFKScreen(true) end)
+ns:On("PLAYER_LEAVING_WORLD", "AFK.lua:206", function() ns.StopAFKScreen(true) end)
 for _, event in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_BN_WHISPER" }) do
-    ns:On(event, function()
+    ns:On(event, "AFK.lua:208", function()
         if not active then return end
         whispers = whispers + 1
         UpdateTexts()

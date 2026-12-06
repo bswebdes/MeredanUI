@@ -82,8 +82,8 @@ function Char.AddSlotLabel(button, side, width, layer)
         label.point, label.relative, label.x = "LEFT", "RIGHT", side == "bottom" and 8 or LABEL_GAP
     end
     label:SetShown(button:IsShown())
-    button:HookScript("OnShow", function() label:Show() end)
-    button:HookScript("OnHide", function() label:Hide() end)
+    ns.HookScript(button, "OnShow", "OnShow Character.lua:85", function() label:Show() end)
+    ns.HookScript(button, "OnHide", "OnHide Character.lua:86", function() label:Hide() end)
     button.label = label
 end
 
@@ -205,15 +205,15 @@ function Char.EnchantCounter(layer, buttons)
         GameTooltip:AddLine(table.concat(names, ", "), AMBER[1], AMBER[2], AMBER[3], true)
         GameTooltip:Show()
     end
-    counter:SetScript("OnEnter", function(self)
+    ns.SetScript(counter, "OnEnter", "OnEnter Character.lua:208", function(self)
         Focus(true)
         ShowTip(self)
     end)
-    counter:SetScript("OnLeave", function()
+    ns.SetScript(counter, "OnLeave", "OnLeave Character.lua:212", function()
         Focus(false)
         GameTooltip:Hide()
     end)
-    counter:SetScript("OnHide", function(self) if self.focused then Focus(false) end end)
+    ns.SetScript(counter, "OnHide", "OnHide Character.lua:216", function(self) if self.focused then Focus(false) end end)
     -- unit nil (or option off) = hide; call after the slots were updated
     function counter:Update(unit)
         wipe(self.missing)
@@ -274,11 +274,11 @@ function Char.Check(parent, label, onClick)
     button.text:SetPoint("LEFT", box, "RIGHT", 8, 0)
     button.text:SetText(label)
     function button:SetChecked(on) mark:SetShown(on and true or false) end
-    hooksecurefunc(button, "SetEnabled", function(self, on)
+    ns.Hook("Hook Character.lua:277", button, "SetEnabled", function(self, on)
         self.text:SetTextColor(unpack(on and UI.TEXT or UI.MUTED))
         box:SetAlpha(on and 1 or 0.4)
     end)
-    button:SetScript("OnClick", onClick)
+    ns.SetScript(button, "OnClick", "OnClick Character.lua:281", onClick)
     return button
 end
 
@@ -338,13 +338,13 @@ function Char.List(parent)
         row.hover = row:CreateTexture(nil, "HIGHLIGHT")
         row.hover:SetAllPoints()
         row.hover:SetColorTexture(1, 1, 1, 0.04)
-        row:SetScript("OnClick", function(self, button)
+        ns.SetScript(row, "OnClick", "OnClick Character.lua:341", function(self, button)
             if self.entry and self.entry.onClick then self.entry.onClick(self.entry, button) end
         end)
-        row:SetScript("OnEnter", function(self)
+        ns.SetScript(row, "OnEnter", "OnEnter Character.lua:344", function(self)
             if self.entry and self.entry.onEnter then self.entry.onEnter(self, self.entry) end
         end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        ns.SetScript(row, "OnLeave", "OnLeave Character.lua:347", function() GameTooltip:Hide() end)
         rows[i] = row
         return row
     end
@@ -603,7 +603,7 @@ end
 -- Tab events live on an own frame that listens only while the window is open; UNIT_* events
 -- only for player and pet (RegisterUnitEvent), so raid-wide aura/health events never reach us.
 local watched, watcher = {}, CreateFrame("Frame")
-watcher:SetScript("OnEvent", function(_, event)
+ns.SetScript(watcher, "OnEvent", "OnEvent Character.lua:606", function(_, event)
     local active = TabByKey(current)
     if not (window and window:IsShown() and active) then return end
     for _, e in ipairs(active.events or {}) do
@@ -689,7 +689,7 @@ local function CreateWindow()
         button.active = ns.AddBorder(button, true, 2)
         for _, edge in ipairs(button.active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
         button.def = def
-        button:SetScript("OnEnter", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Character.lua:692", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(def.tip, 1, 1, 1)
             if def.available and not def.available() and def.unavailable then
@@ -697,8 +697,8 @@ local function CreateWindow()
             end
             GameTooltip:Show()
         end)
-        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Character.lua:700", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Character.lua:701", function()
             if def.available and not def.available() then return end
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Select(def.key)
@@ -707,13 +707,13 @@ local function CreateWindow()
         WatchEvents(def)
     end
 
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow Character.lua:710", function()
         StartWatching()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         if CharacterMicroButton and CharacterMicroButton.SetPushed then CharacterMicroButton:SetPushed() end
         Select(current or "character")
     end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnHide", "OnHide Character.lua:716", function()
         StopWatching()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         if CharacterMicroButton and CharacterMicroButton.SetNormal then CharacterMicroButton:SetNormal() end
@@ -751,7 +751,7 @@ function Char.Open(key)
     if window:IsShown() then Select(current) else window:Show() end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Character.lua:754", function()
     if not Enabled() then return end
     CreateWindow()
 
@@ -759,7 +759,7 @@ ns:On("PLAYER_LOGIN", function()
     local buttons = {}
     local function Button(name, key)
         local button = CreateFrame("Button", name, UIParent)
-        button:SetScript("OnClick", function() Toggle(key) end)
+        ns.SetScript(button, "OnClick", "OnClick Character.lua:762", function() Toggle(key) end)
         buttons[#buttons + 1] = { button, name }
         return button
     end
@@ -779,16 +779,16 @@ ns:On("PLAYER_LOGIN", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", BindKeys)
+    ns:On("UPDATE_BINDINGS", "Character.lua:782", BindKeys)
 
-    if CharacterMicroButton then CharacterMicroButton:SetScript("OnClick", function() Toggle("character") end) end
+    if CharacterMicroButton then ns.SetScript(CharacterMicroButton, "OnClick", "OnClick Character.lua:784", function() Toggle("character") end) end
     -- Never replace ToggleCharacter / ShowCharacterFrameIfMatchesContext: Blizzard reads them from secure
     -- code (ENCHANT_SPELL_SELECTED after right-clicking a sharpening stone or oil in the bag), and a global
     -- written by us taints that execution, so UseContainerItem gets blocked. Hook instead: Blizzard's
     -- ToggleCharacter shows CharacterFrame, the OnShow hook swaps it for our window, the post-hook picks the tab.
     local shownBefore, justShown
     if CharacterFrame then
-        CharacterFrame:HookScript("OnShow", function(frame)
+        ns.HookScript(CharacterFrame, "OnShow", "OnShow Character.lua:791", function(frame)
             shownBefore, justShown = window:IsShown(), true
             ns.After("Timer Character.lua:793", 0, function() justShown = false end)
             frame:Hide()
@@ -796,7 +796,7 @@ ns:On("PLAYER_LOGIN", function()
         end)
     end
     if ToggleCharacter then
-        hooksecurefunc("ToggleCharacter", function(tab, onlyShow)
+        ns.Hook("Hook Character.lua:799", "ToggleCharacter", function(tab, onlyShow)
             if C_GameRules and C_GameRules.IsGameRuleActive and Enum.GameRule and Enum.GameRule.CharacterPanelDisabled
                 and C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled) then
                 return
@@ -813,8 +813,8 @@ ns:On("PLAYER_LOGIN", function()
         end)
     end
 
-    ns:On("PLAYER_LEVEL_UP", function() if window:IsShown() then ns.After("Timer Character.lua:816", 0, UpdateHeader) end end)
-    ns:On("PLAYER_GUILD_UPDATE", function() if window:IsShown() then UpdateHeader() end end)
-    ns:On("UNIT_NAME_UPDATE", function(_, unit) if unit == "player" and window:IsShown() then UpdateHeader() end end)
-    ns:On("PLAYER_AVG_ITEM_LEVEL_UPDATE", function() if window:IsShown() then UpdateHeader() end end)
+    ns:On("PLAYER_LEVEL_UP", "Character.lua:816", function() if window:IsShown() then ns.After("Timer Character.lua:816", 0, UpdateHeader) end end)
+    ns:On("PLAYER_GUILD_UPDATE", "Character.lua:817", function() if window:IsShown() then UpdateHeader() end end)
+    ns:On("UNIT_NAME_UPDATE", "Character.lua:818", function(_, unit) if unit == "player" and window:IsShown() then UpdateHeader() end end)
+    ns:On("PLAYER_AVG_ITEM_LEVEL_UPDATE", "Character.lua:819", function() if window:IsShown() then UpdateHeader() end end)
 end)

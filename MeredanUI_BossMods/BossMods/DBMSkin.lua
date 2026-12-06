@@ -101,15 +101,15 @@ local function SkinIcon(icon, side)
         holder:SetPoint("BOTTOMLEFT", bar, "BOTTOMRIGHT", ns.Snap(ICON_GAP), -reach)
     end
     holder:SetWidth(bar:GetHeight() + 2 * reach)
-    bar:HookScript("OnSizeChanged", function(_, _, h) holder:SetWidth(h + 2 * reach) end)
+    ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged DBMSkin.lua:104", function(_, _, h) holder:SetWidth(h + 2 * reach) end)
     icon.muiHolder = holder
     holder:SetFrameLevel(bar:GetFrameLevel() + 2) -- frame only: a background here would cover the icon
     icon.muiBorder = ns.AddItemFrame(holder, nil, 2)
     ns.InsetItemIcon(holder, icon, nil, 2)
     local function Follow() holder:SetShown(icon:IsShown()) end
-    hooksecurefunc(icon, "Show", Follow)
-    hooksecurefunc(icon, "Hide", Follow)
-    hooksecurefunc(icon, "SetShown", Follow)
+    ns.Hook("Hook DBMSkin.lua:110", icon, "Show", Follow)
+    ns.Hook("Hook DBMSkin.lua:111", icon, "Hide", Follow)
+    ns.Hook("Hook DBMSkin.lua:112", icon, "SetShown", Follow)
     Follow()
 end
 
@@ -145,7 +145,7 @@ local function SkinBars()
             local proto = mt and type(mt.__index) == "table" and mt.__index
             if proto and proto.ApplyStyle then
                 protoHooked = true
-                hooksecurefunc(proto, "ApplyStyle", PlaceJournalIcons)
+                ns.Hook("Hook DBMSkin.lua:148", proto, "ApplyStyle", PlaceJournalIcons)
             end
         end
         local frame = bar.frame
@@ -185,9 +185,9 @@ end
 
 -- DBM's bar object exists as soon as DBM-StatusBarTimers is loaded, its options only later: hook the
 -- bars right away, apply the profile once the options are there (a few tries)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "DBMSkin.lua:188", function()
     if not C_AddOns.IsAddOnLoaded("DBM-Core") then return end
-    if DBT and DBT.CreateBar then hooksecurefunc(DBT, "CreateBar", SkinBars) end
+    if DBT and DBT.CreateBar then ns.Hook("Hook DBMSkin.lua:190", DBT, "CreateBar", SkinBars) end
     -- after mUI has built its unit frames (positions come from them)
     local tries = 0
     local function Try()

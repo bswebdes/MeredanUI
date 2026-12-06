@@ -147,10 +147,10 @@ function view.Attach(holder, onChange)
     view.credit:SetTextColor(0.94, 0.88, 0.74, 0.9)
     view.credit:SetText(L["Map: Santiago Reyes · sreyesmaps.com"])
     view.credit:Hide()
-    frame:SetScript("OnMouseUp", function(_, button)
+    ns.SetScript(frame, "OnMouseUp", "OnMouseUp DungeonMap.lua:150", function(_, button)
         if button == "RightButton" then view.Hide() end
     end)
-    frame:SetScript("OnSizeChanged", function() if frame:IsShown() and view.floor then ShowFloor(view.floor) end end)
+    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged DungeonMap.lua:153", function() if frame:IsShown() and view.floor then ShowFloor(view.floor) end end)
     view.frame = frame
 
     -- top bar: back, name, floor dropdown
@@ -162,12 +162,12 @@ function view.Attach(holder, onChange)
     local back = UI.IconButton(bar, "ChevronDown", function() view.Hide() end, 26)
     back.icon:SetRotation(-math.pi / 2)
     back:SetPoint("LEFT")
-    back:HookScript("OnEnter", function(self)
+    ns.HookScript(back, "OnEnter", "OnEnter DungeonMap.lua:165", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Back to the zone"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    back:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.HookScript(back, "OnLeave", "OnLeave DungeonMap.lua:170", function() GameTooltip:Hide() end)
     local plate = CreateFrame("Frame", nil, bar)
     plate:SetHeight(26)
     plate:SetPoint("LEFT", back, "RIGHT", 6, 0)
@@ -191,7 +191,7 @@ function view.Attach(holder, onChange)
     local hover = drop:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.06)
-    drop:SetScript("OnClick", function(self)
+    ns.SetScript(drop, "OnClick", "OnClick DungeonMap.lua:194", function(self)
         local data = ns.DUNGEON_MAPS[view.instance]
         local items = {}
         for i, floor in ipairs(data) do items[i] = { value = i, label = FloorName(view.instance, floor) } end

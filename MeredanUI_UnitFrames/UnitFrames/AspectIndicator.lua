@@ -109,16 +109,16 @@ ns.AspectDemo = {
     IsActive = function() return demo end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "AspectIndicator.lua:112", function()
     isHunter = select(2, UnitClass("player")) == "HUNTER"
     if not isHunter then return end
     ns.After("Timer AspectIndicator.lua:115", 0.5, Update) -- after the bars are built
-    ns:On("UNIT_AURA", function(_, unit) if unit == "player" then RequestUpdate() end end)
+    ns:On("UNIT_AURA", "AspectIndicator.lua:116", function(_, unit) if unit == "player" then RequestUpdate() end end)
     for _, event in ipairs({ "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR",
         "UPDATE_SHAPESHIFT_FORMS", "UPDATE_SHAPESHIFT_FORM", "LEARNED_SPELL_IN_SKILL_LINE" }) do
-        ns:On(event, RequestUpdate)
+        ns:On(event, "AspectIndicator.lua:119", RequestUpdate)
     end
-    ns:On("PLAYER_REGEN_DISABLED", function()
+    ns:On("PLAYER_REGEN_DISABLED", "AspectIndicator.lua:121", function()
         strongUntil = GetTime() + COMBAT_PULSE
         RequestUpdate()
         ns.After("Timer AspectIndicator.lua:124", COMBAT_PULSE + 0.1, Update)

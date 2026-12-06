@@ -61,11 +61,11 @@ function C.Search(parent, width, onChange)
     local hint = UI.Text(box, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
     hint:SetText(SEARCH or L["Search"])
-    box:HookScript("OnTextChanged", function(self)
+    ns.HookScript(box, "OnTextChanged", "OnTextChanged Collections.lua:64", function(self)
         hint:SetShown(self:GetText() == "")
         onChange(self:GetText() or "")
     end)
-    box:SetScript("OnEnterPressed", box.ClearFocus)
+    ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Collections.lua:68", box.ClearFocus)
     return box
 end
 
@@ -88,7 +88,7 @@ function C.Chips(parent, items, onPick)
         hover:SetAllPoints()
         hover:SetColorTexture(1, 1, 1, 0.05)
         if last then button:SetPoint("LEFT", last, "RIGHT", 6, 0) end
-        button:SetScript("OnClick", function()
+        ns.SetScript(button, "OnClick", "OnClick Collections.lua:91", function()
             PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
             row:Set(item.value)
             onPick(item.value)
@@ -168,11 +168,11 @@ function C.List(parent, rowHeight, create, fill)
         self:Render()
     end
     list:EnableMouseWheel(true)
-    list:SetScript("OnMouseWheel", function(self, delta)
+    ns.SetScript(list, "OnMouseWheel", "OnMouseWheel Collections.lua:171", function(self, delta)
         self.offset = self.offset - delta * 3
         self:Render()
     end)
-    list:SetScript("OnSizeChanged", function(self) self:Render() end)
+    ns.SetScript(list, "OnSizeChanged", "OnSizeChanged Collections.lua:175", function(self) self:Render() end)
     return list
 end
 
@@ -263,7 +263,7 @@ function C.Preview(parent)
     local facing, zoom = 0.6, 0
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
-    model:SetScript("OnMouseDown", function(self, button)
+    ns.SetScript(model, "OnMouseDown", "OnMouseDown Collections.lua:266", function(self, button)
         if button ~= "LeftButton" then return end
         local startX, startFacing = GetCursorPosition(), facing
         ns.SetOnUpdate(self, "OnUpdate Collections.lua:269", function()
@@ -271,8 +271,8 @@ function C.Preview(parent)
             self:SetFacing(facing)
         end)
     end)
-    model:SetScript("OnMouseUp", function(self) ns.SetOnUpdate(self, "OnUpdate Collections.lua:274", nil) end)
-    model:SetScript("OnMouseWheel", function(self, delta)
+    ns.SetScript(model, "OnMouseUp", "OnMouseUp Collections.lua:274", function(self) ns.SetOnUpdate(self, "OnUpdate Collections.lua:274", nil) end)
+    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Collections.lua:275", function(self, delta)
         zoom = math.min(math.max(zoom + delta * 0.1, -0.5), 0.6)
         self:SetPortraitZoom(zoom)
     end)
@@ -448,20 +448,20 @@ local function CreateWindow()
         local hover = button:CreateTexture(nil, "HIGHLIGHT")
         hover:SetAllPoints()
         hover:SetColorTexture(1, 1, 1, 0.08)
-        button:SetScript("OnEnter", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Collections.lua:451", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(def.name, 1, 1, 1)
             GameTooltip:Show()
         end)
-        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Collections.lua:456", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Collections.lua:457", function()
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Select(i)
         end)
         tabs[i] = button
     end
 
-    window:HookScript("OnShow", function()
+    ns.HookScript(window, "OnShow", "OnShow Collections.lua:464", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         local index = current
         if not index then
@@ -472,7 +472,7 @@ local function CreateWindow()
         Select(index or 1)
         if not current then Select(1) end
     end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnHide", "OnHide Collections.lua:475", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         ns.UI.CloseList()
         local def = current and defs[current]
@@ -530,21 +530,21 @@ local function CloseJournal()
     if CollectionsJournal and CollectionsJournal:IsShown() then HideUIPanel(CollectionsJournal) end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Collections.lua:533", function()
     if not Enabled() then return end
     ParkJournal()
-    ns:On("ADDON_LOADED", function(_, name) if name == "Blizzard_Collections" then ParkJournal() end end)
+    ns:On("ADDON_LOADED", "Collections.lua:536", function(_, name) if name == "Blizzard_Collections" then ParkJournal() end end)
     -- ToggleCollectionsJournal and ToggleToyCollection both end in SetCollectionsJournalShown;
     -- the toggle decides from Blizzard's (always closed) journal, so remember our state before
     local before
     if not (SetCollectionsJournalShown and ToggleCollectionsJournal) then return end
-    hooksecurefunc("SetCollectionsJournalShown", function(shown, tab)
+    ns.Hook("Hook Collections.lua:541", "SetCollectionsJournalShown", function(shown, tab)
         ParkJournal()
         CloseJournal()
         before = { shown = window ~= nil and window:IsShown(), tab = current }
         if shown then C.Open(tab and BLIZZARD_TABS[tab] or nil) elseif window then window:Hide() end
     end)
-    hooksecurefunc("ToggleCollectionsJournal", function(tab)
+    ns.Hook("Hook Collections.lua:547", "ToggleCollectionsJournal", function(tab)
         local was = before
         before = nil
         if not (was and was.shown and window) then return end

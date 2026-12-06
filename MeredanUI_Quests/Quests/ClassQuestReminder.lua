@@ -92,12 +92,12 @@ local function OnLogin()
     for i = 1, math.min(#list, MAX_LOGIN_TOASTS) do Toast(list[i][1], list[i][2]) end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ClassQuestReminder.lua:95", function()
     if not ns.IS_FOREVER then return end
     ns.After("Timer ClassQuestReminder.lua:97", 8, OnLogin) -- after the other login toasts
 end)
 
-ns:On("PLAYER_LEVEL_UP", function(_, level)
+ns:On("PLAYER_LEVEL_UP", "ClassQuestReminder.lua:100", function(_, level)
     if not Enabled() then return end
     -- the level-up display lists open class quests itself (Toasts/LevelUp.lua)
     if ns.LevelUpDisplayOn and ns.LevelUpDisplayOn() and ns.TrainerInfo and ns.TrainerInfo.Has() then return end

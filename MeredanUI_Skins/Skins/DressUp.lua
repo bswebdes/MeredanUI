@@ -135,8 +135,8 @@ local function SkinSceneControls(control)
             own[icon] = true
             icon:SetPoint("CENTER", bg)
             if def[2] then icon:SetRotation(def[2]) end
-            button:HookScript("OnEnter", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
-            button:HookScript("OnLeave", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
+            ns.HookScript(button, "OnEnter", "OnEnter DressUp.lua:138", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
+            ns.HookScript(button, "OnLeave", "OnLeave DressUp.lua:139", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
         end
     end
 end
@@ -303,7 +303,7 @@ local function Unmanage()
     tinsert(UISpecialFrames, "DressUpFrame") -- Esc still closes
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "DressUp.lua:306", function()
     if not Enabled() or not DressUpFrame then return end
     frame = DressUpFrame
     SkinShell(frame)
@@ -322,16 +322,16 @@ ns:On("PLAYER_LOGIN", function()
         end
     end
 
-    if frame.ConfigureSize then hooksecurefunc(frame, "ConfigureSize", Place) end
+    if frame.ConfigureSize then ns.Hook("Hook DressUp.lua:325", frame, "ConfigureSize", Place) end
     if frame.SetShownCustomSetDetailsPanel then
-        hooksecurefunc(frame, "SetShownCustomSetDetailsPanel", function() ns.After("Timer DressUp.lua:327", 0, function() Reposition() end) end)
+        ns.Hook("Hook DressUp.lua:327", frame, "SetShownCustomSetDetailsPanel", function() ns.After("Timer DressUp.lua:327", 0, function() Reposition() end) end)
     end
-    if frame.SetLastLink then hooksecurefunc(frame, "SetLastLink", UpdateHeader) end
+    if frame.SetLastLink then ns.Hook("Hook DressUp.lua:329", frame, "SetLastLink", UpdateHeader) end
     if frame.SetSelectionPanel then
-        frame.SetSelectionPanel:HookScript("OnShow", function() ns.After("Timer DressUp.lua:331", 0, function() Reposition() end) end)
-        frame.SetSelectionPanel:HookScript("OnHide", function() ns.After("Timer DressUp.lua:332", 0, function() Reposition() end) end)
+        ns.HookScript(frame.SetSelectionPanel, "OnShow", "OnShow DressUp.lua:331", function() ns.After("Timer DressUp.lua:331", 0, function() Reposition() end) end)
+        ns.HookScript(frame.SetSelectionPanel, "OnHide", "OnHide DressUp.lua:332", function() ns.After("Timer DressUp.lua:332", 0, function() Reposition() end) end)
     end
-    frame:HookScript("OnShow", function()
+    ns.HookScript(frame, "OnShow", "OnShow DressUp.lua:334", function()
         Place()
         UpdateHeader()
         ns.After("Timer DressUp.lua:337", 0, function() Reposition(true) end)

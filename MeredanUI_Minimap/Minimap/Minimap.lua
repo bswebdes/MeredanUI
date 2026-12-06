@@ -99,8 +99,8 @@ local function Skin(frame, iconName, hoverFrame)
     frame.muiIcon = icon
     frame.muiOverlay = overlay
     hoverFrame = hoverFrame or frame
-    hoverFrame:HookScript("OnEnter", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
-    hoverFrame:HookScript("OnLeave", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
+    ns.HookScript(hoverFrame, "OnEnter", "OnEnter Minimap.lua:102", function() icon:SetVertexColor(unpack(UI.ACCENT)) end)
+    ns.HookScript(hoverFrame, "OnLeave", "OnLeave Minimap.lua:103", function() icon:SetVertexColor(unpack(UI.TEXT)) end)
 end
 
 -- Difficulty top right as a short tag: N, H, M, M+12, LFR, or the tier for scenarios/delves.
@@ -159,15 +159,15 @@ function CreateDifficulty()
     difficulty.text = ns.CreateText(difficulty, 12, "RIGHT", "OUTLINE")
     difficulty.text:SetPoint("RIGHT")
     difficulty:EnableMouse(true)
-    difficulty:SetScript("OnEnter", function(self)
+    ns.SetScript(difficulty, "OnEnter", "OnEnter Minimap.lua:162", function(self)
         if not self.name then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
         GameTooltip:SetText(self.name, 1, 1, 1)
         GameTooltip:Show()
     end)
-    difficulty:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(difficulty, "OnLeave", "OnLeave Minimap.lua:168", function() GameTooltip:Hide() end)
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_DIFFICULTY_CHANGED", "ZONE_CHANGED_NEW_AREA", "CHALLENGE_MODE_START" }) do
-        ns:On(event, UpdateDifficulty)
+        ns:On(event, "Minimap.lua:170", UpdateDifficulty)
     end
     UpdateDifficulty()
 end
@@ -282,7 +282,7 @@ local function CreateClock()
     end
     Update()
     ns.NewTicker("Timer Minimap.lua:284", 1, Update)
-    clock:SetScript("OnClick", function() ToggleCalendar() end)
+    ns.SetScript(clock, "OnClick", "OnClick Minimap.lua:285", function() ToggleCalendar() end)
     return clock
 end
 
@@ -311,13 +311,13 @@ local function CreateDayNight(clock)
         frame.isDay = isDay
     end
     Update()
-    ns:On("DIEL_CYCLE_CHANGED", function(_, isDay) Update(isDay) end)
-    frame:SetScript("OnEnter", function(self)
+    ns:On("DIEL_CYCLE_CHANGED", "Minimap.lua:314", function(_, isDay) Update(isDay) end)
+    ns.SetScript(frame, "OnEnter", "OnEnter Minimap.lua:315", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(self.isDay and L["Day"] or L["Night"])
         GameTooltip:Show()
     end)
-    frame:SetScript("OnLeave", GameTooltip_Hide)
+    ns.SetScript(frame, "OnLeave", "OnLeave Minimap.lua:320", GameTooltip_Hide)
     return frame
 end
 
@@ -416,7 +416,7 @@ local function Setup()
             landing:SetSize(ICON_SIZE + 4, ICON_SIZE + 4)
             landing.muiSizing = false
         end
-        hooksecurefunc(landing, "SetSize", KeepSize)
+        ns.Hook("Hook Minimap.lua:419", landing, "SetSize", KeepSize)
         KeepSize()
         Skin(landing, "Landing")
     end
@@ -432,7 +432,7 @@ local function Setup()
     zoneText:SetWidth(ns.Snap(Width() - 70))
     UpdateZone(zoneText)
     for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
-        ns:On(event, function() UpdateZone(zoneText) end)
+        ns:On(event, "Minimap.lua:435", function() UpdateZone(zoneText) end)
     end
     -- No "who pinged": MINIMAP_PING is restricted for addons in Midnight (HasRestrictions,
     -- protected data) - registering it throws an error.
@@ -459,21 +459,21 @@ local function SetupImmersion()
     if not (holder and frame and frame.FadeIn and frame.FadeOut) then return end
     local hiddenByImmersion
     function ns.MinimapHiddenByImmersion() return hiddenByImmersion or false end -- RP mode restores it then
-    hooksecurefunc(frame, "FadeIn", function(self)
+    ns.Hook("Hook Minimap.lua:462", frame, "FadeIn", function(self)
         local cfg = _G["ImmersionSetup"]
         if self.ignoredFadeFrames and cfg and cfg.hideminimap and holder:IsShown() then
             hiddenByImmersion = true
             holder:Hide()
         end
     end)
-    hooksecurefunc(frame, "FadeOut", function()
+    ns.Hook("Hook Minimap.lua:469", frame, "FadeOut", function()
         if not hiddenByImmersion then return end
         hiddenByImmersion = nil
         if not (ns.RPModeActive and ns.RPModeActive()) then holder:Show() end -- RP mode keeps it hidden
     end)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Minimap.lua:476", function()
     Setup()
     SetupImmersion()
 end)
@@ -530,14 +530,14 @@ local function CheckInboxSeen()
 end
 
 local mailboxOpen = false
-ns:On("MAIL_SHOW", function() mailboxOpen = true end)
+ns:On("MAIL_SHOW", "Minimap.lua:533", function() mailboxOpen = true end)
 
 -- While the mailbox is open: hide the icon as soon as the last unread letter is read or emptied
-ns:On("MAIL_INBOX_UPDATE", function()
+ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:536", function()
     if mailboxOpen then CheckInboxSeen() end
 end)
 
-ns:On("MAIL_CLOSED", function()
+ns:On("MAIL_CLOSED", "Minimap.lua:540", function()
     -- MAIL_CLOSED can fire twice; only the first one still sees the inbox
     if not mailboxOpen then return end
     mailboxOpen = false
@@ -548,12 +548,12 @@ end)
 
 -- Run after Blizzard's own handler has shown the icon.
 for _, event in ipairs({ "UPDATE_PENDING_MAIL", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, function() ns.After("Timer Minimap.lua:551", 0.2, HideStaleMailIcon) end)
+    ns:On(event, "Minimap.lua:551", function() ns.After("Timer Minimap.lua:551", 0.2, HideStaleMailIcon) end)
 end
 
 -- Load-on-demand Blizzard parts: our clock replaces Blizzard's; HybridMinimap (e.g. in some
 -- instances) gets the same mask.
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Minimap.lua:556", function(_, name)
     if name == "Blizzard_TimeManager" then
         Hide(TimeManagerClockButton)
     elseif name == "Blizzard_HybridMinimap" then

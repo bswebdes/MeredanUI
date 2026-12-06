@@ -355,6 +355,6 @@ local function AddAdviceLines(tooltip)
     if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:358", function()
     if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)

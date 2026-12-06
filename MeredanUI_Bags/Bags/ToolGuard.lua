@@ -55,7 +55,7 @@ local function Alert(text)
         fadeIn:SetFromAlpha(0) fadeIn:SetToAlpha(1) fadeIn:SetDuration(0.25) fadeIn:SetOrder(1)
         local fadeOut = alert.anim:CreateAnimation("Alpha")
         fadeOut:SetFromAlpha(1) fadeOut:SetToAlpha(0) fadeOut:SetDuration(0.8) fadeOut:SetStartDelay(3) fadeOut:SetOrder(2)
-        alert.anim:SetScript("OnFinished", function() alert:Hide() end)
+        ns.SetScript(alert.anim, "OnFinished", "OnFinished ToolGuard.lua:58", function() alert:Hide() end)
     end
     alert.text:SetText(text)
     alert.anim:Stop()
@@ -108,7 +108,7 @@ local function VisibleDeleteDialog()
     end
 end
 
-ns:On("DELETE_ITEM_CONFIRM", function(_, itemName)
+ns:On("DELETE_ITEM_CONFIRM", "ToolGuard.lua:111", function(_, itemName)
     local itemID = CursorItem()
     if not IsTool(itemID) then return end
     -- Blizzard shows the dialog during this same event; one frame later it is guaranteed to exist
@@ -147,9 +147,9 @@ local function Snapshot()
     lastCount = GetNumBuybackItems and GetNumBuybackItems() or 0
     lastLink = lastCount > 0 and GetBuybackItemLink(lastCount) or nil
 end
-ns:On("MERCHANT_SHOW", Snapshot)
+ns:On("MERCHANT_SHOW", "ToolGuard.lua:150", Snapshot)
 
-ns:On("MERCHANT_UPDATE", function()
+ns:On("MERCHANT_UPDATE", "ToolGuard.lua:152", function()
     local prevCount, prevLink = lastCount, lastLink
     Snapshot()
     if ns.db.protectTools == false or buyingBack then return end

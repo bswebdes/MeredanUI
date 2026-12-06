@@ -14,7 +14,7 @@ local cells = {}
 -- Start of the session: at load the game may still report 0 gold, so it is taken once the world is
 -- entered (otherwise the whole purse counted as earned, #114)
 local sessionMoney
-ns:On("PLAYER_ENTERING_WORLD", function()
+ns:On("PLAYER_ENTERING_WORLD", "InfoBar.lua:17", function()
     if not sessionMoney then sessionMoney = GetMoney() end
 end)
 
@@ -601,7 +601,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    cell:SetScript("OnEnter", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:604", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.tooltip then
             GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
@@ -609,13 +609,13 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    cell:SetScript("OnLeave", function()
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:612", function()
         cell:SetAlpha(1)
         GameTooltip:Hide()
     end)
     if field.click then
         if field.rightClick then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        cell:SetScript("OnClick", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:618", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click() end
         end)
     end
@@ -634,24 +634,24 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    cell:SetScript("OnEnter", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:637", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    cell:SetScript("OnLeave", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:643", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    cell:SetScript("OnClick", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:648", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:654", function()
     SaveMoney()
     bar = CreateFrame("Frame", "MeredanUIInfoBar", UIParent)
     bar:SetSize(ns.ExtraBarWidth(), ns.Snap(HEIGHT))
@@ -670,7 +670,7 @@ ns:On("PLAYER_LOGIN", function()
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:673", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -679,5 +679,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, function() Refresh() end)
+    ns:On(event, "InfoBar.lua:682", function() Refresh() end)
 end

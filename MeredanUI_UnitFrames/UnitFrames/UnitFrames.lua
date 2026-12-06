@@ -40,15 +40,15 @@ function ns.ApplyBarPortraits()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:43", function()
     local immersion = _G["ImmersionFrame"]
     if not (immersion and immersion.FadeIn and immersion.FadeOut) then return end
-    hooksecurefunc(immersion, "FadeIn", function(self)
+    ns.Hook("Hook UnitFrames.lua:46", immersion, "FadeIn", function(self)
         if not self.ignoredFadeFrames or portraitsHiddenByImmersion then return end -- set only on "Hide interface"
         portraitsHiddenByImmersion = true
         ns.ApplyBarPortraits()
     end)
-    hooksecurefunc(immersion, "FadeOut", function()
+    ns.Hook("Hook UnitFrames.lua:51", immersion, "FadeOut", function()
         if not portraitsHiddenByImmersion then return end
         portraitsHiddenByImmersion = nil
         ns.ApplyBarPortraits()
@@ -57,7 +57,7 @@ end)
 
 -- 3D models ignore their parents' alpha: when UIParent fades (AFK screen, RP mode) the portraits
 -- would stay visible on their own (#109). Follow UIParent's alpha by hand.
-hooksecurefunc(UIParent, "SetAlpha", function(_, alpha)
+ns.Hook("Hook UnitFrames.lua:60", UIParent, "SetAlpha", function(_, alpha)
     if issecretvalue(alpha) or type(alpha) ~= "number" then return end
     for _, key in ipairs({ "player", "target" }) do
         local frame = ns.frames and ns.frames[key]
@@ -203,8 +203,8 @@ end
 local function SetupUnitButton(self)
     self.ShortenName = ShortenName
     self:RegisterForClicks("AnyUp")
-    self:SetScript("OnEnter", UnitFrame_OnEnterHook)
-    self:SetScript("OnLeave", UnitFrame_OnLeave)
+    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:206", UnitFrame_OnEnterHook)
+    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:207", UnitFrame_OnLeave)
 end
 
 -- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
@@ -310,10 +310,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:313", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:314", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:315", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:316", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -496,8 +496,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:499", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:500", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -1334,7 +1334,7 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1337", function()
     ns.After("Timer UnitFrames.lua:1338", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
@@ -1344,7 +1344,7 @@ ns:On("PLAYER_LOGIN", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", ns.PlacePlayerCastbar)
-        if ns.ApplyActionBarVisibility then hooksecurefunc(ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1347", ns.PlacePlayerCastbar)
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1348", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)

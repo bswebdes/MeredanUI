@@ -59,7 +59,7 @@ local function HideQuestieTracker()
     if not frame or frame.mUIHidden then return end
     frame.mUIHidden = true
     frame:Hide()
-    hooksecurefunc(frame, "Show", function(self) self:Hide() end)
+    ns.Hook("Hook QuestieBridge.lua:62", frame, "Show", function(self) self:Hide() end)
 end
 
 local function CheckTrackerConflict()
@@ -124,7 +124,7 @@ end
 local function HookIcon(icon)
     if icon and not hookedIcons[icon] and icon.HookScript then
         hookedIcons[icon] = true
-        icon:HookScript("OnClick", OnIconClick)
+        ns.HookScript(icon, "OnClick", "OnClick QuestieBridge.lua:127", OnIconClick)
     end
 end
 
@@ -134,7 +134,7 @@ local function HookMinimapIcons()
     for icon in pairs(pins.minimapPins) do HookIcon(icon) end
     for _, name in ipairs({ "AddMinimapIconMap", "AddMinimapIconWorld" }) do
         if type(pins[name]) == "function" then
-            hooksecurefunc(pins, name, function(_, _, icon) HookIcon(icon) end)
+            ns.Hook("Hook QuestieBridge.lua:137", pins, name, function(_, _, icon) HookIcon(icon) end)
         end
     end
 end
@@ -188,7 +188,7 @@ end
 -- "Hold Shift" (detailed icon tooltip): Questie redraws it on Shift only over Blizzard's WorldMapFrame;
 -- do the same over mUI's map with Questie's own rebuild function
 local shiftWatch = CreateFrame("Frame")
-shiftWatch:SetScript("OnEvent", function(_, _, key)
+ns.SetScript(shiftWatch, "OnEvent", "OnEvent QuestieBridge.lua:191", function(_, _, key)
     if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
     if not (mapCanvas and mapCanvas:IsVisible() and mapCanvas:IsMouseOver()) then return end
     local tip = GameTooltip
@@ -207,7 +207,7 @@ function Bridge.AttachMap(canvas)
     shiftWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
     MoveProvider()
     -- if Questie (or a newer copy of its library) registers with WorldMapFrame again: move back
-    canvas:HookScript("OnShow", MoveProvider)
+    ns.HookScript(canvas, "OnShow", "OnShow QuestieBridge.lua:210", MoveProvider)
 end
 
 function Bridge.IconsShown()
@@ -303,7 +303,7 @@ end
 
 -- Cached per quest: the tracker asks on every rebuild for each finished quest. "Nearest" finisher
 -- depends on where you are, so a zone change clears it.
-ns:On("ZONE_CHANGED_NEW_AREA", function() wipe(turnInCache) end)
+ns:On("ZONE_CHANGED_NEW_AREA", "QuestieBridge.lua:306", function() wipe(turnInCache) end)
 function Bridge.TurnIn(questID)
     local cached = turnInCache[questID]
     if cached == nil then
@@ -511,7 +511,7 @@ local function OnQuestieReady()
     wipe(readyCallbacks)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "QuestieBridge.lua:514", function()
     if not QuestieLoaded() then return end
     local api = G("Questie").API
     if type(api) == "table" and type(api.RegisterOnReady) == "function" then

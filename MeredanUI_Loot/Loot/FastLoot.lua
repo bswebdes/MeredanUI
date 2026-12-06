@@ -5,7 +5,7 @@ if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update):
 
 local lastLoot = 0
 
-ns:On("LOOT_READY", function(_, autoLoot)
+ns:On("LOOT_READY", "FastLoot.lua:8", function(_, autoLoot)
     if ns.db.fastLoot == false or not autoLoot then return end
     -- LOOT_READY sometimes fires twice per corpse
     local now = GetTime()

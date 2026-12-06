@@ -130,12 +130,12 @@ local function BuildTop(parent)
         if frame and type(frame.DropDownMenu) == "function" then pcall(frame.DropDownMenu, self) end
     end, 22)
     top.menu:SetPoint("TOPRIGHT", 0, 0)
-    top.menu:HookScript("OnEnter", function(self)
+    ns.HookScript(top.menu, "OnEnter", "OnEnter RestedXP.lua:133", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(L["Pick a guide"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    top.menu:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.HookScript(top.menu, "OnLeave", "OnLeave RestedXP.lua:138", function() GameTooltip:Hide() end)
     top.percent:SetPoint("RIGHT", top.menu, "LEFT", -8, 0)
     top.name:SetPoint("RIGHT", top.percent, "LEFT", -8, 0)
     top.bar = CreateFrame("StatusBar", nil, top)
@@ -175,7 +175,7 @@ local function ElementRow(parent, i)
     row.box:SetPoint("TOPLEFT", 0, -1)
     UI.CheckBg(row.box)
     row.box.fill = UI.CheckFill(row.box)
-    row.box:SetScript("OnClick", function(self)
+    ns.SetScript(row.box, "OnClick", "OnClick RestedXP.lua:178", function(self)
         -- like RestedXP's own checkbox (ActiveStepElementPostClick): tick = skip this element
         local addon, element = RXP(), self:GetParent().element
         if not (addon and element) or element.optional then return end
@@ -197,7 +197,7 @@ local function ElementRow(parent, i)
     row.hover:SetAllPoints()
     row.hover:SetColorTexture(1, 1, 1, 0.05)
     row.hover:Hide()
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter RestedXP.lua:200", function(self)
         local element = self.element
         if not element then return end
         if element.url then self.hover:Show() end
@@ -208,8 +208,8 @@ local function ElementRow(parent, i)
             GameTooltip:Show()
         end
     end)
-    row:SetScript("OnLeave", function(self) self.hover:Hide() GameTooltip:Hide() end)
-    row:SetScript("OnMouseUp", function(self, button)
+    ns.SetScript(row, "OnLeave", "OnLeave RestedXP.lua:211", function(self) self.hover:Hide() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnMouseUp", "OnMouseUp RestedXP.lua:212", function(self, button)
         local element, addon = self.element, RXP()
         if button ~= "LeftButton" or not (element and element.url and addon) then return end
         local comms = addon.comms
@@ -326,7 +326,7 @@ local function FlatButton(parent, width, onClick, warm)
     b.bg:SetColorTexture(unpack(base))
     local edge = warm and { 0.29, 0.26, 0.21, 1 } or { 0.2, 0.216, 0.235, 1 }
     for _, e in ipairs(ns.AddBorder(b, true)) do e:SetVertexColor(unpack(edge)) end
-    b:SetScript("OnEnter", function(self)
+    ns.SetScript(b, "OnEnter", "OnEnter RestedXP.lua:329", function(self)
         self.bg:SetColorTexture(base[1] + 0.06, base[2] + 0.06, base[3] + 0.06, 1)
         if self.tip then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -334,8 +334,8 @@ local function FlatButton(parent, width, onClick, warm)
             GameTooltip:Show()
         end
     end)
-    b:SetScript("OnLeave", function(self) self.bg:SetColorTexture(unpack(base)) GameTooltip:Hide() end)
-    b:SetScript("OnClick", onClick)
+    ns.SetScript(b, "OnLeave", "OnLeave RestedXP.lua:337", function(self) self.bg:SetColorTexture(unpack(base)) GameTooltip:Hide() end)
+    ns.SetScript(b, "OnClick", "OnClick RestedXP.lua:338", onClick)
     b:SetPushedTextOffset(0, -1)
     return b, UI
 end
@@ -568,7 +568,7 @@ end
 local function SkinMini(window)
     if type(window) ~= "table" or window.muiHooked then return end
     window.muiHooked = true
-    if type(window.UpdateSubTheme) == "function" then hooksecurefunc(window, "UpdateSubTheme", RestyleMini) end
+    if type(window.UpdateSubTheme) == "function" then ns.Hook("Hook RestedXP.lua:571", window, "UpdateSubTheme", RestyleMini) end
     RestyleMini(window)
 end
 
@@ -580,7 +580,7 @@ local function SkinMiniWindows()
         SkinMini(targeting.activeTargetWindow)
         if not targeting.muiHooked and type(targeting.UpdateTargetFrame) == "function" then
             targeting.muiHooked = true
-            hooksecurefunc(targeting, "UpdateTargetFrame", function(self)
+            ns.Hook("Hook RestedXP.lua:583", targeting, "UpdateTargetFrame", function(self)
                 local window = self.activeTargetWindow
                 if window then
                     SkinButtons(window.enemyTargetButtons)
@@ -638,7 +638,7 @@ end
 local function HookPin(icon)
     if not icon or icon.muiPinHooked or type(icon.render) ~= "function" then return end
     icon.muiPinHooked = true
-    hooksecurefunc(icon, "render", RestylePin)
+    ns.Hook("Hook RestedXP.lua:641", icon, "render", RestylePin)
     if icon.activeObject then RestylePin(icon, icon.activeObject) end
 end
 
@@ -648,7 +648,7 @@ local function SetupPins()
     if not (pins and addon) then return end
     for _, name in ipairs({ "AddWorldMapIconMap", "AddMinimapIconMap" }) do
         if type(pins[name]) == "function" then
-            hooksecurefunc(pins, name, function(_, ref, icon) if ref == addon then HookPin(icon) end end)
+            ns.Hook("Hook RestedXP.lua:651", pins, name, function(_, ref, icon) if ref == addon then HookPin(icon) end end)
         end
     end
 end
@@ -737,10 +737,10 @@ local function SetupRoute()
     local map = G("MeredanUIMapCanvas")
     if not map or map.muiRouteHooked then return end
     map.muiRouteHooked = true
-    map:HookScript("OnShow", function() ns.After("Timer RestedXP.lua:740", 0, function() pcall(DrawRoute) end) end)
+    ns.HookScript(map, "OnShow", "OnShow RestedXP.lua:740", function() ns.After("Timer RestedXP.lua:740", 0, function() pcall(DrawRoute) end) end)
     for _, method in ipairs({ "OnMapChanged", "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
         if type(map[method]) == "function" then
-            hooksecurefunc(map, method, function() pcall(DrawRoute) end)
+            ns.Hook("Hook RestedXP.lua:743", map, method, function() pcall(DrawRoute) end)
         end
     end
 end
@@ -801,8 +801,8 @@ DockLater = function() ns.After("Timer RestedXP.lua:799", 0, function() pcall(Do
 local function HookDock(frame)
     if not frame or frame.muiDockHooked then return end
     frame.muiDockHooked = true
-    frame:HookScript("OnShow", function() ns.After("Timer RestedXP.lua:804", 0, DockFrames) end)
-    frame:HookScript("OnHide", function() ns.After("Timer RestedXP.lua:805", 0, DockFrames) end)
+    ns.HookScript(frame, "OnShow", "OnShow RestedXP.lua:804", function() ns.After("Timer RestedXP.lua:804", 0, DockFrames) end)
+    ns.HookScript(frame, "OnHide", "OnHide RestedXP.lua:805", function() ns.After("Timer RestedXP.lua:805", 0, DockFrames) end)
 end
 
 local function SetupDock()
@@ -857,7 +857,7 @@ local function GuardSettings()
     guarding = false
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "RestedXP.lua:860", function()
     local ace = LibStub and LibStub("AceEvent-3.0", true)
     if ace then
         ace:Embed(listener)
@@ -871,26 +871,26 @@ ns:On("PLAYER_LOGIN", function()
         local addon = RXP()
         local frame = addon and addon.RXPFrame and addon.RXPFrame.CurrentStepFrame
         if frame and type(frame.UpdateText) == "function" then
-            hooksecurefunc(frame, "UpdateText", function()
+            ns.Hook("Hook RestedXP.lua:874", frame, "UpdateText", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         -- RestedXP options that break the tab: off again right away (their switches call these), and a
         -- slow check for the window switch
         GuardSettings()
-        if addon and type(addon.UpdateArrowData) == "function" then hooksecurefunc(addon, "UpdateArrowData", GuardSettings) end
-        if addon and type(addon.UpdateItemFrame) == "function" then hooksecurefunc(addon, "UpdateItemFrame", GuardSettings) end
+        if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:881", addon, "UpdateArrowData", GuardSettings) end
+        if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:882", addon, "UpdateItemFrame", GuardSettings) end
         ns.NewTicker("Timer RestedXP.lua:883", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
-            hooksecurefunc(addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
+            ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
         end
         if addon and addon.targeting and type(addon.targeting.UpdateTargetFrame) == "function" then
-            hooksecurefunc(addon.targeting, "UpdateTargetFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
+            ns.Hook("Hook RestedXP.lua:889", addon.targeting, "UpdateTargetFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
         end
         -- new timer bars: invisible too while the tab is on, and shown in the tab
         if addon and type(addon.StartTimer) == "function" then
-            hooksecurefunc(addon, "StartTimer", function()
+            ns.Hook("Hook RestedXP.lua:893", addon, "StartTimer", function()
                 if hidden then FadeBars(true) end
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
@@ -904,7 +904,7 @@ ns:On("PLAYER_LOGIN", function()
         end
         -- mUI's map canvas is built the first time the map opens: hook it then
         if ns.AttachHBDPins then
-            hooksecurefunc(ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:907", 0, function() pcall(DrawRoute) end) end)
+            ns.Hook("Hook RestedXP.lua:907", ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:907", 0, function() pcall(DrawRoute) end) end)
         end
         Apply()
         if ns.db.rxpSkin ~= false then
@@ -914,10 +914,10 @@ ns:On("PLAYER_LOGIN", function()
             -- the windows may be created later: skin them then
             local targeting = addon and addon.targeting
             if targeting and type(targeting.CreateTargetFrame) == "function" then
-                hooksecurefunc(targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:917", targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
             if addon and type(addon.CreateActiveItemFrame) == "function" then
-                hooksecurefunc(addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:920", addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
         end
     end)

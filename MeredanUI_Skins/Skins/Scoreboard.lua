@@ -121,7 +121,7 @@ local function SkinScrollBar(bar) ns.SkinKit.ScrollBar(bar) end
 local function HookScrollBox(box, fn)
     if type(box) ~= "table" or not box.ForEachFrame or not Once(box) then return end
     local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(fn) end end -- no view until Blizzard fills the list
-    if box.Update then hooksecurefunc(box, "Update", Each) end
+    if box.Update then ns.Hook("Hook Scoreboard.lua:124", box, "Update", Each) end
     Each()
 end
 
@@ -168,7 +168,7 @@ local function SkinRow(row)
         local own = guid and not issecretvalue(guid) and G.IsPlayerGuid and G.IsPlayerGuid(guid)
         mine:SetShown(own and true or false)
     end
-    if row.Populate then hooksecurefunc(row, "Populate", Paint) end
+    if row.Populate then ns.Hook("Hook Scoreboard.lua:171", row, "Populate", Paint) end
     Paint(nil, nil, 0)
 end
 
@@ -225,7 +225,7 @@ local function SkinTab(tab)
         own[icon] = true
         tab.muiEmblem = icon
     end
-    hooksecurefunc(tab, "SetText", FitTab)
+    ns.Hook("Hook Scoreboard.lua:228", tab, "SetText", FitTab)
 end
 
 local function UpdateTabs(window)
@@ -390,12 +390,12 @@ local function Setup(frame, config)
     Try(SkinWindow, config)
     Try(Place, config)
     Try(UpdateHeader, config)
-    frame:HookScript("OnShow", function()
+    ns.HookScript(frame, "OnShow", "OnShow Scoreboard.lua:393", function()
         Place(config)
         UpdateHeader(config)
         SkinHeaders(config.categories)
     end)
-    if frame.UpdateTable then hooksecurefunc(frame, "UpdateTable", function() UpdateHeader(config) end) end
+    if frame.UpdateTable then ns.Hook("Hook Scoreboard.lua:398", frame, "UpdateTable", function() UpdateHeader(config) end) end
 end
 
 local function Apply()
@@ -428,11 +428,11 @@ local function Apply()
 
     if hooked or not next(windows) then return end
     hooked = true
-    hooksecurefunc("PanelTemplates_UpdateTabs", function(owner)
+    ns.Hook("Hook Scoreboard.lua:431", "PanelTemplates_UpdateTabs", function(owner)
         local window = windows[owner]
         if window then UpdateTabs(window) end
     end)
-    hooksecurefunc("PanelTemplates_TabResize", function(tab)
+    ns.Hook("Hook Scoreboard.lua:435", "PanelTemplates_TabResize", function(tab)
         if tabParts[tab] then
             tab:SetHeight(28)
             ns.SkinKit.SetTabActive(tab, tab.muiTabActive)
@@ -440,16 +440,16 @@ local function Apply()
         end
     end)
     if G.ConstructPVPMatchTable then
-        hooksecurefunc("ConstructPVPMatchTable", function()
+        ns.Hook("Hook Scoreboard.lua:443", "ConstructPVPMatchTable", function()
             for _, window in pairs(windows) do SkinHeaders(window.categories) end
         end)
     end
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Scoreboard.lua:449", function(_, name)
     if name == "Blizzard_PVPMatch" then Apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Scoreboard.lua:453", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_PVPMatch") then Apply() end
 end)

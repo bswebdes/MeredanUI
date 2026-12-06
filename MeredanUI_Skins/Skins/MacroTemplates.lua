@@ -260,7 +260,7 @@ local function RefreshList()
             row.status = UI.Text(row, 11, "LEFT", UI.MUTED)
             row.status:SetPoint("BOTTOMLEFT", row.slot, "BOTTOMRIGHT", 10, 1)
             row.status:SetPoint("RIGHT", -8, 0)
-            row:SetScript("OnClick", function(self)
+            ns.SetScript(row, "OnClick", "OnClick MacroTemplates.lua:263", function(self)
                 selectedId = self.templateId
                 RefreshList()
                 RefreshDetail()
@@ -441,7 +441,7 @@ local function BuildPanel()
     detail.button:SetHeight(28)
     detail.button:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, 14)
     -- UI.Button brightens on hover; a disabled button stays muted
-    detail.button:HookScript("OnEnter", function(self)
+    ns.HookScript(detail.button, "OnEnter", "OnEnter MacroTemplates.lua:444", function(self)
         if not self:IsEnabled() then self.Text:SetTextColor(unpack(UI.MUTED)) end
     end)
     detail.slots = UI.Text(panel, 11, "LEFT", UI.MUTED)
@@ -502,7 +502,7 @@ function M.Attach(macroFrame, lay, onChange)
     tab:SetNormalFontObject(GameFontHighlight)
     tab:SetText(T("tab"))
     ns.SkinKit.Tab(tab)
-    tab:SetScript("OnClick", function()
+    ns.SetScript(tab, "OnClick", "OnClick MacroTemplates.lua:505", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         M.Show()
     end)
@@ -510,10 +510,10 @@ function M.Attach(macroFrame, lay, onChange)
 
     -- Blizzard's tabs bring the macros back; opening the window always starts on them
     for _, blizz in ipairs({ _G.MacroFrameTab1, _G.MacroFrameTab2 }) do
-        blizz:HookScript("OnClick", function() M.Hide() end)
+        ns.HookScript(blizz, "OnClick", "OnClick MacroTemplates.lua:513", function() M.Hide() end)
     end
-    frame:HookScript("OnShow", function() M.Hide() end)
-    frame:HookScript("OnHide", function() M.Hide() end)
+    ns.HookScript(frame, "OnShow", "OnShow MacroTemplates.lua:515", function() M.Hide() end)
+    ns.HookScript(frame, "OnHide", "OnHide MacroTemplates.lua:516", function() M.Hide() end)
 
     local events = CreateFrame("Frame", nil, panel)
     events:RegisterEvent("UPDATE_MACROS")
@@ -521,7 +521,7 @@ function M.Attach(macroFrame, lay, onChange)
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("SPELL_TEXT_UPDATE")
-    events:SetScript("OnEvent", function()
+    ns.SetScript(events, "OnEvent", "OnEvent MacroTemplates.lua:524", function()
         if shown then Refresh() end
     end)
     return tab

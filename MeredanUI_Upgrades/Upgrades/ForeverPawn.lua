@@ -533,13 +533,13 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ForeverPawn.lua:536", function()
     if not ns.IS_FOREVER then return end
     -- the character entry can change at login (Core.lua): read weights and source again
     weights, source, gearTotal = nil, nil, nil
     activeTree, activeBear, talentTrees = nil, nil, nil
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "ForeverPawn.lua:542", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED",

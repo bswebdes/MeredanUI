@@ -125,13 +125,13 @@ local function Attach(map)
     host.dataProviders[provider] = true
     Call("OnAdded", host)
     -- the map's life: shown, hidden, another map, zoom
-    canvas:HookScript("OnShow", function() Call("OnShow") end)
-    canvas:HookScript("OnHide", function() Call("OnHide") end)
+    ns.HookScript(canvas, "OnShow", "OnShow RareScannerMap.lua:128", function() Call("OnShow") end)
+    ns.HookScript(canvas, "OnHide", "OnHide RareScannerMap.lua:129", function() Call("OnHide") end)
     if type(canvas.OnMapChanged) == "function" then
-        hooksecurefunc(canvas, "OnMapChanged", function() Call("OnMapChanged") end)
+        ns.Hook("Hook RareScannerMap.lua:131", canvas, "OnMapChanged", function() Call("OnMapChanged") end)
     end
     for _, method in ipairs({ "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
-        if type(canvas[method]) == "function" then hooksecurefunc(canvas, method, UpdateAllScales) end
+        if type(canvas[method]) == "function" then ns.Hook("Hook RareScannerMap.lua:134", canvas, method, UpdateAllScales) end
     end
     if canvas:IsVisible() then Call("OnShow") Call("OnMapChanged") end
     host.mapFrame:SetShown(Shown())
@@ -270,9 +270,9 @@ local function SkinTooltips()
     local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
     if qtip.LabelPrototype and type(qtip.LabelPrototype.SetupCell) == "function" then
-        hooksecurefunc(qtip.LabelPrototype, "SetupCell", function(...) pcall(SetupIconCell, ...) end)
+        ns.Hook("Hook RareScannerMap.lua:273", qtip.LabelPrototype, "SetupCell", function(...) pcall(SetupIconCell, ...) end)
     end
-    hooksecurefunc(qtip, "Acquire", function(lib, key)
+    ns.Hook("Hook RareScannerMap.lua:275", qtip, "Acquire", function(lib, key)
         if type(key) ~= "string" or not key:find("^Rs") then return end
         local tooltip = lib.activeTooltips and lib.activeTooltips[key]
         if not tooltip then return end
@@ -289,11 +289,11 @@ local function SkinTooltips()
                 pcall(StyleSeparator, self)
                 return l, c
             end
-            hooksecurefunc(tooltip, "SetCellScript", function(...) pcall(ColorIconCell, ...) end)
-            hooksecurefunc(tooltip, "Clear", ClearGems)
+            ns.Hook("Hook RareScannerMap.lua:292", tooltip, "SetCellScript", function(...) pcall(ColorIconCell, ...) end)
+            ns.Hook("Hook RareScannerMap.lua:293", tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
-            hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) end)
-            hooksecurefunc(tooltip, "Hide", ClearGems)
+            ns.Hook("Hook RareScannerMap.lua:295", tooltip, "Show", function(self) pcall(ClearBackdrop, self) end)
+            ns.Hook("Hook RareScannerMap.lua:296", tooltip, "Hide", ClearGems)
         end
     end)
 end
@@ -311,7 +311,7 @@ local function SkinGameTooltips()
         if tooltip and not tooltip.muiRSHooked then
             tooltip.muiRSHooked = true
             pcall(ns.SkinTooltip, tooltip)
-            tooltip:HookScript("OnShow", function(self) pcall(ns.SkinTooltip, self) end)
+            ns.HookScript(tooltip, "OnShow", "OnShow RareScannerMap.lua:314", function(self) pcall(ns.SkinTooltip, self) end)
         end
     end
 end
@@ -322,17 +322,17 @@ local function HookAlertTooltips()
     if not alert then return end
     for _, key in ipairs({ "FilterEntityButton", "UnFilterEntityButton" }) do
         local child = alert[key]
-        if child then child:HookScript("OnEnter", function() pcall(SkinGameTooltips) end) end
+        if child then ns.HookScript(child, "OnEnter", "OnEnter RareScannerMap.lua:325", function() pcall(SkinGameTooltips) end) end
     end
 end
 
 -- mUI's map canvas is built the first time the map opens (Map/WorldMap.lua calls AttachHBDPins)
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "RareScannerMap.lua:330", function()
     pcall(SkinTooltips)
     pcall(SkinGameTooltips)
     pcall(HookAlertTooltips)
     if ns.AttachHBDPins then
-        hooksecurefunc(ns, "AttachHBDPins", function(map) pcall(Attach, map) end)
+        ns.Hook("Hook RareScannerMap.lua:335", ns, "AttachHBDPins", function(map) pcall(Attach, map) end)
     end
     if ns.ModuleLoaded("Map") then -- map already built (Map module, MeredanUIMapCanvas)
         local existing = _G.MeredanUIMapCanvas

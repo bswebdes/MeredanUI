@@ -101,8 +101,8 @@ local function CreateEntry()
         tip:Show()
     end
     local function Leave() GameTooltip:Hide() end
-    entry:SetScript("OnEnter", Enter)
-    entry:SetScript("OnLeave", Leave)
+    ns.SetScript(entry, "OnEnter", "OnEnter QueueStatus.lua:104", Enter)
+    ns.SetScript(entry, "OnLeave", "OnLeave QueueStatus.lua:105", Leave)
     -- Clicks go through a secure button that clicks Blizzard's eye: a click forwarded by addon code
     -- taints Blizzard's menu (e.g. "Unlist my group" -> C_LFGList.Search blocked). The catcher sits on
     -- UIParent at absolute coordinates (anchoring it to the toast holder would make the holder protected)
@@ -250,8 +250,8 @@ local function MakeCatcher(entry)
     catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     catcher:SetFrameStrata(entry:GetFrameStrata())
     catcher:SetFrameLevel(entry:GetFrameLevel() + 10)
-    catcher:SetScript("OnEnter", entry.muiEnter)
-    catcher:SetScript("OnLeave", entry.muiLeave)
+    ns.SetScript(catcher, "OnEnter", "OnEnter QueueStatus.lua:253", entry.muiEnter)
+    ns.SetScript(catcher, "OnLeave", "OnLeave QueueStatus.lua:254", entry.muiLeave)
     catcher:Hide()
     entry.catcher = catcher
 end
@@ -288,7 +288,7 @@ local function Refresh()
     if not Enabled() or not ns.ToastHolder then return end
     if not ns.ToastHolder.muiCatcherHook then
         ns.ToastHolder.muiCatcherHook = true
-        hooksecurefunc(ns.ToastHolder, "SetPoint", QueueSync)
+        ns.Hook("Hook QueueStatus.lua:291", ns.ToastHolder, "SetPoint", QueueSync)
     end
     local timed = false
     used = CollectRows()
@@ -333,13 +333,13 @@ ns.QueueStatusDemo = {
     IsActive = function() return demo end,
 }
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "QueueStatus.lua:336", function()
     if not Enabled() or hooked then return end
     local frame, eye = _G.QueueStatusFrame, _G.QueueStatusButton
     if not (frame and frame.Update and eye) then return end
     hooked = true
-    hooksecurefunc(frame, "Update", function() ns.After("Timer QueueStatus.lua:341", 0, Refresh) end)
-    eye:HookScript("OnShow", function() ns.After("Timer QueueStatus.lua:342", 0, Refresh) end)
-    eye:HookScript("OnHide", function() ns.After("Timer QueueStatus.lua:343", 0, Refresh) end)
+    ns.Hook("Hook QueueStatus.lua:341", frame, "Update", function() ns.After("Timer QueueStatus.lua:341", 0, Refresh) end)
+    ns.HookScript(eye, "OnShow", "OnShow QueueStatus.lua:342", function() ns.After("Timer QueueStatus.lua:342", 0, Refresh) end)
+    ns.HookScript(eye, "OnHide", "OnHide QueueStatus.lua:343", function() ns.After("Timer QueueStatus.lua:343", 0, Refresh) end)
     Refresh()
 end)

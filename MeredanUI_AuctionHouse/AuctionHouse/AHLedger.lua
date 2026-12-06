@@ -92,7 +92,7 @@ end
 -- AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION (sold/expired, with auction ID) or, when offline,
 -- from the mail ("Auction expired: ...").
 local confirmedCancel -- { id, t }
-hooksecurefunc(C_AuctionHouse, "CancelAuction", function(auctionID)
+ns.Hook("Hook AHLedger.lua:95", C_AuctionHouse, "CancelAuction", function(auctionID)
     confirmedCancel = { id = auctionID, t = GetTime() }
     if auctionID and not pendingCancels[auctionID] then
         pendingCancels[auctionID] = { id = auctionID, cost = C_AuctionHouse.GetCancelCost(auctionID) or 0, t = GetTime() }
@@ -153,7 +153,7 @@ local function RecordExpired(auctionID, name)
         "expire:" .. tostring(auctionID or (dep.name .. ":" .. (dep.t or 0))))
 end
 
-ns:On("AUCTION_CANCELED", function(_, auctionID)
+ns:On("AUCTION_CANCELED", "AHLedger.lua:156", function(_, auctionID)
     -- no confirmed cancel -> sold or expired; the notification or mail resolves it (see above)
     if not WasConfirmed() then return end
     confirmedCancel = nil
@@ -171,11 +171,11 @@ ns:On("AUCTION_CANCELED", function(_, auctionID)
         "cancel:" .. tostring(pend and pend.id or auctionID))
 end)
 
-ns:On("AUCTION_HOUSE_AUCTIONS_EXPIRED", function(_, auctionID) RecordExpired(auctionID) end)
+ns:On("AUCTION_HOUSE_AUCTIONS_EXPIRED", "AHLedger.lua:174", function(_, auctionID) RecordExpired(auctionID) end)
 
 -- Blizzard's "buyer found" / "expired" notification (also fires with the AH closed)
 local NOTE = Enum.AuctionHouseNotification
-ns:On("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", function(_, notification, text, auctionID)
+ns:On("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", "AHLedger.lua:178", function(_, notification, text, auctionID)
     if not NOTE then return end
     if notification == NOTE.AuctionExpired then
         RecordExpired(auctionID, text)
@@ -226,7 +226,7 @@ local function ScanMail()
     for key, t in pairs(d.seen) do if now - t > 60 * 86400 then d.seen[key] = nil end end
     for id, dep in pairs(d.deposits) do if now - (dep.t or 0) > 4 * 86400 then d.deposits[id] = nil end end
 end
-ns:On("MAIL_INBOX_UPDATE", ScanMail)
+ns:On("MAIL_INBOX_UPDATE", "AHLedger.lua:229", ScanMail)
 
 -- Display ---------------------------------------------------------------------------------------
 
@@ -306,7 +306,7 @@ function AH.RefreshLedger()
         end
         row.cells[7]:SetText(e.net == 0 and "|cff99978f–|r" or ((e.net > 0 and "|cff8ecbb4+ " or "|cffe65050− ") .. GetMoneyString(math.abs(e.net), true) .. "|r"))
         row:SetSelected(false)
-        row:SetScript("OnClick", id and function()
+        ns.SetScript(row, "OnClick", "OnClick AHLedger.lua:309", id and function()
             if IsModifiedClick("CHATLINK") then
                 local _, link = C_Item.GetItemInfo(id)
                 if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
@@ -384,7 +384,7 @@ function AH.CreateLedgerView(view)
         led.cards[def[1]] = card
         cards[i] = card
     end
-    cardHolder:SetScript("OnSizeChanged", function(self, width)
+    ns.SetScript(cardHolder, "OnSizeChanged", "OnSizeChanged AHLedger.lua:387", function(self, width)
         local w = (width - 3 * 8) / 4
         for i, card in ipairs(cards) do
             card:ClearAllPoints()
@@ -406,15 +406,15 @@ function AH.CreateLedgerView(view)
     led.search = UI.EditBox(view, 26)
     led.search:SetWidth(200)
     led.search:SetPoint("TOPRIGHT", 0, -118)
-    led.search:SetScript("OnTextChanged", function() AH.RefreshLedger() end)
+    ns.SetScript(led.search, "OnTextChanged", "OnTextChanged AHLedger.lua:409", function() AH.RefreshLedger() end)
     UI.AddClearButton(led.search)
-    led.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    ns.SetScript(led.search, "OnEnterPressed", "OnEnterPressed AHLedger.lua:411", function(self) self:ClearFocus() end)
     local hint = UI.Text(led.search, 12, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search item"])
-    led.search:HookScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
+    ns.HookScript(led.search, "OnTextChanged", "OnTextChanged AHLedger.lua:417", function(self) hint:SetShown(self:GetText() == "") end)
 
     -- list
     led.list = AH.List(view, {
@@ -431,6 +431,6 @@ function AH.CreateLedgerView(view)
 end
 
 -- item names/qualities that were not cached yet
-ns:On("GET_ITEM_INFO_RECEIVED", function()
+ns:On("GET_ITEM_INFO_RECEIVED", "AHLedger.lua:434", function()
     if AH.window and AH.window:IsShown() and AH.current == "ledger" then AH.Coalesce("ledgerInfo", AH.RefreshLedger) end
 end)

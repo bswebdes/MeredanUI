@@ -155,11 +155,11 @@ local function SkinCheck(check)
         tick:SetShown(check:GetChecked() and true or false)
         tick:SetVertexColor(unpack(check:IsEnabled() and UI.ACCENT or UI.MUTED))
     end
-    check:HookScript("OnClick", Update)
-    check:HookScript("OnShow", Update)
-    check:HookScript("OnEnable", Update)
-    check:HookScript("OnDisable", Update)
-    hooksecurefunc(check, "SetChecked", Update)
+    ns.HookScript(check, "OnClick", "OnClick Calendar.lua:158", Update)
+    ns.HookScript(check, "OnShow", "OnShow Calendar.lua:159", Update)
+    ns.HookScript(check, "OnEnable", "OnEnable Calendar.lua:160", Update)
+    ns.HookScript(check, "OnDisable", "OnDisable Calendar.lua:161", Update)
+    ns.Hook("Hook Calendar.lua:162", check, "SetChecked", Update)
     Update()
 end
 
@@ -178,7 +178,7 @@ local function SkinScrollBar(bar) ns.SkinKit.ScrollBar(bar) end
 local function HookScrollBox(box, fn)
     if type(box) ~= "table" or not box.ForEachFrame or not Once(box) then return end
     local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(fn) end end -- no view until Blizzard fills the list
-    if box.Update then hooksecurefunc(box, "Update", Each) end
+    if box.Update then ns.Hook("Hook Calendar.lua:181", box, "Update", Each) end
     Each()
 end
 
@@ -252,11 +252,11 @@ end
 
 local function SkinDayButton(button)
     if type(button) ~= "table" or not Once(button) then return end
-    button:HookScript("OnEnter", RecolorTooltip)
+    ns.HookScript(button, "OnEnter", "OnEnter Calendar.lua:255", RecolorTooltip)
     local name = button:GetName()
     local j = 1
     while name and _G[name .. "EventButton" .. j] do
-        _G[name .. "EventButton" .. j]:HookScript("OnEnter", RecolorTooltip)
+        ns.HookScript(_G[name .. "EventButton" .. j], "OnEnter", "OnEnter Calendar.lua:259", RecolorTooltip)
         j = j + 1
     end
     local UI = ns.UI
@@ -349,8 +349,8 @@ local function SkinDayButton(button)
         local arrow = UI.Icon(more, "ChevronDown", 10, UI.MUTED)
         own[arrow] = true
         arrow:SetPoint("CENTER")
-        more:HookScript("OnEnter", function() arrow:SetVertexColor(unpack(UI.ACCENT)) end)
-        more:HookScript("OnLeave", function() arrow:SetVertexColor(unpack(UI.MUTED)) end)
+        ns.HookScript(more, "OnEnter", "OnEnter Calendar.lua:352", function() arrow:SetVertexColor(unpack(UI.ACCENT)) end)
+        ns.HookScript(more, "OnLeave", "OnLeave Calendar.lua:353", function() arrow:SetVertexColor(unpack(UI.MUTED)) end)
     end
 
     -- selected day: Surf Green frame inside the cell
@@ -576,8 +576,8 @@ local function SkinClassButtons()
             local hover = Tex(button, "HIGHLIGHT", 0, { 1, 1, 1, 0.08 })
             hover:SetAllPoints()
             local function Reflect() icon:SetDesaturated(not button:IsEnabled()) icon:SetAlpha(button:IsEnabled() and 1 or 0.6) end
-            button:HookScript("OnEnable", Reflect)
-            button:HookScript("OnDisable", Reflect)
+            ns.HookScript(button, "OnEnable", "OnEnable Calendar.lua:579", Reflect)
+            ns.HookScript(button, "OnDisable", "OnDisable Calendar.lua:580", Reflect)
             Reflect()
         end
         i = i + 1
@@ -794,16 +794,16 @@ local function Apply()
 
     if ns.EXTRA_RIGHT then ns.EXTRA_RIGHT[frame] = SideWidth end
 
-    hooksecurefunc("CalendarFrame_Update", RefreshDays)
-    hooksecurefunc("CalendarFrame_SetSelectedDay", RefreshDays)
-    hooksecurefunc("CalendarFrame_UpdateTitle", UpdateTitle)
-    hooksecurefunc("CalendarClassButtonContainer_Show", PlaceClassButtons)
+    ns.Hook("Hook Calendar.lua:797", "CalendarFrame_Update", RefreshDays)
+    ns.Hook("Hook Calendar.lua:798", "CalendarFrame_SetSelectedDay", RefreshDays)
+    ns.Hook("Hook Calendar.lua:799", "CalendarFrame_UpdateTitle", UpdateTitle)
+    ns.Hook("Hook Calendar.lua:800", "CalendarClassButtonContainer_Show", PlaceClassButtons)
     -- an event frame opening/closing changes the space we need on the right
-    hooksecurefunc("CalendarFrame_ShowEventFrame", function()
+    ns.Hook("Hook Calendar.lua:802", "CalendarFrame_ShowEventFrame", function()
         ns.After("Timer Calendar.lua:803", 0, function() Reposition() end)
     end)
 
-    frame:HookScript("OnShow", function()
+    ns.HookScript(frame, "OnShow", "OnShow Calendar.lua:806", function()
         Place()
         UpdateTitle()
         RefreshDays()
@@ -813,10 +813,10 @@ local function Apply()
     RefreshDays()
 end
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Calendar.lua:816", function(_, name)
     if name == "Blizzard_Calendar" then Apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Calendar.lua:820", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_Calendar") then Apply() end
 end)

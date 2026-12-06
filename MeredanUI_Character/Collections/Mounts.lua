@@ -89,7 +89,7 @@ end
 
 -- Row scripts (rows come from C.List; set once per row on first fill)
 local function Wire(row)
-    row:SetScript("OnClick", function(self, button)
+    ns.SetScript(row, "OnClick", "OnClick Mounts.lua:92", function(self, button)
         local item = self.item
         if not item then return end
         if button == "RightButton" then
@@ -100,15 +100,15 @@ local function Wire(row)
         list:Render()
         ShowPreview()
     end)
-    row:SetScript("OnDoubleClick", function(self)
+    ns.SetScript(row, "OnDoubleClick", "OnDoubleClick Mounts.lua:103", function(self)
         local item = self.item
         if item and item.collected and not InCombatLockdown() then C_MountJournal.SummonByID(item.id) end
     end)
-    row:SetScript("OnDragStart", function(self)
+    ns.SetScript(row, "OnDragStart", "OnDragStart Mounts.lua:107", function(self)
         local item = self.item
         if item and item.collected then C_MountJournal.Pickup(item.index) end
     end)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Mounts.lua:111", function(self)
         local item = self.item
         if not item then return end
         local spellID = select(2, C_MountJournal.GetMountInfoByID(item.id))
@@ -118,7 +118,7 @@ local function Wire(row)
             GameTooltip:Show()
         end
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Mounts.lua:121", function() GameTooltip:Hide() end)
 end
 
 local function Create(p)
@@ -196,7 +196,7 @@ local function Changed()
     counts.dirty = true
     C.RefreshTab("mounts")
 end
-ns:On("MOUNT_JOURNAL_SEARCH_UPDATED", Changed) -- Forever has no MOUNT_JOURNAL_LIST_UPDATE
-ns:On("NEW_MOUNT_ADDED", Changed)
-ns:On("COMPANION_UPDATE", function() C.RefreshTab("mounts") end)
-ns:On("MOUNT_JOURNAL_USABILITY_CHANGED", function() C.RefreshTab("mounts") end)
+ns:On("MOUNT_JOURNAL_SEARCH_UPDATED", "Mounts.lua:199", Changed) -- Forever has no MOUNT_JOURNAL_LIST_UPDATE
+ns:On("NEW_MOUNT_ADDED", "Mounts.lua:200", Changed)
+ns:On("COMPANION_UPDATE", "Mounts.lua:201", function() C.RefreshTab("mounts") end)
+ns:On("MOUNT_JOURNAL_USABILITY_CHANGED", "Mounts.lua:202", function() C.RefreshTab("mounts") end)

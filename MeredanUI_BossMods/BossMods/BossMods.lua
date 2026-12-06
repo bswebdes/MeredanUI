@@ -147,14 +147,14 @@ local function CreateBar()
     bar.flash:SetBlendMode("ADD")
     bar.flash:SetAlpha(0)
 
-    bar:SetScript("OnEnter", function(self)
+    ns.SetScript(bar, "OnEnter", "OnEnter BossMods.lua:150", function(self)
         if self.spellID and not issecretvalue(self.spellID) then
             GameTooltip_SetDefaultAnchor(GameTooltip, self)
             GameTooltip:SetSpellByID(self.spellID)
             GameTooltip:Show()
         end
     end)
-    bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(bar, "OnLeave", "OnLeave BossMods.lua:157", function() GameTooltip:Hide() end)
     return bar
 end
 
@@ -396,7 +396,7 @@ local function ShowWarning(info)
 end
 
 -- Filter like Blizzard: warnings on/off and minimum severity from the game settings
-ns:On("ENCOUNTER_WARNING", function(_, info)
+ns:On("ENCOUNTER_WARNING", "BossMods.lua:399", function(_, info)
     if not Enabled() or not info or Plain(info.shouldShowWarning) == false then return end
     if not C_CVar.GetCVarBool("encounterWarningsEnabled") then return end
     local minimum = tonumber(C_CVar.GetCVar("encounterWarningsLevel")) or 0
@@ -405,14 +405,14 @@ ns:On("ENCOUNTER_WARNING", function(_, info)
 end)
 
 -- "Coming soon": bar flashes, short sound
-ns:On("ENCOUNTER_TIMELINE_EVENT_HIGHLIGHT", function(_, eventID)
+ns:On("ENCOUNTER_TIMELINE_EVENT_HIGHLIGHT", "BossMods.lua:408", function(_, eventID)
     local bar = Enabled() and bars[eventID]
     if not bar then return end
     bar.flashLeft = 0.6
     if ns.db.bossModsSound ~= false then PlaySound(SOUNDKIT.UI_COUNTDOWN_TIMER, "SFX") end
 end)
 
-ns:On("ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED", function(_, eventID)
+ns:On("ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED", "BossMods.lua:415", function(_, eventID)
     local bar = bars[eventID]
     if bar then ColorBar(bar, eventID) end
 end)
@@ -432,7 +432,7 @@ local function TakeOver()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BossMods.lua:435", function()
     ns.root.dbmSetup = nil -- leftover from the former DBM module
     if not Enabled() then return end
     -- without these game settings Blizzard delivers no data
@@ -485,7 +485,7 @@ ns.BossModsDemo = {
     IsActive = function() return demoTimer ~= nil end,
 }
 
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("PLAYER_REGEN_DISABLED", "BossMods.lua:488", function()
     if ns.BossModsDemo.IsActive() then ns.BossModsDemo.Stop() end
 end)
 

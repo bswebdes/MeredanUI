@@ -493,6 +493,6 @@ ns.TestMode = { Start = Start, Stop = Stop, IsActive = function() return active 
 
 -- Entering combat ends test mode. PLAYER_REGEN_DISABLED fires before lockdown, so protected
 -- calls (RegisterUnitWatch) are still allowed here.
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("PLAYER_REGEN_DISABLED", "Test.lua:496", function()
     if active then Stop() end
 end)

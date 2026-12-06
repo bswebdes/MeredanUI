@@ -28,4 +28,4 @@ local function Report()
     end
 end
 
-ns:On("PLAYER_LOGIN", function() ns.After("Timer Analytics.lua:31", 10, Report) end)
+ns:On("PLAYER_LOGIN", "Analytics.lua:31", function() ns.After("Timer Analytics.lua:31", 10, Report) end)

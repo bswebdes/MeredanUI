@@ -278,8 +278,8 @@ local function Create()
         line:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
     end
 
-    bar:SetScript("OnEnter", ShowTooltip)
-    bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(bar, "OnEnter", "OnEnter XPBar.lua:281", ShowTooltip)
+    ns.SetScript(bar, "OnLeave", "OnLeave XPBar.lua:282", function() GameTooltip:Hide() end)
 
     -- Pet XP: same width, thin, directly below (parented to the XP bar: same visibility)
     petBar = CreateFrame("Frame", "MeredanUIPetXPBar", bar)
@@ -295,8 +295,8 @@ local function Create()
     petBar.fill:SetVertexColor(unpack(COLORS.pet))
     petBar.fill:SetPoint("TOPLEFT")
     petBar.fill:SetPoint("BOTTOMLEFT")
-    petBar:SetScript("OnEnter", ShowPetTooltip)
-    petBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(petBar, "OnEnter", "OnEnter XPBar.lua:298", ShowPetTooltip)
+    ns.SetScript(petBar, "OnLeave", "OnLeave XPBar.lua:299", function() GameTooltip:Hide() end)
     petBar:Hide()
 
     -- Top center, 25 px from the edge
@@ -307,7 +307,7 @@ local function Create()
     ns.RegisterMouseover(bar)
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "XPBar.lua:310", function()
     HideBlizzard()
     Create()
     lastXP, lastMax = UnitXP("player"), UnitXPMax("player")
@@ -316,15 +316,15 @@ ns:On("PLAYER_LOGIN", function()
     UpdatePet()
 end)
 
-ns:On("UNIT_PET_EXPERIENCE", UpdatePet)
-ns:On("UNIT_PET", function(_, unit) if unit == "player" then ns.After("Timer XPBar.lua:320", 0.2, UpdatePet) end end)
-ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer XPBar.lua:321", 1, UpdatePet) end)
+ns:On("UNIT_PET_EXPERIENCE", "XPBar.lua:319", UpdatePet)
+ns:On("UNIT_PET", "XPBar.lua:320", function(_, unit) if unit == "player" then ns.After("Timer XPBar.lua:320", 0.2, UpdatePet) end end)
+ns:On("PLAYER_ENTERING_WORLD", "XPBar.lua:321", function() ns.After("Timer XPBar.lua:321", 1, UpdatePet) end)
 
-ns:On("PLAYER_XP_UPDATE", function() TrackXP(); Update() end)
-ns:On("PLAYER_LEVEL_UP", function() ns.After("Timer XPBar.lua:324", 0.5, Update) end)
-ns:On("UPDATE_EXHAUSTION", Update)
-ns:On("PLAYER_REGEN_DISABLED", Update)
-ns:On("PLAYER_REGEN_ENABLED", Update)
+ns:On("PLAYER_XP_UPDATE", "XPBar.lua:323", function() TrackXP(); Update() end)
+ns:On("PLAYER_LEVEL_UP", "XPBar.lua:324", function() ns.After("Timer XPBar.lua:324", 0.5, Update) end)
+ns:On("UPDATE_EXHAUSTION", "XPBar.lua:325", Update)
+ns:On("PLAYER_REGEN_DISABLED", "XPBar.lua:326", Update)
+ns:On("PLAYER_REGEN_ENABLED", "XPBar.lua:327", Update)
 ns.UpdateXPBar = function() Update() end
 -- Lowest visible top bar (XP or pet XP); e.g. the flight bar anchors below it
 function ns.XPBarBottom()
@@ -332,13 +332,13 @@ function ns.XPBarBottom()
     if bar and bar:IsVisible() then return bar end
 end
 -- Quest XP only matters below max level (no quest log scan at 60)
-ns.OnQuestsChanged(function()
+ns.OnQuestsChanged("XPBar.lua:335", function()
     if AtMaxLevel() then return end
     UpdateQuestXP()
     Update()
 end)
 -- Kill XP: the combat XP message arrives either before or after the XP update - handle both.
-ns:On("CHAT_MSG_COMBAT_XP_GAIN", function()
+ns:On("CHAT_MSG_COMBAT_XP_GAIN", "XPBar.lua:341", function()
     if lastGain and lastGainTime and GetTime() - lastGainTime < 0.2 then
         session.kills = session.kills + 1
         session.killXP = session.killXP + lastGain
@@ -349,6 +349,6 @@ ns:On("CHAT_MSG_COMBAT_XP_GAIN", function()
 end)
 
 -- theme switch in the settings: follow the unit frames right away
-hooksecurefunc(ns, "RefreshStyle", function()
+ns.Hook("Hook XPBar.lua:352", ns, "RefreshStyle", function()
     if bar then bar.xp:SetVertexColor(unpack(XPColor())) end
 end)

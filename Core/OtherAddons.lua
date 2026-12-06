@@ -149,7 +149,7 @@ function ns.ShowNextOtherAddon()
 end
 
 -- After the setup only: ask once per newly found addon. Before the setup, its step asks.
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "OtherAddons.lua:152", function()
     ns.After("Timer OtherAddons.lua:153", 4, function()
         if not ns.char or not ns.char.setupDone then return end
         local asked = ns.char.otherAddons or {}

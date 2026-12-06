@@ -101,7 +101,7 @@ local function Seen()
     MeredanUIDB.lootSeen = MeredanUIDB.lootSeen or {}
     return MeredanUIDB.lootSeen
 end
-ns:On("LOOT_OPENED", function()
+ns:On("LOOT_OPENED", "DungeonPanel.lua:104", function()
     local inInstance = IsInInstance()
     local instance = inInstance and select(8, GetInstanceInfo())
     local loot = instance and ns.DUNGEON_LOOT[instance]
@@ -157,7 +157,7 @@ local function BossRow(i)
     row.name:SetWordWrap(false)
     row.count = UI.Text(row, 11, "RIGHT", UI.MUTED)
     row.count:SetPoint("RIGHT", -10, 0)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnClick", "OnClick DungeonPanel.lua:160", function(self)
         if selected == self.key then P.Select(nil) else P.Select(self.key) end
     end)
     bossRows[i] = row
@@ -190,22 +190,22 @@ local function LootRow(i)
     row.star:SetPoint("RIGHT", -6, 0)
     row.star.icon = UI.Icon(row.star, "Star", 14, GOLD)
     row.star.icon:SetPoint("CENTER")
-    row.star:SetScript("OnClick", function()
+    ns.SetScript(row.star, "OnClick", "OnClick DungeonPanel.lua:193", function()
         if ns.Wishlist then ns.Wishlist.Toggle(row.itemID, ns.DungeonMapView.instance, selected) end -- Character module
     end)
-    row.star:SetScript("OnEnter", function(self)
+    ns.SetScript(row.star, "OnEnter", "OnEnter DungeonPanel.lua:196", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(ns.Wishlist and ns.Wishlist.Has(row.itemID) and L["Remove from wishlist"] or L["Add to wishlist"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    row.star:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row.star, "OnLeave", "OnLeave DungeonPanel.lua:201", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnEnter", "OnEnter DungeonPanel.lua:202", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnLeave", "OnLeave DungeonPanel.lua:207", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnClick", "OnClick DungeonPanel.lua:208", function(self)
         if IsModifiedClick("CHATLINK") then
             local _, link = C_Item.GetItemInfo(self.itemID)
             if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
@@ -402,7 +402,7 @@ local function QuestRow(i)
     row.sub:SetPoint("BOTTOMLEFT", 36, 7)
     row.sub:SetPoint("RIGHT", -8, 0)
     row.sub:SetWordWrap(false)
-    row:SetScript("OnClick", function(self)
+    ns.SetScript(row, "OnClick", "OnClick DungeonPanel.lua:405", function(self)
         local q, state = self.quest, self.state
         if state == "open" or state == "ready" then
             C_SuperTrack.SetSuperTrackedQuestID(q.id)
@@ -420,7 +420,7 @@ local function QuestRow(i)
             if set then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
         end
     end)
-    row:SetScript("OnEnter", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter DungeonPanel.lua:423", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(self.name:GetText() or "", 1, 1, 1)
         GameTooltip:AddLine(self.sub:GetText() or "", 0.6, 0.59, 0.56, true)
@@ -436,7 +436,7 @@ local function QuestRow(i)
         if hint then GameTooltip:AddLine(hint, 0.56, 0.8, 0.71) end
         GameTooltip:Show()
     end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave DungeonPanel.lua:439", function() GameTooltip:Hide() end)
     questRows[i] = row
     return row
 end
@@ -548,10 +548,10 @@ function P.Attach(parent, topLeft, bottomRight, hide)
     questTab = SmallButton(frame, L["Quests"], 10, 30)
     questTab:SetPoint("TOPRIGHT", -70, 0)
     bossTab:SetPoint("RIGHT", questTab, "LEFT", -6, 0)
-    frame:SetScript("OnSizeChanged", function(_, w) questTab:SetWidth(math.max((w - 70 - 6) / 2, 10)) end)
+    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged DungeonPanel.lua:551", function(_, w) questTab:SetWidth(math.max((w - 70 - 6) / 2, 10)) end)
     for key, b in pairs({ bosses = bossTab, quests = questTab }) do
         ns.SetFont(b.text, 13, "", "bold")
-        b:SetScript("OnClick", function()
+        ns.SetScript(b, "OnClick", "OnClick DungeonPanel.lua:554", function()
             current = key
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             P.Refresh()
@@ -566,22 +566,22 @@ function P.Attach(parent, topLeft, bottomRight, hide)
     ns.SetFont(wishButton.text, 13, "", "bold")
     local star = UI.Icon(wishButton, "Star", 14, GOLD)
     star:SetPoint("RIGHT", wishButton, "CENTER", -4, 0)
-    wishButton:SetScript("OnClick", function()
+    ns.SetScript(wishButton, "OnClick", "OnClick DungeonPanel.lua:569", function()
         if ns.Wishlist then ns.Wishlist.ToggleWindow() end
         UpdateHeader()
     end)
-    wishButton:SetScript("OnEnter", function(self)
+    ns.SetScript(wishButton, "OnEnter", "OnEnter DungeonPanel.lua:573", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Wishlist"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    wishButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(wishButton, "OnLeave", "OnLeave DungeonPanel.lua:578", function() GameTooltip:Hide() end)
 
     list = UI.ScrollArea(frame)
     list:SetPoint("TOPLEFT", bossTab, "BOTTOMLEFT", 0, -8)
     list:SetPoint("BOTTOMRIGHT", -8, 0)
     list.child:SetWidth(1)
-    list:SetScript("OnSizeChanged", function(self, w) self.child:SetWidth(w) end)
+    ns.SetScript(list, "OnSizeChanged", "OnSizeChanged DungeonPanel.lua:584", function(self, w) self.child:SetWidth(w) end)
 
     filterBar = CreateFrame("Frame", nil, list.child)
     filterBar:SetHeight(24)
@@ -593,8 +593,8 @@ function P.Attach(parent, topLeft, bottomRight, hide)
         if ns.char then ns.char.dungeonLootAll = all or nil end
         P.Refresh()
     end
-    filterBar.mine:SetScript("OnClick", function() SetAll(false) end)
-    filterBar.all:SetScript("OnClick", function() SetAll(true) end)
+    ns.SetScript(filterBar.mine, "OnClick", "OnClick DungeonPanel.lua:596", function() SetAll(false) end)
+    ns.SetScript(filterBar.all, "OnClick", "OnClick DungeonPanel.lua:597", function() SetAll(true) end)
 
     note = UI.Text(list.child, 11, "LEFT", UI.MUTED)
     note:SetWordWrap(true)
@@ -602,7 +602,7 @@ function P.Attach(parent, topLeft, bottomRight, hide)
     QUEST_NOTE = L["Quest data from classic, Forever can differ."]
     -- quest log changes and late quest titles refresh the quest tab
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_DATA_LOAD_RESULT", "QUEST_TURNED_IN" }) do frame:RegisterEvent(event) end
-    frame:SetScript("OnEvent", function(self)
+    ns.SetScript(frame, "OnEvent", "OnEvent DungeonPanel.lua:605", function(self)
         if self:IsShown() and current == "quests" and not self.pending then
             self.pending = true
             ns.After("Timer DungeonPanel.lua:608", 0.2, function() self.pending = nil; P.Refresh() end)
@@ -614,5 +614,5 @@ function P.Attach(parent, topLeft, bottomRight, hide)
             if frame:IsShown() then P.Refresh() end
         end)
     end
-    parent:HookScript("OnHide", function() if ns.Wishlist then ns.Wishlist.HideWindow() end end)
+    ns.HookScript(parent, "OnHide", "OnHide DungeonPanel.lua:617", function() if ns.Wishlist then ns.Wishlist.HideWindow() end end)
 end

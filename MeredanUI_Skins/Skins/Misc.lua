@@ -168,7 +168,7 @@ local function SkinScrollBar(bar) ns.SkinKit.ScrollBar(bar) end
 local function HookScrollBox(box, fn)
     if type(box) ~= "table" or not box.ForEachFrame or not Once(box) then return end
     local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(fn) end end -- no view until Blizzard fills the list
-    if box.Update then hooksecurefunc(box, "Update", Each) end
+    if box.Update then ns.Hook("Hook Misc.lua:171", box, "Update", Each) end
     Each()
     return Each
 end
@@ -195,15 +195,15 @@ local function SkinCheck(check)
     local hover = Tex(box, "ARTWORK", 0, { 1, 1, 1, 0.08 })
     hover:SetAllPoints()
     hover:Hide()
-    check:HookScript("OnEnter", function() hover:Show() end)
-    check:HookScript("OnLeave", function() hover:Hide() end)
+    ns.HookScript(check, "OnEnter", "OnEnter Misc.lua:198", function() hover:Show() end)
+    ns.HookScript(check, "OnLeave", "OnLeave Misc.lua:199", function() hover:Hide() end)
     local function Update()
         tick:SetShown(check:GetChecked() and true or false)
         tick:SetVertexColor(unpack(check:IsEnabled() and UI.ACCENT or UI.MUTED))
     end
-    check:HookScript("OnClick", Update)
-    check:HookScript("OnShow", Update)
-    hooksecurefunc(check, "SetChecked", Update)
+    ns.HookScript(check, "OnClick", "OnClick Misc.lua:204", Update)
+    ns.HookScript(check, "OnShow", "OnShow Misc.lua:205", Update)
+    ns.Hook("Hook Misc.lua:206", check, "SetChecked", Update)
     Update()
 end
 
@@ -471,10 +471,10 @@ local function ApplySocketing()
     Unmanage(f, "ItemSocketingFrame")
     Try(PlaceSocketing)
     if f.SocketingContainer and f.SocketingContainer.Update then
-        hooksecurefunc(f.SocketingContainer, "Update", UpdateSockets)
+        ns.Hook("Hook Misc.lua:474", f.SocketingContainer, "Update", UpdateSockets)
     end
-    if _G.ItemSocketingFrame_Update then hooksecurefunc("ItemSocketingFrame_Update", UpdateSocketHeader) end
-    f:HookScript("OnShow", function()
+    if _G.ItemSocketingFrame_Update then ns.Hook("Hook Misc.lua:476", "ItemSocketingFrame_Update", UpdateSocketHeader) end
+    ns.HookScript(f, "OnShow", "OnShow Misc.lua:477", function()
         PlaceSocketing()
         UpdateSocketHeader()
         UpdateSockets()
@@ -684,7 +684,7 @@ local function ApplyTabard()
     Unmanage(f, "TabardFrame")
     Try(PlaceTabard)
     -- TabardFrame_Open is held by the interaction manager (a hook would not run): use OnShow
-    f:HookScript("OnShow", function()
+    ns.HookScript(f, "OnShow", "OnShow Misc.lua:687", function()
         PlaceTabard()
         if tabardParts then ShowNpc(tabardParts) end
         ns.After("Timer Misc.lua:690", 0, function() Reposition(f, "tabard", true) end)
@@ -889,7 +889,7 @@ local function ApplyPetition()
         Try(SkinRegistrar, registrar)
         Unmanage(registrar, "GuildRegistrarFrame")
         Try(PlaceRegistrar)
-        registrar:HookScript("OnShow", function()
+        ns.HookScript(registrar, "OnShow", "OnShow Misc.lua:892", function()
             PlaceRegistrar()
             if registrarParts then ShowNpc(registrarParts) end
             ns.After("Timer Misc.lua:895", 0, function() Reposition(registrar, "registrar", true) end)
@@ -900,8 +900,8 @@ local function ApplyPetition()
         Try(SkinPetition, petition)
         Unmanage(petition, "PetitionFrame")
         Try(PlacePetition)
-        if _G.PetitionFrame_Update then hooksecurefunc("PetitionFrame_Update", UpdatePetitionHeader) end
-        petition:HookScript("OnShow", function()
+        if _G.PetitionFrame_Update then ns.Hook("Hook Misc.lua:903", "PetitionFrame_Update", UpdatePetitionHeader) end
+        ns.HookScript(petition, "OnShow", "OnShow Misc.lua:904", function()
             PlacePetition()
             ns.After("Timer Misc.lua:906", 0, function() Reposition(petition, "petition", true) end)
         end)
@@ -1044,8 +1044,8 @@ local function SkinClock(f)
             edge:SetVertexColor(unpack(UI.ACCENT))
             edge:SetDrawLayer("OVERLAY", 7)
         end
-        check:HookScript("OnClick", UpdateStopwatchCheck)
-        hooksecurefunc(check, "SetChecked", UpdateStopwatchCheck)
+        ns.HookScript(check, "OnClick", "OnClick Misc.lua:1047", UpdateStopwatchCheck)
+        ns.Hook("Hook Misc.lua:1048", check, "SetChecked", UpdateStopwatchCheck)
         UpdateStopwatchCheck()
     end
 end
@@ -1100,7 +1100,7 @@ local function ApplyClock()
     Try(SkinClock, f)
     Try(PlaceClock)
     if type(_G.StopwatchFrame) == "table" then Try(SkinStopwatch, _G.StopwatchFrame) end
-    f:HookScript("OnShow", function()
+    ns.HookScript(f, "OnShow", "OnShow Misc.lua:1103", function()
         PlaceClock()
         UpdateStopwatchCheck()
     end)
@@ -1195,12 +1195,12 @@ local function ApplyRecap()
     if not ok then geterrorhandler()(each) each = nil end
     Try(PlaceRecap)
     if f.OpenRecap then
-        hooksecurefunc(f, "OpenRecap", function()
+        ns.Hook("Hook Misc.lua:1198", f, "OpenRecap", function()
             if each then each() end
             UpdateRecapHeader()
         end)
     end
-    f:HookScript("OnShow", PlaceRecap)
+    ns.HookScript(f, "OnShow", "OnShow Misc.lua:1203", PlaceRecap)
 end
 
 -- Questie settings (QuestieStandaloneSettings, addon window) -------------------------------------------
@@ -1274,7 +1274,7 @@ local function SkinQuestieWindow(f)
         f.canvasContainer:SetPoint("TOPLEFT", f, "TOPLEFT", PAD - 8, -HEADER_BOTTOM)
         f.canvasContainer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -(PAD - 8), PAD - 8)
     end
-    f:HookScript("OnShow", function() PlaceQuestieTabs(f) end)
+    ns.HookScript(f, "OnShow", "OnShow Misc.lua:1277", function() PlaceQuestieTabs(f) end)
 end
 
 local function ApplyQuestie()
@@ -1288,8 +1288,8 @@ local function ApplyQuestie()
         Try(SkinQuestieWindow, f)
         Try(PlaceQuestieTabs, f)
     end
-    hooksecurefunc(window, "Create", function() ns.After("Timer Misc.lua:1291", 0, Skin) end)
-    hooksecurefunc(window, "SetSideTabSelected", function(tab, isSelected)
+    ns.Hook("Hook Misc.lua:1291", window, "Create", function() ns.After("Timer Misc.lua:1291", 0, Skin) end)
+    ns.Hook("Hook Misc.lua:1292", window, "SetSideTabSelected", function(tab, isSelected)
         Skin()
         MarkQuestieTab(tab, isSelected)
     end)
@@ -1304,12 +1304,12 @@ local BY_ADDON = {
     Blizzard_DeathRecap = ApplyRecap,
 }
 
-ns:On("ADDON_LOADED", function(_, name)
+ns:On("ADDON_LOADED", "Misc.lua:1307", function(_, name)
     local apply = BY_ADDON[name]
     if apply then apply() end
 end)
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Misc.lua:1312", function()
     -- Tabard, registrar and charter are part of Blizzard_UIPanels_Game (always loaded)
     ApplyTabard()
     ApplyPetition()

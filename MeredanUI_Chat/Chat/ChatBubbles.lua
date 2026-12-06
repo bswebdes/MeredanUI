@@ -152,12 +152,12 @@ local function ScanTick()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "ChatBubbles.lua:155", function()
     if not Enabled() or not C_ChatBubbles then return end
     ApplyFont()
     for _, event in ipairs(BUBBLE_EVENTS) do
         local remember = PLAYER_EVENTS[event]
-        ns:On(event, function(...)
+        ns:On(event, "ChatBubbles.lua:160", function(...)
             if remember then Remember(...) end
             -- skin new bubbles at once (and next frame, if Blizzard creates it after the event):
             -- otherwise the original bubble flashes up until the first scan

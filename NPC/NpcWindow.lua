@@ -36,12 +36,12 @@ function ns.MakeWindowDraggable(window, region)
     if window.SetDontSavePosition then window:SetDontSavePosition(true) end
     region:EnableMouse(true)
     region:RegisterForDrag("LeftButton")
-    region:SetScript("OnDragStart", function()
+    ns.SetScript(region, "OnDragStart", "OnDragStart NpcWindow.lua:39", function()
         if InCombatLockdown() and window:IsProtected() then return end
         window.dragged = true -- user-moved: stop auto-placing it
         window:StartMoving()
     end)
-    region:SetScript("OnDragStop", function() window:StopMovingOrSizing() end)
+    ns.SetScript(region, "OnDragStop", "OnDragStop NpcWindow.lua:44", function() window:StopMovingOrSizing() end)
 end
 
 -- Window scale relative to UIParent (e.g. enlarged guild frame); positions are in UIParent units
@@ -170,7 +170,7 @@ function ns.ResetWindowPosition(window, key, opening)
     if not managed[window] then
         managed[window] = key or true
         order[#order + 1] = window
-        window:HookScript("OnHide", function(self)
+        ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:173", function(self)
             self.muiFadedIn = nil
             ns.After("Timer NpcWindow.lua:175", 0, Relayout)
         end)
@@ -225,7 +225,7 @@ function ns.StillInteracting(kind, frame)
 end
 
 -- A Blizzard panel opened: re-place our open (not user-moved) windows
-hooksecurefunc("ShowUIPanel", function()
+ns.Hook("Hook NpcWindow.lua:228", "ShowUIPanel", function()
     ns.After("Timer NpcWindow.lua:229", 0, function()
         for _, window in ipairs(order) do
             if window:IsShown() and not window.dragged then ns.ResetWindowPosition(window, managed[window] ~= true and managed[window] or nil) end
@@ -349,7 +349,7 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         ns.layoutFrames[key] = window
         ns.ResetWindowPosition(window, key)
     end
-    window:HookScript("OnShow", function(self)
+    ns.HookScript(window, "OnShow", "OnShow NpcWindow.lua:352", function(self)
         -- Own fixed spot (e.g. centered addon list): skip the window row placement
         if self.ownPoint then
             self:ClearAllPoints()
@@ -359,6 +359,6 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         Opened(self)
         ns.ResetWindowPosition(self, self.positionKey, true)
     end)
-    if onClose then window:HookScript("OnHide", onClose) end
+    if onClose then ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:362", onClose) end
     return window
 end

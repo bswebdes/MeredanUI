@@ -205,13 +205,13 @@ local function CreateTile(index)
     local hover = tile:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.05)
-    tile:SetScript("OnClick", function(self)
+    ns.SetScript(tile, "OnClick", "OnClick Wardrobe.lua:208", function(self)
         if not self.visual then return end
         selectedVisual, selectedSource = self.visual.visualID, self.sourceID
         RenderTiles()
         ShowSelection()
     end)
-    tile:SetScript("OnEnter", function(self)
+    ns.SetScript(tile, "OnEnter", "OnEnter Wardrobe.lua:214", function(self)
         if not self.visual then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         local sources = C_TransmogCollection.GetAllAppearanceSources(self.visual.visualID) or {}
@@ -225,7 +225,7 @@ local function CreateTile(index)
         end
         GameTooltip:Show()
     end)
-    tile:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(tile, "OnLeave", "OnLeave Wardrobe.lua:228", function() GameTooltip:Hide() end)
     tiles[index] = tile
 end
 
@@ -260,13 +260,13 @@ local function Create(p)
         button.active = ns.AddBorder(button, true, 2)
         for _, e in ipairs(button.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
         if last then button:SetPoint("LEFT", last, "RIGHT", 4, 0) else button:SetPoint("TOPLEFT", C.PAD, -C.TOOLBAR_TOP) end
-        button:SetScript("OnEnter", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Wardrobe.lua:263", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(_G[slot[2]:upper()] or slot[1], 1, 1, 1)
             GameTooltip:Show()
         end)
-        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Wardrobe.lua:268", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Wardrobe.lua:269", function()
             PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
             slotIndex, pageIndex, mode = i, 1, "items"
             modeChips:Set("items")
@@ -301,9 +301,9 @@ local function Create(p)
     gridFrame:SetPoint("BOTTOM", 0, C.FOOTER - 14)
     UI.Inset(gridFrame, { 0, 0, 0, 0.25 })
     for i = 1, COLS * ROWS do CreateTile(i) end
-    gridFrame:SetScript("OnSizeChanged", LayoutTiles)
+    ns.SetScript(gridFrame, "OnSizeChanged", "OnSizeChanged Wardrobe.lua:304", LayoutTiles)
     gridFrame:EnableMouseWheel(true)
-    gridFrame:SetScript("OnMouseWheel", function(_, delta) pageIndex = pageIndex - delta RenderTiles() end)
+    ns.SetScript(gridFrame, "OnMouseWheel", "OnMouseWheel Wardrobe.lua:306", function(_, delta) pageIndex = pageIndex - delta RenderTiles() end)
     nextButton = UI.IconButton(itemsArea, "ChevronDown", function() pageIndex = pageIndex + 1 RenderTiles() end, 28)
     nextButton.icon:SetRotation(math.pi / 2)
     nextButton:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -321,7 +321,7 @@ local function Create(p)
     setsArea:SetAllPoints(itemsArea)
     setsList = C.List(setsArea, 44, function(row)
         C.CreateRow(row)
-        row:SetScript("OnClick", function(self)
+        ns.SetScript(row, "OnClick", "OnClick Wardrobe.lua:324", function(self)
             if not self.item then return end
             selectedSet = self.item.setID
             setsList:Render()
@@ -356,14 +356,14 @@ local function Create(p)
     player:SetUnit("player", false)
     local facing = 0
     player:EnableMouse(true)
-    player:SetScript("OnMouseDown", function(self)
+    ns.SetScript(player, "OnMouseDown", "OnMouseDown Wardrobe.lua:359", function(self)
         local startX, startFacing = GetCursorPosition(), facing
         ns.SetOnUpdate(self, "OnUpdate Wardrobe.lua:361", function()
             facing = startFacing + (GetCursorPosition() - startX) / 80
             self:SetFacing(facing)
         end)
     end)
-    player:SetScript("OnMouseUp", function(self) ns.SetOnUpdate(self, "OnUpdate Wardrobe.lua:366", nil) end)
+    ns.SetScript(player, "OnMouseUp", "OnMouseUp Wardrobe.lua:366", function(self) ns.SetOnUpdate(self, "OnUpdate Wardrobe.lua:366", nil) end)
     nameText = UI.Text(right, 14, "LEFT")
     ns.SetFont(nameText, 14, "", "bold")
     nameText:SetPoint("TOPLEFT", 12, -10)
@@ -423,5 +423,5 @@ C.Register({
     end,
 })
 
-ns:On("TRANSMOG_SEARCH_UPDATED", function() C.RefreshTab("wardrobe") end)
-ns:On("TRANSMOG_COLLECTION_UPDATED", function() C.RefreshTab("wardrobe") end)
+ns:On("TRANSMOG_SEARCH_UPDATED", "Wardrobe.lua:426", function() C.RefreshTab("wardrobe") end)
+ns:On("TRANSMOG_COLLECTION_UPDATED", "Wardrobe.lua:427", function() C.RefreshTab("wardrobe") end)

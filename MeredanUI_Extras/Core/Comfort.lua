@@ -20,13 +20,13 @@ local function RaiseZoom()
     local current = tonumber(GetCVar("cameraDistanceMaxZoomFactor")) or 0
     if current < MAX_ZOOM then ns.LookCVar("cameraDistanceMaxZoomFactor", tostring(MAX_ZOOM)) end
 end
-ns:On("PLAYER_LOGIN", RaiseZoom)
+ns:On("PLAYER_LOGIN", "Comfort.lua:23", RaiseZoom)
 
 -- Summon ------------------------------------------------------------------------------------------
 
 local SUMMON_DELAY = 5 -- seconds to cancel by declining the popup
 
-ns:On("CONFIRM_SUMMON", function()
+ns:On("CONFIRM_SUMMON", "Comfort.lua:29", function()
     if not On("autoSummon") or UnitAffectingCombat("player") then return end
     local who, where = C_SummonInfo.GetSummonConfirmSummoner(), C_SummonInfo.GetSummonConfirmAreaName()
     if not (ns.Readable(who) and ns.Readable(where)) then return end
@@ -43,7 +43,7 @@ end)
 
 -- Resurrection ------------------------------------------------------------------------------------
 
-ns:On("RESURRECT_REQUEST", function(_, caster)
+ns:On("RESURRECT_REQUEST", "Comfort.lua:46", function(_, caster)
     if not On("autoResurrect") or not ns.Readable(caster) or not caster then return end
     -- only players in combat are a risk (rezzed into a running fight); out-of-group casters read false
     if UnitAffectingCombat(caster) then return end
@@ -67,7 +67,7 @@ local function Trusted(name)
     return false
 end
 
-ns:On("DUEL_REQUESTED", function(_, name)
+ns:On("DUEL_REQUESTED", "Comfort.lua:70", function(_, name)
     if not On("declineDuels") or not ns.Readable(name) or Trusted(name) then return end
     CancelDuel()
     StaticPopup_Hide("DUEL_REQUESTED")
@@ -82,7 +82,7 @@ local function Seen()
     return db.seenCinematics
 end
 
-ns:On("PLAY_MOVIE", function(_, movieID)
+ns:On("PLAY_MOVIE", "Comfort.lua:85", function(_, movieID)
     local seen = Seen()
     if not (seen and movieID) then return end
     local key = "m" .. movieID
@@ -95,7 +95,7 @@ ns:On("PLAY_MOVIE", function(_, movieID)
     seen[key] = true
 end)
 
-ns:On("CINEMATIC_START", function(_, canBeCancelled)
+ns:On("CINEMATIC_START", "Comfort.lua:98", function(_, canBeCancelled)
     local seen = Seen()
     if not seen then return end
     local key = "c" .. (C_Map.GetBestMapForUnit("player") or 0) .. ":" .. (GetSubZoneText() or "")

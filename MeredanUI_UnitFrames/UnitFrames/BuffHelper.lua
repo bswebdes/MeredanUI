@@ -255,7 +255,7 @@ local function Create()
     button.spell:SetWordWrap(false)
     -- after the cast the next player comes up
     -- (the clicked player is skipped briefly, so a second click doesn't hit them again)
-    button:SetScript("PostClick", function()
+    ns.SetScript(button, "PostClick", "PostClick BuffHelper.lua:258", function()
         local name = current and UnitName(current.unit)
         if Readable(name) then justBuffed[name] = GetTime() end
         ns.After("Timer BuffHelper.lua:261", 0.3, Update)
@@ -284,19 +284,19 @@ function ns.UpdateBuffHelper()
     Update()
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "BuffHelper.lua:287", function()
     if not (BUFF_OF_CLASS[playerClass] or playerClass == "PALADIN") then return end
     Create()
     Place()
     if ns.OnLayout then ns.OnLayout(Place) end
     ns.OnToastReserveChanged = Place
-    if ns.ToastHolder then hooksecurefunc(ns.ToastHolder, "SetPoint", Place) end
+    if ns.ToastHolder then ns.Hook("Hook BuffHelper.lua:293", ns.ToastHolder, "SetPoint", Place) end
     ns.NewTicker("Timer BuffHelper.lua:294", SCAN_EVERY, Update) -- range changes as people move
-    ns:On("NAME_PLATE_UNIT_ADDED", Request)
-    ns:On("NAME_PLATE_UNIT_REMOVED", Request)
-    ns:On("GROUP_ROSTER_UPDATE", Request)
-    ns:On("PLAYER_REGEN_ENABLED", Update)
-    ns:On("UNIT_AURA", function(_, unit) if current and unit == current.unit then Request() end end)
+    ns:On("NAME_PLATE_UNIT_ADDED", "BuffHelper.lua:295", Request)
+    ns:On("NAME_PLATE_UNIT_REMOVED", "BuffHelper.lua:296", Request)
+    ns:On("GROUP_ROSTER_UPDATE", "BuffHelper.lua:297", Request)
+    ns:On("PLAYER_REGEN_ENABLED", "BuffHelper.lua:298", Update)
+    ns:On("UNIT_AURA", "BuffHelper.lua:299", function(_, unit) if current and unit == current.unit then Request() end end)
 end)
 
 -- Preview (/mui t): loops through all buffs with sample players, the click does nothing

@@ -53,11 +53,11 @@ local function CreateSlot(parent, slotName)
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.12)
     -- Shift click = link to chat, ctrl click = dress up (HandleModifiedItemClick)
-    button:SetScript("OnClick", function(self)
+    ns.SetScript(button, "OnClick", "OnClick Inspect.lua:56", function(self)
         local link = unit and GetInventoryItemLink(unit, self.slot)
         if link and not issecretvalue(link) then HandleModifiedItemClick(link) end
     end)
-    button:SetScript("OnEnter", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter Inspect.lua:60", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if unit and GetInventoryItemLink(unit, self.slot) then
             GameTooltip:SetInventoryItem(unit, self.slot)
@@ -66,7 +66,7 @@ local function CreateSlot(parent, slotName)
         end
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnLeave", "OnLeave Inspect.lua:69", function() GameTooltip:Hide() end)
     slots[#slots + 1] = button
     return button
 end
@@ -112,15 +112,15 @@ local function CreateGear(view)
     model.zoom = 1
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
-    model:SetScript("OnMouseDown", function(self) self.dragX = GetCursorPosition() end)
-    model:SetScript("OnMouseUp", function(self) self.dragX = nil end)
+    ns.SetScript(model, "OnMouseDown", "OnMouseDown Inspect.lua:115", function(self) self.dragX = GetCursorPosition() end)
+    ns.SetScript(model, "OnMouseUp", "OnMouseUp Inspect.lua:116", function(self) self.dragX = nil end)
     ns.SetOnUpdate(model, "OnUpdate Inspect.lua:117", function(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self:SetFacing(self:GetFacing() + (x - self.dragX) * 0.012)
         self.dragX = x
     end)
-    model:SetScript("OnMouseWheel", function(self, delta)
+    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Inspect.lua:123", function(self, delta)
         self.zoom = math.min(math.max(self.zoom - delta * 0.1, 0.5), 1.4)
         self:SetCamDistanceScale(self.zoom)
     end)
@@ -360,20 +360,20 @@ local function CreateWindow()
         button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         button.active = ns.AddBorder(button, true, 2)
         for _, edge in ipairs(button.active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
-        button:SetScript("OnEnter", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Inspect.lua:363", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(def.tip(), 1, 1, 1)
             GameTooltip:Show()
         end)
-        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Inspect.lua:368", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Inspect.lua:369", function()
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Select(def.key)
         end)
         tabButtons[i] = button
     end
-    window:HookScript("OnShow", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN) end)
-    window:HookScript("OnHide", function()
+    ns.HookScript(window, "OnShow", "OnShow Inspect.lua:375", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN) end)
+    ns.HookScript(window, "OnHide", "OnHide Inspect.lua:376", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         unit, guid = nil, nil
         if not (PlayerSpellsFrame and PlayerSpellsFrame.IsInspecting and PlayerSpellsFrame:IsInspecting()) then ClearInspectPlayer() end
@@ -397,19 +397,19 @@ Char.Inspect = Open
 -- (the server answers only one request at a time)
 function ns.InspectBusy() return window ~= nil and window:IsShown() end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Inspect.lua:400", function()
     if not Enabled() then return end
     CreateWindow()
     -- Blizzard's opener ("Inspect" menu, /inspect, ctrl click ...) runs as usual and loads its
     -- InspectFrame; the post-hook opens ours. Never replace InspectUnit: callers in Blizzard's own
     -- code would then run mUI code (taint). Blizzard shows its frame only on INSPECT_READY, so that
     -- event is taken from it (unregistering is taint-free) - it then never opens.
-    hooksecurefunc("InspectUnit", function(target)
+    ns.Hook("Hook Inspect.lua:407", "InspectUnit", function(target)
         if InspectFrame then InspectFrame:UnregisterEvent("INSPECT_READY") end
         if InspectFrame and InspectFrame:IsShown() then HideUIPanel(InspectFrame) end
         Open(target)
     end)
-    ns:On("INSPECT_READY", function(_, readyGUID)
+    ns:On("INSPECT_READY", "Inspect.lua:412", function(_, readyGUID)
         if not unit or readyGUID ~= guid then return end
         if not window:IsShown() then return end
         Refresh()
@@ -420,8 +420,8 @@ ns:On("PLAYER_LOGIN", function()
             end)
         end
     end)
-    ns:On("INSPECT_HONOR_UPDATE", function() if window:IsShown() and current == "pvp" then Refresh() end end)
-    ns:On("PLAYER_TARGET_CHANGED", function() if unit == "target" and window:IsShown() then window:Hide() end end)
-    ns:On("GROUP_ROSTER_UPDATE", function() if unit and unit ~= "target" and window:IsShown() then window:Hide() end end)
-    ns:On("UNIT_INVENTORY_CHANGED", function(_, changed) if changed == unit and window:IsShown() then Refresh() end end)
+    ns:On("INSPECT_HONOR_UPDATE", "Inspect.lua:423", function() if window:IsShown() and current == "pvp" then Refresh() end end)
+    ns:On("PLAYER_TARGET_CHANGED", "Inspect.lua:424", function() if unit == "target" and window:IsShown() then window:Hide() end end)
+    ns:On("GROUP_ROSTER_UPDATE", "Inspect.lua:425", function() if unit and unit ~= "target" and window:IsShown() then window:Hide() end end)
+    ns:On("UNIT_INVENTORY_CHANGED", "Inspect.lua:426", function(_, changed) if changed == unit and window:IsShown() then Refresh() end end)
 end)

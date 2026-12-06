@@ -96,7 +96,7 @@ function ns.ApplyPlaterProfile(force)
     if Plater.UpdateAllPlates then Plater.UpdateAllPlates(true) end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "PlaterProfile.lua:99", function()
     if not C_AddOns.IsAddOnLoaded("Plater") then return end
     ns.After("Timer PlaterProfile.lua:101", 2, function() ns.ApplyPlaterProfile() end)
 end)

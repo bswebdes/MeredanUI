@@ -20,7 +20,7 @@ function ns.ApplyGlobalFonts()
     end
 end
 
-ns:On("PLAYER_LOGIN", function()
+ns:On("PLAYER_LOGIN", "Fonts.lua:23", function()
     ns.ApplyGlobalFonts()
     -- Re-apply whenever the font setting changes
     if ns.RefreshStyle then

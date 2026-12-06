@@ -187,12 +187,12 @@ end
 local function ActionButton(parent, label, onClick, width)
     local button = ns.UI.Button(parent, label, onClick, width)
     button:SetMotionScriptsWhileDisabled(true) -- so OnLeave still runs after a disable under the cursor
-    button:HookScript("OnEnter", Quiet)
-    button:HookScript("OnMouseDown", Quiet)
-    button:HookScript("OnMouseUp", Quiet)
-    button:HookScript("OnLeave", Paint)
+    ns.HookScript(button, "OnEnter", "OnEnter WeightsEditor.lua:190", Quiet)
+    ns.HookScript(button, "OnMouseDown", "OnMouseDown WeightsEditor.lua:191", Quiet)
+    ns.HookScript(button, "OnMouseUp", "OnMouseUp WeightsEditor.lua:192", Quiet)
+    ns.HookScript(button, "OnLeave", "OnLeave WeightsEditor.lua:193", Paint)
     -- Copy to edit and Reset swap places on a click: a hidden button may miss its OnLeave
-    button:HookScript("OnShow", function(self)
+    ns.HookScript(button, "OnShow", "OnShow WeightsEditor.lua:195", function(self)
         self.muiBevel("normal")
         Paint(self)
     end)
@@ -458,21 +458,21 @@ local function CreateField(parent, key, index)
     box:SetJustifyH("RIGHT")
     box:SetMaxLetters(10)
     box.key = key
-    box:HookScript("OnEditFocusGained", function(self)
+    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained WeightsEditor.lua:461", function(self)
         Disarm() -- typing a weight is another action: Delete and Reset must not stay armed through it
         self.editProfile, self.editTree = Profiles.Selected(), tree
         self:HighlightText()
     end)
-    box:HookScript("OnEditFocusLost", Commit)
+    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost WeightsEditor.lua:466", Commit)
     -- Save and Discard must take the click that ends the typing, before Enter or focus loss
     -- has made the text pending
-    box:HookScript("OnTextChanged", function(_, userInput)
+    ns.HookScript(box, "OnTextChanged", "OnTextChanged WeightsEditor.lua:469", function(_, userInput)
         if not userInput then return end
         SetButtonEnabled(window.save, true)
         SetButtonEnabled(window.discard, true)
     end)
-    box:SetScript("OnEnterPressed", box.ClearFocus)
-    box:SetScript("OnEscapePressed", function(self)
+    ns.SetScript(box, "OnEnterPressed", "OnEnterPressed WeightsEditor.lua:474", box.ClearFocus)
+    ns.SetScript(box, "OnEscapePressed", "OnEscapePressed WeightsEditor.lua:475", function(self)
         self.editProfile = nil -- Esc drops the typed text
         self:ClearFocus()
         Refresh()
@@ -491,12 +491,12 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    window:SetScript("OnDragStart", window.StartMoving)
-    window:SetScript("OnDragStop", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart WeightsEditor.lua:494", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop WeightsEditor.lua:495", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWeightsEditor")
     ns.RuneFrame(window)
-    window:SetScript("OnHide", function()
+    ns.SetScript(window, "OnHide", "OnHide WeightsEditor.lua:499", function()
         Settle()
         UI.CloseList()
     end)
@@ -538,18 +538,18 @@ local function CreateWindow()
     window.current:SetWordWrap(false)
     local arrow = UI.Icon(pick, "ChevronDown", 16, UI.ACCENT)
     arrow:SetPoint("RIGHT", -6, 0)
-    pick:SetScript("OnEnter", function() pickBg:SetColorTexture(unpack(ns.UI.HOVER)) end)
-    pick:SetScript("OnLeave", function() pickBg:SetColorTexture(unpack(ns.UI.FIELD)) end)
-    pick:SetScript("OnClick", OpenProfileList)
+    ns.SetScript(pick, "OnEnter", "OnEnter WeightsEditor.lua:541", function() pickBg:SetColorTexture(unpack(ns.UI.HOVER)) end)
+    ns.SetScript(pick, "OnLeave", "OnLeave WeightsEditor.lua:542", function() pickBg:SetColorTexture(unpack(ns.UI.FIELD)) end)
+    ns.SetScript(pick, "OnClick", "OnClick WeightsEditor.lua:543", OpenProfileList)
     window.pick = pick
 
     local name = UI.EditBox(window, 26)
     name:SetPoint("TOPLEFT", pick, "TOPLEFT")
     name:SetPoint("BOTTOMRIGHT", pick, "BOTTOMRIGHT")
     name:SetMaxLetters(32)
-    name:SetScript("OnEnterPressed", ConfirmPrompt)
-    name:SetScript("OnEscapePressed", ClosePrompt)
-    name:HookScript("OnEditFocusLost", ClosePrompt)
+    ns.SetScript(name, "OnEnterPressed", "OnEnterPressed WeightsEditor.lua:550", ConfirmPrompt)
+    ns.SetScript(name, "OnEscapePressed", "OnEscapePressed WeightsEditor.lua:551", ClosePrompt)
+    ns.HookScript(name, "OnEditFocusLost", "OnEditFocusLost WeightsEditor.lua:552", ClosePrompt)
     name:Hide()
     window.name = name
 
@@ -563,7 +563,7 @@ local function CreateWindow()
             tab:SetPoint("TOPLEFT", PAD, -TOP_TABS)
             UI.TabBaseline(window, tab, PAD)
         end
-        tab:HookScript("OnLeave", TintTab) -- SetActive on leave puts the plain colour back
+        ns.HookScript(tab, "OnLeave", "OnLeave WeightsEditor.lua:566", TintTab) -- SetActive on leave puts the plain colour back
         tabs[key] = tab
         previous = tab
     end
@@ -620,6 +620,6 @@ function ns.ShowWeightsEditor()
 end
 
 -- Changes made elsewhere (the profile choice in the settings) show while the window is open
-hooksecurefunc(ns, "WeightsChanged", function()
+ns.Hook("Hook WeightsEditor.lua:623", ns, "WeightsChanged", function()
     if window and window:IsShown() then Refresh() end
 end)

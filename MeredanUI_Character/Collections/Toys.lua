@@ -128,20 +128,20 @@ local function CreateCard(index)
     card.sub:SetPoint("RIGHT", -8, 0)
     card.sub:SetWordWrap(false)
     -- right-click: favorite (left click is the secure toy action)
-    card:HookScript("OnClick", function(self, button, down)
+    ns.HookScript(card, "OnClick", "OnClick Toys.lua:131", function(self, button, down)
         if button ~= "RightButton" or down or not self.item or not self.item.owned then return end
         C_ToyBox.SetIsFavorite(self.item.id, not self.item.fav)
     end)
-    card:SetScript("OnDragStart", function(self)
+    ns.SetScript(card, "OnDragStart", "OnDragStart Toys.lua:135", function(self)
         if self.item and self.item.owned then C_ToyBox.PickupToyBoxItem(self.item.id) end
     end)
-    card:SetScript("OnEnter", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Toys.lua:138", function(self)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetToyByItemID(self.item.id)
         GameTooltip:Show()
     end)
-    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.SetScript(card, "OnLeave", "OnLeave Toys.lua:144", function() GameTooltip:Hide() end)
     cards[index] = card
     return card
 end
@@ -169,12 +169,12 @@ local function Create(p)
     UI.Inset(grid, { 0, 0, 0, 0.25 })
     for i = 1, 40 do CreateCard(i) end
     grid:EnableMouseWheel(true)
-    grid:SetScript("OnMouseWheel", function(_, delta)
+    ns.SetScript(grid, "OnMouseWheel", "OnMouseWheel Toys.lua:172", function(_, delta)
         if InCombatLockdown() then return end
         pageIndex = pageIndex - delta
         Render()
     end)
-    grid:SetScript("OnSizeChanged", Render)
+    ns.SetScript(grid, "OnSizeChanged", "OnSizeChanged Toys.lua:177", Render)
 
     combatNote = UI.Text(p, 12, "CENTER", { 0.9, 0.35, 0.3 })
     combatNote:SetPoint("BOTTOM", grid, "BOTTOM", 0, 8)
@@ -213,12 +213,12 @@ C.Register({
 })
 
 local function Changed() C.RefreshTab("toys") end
-ns:On("TOYS_UPDATED", Changed)
-ns:On("NEW_TOY_ADDED", Changed)
-ns:On("SPELL_UPDATE_COOLDOWN", function() if page and page:IsVisible() then Render() end end)
-ns:On("PLAYER_REGEN_DISABLED", function()
+ns:On("TOYS_UPDATED", "Toys.lua:216", Changed)
+ns:On("NEW_TOY_ADDED", "Toys.lua:217", Changed)
+ns:On("SPELL_UPDATE_COOLDOWN", "Toys.lua:218", function() if page and page:IsVisible() then Render() end end)
+ns:On("PLAYER_REGEN_DISABLED", "Toys.lua:219", function()
     -- disarm visible cards before lockdown starts biting
     for _, card in ipairs(cards) do card:SetAttribute("type1", nil) end
     if page and page:IsVisible() then Render() end
 end)
-ns:On("PLAYER_REGEN_ENABLED", Changed)
+ns:On("PLAYER_REGEN_ENABLED", "Toys.lua:224", Changed)
