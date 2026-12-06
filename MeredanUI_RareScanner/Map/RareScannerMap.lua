@@ -140,7 +140,7 @@ local function Attach(map)
             icon = "Interface\\AddOns\\RareScanner\\Media\\Icons\\OriginalSkull", title = "RareScanner",
             isOn = Shown,
             toggle = function()
-                ns.db.rsMapIcons = not Shown() and nil or false
+                if Shown() then ns.db.rsMapIcons = false else ns.db.rsMapIcons = nil end
                 host.mapFrame:SetShown(Shown())
             end,
         })
