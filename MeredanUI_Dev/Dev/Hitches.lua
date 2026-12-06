@@ -17,7 +17,11 @@ local MAX_HITCHES, MAX_MINUTES = 400, 240
 local Profiler = C_AddOnProfiler
 local Metric = Enum.AddOnProfilerMetric
 
-local function Round(value) return math.floor((value or 0) * 10 + 0.5) / 10 end
+-- any value from the game may be secret in combat: show "?" instead of touching it
+local function Round(value)
+    if issecretvalue and issecretvalue(value) then return "?" end
+    return math.floor((value or 0) * 10 + 0.5) / 10
+end
 
 local data
 local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0 }
@@ -46,7 +50,8 @@ local function Top(metric, count)
     local out = {}
     if ok and type(results) == "table" then
         for _, result in ipairs(results) do
-            if result.addOnName and (result.metricValue or 0) > 0 then
+            local v = result.metricValue
+            if result.addOnName and not (issecretvalue and issecretvalue(v)) and (v or 0) > 0 then
                 out[#out + 1] = result.addOnName .. " " .. Round(result.metricValue)
             end
         end
@@ -60,7 +65,9 @@ local function Where()
     local bits = { zone }
     if inInstance then bits[#bits + 1] = kind end
     if InCombatLockdown() then bits[#bits + 1] = "combat" end
-    if (GetUnitSpeed("player") or 0) > 0 then bits[#bits + 1] = "moving" end
+    -- the speed is a secret value in combat (Midnight API): never compare it there
+    local speed = GetUnitSpeed("player")
+    if not (issecretvalue and issecretvalue(speed)) and (speed or 0) > 0 then bits[#bits + 1] = "moving" end
     local muiMap = ns.ModuleLoaded("Map") and _G.MeredanUIMapCanvas -- mUI's map (Map module)
     if (muiMap and muiMap:IsVisible()) or (WorldMapFrame and WorldMapFrame:IsVisible()) then bits[#bits + 1] = "map open" end
     return table.concat(bits, " · ")
@@ -73,12 +80,16 @@ local function OnFrame(_, elapsed)
     if ms > minute.worst then minute.worst = ms end
     if ms >= THRESHOLD then
         minute.drops = minute.drops + 1
-        local game = Profiler.GetApplicationMetric(Metric.LastTime)
-        local addons = Profiler.GetOverallMetric(Metric.LastTime)
-        local events = TopEvents()
-        Push(data.hitches, ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s%s"):format(date("%H:%M:%S"),
-            math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5),
-            events ~= "" and (" · mUI events: " .. events) or ""), MAX_HITCHES)
+        -- a recorder must never throw: one bad value would end up in the error log it is meant to fill
+        local ok, line = pcall(function()
+            local game = Profiler.GetApplicationMetric(Metric.LastTime)
+            local addons = Profiler.GetOverallMetric(Metric.LastTime)
+            local events = TopEvents()
+            return ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s%s"):format(date("%H:%M:%S"),
+                math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5),
+                events ~= "" and (" · mUI events: " .. events) or "")
+        end)
+        Push(data.hitches, ok and line or (date("%H:%M:%S") .. ("  frame %d ms · (details unreadable)"):format(math.floor(ms + 0.5))), MAX_HITCHES)
     end
     wipe(frameEvents)
     if minute.time >= 60 then
