@@ -331,6 +331,34 @@ local function StyleButton(button)
     button.muiFill = fill
 end
 
+-- "BoE" in the top right corner: bind on equip and not bound yet (sell it at the auction house,
+-- not to a vendor). The bind type comes with the item data (cached per item); guild bank items are
+-- never bound, so there the bind type alone decides.
+local BIND_ON_EQUIP = 2
+local bindTypes = {}
+local function BindType(itemID)
+    local known = bindTypes[itemID]
+    if known ~= nil then return known end
+    local bindType = select(14, C_Item.GetItemInfo(itemID))
+    if bindType then bindTypes[itemID] = bindType end -- nil while the item data loads: ask again
+    return bindType
+end
+local function SetBoE(button, info)
+    local show = ns.db.bagsBoE ~= false and info and info.itemID and not info.isBound
+        and BindType(info.itemID) == BIND_ON_EQUIP or false
+    if not show then
+        if button.muiBoE then button.muiBoE:Hide() end
+        return
+    end
+    if not button.muiBoE then
+        button.muiBoE = ns.CreateText(button, 9, "RIGHT", "OUTLINE")
+        button.muiBoE:SetPoint("TOPRIGHT", button.icon, "TOPRIGHT", -1, -2)
+        button.muiBoE:SetTextColor(0.55, 0.85, 0.55) -- soft green: still yours to trade
+        button.muiBoE:SetText(L["BoE"])
+    end
+    button.muiBoE:Show()
+end
+
 local QUEST_COLOR = { 1, 0.82, 0 }
 local HEARTH_COLOR = { 0.48, 0.60, 0.42 } -- darker sage: stands out against the light hearthstone icon
 
@@ -373,6 +401,7 @@ function ns.DecorateItemButton(button, info, showLevel, bag, slot)
     local upgrade = not fills and info and info.hyperlink and ns.UpgradePercent and ns.UpgradePercent(info.hyperlink) -- also in "New"
     -- any gain counts, also "slightly better" (more stamina/armor while leveling)
     button.muiUpgrade:SetShown(upgrade and upgrade > 0 or false)
+    SetBoE(button, info)
 end
 
 ns.StyleBagButton = StyleButton -- also used by the bank window (Bank.lua)

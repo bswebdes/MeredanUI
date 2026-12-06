@@ -1304,6 +1304,8 @@ local PAGES = {
                 }
             end, function() return ns.db.bagWidth or "narrow" end, Setter("bagWidth", function() if ns.RefreshBags then ns.RefreshBags() end end))
             page:AddCheckbox(L["Sell junk and repair at merchants"], On("bagsAutoJunk"), Setter("bagsAutoJunk"))
+            page:AddCheckbox(L["Mark bind on equip"], On("bagsBoE"), Setter("bagsBoE", function() if ns.RefreshBags then ns.RefreshBags() end end),
+                Help(L["BoE in the corner of items that aren't bound to you yet."]))
             page:AddCheckbox(L["Delete junk"], On("bagsDeleteJunk"), Setter("bagsDeleteJunk", function() if ns.RefreshBags then ns.RefreshBags() end end),
                 Help(L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."]))
             -- off unless the player turns it on: repairs are paid from their own gold by default

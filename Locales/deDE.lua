@@ -2298,3 +2298,6 @@ L["Grey items, one click each. Protected items stay."] = "Graue Items, ein Klick
 L["A broom in the bag deletes grey items, one click each. Items marked \"Protect\" (Alt+right-click), favorites and tools stay, and are never sold as junk."] = "Ein Besen in der Tasche löscht graue Items, ein Klick pro Item. Mit \"Schützen\" markierte Items (Alt+Rechtsklick), Favoriten und Werkzeuge bleiben und werden nie als Ramsch verkauft."
 L["+%d talent point"] = "+%d Talentpunkt"
 L["+%d talent points"] = "+%d Talentpunkte"
+L["BoE"] = "BoE"
+L["Mark bind on equip"] = "Beim Anlegen gebunden markieren"
+L["BoE in the corner of items that aren't bound to you yet."] = "BoE in der Ecke von Items, die noch nicht an dich gebunden sind."
