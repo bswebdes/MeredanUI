@@ -155,6 +155,7 @@ end
 -- (GameTooltipText / GameTooltipHeaderText).
 -- divider like mUI's tooltip (Tooltip.lua, B14): material line fading out to both ends, a small gem in
 -- the middle; RareScanner's yellow line itself goes transparent
+local SEPARATOR_HEIGHT = 9 -- with LibQTip's 3px line gap: 7px above and below the divider
 local function StyleSeparator(tooltip)
     local line = tooltip.lines and tooltip.lines[#tooltip.lines]
     if not line then return end
@@ -279,7 +280,15 @@ local function SkinTooltips()
         pcall(ClearBackdrop, tooltip)
         if not tooltip.muiInnerHooked then
             tooltip.muiInnerHooked = true
-            hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
+            -- RareScanner's separators are 1 high with only LibQTip's 3px line gap around them: mUI's
+            -- divider looked squeezed. A taller (invisible) separator line gives it room, like the
+            -- divider in mUI's own tooltip; the divider stays centred on it
+            local addSeparator = tooltip.AddSeparator
+            tooltip.AddSeparator = function(self, height, ...)
+                local l, c = addSeparator(self, math.max(height or 1, SEPARATOR_HEIGHT), ...)
+                pcall(StyleSeparator, self)
+                return l, c
+            end
             hooksecurefunc(tooltip, "SetCellScript", function(...) pcall(ColorIconCell, ...) end)
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
