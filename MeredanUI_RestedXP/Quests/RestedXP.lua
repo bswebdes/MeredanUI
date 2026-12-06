@@ -592,13 +592,14 @@ local function SkinMiniWindows()
     if addon.activeItemWindow then SkinMini(addon.activeItemWindow) end
 end
 
--- Map and minimap icons in the mUI look (Benny's pick): a symbol for what the step is about (yellow
--- ! accept, ? turn in, a sword for killing, a bag for collecting, a flag for going somewhere), the
--- current step large with a mint ring, later steps small and pale. No numbers on the map: RestedXP's
--- tooltip on the icon names the step. Icons with RestedXP's own picture keep that picture.
-local RING = "Interface\\COMMON\\Indicator-Gray" -- fallback if RestedXP's circle is missing
+-- Map and minimap icons in the mUI look: finished shield pictures (Benny 06.12.2026, draft B, Media/Map/RXP*.tga
+-- from tools/map/*.svg) for what the step is about: yellow ! accept, ? turn in, a sword for killing, a
+-- bag for collecting, a flag for going somewhere. The current step large with a mint inner line, later
+-- steps small and grey. No numbers on the map: RestedXP's tooltip on the icon names the step. Icons with
+-- RestedXP's own picture keep that picture.
 local PRIORITY = { turnin = 1, accept = 2, complete = 3, combat = 3, collect = 4, collectmultiple = 4 }
-local SYMBOL_ICON = { complete = "Combat", combat = "Combat", collect = "Bag", collectmultiple = "Bag" }
+local PIN = { accept = "Accept", turnin = "TurnIn", complete = "Kill", combat = "Kill", collect = "Collect",
+    collectmultiple = "Collect", ["goto"] = "Goto" }
 
 local function StepKind(step, pin)
     local best, bestRank
@@ -609,28 +610,12 @@ local function StepKind(step, pin)
     return best or "goto"
 end
 
-local function RestylePin(icon, pin, isMiniMapPin)
+local function RestylePin(icon, pin)
     if not (icon and icon.text and pin) then return end
     local label = icon.text:GetText() or ""
-    local UI = ns.UI
-    local addon = RXP()
     if not icon.muiPin then
-        local circle = addon and addon.GetV1Texture and addon.GetV1Texture("white_circle") or RING
-        local m = CreateFrame("Frame", nil, icon)
+        local m = icon:CreateTexture(nil, "OVERLAY", nil, 7)
         m:SetPoint("CENTER")
-        m:SetFrameLevel(icon:GetFrameLevel() + 2)
-        m.ring = m:CreateTexture(nil, "ARTWORK", nil, 1)
-        m.ring:SetAllPoints()
-        m.ring:SetTexture(circle)
-        m.disc = m:CreateTexture(nil, "ARTWORK", nil, 2)
-        m.disc:SetPoint("TOPLEFT", 2, -2)
-        m.disc:SetPoint("BOTTOMRIGHT", -2, 2)
-        m.disc:SetTexture(circle)
-        m.disc:SetVertexColor(0.06, 0.065, 0.07, 1)
-        m.sign = m:CreateFontString(nil, "OVERLAY")
-        m.sign:SetPoint("CENTER", 0, 0)
-        m.symbol = m:CreateTexture(nil, "OVERLAY")
-        m.symbol:SetPoint("CENTER")
         icon.muiPin = m
     end
     local m = icon.muiPin
@@ -638,7 +623,6 @@ local function RestylePin(icon, pin, isMiniMapPin)
     local element = pin.elements and pin.elements[1]
     local step = element and (element.step or pin.step) or pin.step
     local active = step and step.active
-    local kind = StepKind(step, pin)
     if icon.SetBackdropColor then icon:SetBackdropColor(0, 0, 0, 0) end
     if icon.inner then icon.inner:Hide() end
     if icon.muiBox then icon.muiBox:Hide() end -- the square look of an earlier version
@@ -646,28 +630,7 @@ local function RestylePin(icon, pin, isMiniMapPin)
     local size = active and 22 or 13
     icon:SetSize(size, size)
     m:SetSize(size, size)
-    local ring = active and UI.ACCENT or { 0.35, 0.36, 0.38 }
-    m.ring:SetVertexColor(ring[1], ring[2], ring[3], 1)
-    if kind == "accept" or kind == "turnin" then
-        m.symbol:Hide()
-        m.sign:SetFont(ns.FontFor("bold"), active and 14 or 9, "OUTLINE")
-        m.sign:SetTextColor(1, 0.82, 0)
-        m.sign:SetText(kind == "accept" and "!" or "?")
-        -- a glyph is centred by its advance width and sits on the baseline: nudge it into the
-        -- middle of the ring (right and up a little)
-        m.sign:ClearAllPoints()
-        m.sign:SetPoint("CENTER", active and 1 or 0.5, active and 1 or 0.5)
-        m.sign:Show()
-    else
-        m.sign:Hide()
-        local name = SYMBOL_ICON[kind] or "Flag"
-        local path = ns.IconPath and ns.IconPath(name)
-        if path then m.symbol:SetTexture(path) end
-        m.symbol:SetSize(active and 13 or 8, active and 13 or 8)
-        m.symbol:SetVertexColor(unpack(active and UI.TEXT or UI.MUTED))
-        m.symbol:Show()
-    end
-    m:SetAlpha(active and 1 or 0.7)
+    m:SetTexture(ns.MEDIA .. "Map\\RXP" .. (PIN[StepKind(step, pin)] or "Goto") .. (active and "" or "Later"), nil, nil, "TRILINEAR")
     m:Show()
 end
 
