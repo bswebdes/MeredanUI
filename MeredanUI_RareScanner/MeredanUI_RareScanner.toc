@@ -11,3 +11,4 @@
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 Toasts/RareScanner.lua
+Map/RareScannerMap.lua
