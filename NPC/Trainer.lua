@@ -162,7 +162,8 @@ local function Row(i)
     local UI = ns.UI
     local row = CreateFrame("Button", nil, list.child)
     row:SetHeight(ROW_H)
-    row.bg = UI.Card(row)
+    UI.Card(row)
+    row.tint = UI.CardTint(row)
     row.strip = row:CreateTexture(nil, "OVERLAY")
     row.strip:SetColorTexture(unpack(UI.ACCENT))
     row.strip:SetPoint("TOPLEFT")
@@ -189,14 +190,14 @@ local function Row(i)
     row.line:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", 10, 2)
     row.line:SetPoint("RIGHT", row.cost, "LEFT", -8, 0)
     row:SetScript("OnEnter", function(self)
-        if not self.selected then self.bg:SetColorTexture(0.133, 0.133, 0.149, 1) end
+        ns.UI.CardTintState(self.tint, self.selected, true)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         self.muiAdviceID = self.entry.spellID -- advice lines: TrainerInfo's tooltip postcall
         GameTooltip:SetTrainerService(self.entry.index)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(self)
-        if not self.selected then self.bg:SetColorTexture(0.098, 0.098, 0.106, 1) end
+        ns.UI.CardTintState(self.tint, self.selected, false)
         GameTooltip:Hide()
     end)
     row:SetScript("OnClick", function(self)
@@ -233,7 +234,7 @@ local function FillRow(row, entry)
     if not IsPetTrainer() and entry.cost > GetMoney() then row.cost:SetTextColor(1, 0.3, 0.3) else row.cost:SetTextColor(unpack(ns.UI.TEXT)) end
     row.selected = entry.key == selectedName
     row.strip:SetShown(row.selected)
-    row.bg:SetColorTexture(unpack(row.selected and { 0.133, 0.133, 0.149, 1 } or { 0.098, 0.098, 0.106, 1 }))
+    ns.UI.CardTintState(row.tint, row.selected, row:IsMouseOver())
 end
 
 local function Header(i)
