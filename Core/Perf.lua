@@ -29,15 +29,21 @@ end
 
 local function EventSink(event, ms) Record(events, event, ms) end
 
+-- a second listener for every probe (the stutter recorder of module mUI Dev), independent of /mui perf
+local probeSink
+function ns.SetProbeSink(sink) probeSink = sink end
+
 local function Finish(name, start, ...)
-    Record(probes, name, debugprofilestop() - start)
+    local ms = debugprofilestop() - start
+    if active then Record(probes, name, ms) end
+    if probeSink then probeSink(name, ms) end
     return ...
 end
 
--- Wraps a hot function: timed only while a measurement runs
+-- Wraps a hot function: timed only while a measurement or the stutter recorder runs
 function ns.PerfProbe(name, fn)
     return function(...)
-        if not active then return fn(...) end
+        if not (active or probeSink) then return fn(...) end
         return Finish(name, debugprofilestop(), fn(...))
     end
 end
@@ -139,7 +145,7 @@ local function Report()
     if not active then return ns.Print(L["No measurement running. Start with /mui perf start."]) end
     FoldSession()
     active = false
-    ns.SetEventSink(nil)
+    ns.SetEventSink(ns.recorderEventSink) -- the stutter recorder (module mUI Dev) gets it back, if it runs
     ns.root.perfRun = nil
     local seconds = math.max(run.seconds, 0.001)
     -- also kept in the saved variables (last 3 runs): the DevLog only holds two sessions

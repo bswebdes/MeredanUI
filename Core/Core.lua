@@ -144,6 +144,9 @@ function ns.SetEventSink(sink)
     eventSink = sink
     eventFrame:SetScript("OnEvent", sink and DispatchTimed or Dispatch)
 end
+function ns.GetEventSink() return eventSink end
+-- set by the stutter recorder (module mUI Dev): /mui perf hands the dispatcher back to it when done
+ns.recorderEventSink = nil
 
 function ns:On(event, fn)
     if not handlers[event] then

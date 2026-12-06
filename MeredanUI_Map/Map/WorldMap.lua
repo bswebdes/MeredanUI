@@ -76,8 +76,13 @@ local function AddProviders(map)
         if not mixin then return end
         local provider = CreateFromMixins(mixin)
         if setup then setup(provider) end
-        map:AddDataProvider(provider)
         local name = MixinName(mixin)
+        -- Blizzard's layers run on our canvas, so the game books their work on mUI: each layer's
+        -- refresh is timed (stutter recorder, /mui perf). Wrapped before adding: OnAdded may refresh.
+        if name and type(provider.RefreshAllData) == "function" then
+            provider.RefreshAllData = ns.PerfProbe("Map layer: " .. name, provider.RefreshAllData)
+        end
+        map:AddDataProvider(provider)
         if name then ProbeLayer(provider, name) end
         return provider
     end
@@ -86,7 +91,10 @@ local function AddProviders(map)
     Add(FogOfWarDataProviderMixin)
     Add(QuestBlobDataProviderMixin)
     Add(QuestOfferDataProviderMixin)
-    Add(VignetteDataProviderMixin)
+    -- rare/treasure pins follow the player through a ticker that runs every frame while the map shows
+    Add(VignetteDataProviderMixin, function(p)
+        p.UpdatePinPositions = ns.PerfProbe("Map layer: Vignette positions", VignetteDataProviderMixin.UpdatePinPositions)
+    end)
     Add(QuestDataProviderMixin)
     Add(GossipDataProviderMixin)
     Add(FlightPointDataProviderMixin)
@@ -262,7 +270,16 @@ local function CreateCanvas(parent)
         if self.RefreshReveal then self:RefreshReveal() end
         if OnMapChanged then OnMapChanged() end
     end
-    map:SetScript("OnEvent", ns.PerfProbe("Map: canvas events", function(self, event, ...) MapCanvasMixin.OnEvent(self, event, ...) end))
+    -- one probe per event: the stutter recorder then names the event that made a layer refresh
+    local eventProbes = {}
+    map:SetScript("OnEvent", function(self, event, ...)
+        local probe = eventProbes[event]
+        if not probe then
+            probe = ns.PerfProbe("Map event: " .. event, MapCanvasMixin.OnEvent)
+            eventProbes[event] = probe
+        end
+        probe(self, event, ...)
+    end)
     map:SetScript("OnUpdate", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
     -- zoom runs in the scroll container (interpolates the scale every frame) and in the canvas'
     -- scale handler (all pins and layers): both timed while /mui perf runs (#128)
