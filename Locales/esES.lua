@@ -2174,3 +2174,5 @@ L["The current guide steps in mUI's look as a second tab of the tracker. RestedX
 L["Timer"] = "Temporizador"
 L["RestedXP"] = "RestedXP"
 L["RestedXP's small windows (active targets, items) in the mUI look."] = "Las ventanas pequeñas de RestedXP (objetivos, objetos) con el estilo de mUI."
+L["Click: hide %s icons"] = "Clic: ocultar iconos de %s"
+L["Click: show %s icons"] = "Clic: mostrar iconos de %s"

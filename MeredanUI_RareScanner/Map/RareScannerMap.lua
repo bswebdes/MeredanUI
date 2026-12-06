@@ -98,10 +98,17 @@ local function UpdateAllScales()
     end
 end
 
+local function Shown() return ns.db.rsMapIcons ~= false end -- toggle button on the map (default on)
+
 local function Call(method, ...)
     if provider and provider[method] then
         local ok, err = pcall(provider[method], provider, ...)
         if not ok and DevLog then DevLog("MeredanUI", "RareScanner map " .. method .. ": " .. tostring(err)) end
+        -- developer log only: how many icons RareScanner put on this map
+        if ok and DevLog and (method == "OnShow" or method == "OnMapChanged") then
+            DevLog("MeredanUI", ("RareScanner map %s: map %s, %d icons, %d groups"):format(method, tostring(host:GetMapID()),
+                host:GetNumActivePinsByTemplate("RSEntityPinTemplate"), host:GetNumActivePinsByTemplate("RSGroupPinTemplate")))
+        end
     end
 end
 
@@ -126,6 +133,18 @@ local function Attach(map)
         if type(canvas[method]) == "function" then hooksecurefunc(canvas, method, UpdateAllScales) end
     end
     if canvas:IsVisible() then Call("OnShow") Call("OnMapChanged") end
+    host.mapFrame:SetShown(Shown())
+    -- toggle in the map's top left corner, like Questie's (Map/WorldMap.lua)
+    if ns.AddMapButton then
+        ns.AddMapButton({
+            icon = "Interface\\AddOns\\RareScanner\\Media\\Icons\\OriginalSkull", title = "RareScanner",
+            isOn = Shown,
+            toggle = function()
+                ns.db.rsMapIcons = not Shown() and nil or false
+                host.mapFrame:SetShown(Shown())
+            end,
+        })
+    end
 end
 
 -- mUI's map canvas is built the first time the map opens (Map/WorldMap.lua calls AttachHBDPins)

@@ -143,6 +143,58 @@ end
 local OnMapChanged -- defined below (breadcrumbs, footer, quest log)
 local ApplyMode, SetCompact -- defined below (small map)
 
+-- Toggle buttons in the map's top left corner, one below the other (pin button first): Questie and
+-- other addons' layers (RareScanner, MeredanUI_RareScanner/Map/RareScannerMap.lua).
+-- def = { icon = texture, title = text, isOn = fn, toggle = fn, menu = fn|nil, menuHint = text|nil }
+local lastMapButton, mapHolder
+local pendingMapButtons = {}
+local function BuildMapButton(def)
+    local UI = ns.UI
+    local button = CreateFrame("Button", nil, mapHolder)
+    button:SetSize(26, 26)
+    button:SetPoint("TOP", lastMapButton, "BOTTOM", 0, -6)
+    button:SetFrameLevel(9000)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    UI.Bevel(button)
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(18, 18)
+    icon:SetPoint("CENTER")
+    icon:SetTexture(def.icon)
+    local active = ns.AddBorder(button, true, 2)
+    for _, e in ipairs(active) do e:SetVertexColor(unpack(UI.ACCENT)) end
+    local function Update()
+        local on = def.isOn()
+        for _, e in ipairs(active) do e:SetShown(on) end
+        icon:SetDesaturated(not on)
+    end
+    local function Tooltip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(def.title, 1, 1, 1)
+        GameTooltip:AddLine((def.isOn() and L["Click: hide %s icons"] or L["Click: show %s icons"]):format(def.title), 0.56, 0.8, 0.71)
+        if def.menu and def.menuHint then GameTooltip:AddLine(def.menuHint, 0.56, 0.8, 0.71) end
+        GameTooltip:Show()
+    end
+    button:SetScript("OnClick", function(self, mouse)
+        if mouse == "RightButton" and def.menu then
+            def.menu(self)
+        else
+            def.toggle()
+            Update()
+            Tooltip(self)
+        end
+    end)
+    button:SetScript("OnEnter", function(self) self.muiBevel("hover") Tooltip(self) end)
+    button:SetScript("OnLeave", function(self) self.muiBevel("normal") GameTooltip:Hide() end)
+    button:SetScript("OnShow", Update)
+    Update()
+    lastMapButton = button
+    return button
+end
+function ns.AddMapButton(def)
+    if mapHolder then return BuildMapButton(def) end
+    pendingMapButtons[#pendingMapButtons + 1] = def -- the map isn't built yet: added when it is
+end
+
 local function CreateCanvas(parent)
     local map = CreateFrame("Frame", "MeredanUIMapCanvas", parent)
     map:SetAllPoints(parent)
@@ -1270,49 +1322,20 @@ local function CreateWindow()
     pinButton:ClearAllPoints()
     pinButton:SetPoint("TOPLEFT", 12, -12)
     pinButton:SetFrameLevel(9000) -- above all map pins and revealed areas (Map/MapExtras.lua)
+    mapHolder, lastMapButton = holder, pinButton
     -- other addons' HereBeDragons icons (RestedXP …) onto our map (Map/HBDPins.lua)
     if ns.AttachHBDPins then ns.AttachHBDPins(canvas) end
     -- Questie installed: its icons move onto our map (Quests/QuestieBridge.lua), toggle below the pin button
     if ns.Questie and ns.Questie.IsLoaded() then
         ns.Questie.AttachMap(canvas)
-        local questieButton = CreateFrame("Button", nil, holder)
-        questieButton:SetSize(26, 26)
-        questieButton:SetPoint("TOP", pinButton, "BOTTOM", 0, -6)
-        questieButton:SetFrameLevel(9000)
-        questieButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        UI.Bevel(questieButton)
-        local icon = questieButton:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(18, 18)
-        icon:SetPoint("CENTER")
-        icon:SetTexture("Interface\\AddOns\\Questie\\Icons\\available")
-        local active = ns.AddBorder(questieButton, true, 2)
-        for _, e in ipairs(active) do e:SetVertexColor(unpack(UI.ACCENT)) end
-        local function Update()
-            local on = ns.Questie.IconsShown()
-            for _, e in ipairs(active) do e:SetShown(on) end
-            icon:SetDesaturated(not on)
-        end
-        local function Tooltip(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText("Questie", 1, 1, 1)
-            GameTooltip:AddLine(ns.Questie.IconsShown() and L["Click: hide Questie icons"] or L["Click: show Questie icons"], 0.56, 0.8, 0.71)
-            GameTooltip:AddLine(L["Right-click: Questie menu"], 0.56, 0.8, 0.71)
-            GameTooltip:Show()
-        end
-        questieButton:SetScript("OnClick", function(self, button)
-            if button == "RightButton" then
-                ns.Questie.ToggleMenu()
-            else
-                ns.Questie.ToggleIcons()
-                Update()
-                Tooltip(self)
-            end
-        end)
-        questieButton:SetScript("OnEnter", function(self) self.muiBevel("hover") Tooltip(self) end)
-        questieButton:SetScript("OnLeave", function(self) self.muiBevel("normal") GameTooltip:Hide() end)
-        questieButton:SetScript("OnShow", Update)
-        Update()
+        BuildMapButton({
+            icon = "Interface\\AddOns\\Questie\\Icons\\available", title = "Questie",
+            isOn = ns.Questie.IconsShown, toggle = ns.Questie.ToggleIcons,
+            menu = ns.Questie.ToggleMenu, menuHint = L["Right-click: Questie menu"],
+        })
     end
+    for _, def in ipairs(pendingMapButtons) do BuildMapButton(def) end
+    wipe(pendingMapButtons)
     if ns.DungeonMapView then ns.DungeonMapView.Attach(holder, function() OnMapChanged() end) end
     coords = CreateFrame("Frame", nil, holder)
     coords:SetHeight(22)
