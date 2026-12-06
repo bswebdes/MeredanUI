@@ -1,7 +1,8 @@
 -- Frame drop recorder (module mUI Dev, off by default). While the module is on it records:
 --   - every frame that took longer than THRESHOLD ms: how long, how much of it the whole game spent
 --     (Blizzard's profiler, application metric: includes rendering, loading, the UI) against all addons
---     together, the five addons with the most time in that frame, and where you were;
+--     together, the five addons with the most time in that frame, mUI's own event handlers that ran in
+--     it, and where you were;
 --   - one line per minute: frames per second, number of drops, the slowest frame, the busiest addons;
 --   - a table of every loaded addon (average, peak, frames over 50/100 ms) when asked or at logout.
 -- Everything lives in MeredanUIDB.devPerf (survives reload and logout). /mui dev prints a summary,
@@ -18,6 +19,20 @@ local Metric = Enum.AddOnProfilerMetric
 
 local data
 local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0 }
+-- mUI's own event handlers in this frame (Core.lua's dispatcher reports each one): the profiler books
+-- them all on the base addon, so this says which part of mUI it was. One table, wiped every frame.
+local frameEvents = {}
+local function EventSink(event, ms) frameEvents[event] = (frameEvents[event] or 0) + ms end
+local function TopEvents()
+    local list = {}
+    for event, ms in pairs(frameEvents) do
+        if ms >= 1 then list[#list + 1] = { event, ms } end
+    end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    local out = {}
+    for i = 1, math.min(5, #list) do out[i] = list[i][1] .. " " .. Round(list[i][2]) end
+    return table.concat(out, ", ")
+end
 
 local function Round(value) return math.floor((value or 0) * 10 + 0.5) / 10 end
 
@@ -60,9 +75,12 @@ local function OnFrame(_, elapsed)
         minute.drops = minute.drops + 1
         local game = Profiler.GetApplicationMetric(Metric.LastTime)
         local addons = Profiler.GetOverallMetric(Metric.LastTime)
-        Push(data.hitches, ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s"):format(date("%H:%M:%S"),
-            math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5)), MAX_HITCHES)
+        local events = TopEvents()
+        Push(data.hitches, ("%s  frame %d ms · game %s ms · addons %s ms · %s · top: %s%s"):format(date("%H:%M:%S"),
+            math.floor(ms + 0.5), Round(game), Round(addons), Where(), Top(Metric.LastTime, 5),
+            events ~= "" and (" · mUI events: " .. events) or ""), MAX_HITCHES)
     end
+    wipe(frameEvents)
     if minute.time >= 60 then
         Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · busiest: %s"):format(date("%H:%M"),
             math.floor(minute.frames / minute.time + 0.5), minute.drops, math.floor(minute.worst + 0.5),
@@ -126,6 +144,7 @@ ns:On("PLAYER_LOGIN", function()
     if type(data) ~= "table" or type(data.hitches) ~= "table" then Reset() end
     data.minutes = data.minutes or {}
     Push(data.hitches, date("%H:%M:%S") .. "  -- login / reload --", MAX_HITCHES)
+    if ns.SetEventSink then ns.SetEventSink(EventSink) end -- /mui perf takes it over while it runs
     frame:SetScript("OnUpdate", OnFrame)
 end)
 ns:On("PLAYER_LOGOUT", function() if data then pcall(SessionTable) end end)
