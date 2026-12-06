@@ -825,6 +825,38 @@ end
 ns.ApplyRestedXP = Apply -- settings switch
 
 local listener = {}
+-- RestedXP settings that break the guide tab (checked in RestedXP's code, 06.12.2026), turned off again
+-- while the tab is on, with one chat line each:
+--   hideGuideWindow: RestedXP stops completing steps while its window is "hidden" (addon.isHidden), so the
+--     tab would stand still. mUI already makes the window invisible itself.
+--   disableArrow: RestedXP stops updating the arrow, so the tab's direction line would freeze.
+--   disableItemWindow: RestedXP stops filling its item buttons, so mUI's item bar would stay empty.
+local GUARDED = {
+    { key = "hideGuideWindow", label = L["Hide Window"] },
+    { key = "disableArrow", label = L["Hide waypoint arrow"], apply = "UpdateArrowData" },
+    { key = "disableItemWindow", label = L["Hide Active Item window"], apply = "UpdateItemFrame" },
+}
+local guarding = false
+local function GuardSettings()
+    local addon = RXP()
+    local profile = addon and addon.settings and addon.settings.profile
+    if guarding or not (profile and Enabled()) then return end
+    guarding = true
+    for _, entry in ipairs(GUARDED) do
+        if profile[entry.key] then
+            profile[entry.key] = false
+            if entry.key == "hideGuideWindow" and addon.RXPFrame then
+                addon.isHidden = not profile.showEnabled
+                addon.RXPFrame:SetShown(not addon.isHidden) -- stays invisible: HideWindow keeps alpha 0
+            elseif entry.apply and type(addon[entry.apply]) == "function" then
+                pcall(addon[entry.apply])
+            end
+            ns.Print(L["RestedXP's \"%s\" doesn't work with mUI's guide tab and was turned off again."]:format(entry.label))
+        end
+    end
+    guarding = false
+end
+
 ns:On("PLAYER_LOGIN", function()
     local ace = LibStub and LibStub("AceEvent-3.0", true)
     if ace then
@@ -843,6 +875,12 @@ ns:On("PLAYER_LOGIN", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
+        -- RestedXP options that break the tab: off again right away (their switches call these), and a
+        -- slow check for the window switch
+        GuardSettings()
+        if addon and type(addon.UpdateArrowData) == "function" then hooksecurefunc(addon, "UpdateArrowData", GuardSettings) end
+        if addon and type(addon.UpdateItemFrame) == "function" then hooksecurefunc(addon, "UpdateItemFrame", GuardSettings) end
+        C_Timer.NewTicker(2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
             hooksecurefunc(addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)

@@ -2171,3 +2171,8 @@ L["Buffs above the name: all buffs of enemies, removable ones first."] = "Améli
 L["Only debuffs, one row below the frame."] = "Seulement les affaiblissements, une rangée sous le cadre."
 L["Debuffs left, up to 3 enemy buffs on the right of the same row."] = "Affaiblissements à gauche, jusqu'à 3 améliorations ennemies à droite de la même rangée."
 L["Debuffs left, up to 3 important buffs on the right."] = "Affaiblissements à gauche, jusqu'à 3 améliorations importantes à droite."
+-- RestedXP: settings that break the guide tab
+L["Hide Window"] = "Masquer la fenêtre"
+L["Hide waypoint arrow"] = "Masquer la flèche"
+L["Hide Active Item window"] = "Masquer la fenêtre des objets actifs"
+L["RestedXP's \"%s\" doesn't work with mUI's guide tab and was turned off again."] = "RestedXP : « %s » ne fonctionne pas avec l'onglet guide de mUI et a été désactivé."

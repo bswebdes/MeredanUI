@@ -2229,3 +2229,8 @@ L["Buffs above the name: all buffs of enemies, removable ones first."] = "Bônus
 L["Only debuffs, one row below the frame."] = "Só penalidades, uma linha abaixo do quadro."
 L["Debuffs left, up to 3 enemy buffs on the right of the same row."] = "Penalidades à esquerda, até 3 bônus inimigos à direita na mesma linha."
 L["Debuffs left, up to 3 important buffs on the right."] = "Penalidades à esquerda, até 3 bônus importantes à direita."
+-- RestedXP: settings that break the guide tab
+L["Hide Window"] = "Ocultar janela"
+L["Hide waypoint arrow"] = "Ocultar seta"
+L["Hide Active Item window"] = "Ocultar janela de itens ativos"
+L["RestedXP's \"%s\" doesn't work with mUI's guide tab and was turned off again."] = "RestedXP: \"%s\" não funciona com a aba de guia do mUI e foi desligado de novo."
