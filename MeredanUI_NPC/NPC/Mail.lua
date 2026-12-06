@@ -126,8 +126,7 @@ local function InboxRow(i)
     row.check:SetSize(14, 14)
     row.check:SetPoint("LEFT", 10, 0)
     UI.CheckBg(row.check)
-    row.tick = UI.Icon(row.check, "Check", 12, UI.ACCENT)
-    row.tick:SetPoint("CENTER")
+    row.tick = UI.CheckFill(row.check) -- filled box when on, like the settings
     row.check:SetScript("OnClick", function()
         selected[row.index] = not selected[row.index] or nil
         window.Layout()
@@ -789,8 +788,7 @@ local function CreateWindow()
     box:SetSize(12, 12)
     box:SetPoint("LEFT", 12, 0)
     UI.CheckBg(box)
-    send.codTick = UI.Icon(box, "Check", 10, UI.ACCENT)
-    send.codTick:SetPoint("CENTER")
+    send.codTick = UI.CheckFill(box) -- filled box when on, like the settings
 
     send.price = UI.Text(send.frame, 12, "LEFT", UI.MUTED)
     send.price:SetPoint("BOTTOMLEFT", 0, 9)

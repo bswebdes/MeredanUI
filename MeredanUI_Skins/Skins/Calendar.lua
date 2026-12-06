@@ -145,8 +145,7 @@ local function SkinCheck(check)
     box:SetSize(16, 16)
     box:SetPoint("CENTER")
     UI.CheckBg(box)
-    local tick = UI.Icon(box, "Check", 12, UI.ACCENT)
-    tick:SetPoint("CENTER")
+    local tick = UI.CheckFill(box) -- filled box when on, like the settings
     local hover = Tex(check, "HIGHLIGHT", 0, { 1, 1, 1, 0.08 })
     hover:SetAllPoints(box)
     -- label: Blizzard's yellow -> text color

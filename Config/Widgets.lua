@@ -63,7 +63,10 @@ function UI.CheckFill(frame)
     local fill = frame:CreateTexture(nil, "ARTWORK")
     fill:SetPoint("TOPLEFT", 2, -2)
     fill:SetPoint("BOTTOMRIGHT", -2, 2)
-    fill:SetColorTexture(unpack(UI.ACCENT))
+    -- white texture tinted by the vertex colour: callers that recolour it (disabled = muted) with
+    -- SetVertexColor get exactly that colour
+    fill:SetColorTexture(1, 1, 1, 1)
+    fill:SetVertexColor(unpack(UI.ACCENT))
     return fill
 end
 
@@ -1530,8 +1533,7 @@ function UI.LabelCheck(parent, label, onClick)
     box:SetSize(14, 14)
     box:SetPoint("LEFT")
     UI.CheckBg(box)
-    local tick = UI.Icon(box, "Check", 12, UI.ACCENT)
-    tick:SetPoint("CENTER")
+    local tick = UI.CheckFill(box) -- filled box when on, like the settings
     button.Text = UI.Text(button, 13, "LEFT")
     button.Text:SetPoint("LEFT", box, "RIGHT", 8, 0)
     button.Text:SetText(label or "")
