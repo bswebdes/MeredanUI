@@ -257,6 +257,21 @@ function UI.Card(frame)
     return fill
 end
 
+-- Light tint over a card for hover and selection: the card keeps its warm fill (painting the fill
+-- itself replaced it with flat grey). UI.CardTintState(tint, selected, hover) sets it.
+function UI.CardTint(frame)
+    local px = ns.PixelSize()
+    local tint = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    tint:SetPoint("TOPLEFT", px, -px)
+    tint:SetPoint("BOTTOMRIGHT", -px, px)
+    tint:SetColorTexture(1, 1, 1, 1)
+    tint:SetAlpha(0)
+    return tint
+end
+function UI.CardTintState(tint, selected, hover)
+    tint:SetAlpha(selected and 0.08 or hover and 0.04 or 0)
+end
+
 -- Checkbox: dark fill with a light border so it is visible on dark backgrounds
 UI.CHECK_EDGE = { 0.5, 0.4, 0.24, 1 } -- bronze
 function UI.CheckBg(frame)
