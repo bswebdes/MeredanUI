@@ -91,7 +91,15 @@ local function Style() -- mui:needs Toasts
     local bg = button:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
-    ns.RuneFrame(button, { small = true })
+    -- one frame around the alert and its loot strip (two frames made a thick seam between them):
+    -- drawn on its own layer that reaches down over the strip while it shows (UpdateLootPanel)
+    local frame = CreateFrame("Frame", nil, button)
+    frame:SetPoint("TOPLEFT")
+    frame:SetPoint("BOTTOMRIGHT")
+    frame:EnableMouse(false)
+    frame:SetFrameLevel(button:GetFrameLevel() + 20) -- above the strip's background; clicks pass
+    ns.RuneFrame(frame, { small = true })
+    button.muiFrame = frame
     -- hover: a soft accent glow from the left (it's a button: click targets the rare) instead of
     -- RareScanner's light grey backdrop edge, which it sets on enter and we keep invisible
     local glow = button:CreateTexture(nil, "BACKGROUND", nil, -7)
@@ -107,7 +115,7 @@ local function Style() -- mui:needs Toasts
             if button[key] then button[key]:SetAlpha(on and 1 or 0) end
         end
     end
-    ns.HookScript(button, "OnEnter", "OnEnter RareScanner.lua:110", function(self)
+    ns.HookScript(button, "OnEnter", "OnEnter RareScanner.lua:118", function(self)
         glow:Show()
         ShowClose(true)
         if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
@@ -118,9 +126,9 @@ local function Style() -- mui:needs Toasts
         ShowClose(false)
     end
     for _, key in ipairs(HOVER_ONLY) do
-        if button[key] then ns.HookScript(button[key], "OnLeave", "OnLeave RareScanner.lua:121", Leave) end
+        if button[key] then ns.HookScript(button[key], "OnLeave", "OnLeave RareScanner.lua:129", Leave) end
     end
-    ns.HookScript(button, "OnLeave", "OnLeave RareScanner.lua:123", function(self)
+    ns.HookScript(button, "OnLeave", "OnLeave RareScanner.lua:131", function(self)
         Leave()
         if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0, 0, 0, 0) end
     end)
@@ -156,10 +164,14 @@ local function Style() -- mui:needs Toasts
         end
     end
 
+    -- the rare's or treasure's name leads (white, larger); RareScanner's hint ("Not targetable",
+    -- "Click to target") follows small and muted
     local title = button.Title
     if title then
-        title:SetFont(ns.FontFor("display"), ns.FontPx(10), "")
-        title:SetTextColor(unpack(UI.HEADING))
+        title:SetFont(ns.STYLE.font, ns.FontPx(13), "")
+        title:SetShadowOffset(1, -1)
+        title:SetShadowColor(0, 0, 0, 1)
+        title:SetTextColor(unpack(UI.TEXT))
         title:SetJustifyH("LEFT")
         title:SetNonSpaceWrap(false)
         title:SetWordWrap(false)
@@ -170,6 +182,8 @@ local function Style() -- mui:needs Toasts
     local text = button.Description_text
     if text then
         ns.StyleToastText(text)
+        text:SetFont(ns.STYLE.font, ns.FontPx(10), "")
+        text:SetTextColor(unpack(UI.MUTED))
         text:SetMaxLines(1)
         text:ClearAllPoints()
         text:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", U(8), 1)
@@ -181,8 +195,8 @@ end
 -- width, RareScanner's item frames inside it edge to edge with mUI's item frame (quality colour from
 -- Uncommon). RareScanner positions the frames by their own width, so only their size changes; the
 -- frame and icon sit on a box at UIParent's effective scale (the alert has its own, see MatchScale).
-local LOOT_PAD = 4 -- UI units: panel edge to the icons
-local ITEM_GAP, ITEM_PAD, MAX_PITCH = 2, 1, 30 -- between icons, icon inside its frame, largest icon
+local LOOT_PAD = 6 -- UI units: panel edge to the icons
+local ITEM_GAP, ITEM_PAD, MAX_PITCH = 3, 1, 30 -- between icons, icon inside its frame, largest icon
 local lootPanel
 
 local function LootRatio(frame) return frame:GetEffectiveScale() / UIParent:GetEffectiveScale() end
@@ -214,9 +228,22 @@ function LootReserve()
 end
 
 -- the strip follows the bar: shown with it, as many rows high as it holds
+-- the shared frame (Style) reaches over the strip while it shows
+local function FrameTo(bottom)
+    local frame = button and button.muiFrame
+    if not frame then return end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", button, "TOPLEFT")
+    frame:SetPoint("BOTTOMRIGHT", bottom, "BOTTOMRIGHT")
+end
+
 local function UpdateLootPanel()
     if not lootPanel then return end
-    if not LootActive() then return lootPanel:Hide() end
+    if not LootActive() then
+        FrameTo(button)
+        return lootPanel:Hide()
+    end
+    FrameTo(lootPanel)
     local bar = button.LootBar
     local ratio = LootRatio(lootPanel)
     local rows = math.ceil(bar.itemFramesPool:GetNumActive() / LootPerRow())
@@ -273,26 +300,32 @@ local function BuildLootPanel()
     local bg = lootPanel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
-    ns.RuneFrame(lootPanel, { small = true })
+    -- a fine line between the alert and its loot (the frame around both is the alert's)
+    local m = ns.Material()
+    local line = lootPanel:CreateTexture(nil, "BORDER")
+    line:SetColorTexture(m.dark[1], m.dark[2], m.dark[3], 1)
+    line:SetHeight(ns.PixelSize())
+    line:SetPoint("TOPLEFT", ns.Snap(LOOT_PAD), 0)
+    line:SetPoint("TOPRIGHT", -ns.Snap(LOOT_PAD), 0)
     lootPanel:Hide()
-    ns.HookScript(bar, "OnShow", "OnShow RareScanner.lua:278", function() UpdateLootPanel(); UpdateReserve() end)
-    ns.HookScript(bar, "OnHide", "OnHide RareScanner.lua:279", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.HookScript(bar, "OnShow", "OnShow RareScanner.lua:311", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.HookScript(bar, "OnHide", "OnHide RareScanner.lua:312", function() UpdateLootPanel(); UpdateReserve() end)
 end
 
 local function SkinLootBar()
     local pool = button.LootBar and button.LootBar.itemFramesPool
     if not (pool and pool.Acquire) then return end
     -- RareScanner calls AddItem right after Acquire: the frame has our size by then
-    ns.Hook("Hook RareScanner.lua:286", pool, "Acquire", function(p)
+    ns.Hook("Hook RareScanner.lua:319", pool, "Acquire", function(p)
         for frame in p:EnumerateActive() do
             if not frame.muiLoot and frame.AddItem then
                 frame.muiLoot = true
-                ns.Hook("Hook RareScanner.lua:290", frame, "AddItem", function(...) pcall(AfterAddItem, ...) end)
+                ns.Hook("Hook RareScanner.lua:323", frame, "AddItem", function(...) pcall(AfterAddItem, ...) end)
             end
             pcall(SizeLootItem, frame)
         end
     end)
-    ns.Hook("Hook RareScanner.lua:295", pool, "ReleaseAll", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.Hook("Hook RareScanner.lua:328", pool, "ReleaseAll", function() UpdateLootPanel(); UpdateReserve() end)
     BuildLootPanel()
 end
 
@@ -303,22 +336,22 @@ local function Setup()
     button.muiToast = true
     Style()
     pcall(SkinLootBar)
-    ns.HookScript(button, "OnShow", "OnShow RareScanner.lua:306", function()
+    ns.HookScript(button, "OnShow", "OnShow RareScanner.lua:339", function()
         UpdateIcon()
         Place() -- RareScanner may have set its own place again (out of combat only)
         UpdateReserve()
     end)
-    ns.HookScript(button, "OnHide", "OnHide RareScanner.lua:311", UpdateReserve)
+    ns.HookScript(button, "OnHide", "OnHide RareScanner.lua:344", UpdateReserve)
     -- RareScanner restores its saved place at PLAYER_LOGIN; ours comes after it
-    ns.After("Timer RareScanner.lua:313", 1, Place)
+    ns.After("Timer RareScanner.lua:346", 1, Place)
     if ns.OnToastReserve then ns.OnToastReserve(Place) end
-    if ns.ToastHolder then ns.Hook("Hook RareScanner.lua:315", ns.ToastHolder, "SetPoint", Place) end
-    ns:On("PLAYER_REGEN_ENABLED", "RareScanner.lua:316", Place)
-    ns:On("UI_SCALE_CHANGED", "RareScanner.lua:317", function() ns.After("Timer RareScanner.lua:317", 0, Place) end)
+    if ns.ToastHolder then ns.Hook("Hook RareScanner.lua:348", ns.ToastHolder, "SetPoint", Place) end
+    ns:On("PLAYER_REGEN_ENABLED", "RareScanner.lua:349", Place)
+    ns:On("UI_SCALE_CHANGED", "RareScanner.lua:350", function() ns.After("Timer RareScanner.lua:350", 0, Place) end)
     UpdateReserve()
 end
 
-ns:On("PLAYER_LOGIN", "RareScanner.lua:321", function()
+ns:On("PLAYER_LOGIN", "RareScanner.lua:354", function()
     if not Enabled() then return end
     if C_AddOns.IsAddOnLoaded("RareScanner") then
         Setup()
