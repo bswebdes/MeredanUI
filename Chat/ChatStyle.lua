@@ -432,10 +432,12 @@ function ns.ChatBackgroundStep()
 end
 local function BackgroundStrength() return ns.ChatBackgroundStep() / 100 end
 
+local NONE = {} -- for "x or NONE" in per-frame code: "x or {}" made a new table every frame
+
 -- Brightest line still shown (Blizzard fades every line on its own)
 local function MaxLineAlpha(frame)
     local alpha = 0
-    for _, line in ipairs(frame.visibleLines or {}) do
+    for _, line in ipairs(frame.visibleLines or NONE) do
         if line:IsShown() then alpha = math.max(alpha, line:GetAlpha()) end
     end
     return alpha
@@ -460,7 +462,7 @@ local function LineBand(frame, line, container)
     local top, bottom, x = line.muiPadTop or 0, line.muiPadBottom or 0, line.muiInset or 0
     if band.width ~= width or band.top ~= top or band.bottom ~= bottom or band.x ~= x then
         band.width, band.top, band.bottom, band.x = width, top, bottom, x
-        for _, t in ipairs({ band.left, band.middle, band.right }) do t:ClearAllPoints() end
+        band.left:ClearAllPoints() band.middle:ClearAllPoints() band.right:ClearAllPoints()
         -- from the container's left edge to its right edge, vertically around the line
         band.left:SetPoint("TOPLEFT", line, "TOPLEFT", -x, top)
         band.left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", -x, -bottom)
@@ -476,14 +478,18 @@ end
 
 -- The gradient ends ignore SetAlpha (the gradient owns their vertex colours): bake the alpha
 -- into the gradient, like Glass does. Only when it changed.
+-- This runs every frame for every fading line: no new tables here. Two colour objects per band are
+-- made once and reused (a fresh CreateColor per call made megabytes of garbage a minute, and the
+-- garbage collector's work showed as stutters). Steps of 2 % are plenty for a fade.
 local function SetBandAlpha(band, alpha)
-    alpha = math.floor(alpha * 100 + 0.5) / 100
+    alpha = math.floor(alpha * 50 + 0.5) / 50
     if band.alpha == alpha then return end
     band.alpha = alpha
     local r, g, b = BG_COLOR[1], BG_COLOR[2], BG_COLOR[3]
-    local clear, solid = CreateColor(r, g, b, 0), CreateColor(r, g, b, alpha)
-    band.left:SetGradient("HORIZONTAL", clear, solid)
-    band.right:SetGradient("HORIZONTAL", solid, clear)
+    if not band.clear then band.clear, band.solid = CreateColor(r, g, b, 0), CreateColor(r, g, b, 0) end
+    band.solid:SetRGBA(r, g, b, alpha)
+    band.left:SetGradient("HORIZONTAL", band.clear, band.solid)
+    band.right:SetGradient("HORIZONTAL", band.solid, band.clear)
     band.middle:SetAlpha(alpha)
 end
 
@@ -503,9 +509,9 @@ local function UpdateChatFrame(frame, strength, now)
         end
     end
     -- background strips: setting x the line's own fade x its fade-in
-    for _, band in ipairs(frame.muiBands or {}) do band.used = false end
+    for _, band in ipairs(frame.muiBands or NONE) do band.used = false end
     if strength > 0 then
-        for _, line in ipairs(frame.visibleLines or {}) do
+        for _, line in ipairs(frame.visibleLines or NONE) do
             if line:IsShown() then
                 local band = LineBand(frame, line, container)
                 band.used = true
@@ -519,7 +525,7 @@ local function UpdateChatFrame(frame, strength, now)
             end
         end
     end
-    for _, band in ipairs(frame.muiBands or {}) do
+    for _, band in ipairs(frame.muiBands or NONE) do
         if not band.used then SetBandAlpha(band, 0) end
     end
 end
@@ -529,8 +535,10 @@ end
 local chatDriver = CreateFrame("Frame")
 chatDriver:SetScript("OnUpdate", function()
     local strength, now = BackgroundStrength(), GetTime()
-    for _, frame in ipairs(ChatFrames()) do
-        if frame.muiStyled then UpdateChatFrame(frame, strength, now) end
+    -- CHAT_FRAMES directly: no new table every frame (ChatFrames() would make garbage at 100 FPS)
+    for _, name in ipairs(CHAT_FRAMES or NONE) do
+        local frame = _G[name]
+        if frame and frame.muiStyled then UpdateChatFrame(frame, strength, now) end
     end
 end)
 
