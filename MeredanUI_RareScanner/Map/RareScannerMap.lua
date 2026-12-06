@@ -1,17 +1,18 @@
 -- RareScanner's rares, treasures and events on mUI's world map. RareScanner draws on Blizzard's
--- WorldMapFrame through its own map layer, which mUI replaces with its own canvas (Map/WorldMap.lua).
--- So a second instance of RareScanner's own data provider (RareScannerDataProviderMixin) is added to
--- mUI's canvas: its data, filters, icons and tooltips stay RareScanner's. Only the pins on mUI's map
--- get their place and size from mUI's canvas (RareScanner's own pins measure Blizzard's map). Its
--- route lines and map buttons stay on Blizzard's map. Nothing of RareScanner itself is changed.
+-- WorldMapFrame through its own little map layer (RSWorldMap: pin pools, map id, scale), which mUI
+-- replaces with its own canvas (Map/WorldMap.lua). Its pins don't fit Blizzard's map canvas system,
+-- so a host with the same functions as RSWorldMap sits on mUI's canvas, and a second instance of
+-- RareScanner's own data provider (RareScannerDataProviderMixin) fills it: data, filters, icons and
+-- tooltips stay RareScanner's. Only these pins get their place and size from mUI's canvas. Its route
+-- lines and map buttons stay on Blizzard's map. Nothing of RareScanner itself is changed.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 if not C_AddOns.IsAddOnLoaded("RareScanner") then return end -- mui:optional (module guard in Toasts/RareScanner.lua)
 
-local TEMPLATES = { "RSEntityPinTemplate", "RSGroupPinTemplate", "RSGuideTemplate", "RSOverlayTemplate" }
 local canvas, provider
+local host = { pinPools = {}, pinTemplateTypes = {}, dataProviders = {} }
 
--- Size: like RareScanner (RSPinMixin:UpdateScale), but with mUI's canvas scale and zoom
+-- Size: like RareScanner (RSPinMixin:UpdateScale), with mUI's canvas scale and zoom
 local function PinScale(pin)
     if pin.startScale and pin.endScale and canvas.GetCanvasScale then
         local zoom = canvas.GetCanvasZoomPercent and canvas:GetCanvasZoomPercent() or 0
@@ -22,17 +23,15 @@ end
 
 local function Place(pin)
     if not (pin.x and pin.y) then return end
-    local child = canvas:GetCanvas()
+    local frame = host.mapFrame
     local scale = pin:GetScale()
     pin:ClearAllPoints()
-    pin:SetPoint("CENTER", child, "TOPLEFT", child:GetWidth() * pin.x / scale, -child:GetHeight() * pin.y / scale)
+    pin:SetPoint("CENTER", frame, "TOPLEFT", frame:GetWidth() * pin.x / scale, -frame:GetHeight() * pin.y / scale)
 end
 
--- A pin on mUI's canvas: map, size and place from mUI's canvas (instance methods, this pin only)
+-- a new pin: map, size and place from our host (instance methods, these pins only)
 local function Adopt(pin)
-    if pin.muiAdopted then return end
-    pin.muiAdopted = true
-    pin.GetMap = function() return canvas end
+    pin.GetMap = function() return host end
     pin.UpdateScale = function(self)
         if not (self.x and self.y) then return end
         self:SetScale(PinScale(self))
@@ -41,34 +40,92 @@ local function Adopt(pin)
     pin.ApplyCurrentPosition = Place
 end
 
-local function AdoptAll()
-    for _, template in ipairs(TEMPLATES) do
-        for pin in canvas:EnumeratePinsByTemplate(template) do
-            Adopt(pin)
-            pin:SetFrameStrata(canvas:GetFrameStrata()) -- RareScanner raises them to HIGH (above other windows)
-            pin:UpdateScale()
-        end
+-- RSWorldMap's functions, on mUI's canvas ------------------------------------------------------
+local function OnPinReleased(_, pin) pin:OnReleased() end
+
+function host:GetMapFrame() return self.mapFrame end
+function host:GetMapID() return canvas and canvas:GetMapID() or MapUtil.GetDisplayableMapForPlayer() end
+function host:GetPinTemplateType(template)
+    local kind = self.pinTemplateTypes[template]
+    if not kind then
+        local info = C_XMLUtil.GetTemplateInfo(template)
+        kind = info and info.type or "FRAME"
+        self.pinTemplateTypes[template] = kind
+    end
+    return kind
+end
+function host:AcquirePin(template, ...)
+    if not template then return end
+    if not self.pinPools[template] then
+        self.pinPools[template] = CreateFramePool(self:GetPinTemplateType(template), self.mapFrame, template, OnPinReleased)
+    end
+    local pin, isNew = self.pinPools[template]:Acquire()
+    if isNew then
+        Adopt(pin)
+        pin:OnLoad()
+    end
+    pin:OnAcquired(...)
+    pin.pinTemplate = template
+    pin:SetFrameStrata(canvas:GetFrameStrata()) -- RareScanner raises them to HIGH (above other windows)
+    pin:Show()
+    return pin
+end
+function host:RemoveAllPinsByTemplate(template)
+    if self.pinPools[template] then self.pinPools[template]:ReleaseAll() end
+end
+function host:RemovePin(pin)
+    if pin.pinTemplate and self.pinPools[pin.pinTemplate] then self.pinPools[pin.pinTemplate]:Release(pin) end
+end
+function host:EnumeratePinsByTemplate(template)
+    if self.pinPools[template] then return self.pinPools[template]:EnumerateActive() end
+    return nop
+end
+function host:GetNumActivePinsByTemplate(template)
+    return self.pinPools[template] and self.pinPools[template]:GetNumActive() or 0
+end
+function host:RefreshAllDataProviders(fromOnShow)
+    for p in pairs(self.dataProviders) do p:RefreshAllData(fromOnShow) end
+end
+function host:TriggerEvent(name, ...)
+    for p in pairs(self.dataProviders) do
+        if p[name] then p[name](p, ...) end
+    end
+end
+
+local function UpdateAllScales()
+    for _, pool in pairs(host.pinPools) do
+        for pin in pool:EnumerateActive() do pin:UpdateScale() end
+    end
+end
+
+local function Call(method, ...)
+    if provider and provider[method] then
+        local ok, err = pcall(provider[method], provider, ...)
+        if not ok and DevLog then DevLog("MeredanUI", "RareScanner map " .. method .. ": " .. tostring(err)) end
     end
 end
 
 local function Attach(map)
-    if canvas or not (map and RareScannerDataProviderMixin) then return end
+    if canvas or not (map and map.GetCanvas and RareScannerDataProviderMixin) then return end
     canvas = map
-    -- what RareScanner's provider asks its map for, beyond Blizzard's map canvas
-    if not canvas.GetMapFrame then canvas.GetMapFrame = function(self) return self end end
+    local child = canvas:GetCanvas()
+    host.mapFrame = CreateFrame("Frame", nil, child)
+    host.mapFrame:SetAllPoints(child)
+    host.mapFrame:SetFrameLevel(child:GetFrameLevel() + 10)
     provider = CreateFromMixins(RareScannerDataProviderMixin)
-    provider.GetMap = function() return canvas end
-    -- every pin RareScanner places on our canvas: adopt it right after (also overlays and guides)
-    hooksecurefunc(canvas, "AcquirePin", function(_, template)
-        for _, t in ipairs(TEMPLATES) do
-            if t == template then return AdoptAll() end
-        end
-    end)
-    for _, method in ipairs({ "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
-        if type(canvas[method]) == "function" then hooksecurefunc(canvas, method, AdoptAll) end
+    provider.GetMap = function() return host end
+    host.dataProviders[provider] = true
+    Call("OnAdded", host)
+    -- the map's life: shown, hidden, another map, zoom
+    canvas:HookScript("OnShow", function() Call("OnShow") end)
+    canvas:HookScript("OnHide", function() Call("OnHide") end)
+    if type(canvas.OnMapChanged) == "function" then
+        hooksecurefunc(canvas, "OnMapChanged", function() Call("OnMapChanged") end)
     end
-    local ok, err = pcall(canvas.AddDataProvider, canvas, provider)
-    if not ok and DevLog then DevLog("MeredanUI", "RareScanner map: " .. tostring(err)) end
+    for _, method in ipairs({ "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
+        if type(canvas[method]) == "function" then hooksecurefunc(canvas, method, UpdateAllScales) end
+    end
+    if canvas:IsVisible() then Call("OnShow") Call("OnMapChanged") end
 end
 
 -- mUI's map canvas is built the first time the map opens (Map/WorldMap.lua calls AttachHBDPins)
