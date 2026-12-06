@@ -14,6 +14,7 @@ local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 if not ns.IS_FOREVER then return end
 
+local L = ns.L
 local C = {}
 ns.Craft = C
 
@@ -175,6 +176,43 @@ function C.AltList(itemID)
     return list
 end
 
+-- Who holds the item, like the item tooltip (Tooltip/AltItems.lua): one row per character with
+-- class colour, total and where ("Bank 54"). This character from the live counts.
+local HOLD_PLACES = { "bags", "bank", "mail", "equip" }
+local HOLD_LABEL = { bank = "Bank", mail = "Mail", equip = "Worn" }
+function C.Holders(itemID)
+    local rows = {}
+    local all = ns.root and ns.root.items or {}
+    -- this character always counts (its entry is missing while the Tooltip module is off)
+    local list = { [ns.charKey or "?"] = all[ns.charKey] or { class = select(2, UnitClass("player")) } }
+    for key, entry in pairs(all) do list[key] = list[key] or entry end
+    for key, entry in pairs(list) do
+        if type(entry) == "table" then
+            local counts = {}
+            if key == ns.charKey then
+                local bags = C_Item.GetItemCount(itemID, false) or 0
+                counts.bags, counts.bank = bags, math.max(0, (C_Item.GetItemCount(itemID, true) or bags) - bags)
+            else
+                for _, place in ipairs(HOLD_PLACES) do counts[place] = entry[place] and entry[place][itemID] or 0 end
+            end
+            local sum, parts = 0, {}
+            for _, place in ipairs(HOLD_PLACES) do
+                local n = counts[place] or 0
+                if n > 0 then
+                    sum = sum + n
+                    if HOLD_LABEL[place] then parts[#parts + 1] = L[HOLD_LABEL[place]] .. " " .. n end
+                end
+            end
+            if sum > 0 then
+                rows[#rows + 1] = { name = key:match("^(.-) %- ") or key, class = entry.class, sum = sum,
+                    detail = #parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "" }
+            end
+        end
+    end
+    table.sort(rows, function(a, b) return a.sum > b.sum end)
+    return rows
+end
+
 function C.VendorPrice(itemID) return ns.root and ns.root.vendorPrices and ns.root.vendorPrices[itemID] end
 function C.IsVendorItem(itemID) return C.VendorPrice(itemID) ~= nil or VENDOR_ITEMS[itemID] == true end
 function C.AHPrice(itemID) return ns.AH and ns.AH.PriceOf and ns.AH.PriceOf(itemID) end
@@ -266,8 +304,8 @@ local function LearnMerchant()
         end
     end
 end
-ns:On("MERCHANT_SHOW", "CraftData.lua:269", function() ns.After("Timer CraftData.lua:269", 0.3, LearnMerchant) end)
-ns:On("MERCHANT_UPDATE", "CraftData.lua:270", LearnMerchant)
+ns:On("MERCHANT_SHOW", "CraftData.lua:307", function() ns.After("Timer CraftData.lua:307", 0.3, LearnMerchant) end)
+ns:On("MERCHANT_UPDATE", "CraftData.lua:308", LearnMerchant)
 
 -- Short money text for list rows: the two biggest units with coin icons ("1g 12s", "35s", "80c")
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:1:0|t"
