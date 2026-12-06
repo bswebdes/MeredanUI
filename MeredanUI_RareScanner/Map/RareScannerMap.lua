@@ -164,13 +164,11 @@ local function StyleSeparator(tooltip)
     local d = tooltip.muiGems[tooltip.muiGemCount]
     if not d then
         d = {}
-        local m = ns.Material()
+        local br, bg, bb = unpack(ns.BRONZE)
         for k = 1, 2 do
-            local t = tooltip:CreateTexture(nil, "ARTWORK")
-            t:SetTexture("Interface\\Buttons\\WHITE8X8")
+            local t = tooltip:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(br, bg, bb, 0.6)
             t:SetHeight(ns.PixelSize())
-            local faded, full = CreateColor(m.item[1], m.item[2], m.item[3], 0), CreateColor(m.lit[1], m.lit[2], m.lit[3], 1)
-            if k == 1 then t:SetGradient("HORIZONTAL", faded, full) else t:SetGradient("HORIZONTAL", full, faded) end
             d[k] = t
         end
         d.gem = ns.UI.Diamond(tooltip, 5)
@@ -201,14 +199,16 @@ local function ClearBackdrop(tooltip)
     if tooltip.NineSlice then tooltip.NineSlice:SetAlpha(0) end
 end
 
+local function CropCell(cell)
+    local text = cell and cell.fontString and cell.fontString:GetText()
+    if text and text:find("|T%d+:%d+|t") then
+        cell.fontString:SetText((text:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:6:58:6:58|t")))
+    end
+end
+
 local function CropIcons(tooltip)
     for _, line in ipairs(tooltip.lines or {}) do
-        for _, cell in pairs(line.cells or {}) do
-            local text = cell.fontString and cell.fontString:GetText()
-            if text and text:find("|T%d+:%d+|t") then
-                cell.fontString:SetText((text:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:5:59:5:59|t")))
-            end
-        end
+        for _, cell in pairs(line.cells or {}) do CropCell(cell) end
     end
 end
 
@@ -224,6 +224,11 @@ local function SkinTooltips()
         if not tooltip.muiInnerHooked then
             tooltip.muiInnerHooked = true
             hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
+            -- item icons: cropped right when RareScanner puts them into a cell
+            hooksecurefunc(tooltip, "SetCell", function(self, lineNum, colNum)
+                local line = self.lines and self.lines[lineNum]
+                if line and line.cells then pcall(CropCell, line.cells[colNum]) end
+            end)
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
             hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) pcall(CropIcons, self) end)
