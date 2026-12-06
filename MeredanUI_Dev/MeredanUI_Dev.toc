@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: MeredanUI |cff8a918eDeveloper tools|r
-## Notes: mUI module: developer tools (frame drop recorder). Needs MeredanUI. Off by default.
+## Notes: mUI module: developer tools (error log, frame drop recorder, report). Needs MeredanUI. Off by default.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
@@ -11,4 +11,6 @@
 ## DefaultState: disabled
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
+Dev/Log.lua
 Dev/Hitches.lua
+Dev/Page.lua

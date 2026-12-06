@@ -1557,6 +1557,11 @@ local PAGES = {
         badge = function() return ns.WhatsNewUnopened and ns.WhatsNewUnopened() end,
     },
     {
+        -- module mUI Dev: error log, stutters, report (built in MeredanUI_Dev/Dev/Page.lua)
+        key = "dev", label = L["Developer tools"], module = "Dev", extra = true,
+        build = function(page) if ns.BuildDevPage then ns.BuildDevPage(page) end end,
+    },
+    {
         key = "modules", label = L["Modules"], extra = true,
         build = function(page)
             -- like the design: counters on top, left mUI's modules and its integrations, right the plugins
@@ -2030,10 +2035,17 @@ local EXTENSIONS = {
     { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "upgrades", "character", "loot", "dungeons", "professions" },
         tabLabels = { modules = L["Overview"], dungeons = L["Combat"] } },
     { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
+    -- only while the module mUI Dev is on: gold, with the number of new errors
+    { id = "dev", label = L["Developer tools"], text = L["Error log, stutters, report"], tabs = { "dev" }, dev = true,
+        badge = function()
+            local n = ns.Dev and ns.Dev.NewCount and ns.Dev.NewCount() or 0
+            return n > 0 and (n == 1 and L["1 error"] or L["%d errors"]:format(n)) or nil
+        end },
 }
 local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
 
 local START_COLUMNS, TILE_HEIGHT, TILE_GAP, PAD = 4, 58, 10, 24
+local DEV_GOLD = { 0.94, 0.78, 0.45 } -- module mUI Dev: tile and "DEV ON" in the header
 
 -- Rarely used rows per page: hidden in the "Simple" view (first cut, Benny decides). English labels.
 -- Which view shows a row (Benny 06.12.2026, draft "mUI Stufen"): page key -> comfort / complete -> labels.
@@ -2102,7 +2114,7 @@ local function ViewRank()
     view = view or (ns.ProfileTier and ns.ProfileTier()) or "comfort"
     return ns.TIER_RANK and ns.TIER_RANK[view] or 3
 end
-local ONE_COLUMN = { unitauras = true, skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
+local ONE_COLUMN = { dev = true, unitauras = true, skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
 
 local pageByKey = {}
@@ -2222,8 +2234,44 @@ local function Tile(parent, area, onClick)
     text:SetPoint("RIGHT", -10, 0)
     text:SetWordWrap(false)
     text:SetText(area.text or "")
+    local titleColor = UI.HEADING
+    if area.dev then
+        -- Developer tools: a gold tile, so nobody forgets it is running
+        titleColor = DEV_GOLD
+        local tint = tile:CreateTexture(nil, "BACKGROUND", nil, 1)
+        tint:SetAllPoints()
+        tint:SetColorTexture(DEV_GOLD[1], DEV_GOLD[2], DEV_GOLD[3], 0.08)
+        title:SetTextColor(unpack(titleColor))
+    end
+    if area.badge then
+        -- small count after the name (new errors); the name gives it room while it shows
+        local badge = CreateFrame("Frame", nil, tile)
+        badge:SetHeight(16)
+        local bg = badge:CreateTexture(nil, "ARTWORK")
+        bg:SetAllPoints()
+        bg:SetColorTexture(DEV_GOLD[1], DEV_GOLD[2], DEV_GOLD[3], 1)
+        badge.text = UI.Text(badge, 10, "CENTER", { 0.1, 0.08, 0.03 })
+        badge.text:SetPoint("CENTER", 0, 0)
+        local function Update()
+            local value = area.badge()
+            badge:SetShown(value ~= nil)
+            title:ClearAllPoints()
+            title:SetPoint("TOPLEFT", 12, -11)
+            if value then
+                badge.text:SetText(value)
+                badge:SetWidth(math.ceil(badge.text:GetUnboundedStringWidth()) + 10)
+                local room = tile:GetWidth() - 22 - badge:GetWidth() - 8
+                title:SetWidth(math.min(math.ceil(title:GetUnboundedStringWidth()) + 2, math.max(room, 40)))
+                badge:SetPoint("LEFT", title, "RIGHT", 8, 0)
+            else
+                title:SetPoint("RIGHT", -10, 0)
+            end
+        end
+        tile:HookScript("OnShow", Update)
+        tile:HookScript("OnSizeChanged", Update)
+    end
     tile:SetScript("OnEnter", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
-    tile:SetScript("OnLeave", function() hover:Hide() title:SetTextColor(unpack(UI.HEADING)) end)
+    tile:SetScript("OnLeave", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
     tile:SetScript("OnClick", onClick)
     return tile
 end
@@ -2311,6 +2359,20 @@ local function CreateWindow()
     local version = UI.Text(window.startHeader, 11, "LEFT", UI.MUTED)
     version:SetPoint("LEFT", title, "RIGHT", 8, -1)
     version:SetText(ns.VERSION)
+    if ns.ModuleLoaded("Dev") then
+        -- module mUI Dev records in the background: say so where everyone looks first
+        local dev = CreateFrame("Frame", nil, window.startHeader)
+        dev:SetHeight(16)
+        dev:SetPoint("LEFT", version, "RIGHT", 10, 1)
+        local bg = dev:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(DEV_GOLD[1], DEV_GOLD[2], DEV_GOLD[3], 0.16)
+        for _, e in ipairs(ns.AddBorder(dev)) do e:SetVertexColor(DEV_GOLD[1], DEV_GOLD[2], DEV_GOLD[3], 0.5) end
+        local label = UI.Text(dev, 10, "CENTER", DEV_GOLD)
+        label:SetPoint("CENTER")
+        label:SetText(L["DEV ON"])
+        dev:SetWidth(math.ceil(label:GetUnboundedStringWidth()) + 14)
+    end
 
     -- Header on an area page: short "mUI", back to the start page, the area's name
     window.areaHeader = CreateFrame("Frame", nil, window)

@@ -74,6 +74,7 @@ local function Where()
 end
 
 local function OnFrame(_, elapsed)
+    if not ns.Dev.Recording("stutters") then return end
     local ms = elapsed * 1000
     minute.frames = minute.frames + 1
     minute.time = minute.time + elapsed
@@ -144,6 +145,25 @@ end
 local function Reset()
     ns.root.devPerf = { started = date("%Y-%m-%d %H:%M:%S"), hitches = {}, minutes = {} }
     data = ns.root.devPerf
+end
+
+-- for the settings page and the report (Dev/Page.lua)
+ns.Dev.ClearStutters = Reset
+function ns.Dev.Stutters() return data and data.hitches or {} end
+-- recorded stutters split by cause: addons took at least half the frame, or the game itself (addons < 5 ms)
+function ns.Dev.StutterSummary()
+    local total, byAddons, byGame, slowest, slowestWhere = 0, 0, 0, 0, ""
+    for _, line in ipairs(ns.Dev.Stutters()) do
+        local ms, addons = line:match("frame (%d+) ms · game [%d.?]+ ms · addons ([%d.?]+) ms")
+        ms, addons = tonumber(ms), tonumber(addons)
+        if ms then
+            total = total + 1
+            if addons and addons >= ms / 2 then byAddons = byAddons + 1 elseif addons and addons < 5 then byGame = byGame + 1 end
+            -- loading screens (several seconds) are no stutter while playing
+            if ms > slowest and ms < 2000 then slowest, slowestWhere = ms, line:match("ms · ([^·]+) ·") or "" end
+        end
+    end
+    return total, byAddons, byGame, slowest, strtrim(slowestWhere)
 end
 
 local frame = CreateFrame("Frame")
