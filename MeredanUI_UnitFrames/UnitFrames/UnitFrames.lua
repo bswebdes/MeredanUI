@@ -140,6 +140,53 @@ local function FitIcons(count, width)
     return sizePx * px, math.floor(restPx / 2) * px
 end
 
+-- Auras per row and "only your debuffs" per frame (Settings > Buffs & debuffs). No value = the count
+-- that fits the frame width at the standard icon size, as before.
+local function FrameKey(unit)
+    if unit:match("^boss%d") then return "Boss" end
+    return ({ player = "Player", target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
+end
+local function CountFor(unit, auto)
+    local key = FrameKey(unit)
+    local value = key and ns.db["auraCount" .. key]
+    if type(value) == "number" and value >= 1 then return math.floor(value) end
+    return auto
+end
+local function OwnOnly(frameKey) return ns.db["auraOwn" .. frameKey] == true end
+
+-- "Only your debuffs": the group of other players' debuffs per frame, switched without reload
+local othersGroups = {} -- frameKey -> { { element, groupKey }, ... }
+local function TrackOthers(unit, element, groupKey)
+    local key = FrameKey(unit)
+    if not key then return end
+    othersGroups[key] = othersGroups[key] or {}
+    table.insert(othersGroups[key], { element, groupKey })
+    element:SetAuraGroupEnabled(groupKey, not OwnOnly(key))
+end
+function ns.ApplyOwnDebuffs()
+    for key, list in pairs(othersGroups) do
+        for _, entry in ipairs(list) do pcall(entry[1].SetAuraGroupEnabled, entry[1], entry[2], not OwnOnly(key)) end
+    end
+end
+
+-- Buffs only on enemies (Benny 06.12.2026): the groups are on while the unit can be attacked.
+-- Switched on target/focus change and when it turns hostile or friendly; works in combat.
+local function EnemyOnlyBuffs(self, unit, element, groups)
+    local shown
+    local function Update()
+        local hostile = UnitCanAttack("player", unit)
+        if issecretvalue and issecretvalue(hostile) then hostile = true end
+        hostile = hostile == true
+        if hostile == shown then return end
+        shown = hostile
+        for _, key in ipairs(groups) do element:SetAuraGroupEnabled(key, hostile) end
+    end
+    Update()
+    self:RegisterEvent(unit == "focus" and "PLAYER_FOCUS_CHANGED" or "PLAYER_TARGET_CHANGED", Update, true)
+    self:RegisterEvent("UNIT_FACTION", function(_, _, who) if who == unit then Update() end end)
+    self:RegisterEvent("UNIT_FLAGS", function(_, _, who) if who == unit then Update() end end)
+end
+
 -- Tooltip only for existing units (e.g. no target in test mode - Blizzard's tooltip code errors).
 local function UnitFrame_OnEnterHook(self)
     if self.unit and UnitExists(self.unit) then UnitFrame_OnEnter(self) end
@@ -290,7 +337,7 @@ local function Style(self, unit)
     S.classPowerWidth = ns.MainBarWidth() -- class bar exactly as wide as the main action bar
     S.width, S.health = FrameWidth(), ns.Snap(SIZE.health * FrameScale())
     S.auraSpacing = 4 * px
-    S.auraCount = AuraCount(S.width)
+    S.auraCount = CountFor(unit, AuraCount(S.width))
     S.aura, S.debuffInset = FitIcons(S.auraCount, S.width)
     S.buff, S.buffInset = FitIcons(S.auraCount, S.width)
     S.debuffCount = S.auraCount
@@ -560,36 +607,23 @@ local function Style(self, unit)
     -- right, longer ones to the left - when the row is full the longest drop out, never the short ones
     local buffs = CreateAuraRow(self, S, true, S.buff, S.width, S.buffInset, S.aurasAbove)
     if unit == "player" then
-        debuffs:AddGroup("HARMFUL", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
-        buffs:AddGroup("HELPFUL|!RAID_IN_COMBAT", {
+        ns.AuraGroup(debuffs, "frames", "HARMFUL", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
+        ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_IN_COMBAT", {
             maxFrameCount = S.auraCount,
             sortMethod = AuraContainerSortMethod.ExpirationOnly,
             sortDirection = AuraContainerSortDirection.Normal,
             candidateFilters = { maxDuration = 120 }, -- also excludes permanent buffs (mount, tabard)
         })
     else
-        debuffs:AddGroup("HARMFUL|PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
-        debuffs:AddGroup("HARMFUL|!PLAYER", { maxFrameCount = S.auraCount, desaturate = true })
-        -- Buffs only on enemies (Benny 06.12.2026): all of them, the ones you can remove first with
-        -- the dispel band (e.g. Enrage). Friendly targets show none. One row, like the debuffs.
+        ns.AuraGroup(debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
+        TrackOthers(unit, debuffs, ns.AuraGroup(debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.auraCount, desaturate = true }))
+        -- Buffs only on enemies: all of them, the ones you can remove first with the dispel band
+        -- (e.g. Enrage). Friendly targets show none. One row, like the debuffs.
         buffs:SetClipsChildren(true)
-        local groups = {
-            buffs:AddGroup("HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount, dispelBand = "helpful" }),
-            buffs:AddGroup("HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount }),
-        }
-        local shown
-        local function UpdateEnemyBuffs()
-            local hostile = UnitCanAttack("player", unit)
-            if issecretvalue and issecretvalue(hostile) then hostile = true end
-            hostile = hostile == true
-            if hostile == shown then return end
-            shown = hostile
-            for _, key in ipairs(groups) do buffs:SetAuraGroupEnabled(key, hostile) end
-        end
-        UpdateEnemyBuffs()
-        self:RegisterEvent(unit == "focus" and "PLAYER_FOCUS_CHANGED" or "PLAYER_TARGET_CHANGED", UpdateEnemyBuffs, true)
-        self:RegisterEvent("UNIT_FACTION", function(_, _, who) if who == unit then UpdateEnemyBuffs() end end)
-        self:RegisterEvent("UNIT_FLAGS", function(_, _, who) if who == unit then UpdateEnemyBuffs() end end)
+        EnemyOnlyBuffs(self, unit, buffs, {
+            ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount, dispelBand = "helpful" }),
+            ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount }),
+        })
     end
     self.AuraRows = { debuffs, buffs }
     self.Sizes = S
@@ -650,13 +684,14 @@ local function SmallStyle(self, unit)
     if unit == "targettarget" then
         local width = self:GetWidth()
         S.auraSpacing = 4 * px
-        S.auraCount = AuraCount(width)
+        S.auraCount = CountFor(unit, AuraCount(width))
         S.aura, S.debuffInset = FitIcons(S.auraCount, width)
         S.debuffWidth = width
         S.aurasBelow = ns.Snap(SIZE.auraOffset) + S.plateOut
         local auras = CreateAuraRow(self, S, false, S.aura, width, S.debuffInset, S.aurasBelow)
         auras:SetClipsChildren(true)
-        auras:AddGroup("HARMFUL", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
+        ns.AuraGroup(auras, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
+        TrackOthers(unit, auras, ns.AuraGroup(auras, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" }))
         self.AuraRows = { auras }
         self.Sizes = S
     end
@@ -669,6 +704,18 @@ local function SideWidth(scale)
     local width = SIDE.width * scale
     if edge then width = math.min(width, UIParent:GetRight() - edge - ns.SCREEN_MARGIN) end
     return ns.Snap(math.max(width, 120))
+end
+
+-- For the settings page and its preview: width of a frame's aura row and the count that fits it at
+-- the standard icon size (used while no own count is set). Side frames show 3 buffs on the right.
+function ns.AuraRowInfo(frameKey)
+    if frameKey == "Focus" or frameKey == "Boss" then
+        local scale = frameKey == "Focus" and FrameScale() or BossScale()
+        local width = SideWidth(scale)
+        return width, AuraCount(width, ns.Snap(SIDE.auraSize * scale)), SIDE_BUFFS
+    end
+    local width = FrameWidth()
+    return width, AuraCount(width), 0
 end
 
 local FLAG_COLORS = { Alliance = { 0.30, 0.55, 1 }, Horde = { 0.90, 0.22, 0.20 } }
@@ -684,7 +731,7 @@ local function SideStyle(self, unit)
     S.width = SideWidth(scale)
     S.step = ns.Snap(SIZE.gap) + 2 * border * px
     S.auraSpacing = 4 * px
-    S.auraCount = AuraCount(S.width, S.auraSize)
+    S.auraCount = CountFor(unit, AuraCount(S.width, S.auraSize))
     S.aura, S.debuffInset = FitIcons(S.auraCount, S.width)
     S.debuffWidth = S.width
     self:SetSize(S.width, S.health + px + S.power)
@@ -763,13 +810,22 @@ local function SideStyle(self, unit)
     local debuffMax = math.max(S.auraCount - SIDE_BUFFS, 1)
     local debuffs = CreateAuraRow(self, S, false, S.aura, S.width, S.debuffInset, S.aurasBelow)
     debuffs:SetClipsChildren(true)
-    debuffs:AddGroup("HARMFUL|PLAYER", { maxFrameCount = debuffMax, dispelBand = "harmful" })
-    debuffs:AddGroup("HARMFUL|!PLAYER", { maxFrameCount = debuffMax, desaturate = true })
+    ns.AuraGroup(debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = debuffMax, dispelBand = "harmful" })
+    TrackOthers(unit, debuffs, ns.AuraGroup(debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = debuffMax, desaturate = true }))
     local R = { px = px, near = "LEFT", far = "RIGHT", dir = 1, auraSpacing = S.auraSpacing }
     local buffs = CreateAuraRow(self, R, false, S.aura, S.width, S.debuffInset, S.aurasBelow)
     buffs:SetClipsChildren(true)
-    buffs:AddGroup("HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" })
-    buffs:AddGroup("HELPFUL|IMPORTANT", { maxFrameCount = SIDE_BUFFS - 1 })
+    if unit == "focus" then
+        -- like the target: every buff of an enemy (removable first), none on friendly units
+        EnemyOnlyBuffs(self, unit, buffs, {
+            ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" }),
+            ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = SIDE_BUFFS - 1 }),
+        })
+    else
+        -- bosses carry many permanent buffs: only removable and Blizzard's "important" ones
+        ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" })
+        ns.AuraGroup(buffs, "frames", "HELPFUL|IMPORTANT", { maxFrameCount = SIDE_BUFFS - 1 })
+    end
     self.AuraRows = { debuffs, buffs }
     self.Sizes = S
 

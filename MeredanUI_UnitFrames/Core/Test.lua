@@ -78,6 +78,9 @@ local previews = {}
 local function CreatePreviewAuras(unit, frame)
     local S = frame.Sizes
     local list = {}
+    -- "only your debuffs" (Settings > Buffs & debuffs): others' debuffs stay out of the preview too
+    local ownKey = unit:match("^boss") and "Boss" or ({ target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
+    local ownOnly = ownKey and ns.db["auraOwn" .. ownKey] == true
 
     for _, group in ipairs(SAMPLE_AURAS[unit]) do
         -- right = from the other side (enemy buffs on focus/boss rows),
@@ -93,7 +96,11 @@ local function CreatePreviewAuras(unit, frame)
         local edge = group.above and "TOP" or "BOTTOM"
         local y0 = group.above and S.aurasAbove or -S.aurasBelow
         local up = group.above and 1 or -1
-        for i, data in ipairs(group.icons) do
+        local icons = {}
+        for _, data in ipairs(group.icons) do
+            if not (ownOnly and data[5] and not group.above and not group.helpful) then icons[#icons + 1] = data end
+        end
+        for i, data in ipairs(icons) do
             if group.oneRow and i > perLine then break end
             local column, line = (i - 1) % perLine, math.floor((i - 1) / perLine)
             local button = CreateFrame("Button", nil, frame)

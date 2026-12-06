@@ -341,7 +341,7 @@ local function CreateAuraRow(self, filterOptions, size, anchor, growthX, x, y, c
     auras.showDuration = true
     auras.durationFormatter = ns.DurationFormatter
     auras.PostCreateButton = ns.StyleAuraButton
-    for _, group in ipairs(filterOptions) do auras:AddGroup(group[1], group[2]) end
+    for _, group in ipairs(filterOptions) do ns.AuraGroup(auras, "plates", group[1], group[2]) end
     return auras
 end
 

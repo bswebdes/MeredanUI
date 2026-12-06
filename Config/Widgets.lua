@@ -853,9 +853,9 @@ function UI.Page(parent)
 
     -- Text input with a button; Enter or click calls onSubmit(text). If onSubmit returns true,
     -- the field is cleared.
-    function page:RawAddInput(label, buttonLabel, onSubmit)
+    function page:RawAddInput(label, buttonLabel, onSubmit, opts)
         local row = self:Row(24)
-        RowLabel(row, label, nil, self)
+        RowLabel(row, label, opts, self)
 
         local box = UI.EditBox(row)
         self:ControlLeft(box, row)
@@ -1268,7 +1268,7 @@ function UI.Page(parent)
     page.AddDropdown = Wrapper(page.RawAddDropdown, 4)
     page.AddDualDropdown = Wrapper(page.RawAddDualDropdown, 7)
     page.AddTextField = Wrapper(page.RawAddTextField, nil)
-    page.AddInput = Wrapper(page.RawAddInput, nil)
+    page.AddInput = Wrapper(page.RawAddInput, 3)
     page.AddButton = Wrapper(page.RawAddButton, nil)
 
     return page

@@ -109,14 +109,14 @@ local function CreateContainer(name, filter, perRow, rows, iconSize, spacing, li
     local harmful = filter == "HARMFUL"
     local layout = { elementSpacing = spacing, lineSpacing = lineSpacing }
     local function Init(button) InitButton(button, iconSize, harmful) end
-    container:AddAuraGroup(filter, filter, {
+    ns.AuraGroup(container, "player", filter, { -- hidden spells: "left of the minimap"
         maxFrameCount = perRow * rows,
         -- grows left from the right edge: permanent auras rightmost, then longest to shortest remaining
         sortMethod = AuraContainerSortMethod.ExpirationOnly,
         sortDirection = AuraContainerSortDirection.Reverse,
         layout = layout,
         initializeFrame = Init,
-    })
+    }, filter)
     if not harmful then
         -- Weapon enchants (poisons, oils ...) before the buffs
         for _, slot in ipairs({ AuraContainerItemEnchantmentSlot.MainHand, AuraContainerItemEnchantmentSlot.OffHand }) do

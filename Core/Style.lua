@@ -827,6 +827,52 @@ local function DispelBorderColors(colors)
     return map
 end
 
+-- Hidden spells (Settings > Buffs & debuffs): spell IDs the player doesn't want to see. Aura groups
+-- are added through ns.AuraGroup with an area ("frames", "player" = left of the minimap, "plates");
+-- the list goes into their candidate filters and changes apply right away. Blizzard only filters
+-- where it may read the spell ID: debuffs on enemies, buffs on you and your group - not debuffs on
+-- you or buffs on enemies (AuraContainerUtil.CanApplyIdentityCandidateFilters).
+local hiddenGroups = {}
+local HIDDEN_DEFAULT_AREAS = { frames = true, player = true, plates = false }
+function ns.HiddenAuraArea(area)
+    local areas = ns.db and ns.db.auraHiddenIn
+    local on = areas and areas[area]
+    if on == nil then on = HIDDEN_DEFAULT_AREAS[area] end
+    return on == true
+end
+local function HiddenFilters(base, area)
+    local list = ns.db and ns.db.auraHidden
+    if not (list and next(list) and ns.HiddenAuraArea(area)) then return base end
+    local filters = {}
+    if base then for key, value in pairs(base) do filters[key] = value end end
+    filters.excludeSpellIDs = {}
+    for id in pairs(list) do filters.excludeSpellIDs[id] = true end
+    return filters
+end
+-- container: an oUF aura element (key = nil, AddGroup makes one) or an AuraContainer (key given)
+function ns.AuraGroup(container, area, filter, options, key)
+    -- own copy: callers may share one options table between frames (nameplates)
+    local copy = {}
+    for k, v in pairs(options or {}) do copy[k] = v end
+    options = copy
+    local base = options.candidateFilters
+    options.candidateFilters = HiddenFilters(base, area)
+    if key then
+        container:AddAuraGroup(key, filter, options)
+    else
+        key = container:AddGroup(filter, options)
+    end
+    hiddenGroups[#hiddenGroups + 1] = { container = container, key = key, base = base, area = area }
+    return key
+end
+function ns.ApplyHiddenAuras()
+    -- the buff bar holds secure cancel buttons: re-filtering moves them, so not in combat
+    if InCombatLockdown() then return ns.AfterCombat(ns.ApplyHiddenAuras) end
+    for _, group in ipairs(hiddenGroups) do
+        pcall(group.container.SetAuraGroupCandidateFilters, group.container, group.key, HiddenFilters(group.base, group.area) or {})
+    end
+end
+
 -- oUF callback for new aura buttons: 1px border inside the icon.
 -- options.dispelBand: "harmful" or "helpful" - the border becomes 2px and Blizzard
 -- tints it by dispel type (magic blue, poison green ...). The type is a secret in combat,

@@ -593,7 +593,8 @@ local PAGES = {
         key = "auras", label = L["Buffs & debuffs"], module = "UnitFrames",
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshAurasDemo) end -- preview shows changes immediately
-            page:AddTitle(L["Buffs & debuffs"], L["Your buffs and debuffs left of the minimap. The preview shows changes right away."])
+            page:AddTitle(L["Buffs & debuffs"], L["Left of the minimap and on the unit frames. The previews show changes right away."])
+            page:AddHeader(L["Left of the minimap"])
             -- buffs start at the smallest step: Standard, then two larger ones
             page:AddDropdown(L["Buff size"], function()
                 return { { value = "small", label = L["Standard"] }, { value = "medium", label = L["Large"] },
@@ -601,6 +602,241 @@ local PAGES = {
             end, Getter("auraBuffSize"), Live("auraBuffSize"), RELOAD)
             page:AddDropdown(L["Debuff size"], StageItems, Getter("auraDebuffSize"), Live("auraDebuffSize"), RELOAD)
             page:AddDropdown(L["Time remaining"], AuraTimeItems, Getter("auraTime"), Live("auraTime"), RELOAD)
+
+            -- Unit frames: auras per row (icons grow or shrink so the row stays as wide as the frame) and
+            -- "only your debuffs". The preview below shows the frame last changed.
+            local FRAMES = {
+                { key = "Player", label = L["Player"] },
+                { key = "Target", label = L["Target"] },
+                { key = "ToT", label = L["Target of target"] },
+                { key = "Focus", label = L["Focus"] },
+                { key = "Boss", label = L["Boss frames"] },
+            }
+            local previewKey, preview = "Target", nil
+            local function AutoCount(key)
+                if not ns.AuraRowInfo then return 7 end
+                local _, auto = ns.AuraRowInfo(key)
+                return auto or 7
+            end
+            local function Count(key)
+                local value = ns.db["auraCount" .. key]
+                return type(value) == "number" and value or AutoCount(key)
+            end
+            page:AddHeader(L["Auras per row on the frames"])
+            for _, frame in ipairs(FRAMES) do
+                local key = frame.key
+                page:AddSlider(frame.label, 6, 12, 1, function() return Count(key) end, function(value)
+                    -- the count that fits the frame anyway stays "automatic" (follows the frame size)
+                    ns.db["auraCount" .. key] = value ~= AutoCount(key) and value or nil
+                    previewKey = key
+                    if preview then preview:Update() end
+                end, nil, AutoCount(key), RELOAD)
+            end
+            page:AddHeader(L["Only your debuffs"])
+            local own = {}
+            for _, frame in ipairs(FRAMES) do
+                if frame.key ~= "Player" then
+                    local key = frame.key
+                    own[#own + 1] = { label = frame.label, get = function() return ns.db["auraOwn" .. key] == true end,
+                        set = function(on)
+                            ns.db["auraOwn" .. key] = on or nil
+                            if ns.ApplyOwnDebuffs then ns.ApplyOwnDebuffs() end
+                            previewKey = key
+                            if preview then preview:Update() end
+                        end }
+                end
+            end
+            page:AddCheckboxGrid(own, 2)
+
+            -- Live preview of one frame: name, health bar, aura row(s) with sample icons
+            local SAMPLE = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- debuffs (first 5 = yours)
+            local SAMPLE_BUFFS = { 134, 6673, 467 }
+            local SAMPLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
+            local box = page:Row(172) -- fixed: rows below are placed once
+            preview = CreateFrame("Frame", nil, box)
+            preview:SetAllPoints()
+            UI.Inset(preview)
+            local caption = UI.Text(preview, 11, "LEFT", UI.MUTED)
+            caption:SetPoint("TOPLEFT", 10, -8)
+            local holder = CreateFrame("Frame", nil, preview)
+            local name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
+            local bar = CreateFrame("Frame", nil, holder)
+            UI.Groove(bar)
+            local fill = bar:CreateTexture(nil, "ARTWORK")
+            fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
+            fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
+            fill:SetTexture(ns.MEDIA .. "BarShade")
+            fill:SetVertexColor(0.79, 0.63, 0.48)
+            local icons = {}
+            local function Icon(i)
+                if icons[i] then return icons[i] end
+                local f = CreateFrame("Frame", nil, holder)
+                f.tex = f:CreateTexture(nil, "ARTWORK")
+                f.tex:SetAllPoints()
+                f.edges = ns.AddItemFrame(f, 1, 2)
+                ns.InsetItemIcon(f, f.tex, 1, 2)
+                f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                f.time = UI.Text(f, 11, "CENTER")
+                f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
+                ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
+                icons[i] = f
+                return f
+            end
+            local function Place(f, size, x, y, texture, mine, time)
+                f:SetSize(size, size)
+                f:ClearAllPoints()
+                f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
+                f.tex:SetTexture(texture or 134400)
+                f.tex:SetDesaturated(not mine)
+                local r, g, b, a = unpack(ns.ITEM_EDGE)
+                if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
+                for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
+                f.time:SetText(time or "")
+                f:Show()
+            end
+            function preview:Update()
+                local key = previewKey
+                local width, _, sideBuffs = 235, 7, 0
+                if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
+                local count = math.max(Count(key), 1)
+                local px = ns.PixelSize()
+                local gap = 4 * px
+                local size = math.floor((width - (count - 1) * gap) / count / px) * px
+                local enemy = key ~= "Player"
+                local ownOnly = ns.db["auraOwn" .. key] == true
+                local label
+                for _, frame in ipairs(FRAMES) do if frame.key == key then label = frame.label end end
+                caption:SetText(L["Preview: %s"]:format(label or key))
+                holder:ClearAllPoints()
+                holder:SetSize(width, 150)
+                holder:SetPoint("TOP", preview, "TOP", 0, -26)
+                for _, f in ipairs(icons) do f:Hide() end
+                local y = 0
+                local side = key == "Focus" or key == "Boss"
+                local index = 0
+                -- buffs above the name: player (short buffs) and target (enemy buffs)
+                if key == "Player" or key == "Target" then
+                    for i = 1, 2 do
+                        index = index + 1
+                        Place(Icon(index), size, width - i * size - (i - 1) * gap, 0, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                    end
+                    y = -(size + 4)
+                end
+                name:ClearAllPoints()
+                name:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
+                name:SetText(key == "Player" and (UnitName("player") or "Koratal"):upper() or (key == "Boss" and "GNARLPINE AMBUSHER" or "L. FELGUARD"))
+                y = y - 22
+                local barHeight = side and ns.Snap(22) or ns.Snap(28)
+                bar:ClearAllPoints()
+                bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
+                bar:SetSize(width, barHeight)
+                fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
+                y = y - barHeight - ns.Snap(6)
+                -- debuffs: yours first, then others (gray) unless "only yours"; side frames keep
+                -- room for 3 buffs on the right
+                local debuffSlots = side and math.max(count - sideBuffs, 1) or count
+                local shown = 0
+                for i = 1, #SAMPLE do
+                    local mine = i <= 5 or not enemy
+                    if shown < debuffSlots and (mine or not ownOnly) then
+                        shown = shown + 1
+                        index = index + 1
+                        Place(Icon(index), size, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SAMPLE[i]), mine, SAMPLE_TIME[i])
+                    end
+                end
+                if side then
+                    for i = 1, math.min(sideBuffs, 2) do
+                        index = index + 1
+                        Place(Icon(index), size, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                    end
+                end
+            end
+            box.Refresh = function() preview:Update() end
+            preview:Update()
+
+            -- Hidden spells: by ID or name, applied right away (candidate filters, Core/Style.lua)
+            page:AddHeader(L["Hidden spells"])
+            local list
+            page:AddInput(L["Spell ID or name"], L["Add"], function(text)
+                text = strtrim(text or "")
+                if text == "" then return end
+                local id = tonumber(text)
+                if not id then
+                    local info = C_Spell.GetSpellInfo(text)
+                    id = info and info.spellID
+                end
+                if not (id and C_Spell.GetSpellName(id)) then
+                    ns.Print(L["Unknown spell. Enter its ID (Settings > Tooltip > Show IDs shows it)."])
+                    return
+                end
+                ns.db.auraHidden = ns.db.auraHidden or {}
+                ns.db.auraHidden[id] = true
+                ns.ApplyHiddenAuras()
+                if list then list:Refresh() end
+                return true
+            end, Help(L["Works on debuffs on enemies and on buffs on you and your group. Debuffs on you and buffs on enemies can't be hidden (Blizzard). Every rank of a spell has its own ID."]))
+            local LINE = 24
+            list = page:Row(LINE * 5 + 8)
+            UI.Inset(list)
+            local area = UI.ScrollArea(list)
+            area:SetPoint("TOPLEFT", 6, -4)
+            area:SetPoint("BOTTOMRIGHT", -14, 4)
+            local empty = UI.Text(list, 12, "LEFT", UI.MUTED)
+            empty:SetPoint("TOPLEFT", 10, -10)
+            empty:SetText(L["No spells hidden"])
+            local lines = {}
+            function list:Refresh()
+                local ids = {}
+                for id in pairs(ns.db.auraHidden or {}) do ids[#ids + 1] = id end
+                table.sort(ids, function(a, b) return (C_Spell.GetSpellName(a) or "") < (C_Spell.GetSpellName(b) or "") end)
+                for _, line in ipairs(lines) do line:Hide() end
+                for i, id in ipairs(ids) do
+                    local line = lines[i]
+                    if not line then
+                        line = CreateFrame("Frame", nil, area.child)
+                        line:SetHeight(LINE)
+                        line.icon = line:CreateTexture(nil, "ARTWORK")
+                        line.icon:SetSize(18, 18)
+                        line.icon:SetPoint("LEFT", 2, 0)
+                        line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                        line.name = UI.Text(line, 12, "LEFT")
+                        line.name:SetPoint("LEFT", line.icon, "RIGHT", 8, 0)
+                        line.id = UI.Text(line, 11, "RIGHT", UI.MUTED)
+                        line.remove = UI.IconButton(line, "Close", nil, 20)
+                        line.remove:SetPoint("RIGHT")
+                        line.id:SetPoint("RIGHT", line.remove, "LEFT", -8, 0)
+                        lines[i] = line
+                    end
+                    line:ClearAllPoints()
+                    line:SetPoint("TOPLEFT", 0, -(i - 1) * LINE)
+                    line:SetPoint("RIGHT", area, "RIGHT")
+                    line.icon:SetTexture(C_Spell.GetSpellTexture(id) or 134400)
+                    line.name:SetText(C_Spell.GetSpellName(id) or ("#" .. id))
+                    line.id:SetText(id)
+                    line.remove:SetScript("OnClick", function()
+                        if ns.db.auraHidden then ns.db.auraHidden[id] = nil end
+                        ns.ApplyHiddenAuras()
+                        list:Refresh()
+                    end)
+                    line:Show()
+                end
+                empty:SetShown(#ids == 0)
+                area:SetContentHeight(#ids * LINE)
+            end
+            local function Area(key)
+                return { get = function() return ns.HiddenAuraArea(key) end, set = function(on)
+                    ns.db.auraHiddenIn = ns.db.auraHiddenIn or {}
+                    ns.db.auraHiddenIn[key] = on
+                    ns.ApplyHiddenAuras()
+                end }
+            end
+            local areas = { Area("frames"), Area("player") }
+            areas[1].label, areas[2].label = L["Unit frames"], L["Left of the minimap"]
+            if ns.ModuleLoaded("Nameplates") then
+                areas[3] = Area("plates")
+                areas[3].label = L["Nameplates"]
+            end
+            page:AddCheckboxGrid(areas, 3)
         end,
     },
     {
