@@ -653,15 +653,16 @@ local function CreateWindow()
     page.screen = screen
     page.caption = UI.Text(page, 11, "LEFT", UI.MUTED)
     page.caption:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -8)
-    page.tierIntro = UI.Text(page, 12, "LEFT")
-    page.tierIntro:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -10)
+    -- tier step: no mini screen, the text takes its place (one column: page 408 high, text ends at ~260)
+    page.tierIntro = UI.Text(page, 13, "LEFT")
+    page.tierIntro:SetPoint("TOPLEFT", screen, "TOPLEFT", 0, 0)
     page.tierIntro:SetWidth(SHOT_W)
     page.diff = {}
     for i = 1, TIER_ITEMS do
-        local text = UI.Text(page, 11, "LEFT")
-        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-        text:SetPoint("TOPLEFT", page.tierIntro, "BOTTOMLEFT", col * (SHOT_W / 2), -8 - row * 18)
-        text:SetWidth(SHOT_W / 2 - 8)
+        local text = UI.Text(page, 12, "LEFT")
+        text:SetPoint("TOPLEFT", page.tierIntro, "BOTTOMLEFT", 0, -12 - (i - 1) * 22)
+        text:SetWidth(SHOT_W)
+        text:SetWordWrap(false)
         page.diff[i] = text
     end
     window.page = page
@@ -830,7 +831,7 @@ Render = function()
     -- Mini screen + differences for the style step; the extras step uses the whole width instead
     DrawScreen(page.screen)
     local isStyle = step.id == "style"
-    page.screen:SetShown(not step.extras)
+    page.screen:SetShown(not step.extras and not isStyle)
     page.caption:SetShown(not isStyle and not step.extras)
     page.caption:SetText(done and L["This is how your screen will look."] or L["Preview of your choice"])
     local tierText = TIER_TEXT[st.style] or TIER_TEXT.comfort
