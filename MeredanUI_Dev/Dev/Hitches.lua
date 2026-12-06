@@ -17,6 +17,8 @@ local MAX_HITCHES, MAX_MINUTES = 400, 240
 local Profiler = C_AddOnProfiler
 local Metric = Enum.AddOnProfilerMetric
 
+local function Round(value) return math.floor((value or 0) * 10 + 0.5) / 10 end
+
 local data
 local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0 }
 -- mUI's own event handlers in this frame (Core.lua's dispatcher reports each one): the profiler books
@@ -33,8 +35,6 @@ local function TopEvents()
     for i = 1, math.min(5, #list) do out[i] = list[i][1] .. " " .. Round(list[i][2]) end
     return table.concat(out, ", ")
 end
-
-local function Round(value) return math.floor((value or 0) * 10 + 0.5) / 10 end
 
 local function Push(list, entry, max)
     list[#list + 1] = entry
