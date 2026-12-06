@@ -570,7 +570,26 @@ local function Style(self, unit)
     else
         debuffs:AddGroup("HARMFUL|PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
         debuffs:AddGroup("HARMFUL|!PLAYER", { maxFrameCount = S.auraCount, desaturate = true })
-        buffs:AddGroup("HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 8, dispelBand = "helpful" })
+        -- Buffs only on enemies (Benny 06.12.2026): all of them, the ones you can remove first with
+        -- the dispel band (e.g. Enrage). Friendly targets show none. One row, like the debuffs.
+        buffs:SetClipsChildren(true)
+        local groups = {
+            buffs:AddGroup("HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount, dispelBand = "helpful" }),
+            buffs:AddGroup("HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount }),
+        }
+        local shown
+        local function UpdateEnemyBuffs()
+            local hostile = UnitCanAttack("player", unit)
+            if issecretvalue and issecretvalue(hostile) then hostile = true end
+            hostile = hostile == true
+            if hostile == shown then return end
+            shown = hostile
+            for _, key in ipairs(groups) do buffs:SetAuraGroupEnabled(key, hostile) end
+        end
+        UpdateEnemyBuffs()
+        self:RegisterEvent(unit == "focus" and "PLAYER_FOCUS_CHANGED" or "PLAYER_TARGET_CHANGED", UpdateEnemyBuffs, true)
+        self:RegisterEvent("UNIT_FACTION", function(_, _, who) if who == unit then UpdateEnemyBuffs() end end)
+        self:RegisterEvent("UNIT_FLAGS", function(_, _, who) if who == unit then UpdateEnemyBuffs() end end)
     end
     self.AuraRows = { debuffs, buffs }
     self.Sizes = S
