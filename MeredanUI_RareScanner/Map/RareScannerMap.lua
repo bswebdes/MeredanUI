@@ -201,8 +201,10 @@ end
 
 -- mUI item frame around an icon cell (the icon itself is a text texture and can't be framed): a frame
 -- on top of the cell, centred on the icon, like the bag slots; hidden when the cell holds text again
+local ICON_FRAMES = false -- off: the frame sat in the wrong place (06.12.), to be redone
 local function FrameIcon(cell, size)
     local frame = cell.muiItemFrame
+    if not ICON_FRAMES then size = nil end
     if not size then
         if frame then frame:Hide() end
         return
