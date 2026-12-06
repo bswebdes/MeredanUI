@@ -35,11 +35,12 @@ function ns.SetProbeSink(sink) probeSink = sink end
 function ns.ProbesOn() return active or probeSink ~= nil end
 
 local ProbeEnter, ProbeLeave = ns.ProbeEnter, ns.ProbeLeave -- coverage (Core.lua)
-local function Finish(name, start, ...)
+-- kb = garbage the call made (memory growth; a collection during the call shows as 0)
+local function Finish(name, start, startKB, ...)
     local ms = debugprofilestop() - start
     ProbeLeave(ms)
     if active then Record(probes, name, ms) end
-    if probeSink then probeSink(name, ms) end
+    if probeSink then probeSink(name, ms, collectgarbage("count") - startKB) end
     return ...
 end
 
@@ -48,7 +49,7 @@ function ns.PerfProbe(name, fn)
     return function(...)
         if not (active or probeSink) then return fn(...) end
         ProbeEnter()
-        return Finish(name, debugprofilestop(), fn(...))
+        return Finish(name, debugprofilestop(), collectgarbage("count"), fn(...))
     end
 end
 
@@ -182,8 +183,8 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", "Perf.lua:185", FoldSession)
-ns:On("PLAYER_LOGIN", "Perf.lua:186", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:186", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:187", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
     -- a forgotten run (the stutter recorder keeps its own targets now): end it after 30 min of play

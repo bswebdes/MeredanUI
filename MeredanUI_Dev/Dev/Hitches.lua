@@ -31,11 +31,22 @@ local minute = { frames = 0, time = 0, drops = 0, worst = 0, started = 0, garbag
 -- two sets each, this frame's and the one before (swapped every frame): the profiler's numbers are
 -- for the last finished frame, which may be either set
 local frameEvents, prevEvents = {}, {}
-local function EventSink(event, ms) frameEvents[event] = (frameEvents[event] or 0) + ms end
+-- garbage per named part over the minute (kb > 0 only; nested parts count in their parent too)
+local minuteGarbage = {}
+local function AddGarbage(name, kb)
+    if kb and kb > 0 then minuteGarbage[name] = (minuteGarbage[name] or 0) + kb end
+end
+local function EventSink(event, ms, kb)
+    frameEvents[event] = (frameEvents[event] or 0) + ms
+    AddGarbage(event, kb)
+end
 -- the same for mUI's probes (ns.PerfProbe): map layers and map events, tracker, nameplates and more.
 -- Probes nest (a map event contains the layer it refreshes), so the numbers overlap.
 local frameParts, prevParts = {}, {}
-local function ProbeSink(name, ms) frameParts[name] = (frameParts[name] or 0) + ms end
+local function ProbeSink(name, ms, kb)
+    frameParts[name] = (frameParts[name] or 0) + ms
+    AddGarbage(name, kb)
+end
 local merged = {}
 local function TopOf(store, prev)
     wipe(merged)
@@ -121,9 +132,16 @@ local function OnFrame(_, elapsed)
     wipe(frameEvents)
     wipe(frameParts)
     if minute.time >= 60 then
-        Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · garbage %d KB (all addons) · busiest: %s"):format(date("%H:%M"),
+        -- who made the garbage: the five named parts with the most
+        local makers = {}
+        for name, kb in pairs(minuteGarbage) do makers[#makers + 1] = { name, kb } end
+        table.sort(makers, function(a, b) return a[2] > b[2] end)
+        local top = {}
+        for i = 1, math.min(5, #makers) do top[i] = makers[i][1] .. " " .. math.floor(makers[i][2]) end
+        wipe(minuteGarbage)
+        Push(data.minutes, ("%s  %d fps · %d drops · slowest %d ms · garbage %d KB (all addons) · garbage by mUI: %s · busiest: %s"):format(date("%H:%M"),
             math.floor(minute.frames / minute.time + 0.5), minute.drops, math.floor(minute.worst + 0.5),
-            math.floor(minute.garbage + 0.5), Top(Metric.RecentAverageTime, 3)), MAX_MINUTES)
+            math.floor(minute.garbage + 0.5), table.concat(top, ", "), Top(Metric.RecentAverageTime, 3)), MAX_MINUTES)
         minute.frames, minute.time, minute.drops, minute.worst, minute.garbage = 0, 0, 0, 0, 0
     end
 end
@@ -257,7 +275,7 @@ local savedStartup
 ns:On("PLAYER_ENTERING_WORLD", function()
     if savedStartup then return end
     savedStartup = true
-    ns.After("Timer Hitches.lua:260", 1, function() pcall(SaveStartup) end) -- after every login handler ran
+    ns.After("Timer Hitches.lua:278", 1, function() pcall(SaveStartup) end) -- after every login handler ran
 end)
 
 ns.AddCommand("dev", nil, function(arg)

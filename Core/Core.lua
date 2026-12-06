@@ -236,11 +236,11 @@ local function DispatchTimed(frame, event, ...)
     for i = 1, #list do
         local fn = list[i]
         ns.ProbeEnter()
-        local start = debugprofilestop()
+        local start, startKB = debugprofilestop(), collectgarbage("count")
         SafeCall(fn, event, ...)
         local ms = debugprofilestop() - start
         ns.ProbeLeave(ms)
-        eventSink(Label(event, fn), ms)
+        eventSink(Label(event, fn), ms, collectgarbage("count") - startKB)
     end
 end
 function ns.SetEventSink(sink)
