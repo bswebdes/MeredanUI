@@ -198,8 +198,9 @@ local function SkinTooltips()
             tooltip.muiInnerHooked = true
             hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
             hooksecurefunc(tooltip, "Clear", ClearGems)
-            tooltip:HookScript("OnShow", function(self) pcall(CropIcons, self) end)
-            tooltip:HookScript("OnHide", ClearGems)
+            -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
+            hooksecurefunc(tooltip, "Show", function(self) pcall(CropIcons, self) end)
+            hooksecurefunc(tooltip, "Hide", ClearGems)
         end
     end)
 end
