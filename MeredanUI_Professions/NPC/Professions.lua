@@ -389,21 +389,6 @@ local function Row(i)
     row.profit:SetPoint("RIGHT", -8, 0)
     row.profit:SetWidth(76)
     row.count = UI.Text(row, 12, "RIGHT", UI.MUTED)
-    -- what the three numbers mean (#60); motion only, clicks still reach the row
-    local countHit = CreateFrame("Frame", nil, row)
-    countHit:SetAllPoints(row.count)
-    countHit:SetMouseClickEnabled(false)
-    ns.SetScript(countHit, "OnEnter", "OnEnter Professions.lua:396", function()
-        local e = row.entry
-        if not (e and e.stock and row.countInfo) then return end
-        GameTooltip:SetOwner(countHit, "ANCHOR_TOP")
-        GameTooltip:SetText(L["Craftable"], 1, 1, 1)
-        GameTooltip:AddDoubleLine(L["From your bags"], e.count, 0.8, 0.8, 0.8, 1, 1, 1)
-        GameTooltip:AddDoubleLine(L["With bank and alts"], e.stock, 0.8, 0.8, 0.8, 1, 1, 1)
-        GameTooltip:AddDoubleLine(L["Buying vendor reagents too"], e.vendor == math.huge and "∞" or e.vendor, 0.8, 0.8, 0.8, 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    ns.SetScript(countHit, "OnLeave", "OnLeave Professions.lua:406", function() GameTooltip:Hide() end)
     row.count:SetPoint("RIGHT", row.profit, "LEFT", -6, 0)
     -- status icons: small frames so they can explain themselves on hover
     row.flags = {}
@@ -415,8 +400,8 @@ local function Row(i)
         flag.key = spec.key
         flag:SetMouseMotionEnabled(true)
         flag:SetMouseClickEnabled(false) -- clicks still select the recipe row
-        ns.SetScript(flag, "OnEnter", "OnEnter Professions.lua:418", StatusTooltip)
-        ns.SetScript(flag, "OnLeave", "OnLeave Professions.lua:419", function() GameTooltip:Hide() end)
+        ns.SetScript(flag, "OnEnter", "OnEnter Professions.lua:403", StatusTooltip)
+        ns.SetScript(flag, "OnLeave", "OnLeave Professions.lua:404", function() GameTooltip:Hide() end)
         row.flags[i] = flag
     end
     row.star = UI.Icon(row, "Star", 12, { 1, 0.82, 0 })
@@ -429,9 +414,9 @@ local function Row(i)
     row.name:SetPoint("LEFT", holder, "RIGHT", 10, 0)
     row.name:SetPoint("RIGHT", row.star, "LEFT", -6, 0)
     row.name:SetWordWrap(false)
-    ns.SetScript(row, "OnEnter", "OnEnter Professions.lua:432", function(self) ns.UI.CardTintState(self.tint, self.selected, true) end)
-    ns.SetScript(row, "OnLeave", "OnLeave Professions.lua:433", function(self) ns.UI.CardTintState(self.tint, self.selected, false) end)
-    ns.SetScript(row, "OnClick", "OnClick Professions.lua:434", function(self, button)
+    ns.SetScript(row, "OnEnter", "OnEnter Professions.lua:417", function(self) ns.UI.CardTintState(self.tint, self.selected, true) end)
+    ns.SetScript(row, "OnLeave", "OnLeave Professions.lua:418", function(self) ns.UI.CardTintState(self.tint, self.selected, false) end)
+    ns.SetScript(row, "OnClick", "OnClick Professions.lua:419", function(self, button)
         local id = self.entry and self.entry.id
         if not id then return end
         if IsModifiedClick("CHATLINK") then
@@ -460,7 +445,7 @@ local function Header(i)
     header.text:SetPoint("LEFT", 8, 0)
     header.sign = UI.Text(header, 14, "RIGHT", UI.MUTED)
     header.sign:SetPoint("RIGHT", -8, 0)
-    ns.SetScript(header, "OnClick", "OnClick Professions.lua:463", function(self)
+    ns.SetScript(header, "OnClick", "OnClick Professions.lua:448", function(self)
         collapsed[self.key] = not IsCollapsed(self.key)
         window.Refresh()
     end)
@@ -606,14 +591,14 @@ local function MatCard(i)
         end
         self.name:SetPoint("RIGHT", self.count, "LEFT", -6, 0)
     end
-    ns.SetScript(card, "OnEnter", "OnEnter Professions.lua:609", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Professions.lua:594", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    ns.SetScript(card, "OnLeave", "OnLeave Professions.lua:615", function() GameTooltip:Hide() end)
-    ns.SetScript(card, "OnClick", "OnClick Professions.lua:616", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave Professions.lua:600", function() GameTooltip:Hide() end)
+    ns.SetScript(card, "OnClick", "OnClick Professions.lua:601", function(self)
         if self.itemID and IsModifiedClick() then
             local _, link = C_Item.GetItemInfo(self.itemID)
             HandleModifiedItemClick(link)
@@ -750,7 +735,7 @@ local function CraftRecipeID(id, count)
     recipe.ShowAmount()
     -- refused without any cast (reagent missing, moving ...): the countdown driver only runs for the
     -- recipe shown in the details, so end the run here too
-    ns.After("Timer Professions.lua:753", IDLE_LIMIT + 0.5, function()
+    ns.After("Timer Professions.lua:738", IDLE_LIMIT + 0.5, function()
         if crafting == id and craftDone == 0 and not casting then StopCountdown() end
     end)
 end
@@ -861,7 +846,7 @@ local function CreateProfitDock()
     local UI = ns.UI
     local dock = DockFrame(L["Profit"])
     dock:SetHeight(196)
-    ns.SetScript(dock.close, "OnClick", "OnClick Professions.lua:864", function() SetDock("profit", false) end)
+    ns.SetScript(dock.close, "OnClick", "OnClick Professions.lua:849", function() SetDock("profit", false) end)
     dock.rows = {}
     local labels = { L["Auction value"], L["Auction cut"], L["Materials (cheapest way)"] }
     local tips = { L["What one craft sells for, from your auction scan."], L["5 % fee when it sells."],
@@ -876,13 +861,13 @@ local function CreateProfitDock()
         row.label:SetText(label)
         row.value = UI.Text(row, 12, "RIGHT")
         row.value:SetPoint("RIGHT")
-        ns.SetScript(row, "OnEnter", "OnEnter Professions.lua:879", function(self)
+        ns.SetScript(row, "OnEnter", "OnEnter Professions.lua:864", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:SetText(label, 1, 1, 1)
             GameTooltip:AddLine(tips[i], 0.6, 0.6, 0.6, true)
             GameTooltip:Show()
         end)
-        ns.SetScript(row, "OnLeave", "OnLeave Professions.lua:885", function() GameTooltip:Hide() end)
+        ns.SetScript(row, "OnLeave", "OnLeave Professions.lua:870", function() GameTooltip:Hide() end)
         dock.rows[i] = row
     end
     local line = dock:CreateTexture(nil, "ARTWORK")
@@ -971,7 +956,7 @@ local function StepCard(i)
     card.action = UI.Button(card, "", nil, 88)
     card.action:SetHeight(26)
     card.action:SetPoint("TOPRIGHT", -8, -10)
-    ns.HookScript(card.action, "OnLeave", "OnLeave Professions.lua:974", function(self)
+    ns.HookScript(card.action, "OnLeave", "OnLeave Professions.lua:959", function(self)
         self.Text:SetTextColor(unpack(self.live and UI.ACCENT or UI.MUTED)) -- the bevel resets it
     end)
     card.remove = UI.IconButton(card, "Close", nil, 16)
@@ -996,18 +981,18 @@ local function StepCard(i)
     card.need:SetPoint("LEFT", card.num, "LEFT", 36, 0)
     card.need:SetPoint("RIGHT", -8, 0)
     card.need:SetWordWrap(true)
-    ns.SetScript(card, "OnEnter", "OnEnter Professions.lua:999", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Professions.lua:984", function(self)
         UI.CardTintState(self.tint, false, true)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    ns.SetScript(card, "OnLeave", "OnLeave Professions.lua:1006", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave Professions.lua:991", function(self)
         UI.CardTintState(self.tint, false, false)
         GameTooltip:Hide()
     end)
-    ns.SetScript(card, "OnClick", "OnClick Professions.lua:1010", function(self) -- show the recipe (and open its profession)
+    ns.SetScript(card, "OnClick", "OnClick Professions.lua:995", function(self) -- show the recipe (and open its profession)
         if tradeOpen and self.skill == (CurrentProfession() or {}).skillLine then
             selectedID, amount = self.recipeID, 1
             window.Refresh()
@@ -1016,13 +1001,13 @@ local function StepCard(i)
             C_TradeSkillUI.OpenTradeSkill(self.skill)
         end
     end)
-    ns.SetScript(card.remove, "OnEnter", "OnEnter Professions.lua:1019", function(self)
+    ns.SetScript(card.remove, "OnEnter", "OnEnter Professions.lua:1004", function(self)
         self.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Remove from queue"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(card.remove, "OnLeave", "OnLeave Professions.lua:1025", function(self)
+    ns.SetScript(card.remove, "OnLeave", "OnLeave Professions.lua:1010", function(self)
         self.icon:SetVertexColor(unpack(UI.MUTED))
         GameTooltip:Hide()
     end)
@@ -1048,14 +1033,14 @@ local function BuyLine(i)
     line.name:SetPoint("LEFT", line.icon, "RIGHT", 6, 0)
     line.name:SetPoint("RIGHT", line.where, "LEFT", -8, 0)
     line.name:SetWordWrap(false)
-    ns.SetScript(line, "OnEnter", "OnEnter Professions.lua:1051", function(self)
+    ns.SetScript(line, "OnEnter", "OnEnter Professions.lua:1036", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetItemByID(self.itemID)
         if self.ahOpen then GameTooltip:AddLine(L["Click: search in the auction house"], 0.56, 0.8, 0.71) end
         GameTooltip:Show()
     end)
-    ns.SetScript(line, "OnLeave", "OnLeave Professions.lua:1057", function() GameTooltip:Hide() end)
-    ns.SetScript(line, "OnClick", "OnClick Professions.lua:1058", function(self)
+    ns.SetScript(line, "OnLeave", "OnLeave Professions.lua:1042", function() GameTooltip:Hide() end)
+    ns.SetScript(line, "OnClick", "OnClick Professions.lua:1043", function(self)
         if IsModifiedClick() then
             local _, link = C_Item.GetItemInfo(self.itemID)
             if link then HandleModifiedItemClick(link) end
@@ -1082,19 +1067,19 @@ end
 local function CreateQueueDock() -- mui:needs CraftQueue
     local UI, Q = ns.UI, ns.CraftQueue
     local dock = DockFrame(L["Queue"])
-    ns.SetScript(dock.close, "OnClick", "OnClick Professions.lua:1085", function() SetDock("queue", false) end)
+    ns.SetScript(dock.close, "OnClick", "OnClick Professions.lua:1070", function() SetDock("queue", false) end)
     dock.cards, dock.buys = {}, {}
     dock.clear = UI.IconButton(dock, "Broom", function()
         Q.Clear()
         window.Refresh()
     end, 20)
     dock.clear:SetPoint("RIGHT", dock.close, "LEFT", -6, 0)
-    ns.HookScript(dock.clear, "OnEnter", "OnEnter Professions.lua:1092", function(self)
+    ns.HookScript(dock.clear, "OnEnter", "OnEnter Professions.lua:1077", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Clear queue"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(dock.clear, "OnLeave", "OnLeave Professions.lua:1097", function() GameTooltip:Hide() end)
+    ns.HookScript(dock.clear, "OnLeave", "OnLeave Professions.lua:1082", function() GameTooltip:Hide() end)
     dock.sub:SetPoint("RIGHT", dock.clear, "LEFT", -6, 0)
     -- a learned profession whose recipes mUI never saw: the queue can't plan its intermediates
     dock.hint = CreateFrame("Frame", nil, dock)
@@ -1190,7 +1175,7 @@ local function UpdateQueue(profession)
     q.hint:SetShown(unseen ~= nil)
     if unseen then
         q.hint.text:SetText(L["Open %s once so the queue knows its recipes."]:format(unseen.name))
-        ns.SetScript(q.hint.open, "OnClick", "OnClick Professions.lua:1193", function() OpenProfession(unseen) end)
+        ns.SetScript(q.hint.open, "OnClick", "OnClick Professions.lua:1178", function() OpenProfession(unseen) end)
     end
 
     local y = 0
@@ -1245,9 +1230,9 @@ local function UpdateQueue(profession)
         card.action.Text:SetText(label)
         card.action.live = live
         card.action.Text:SetTextColor(unpack(live and UI.ACCENT or UI.MUTED))
-        ns.SetScript(card.action, "OnClick", "OnClick Professions.lua:1248", function() if onClick then onClick() end end)
+        ns.SetScript(card.action, "OnClick", "OnClick Professions.lua:1233", function() if onClick then onClick() end end)
         card.remove:SetShown(step.goal and true or false)
-        ns.SetScript(card.remove, "OnClick", "OnClick Professions.lua:1250", function()
+        ns.SetScript(card.remove, "OnClick", "OnClick Professions.lua:1235", function()
             Q.Remove(step.id)
             window.Refresh()
         end)
@@ -1376,7 +1361,7 @@ local function SpellButton(parent, i)
     button:RegisterForClicks("AnyUp")
     button:SetAttribute("useOnKeyDown", false)
     button:RegisterForDrag("LeftButton")
-    ns.SetScript(button, "OnDragStart", "OnDragStart Professions.lua:1379", function(self)
+    ns.SetScript(button, "OnDragStart", "OnDragStart Professions.lua:1364", function(self)
         if self.spellID and not InCombatLockdown() then C_Spell.PickupSpell(self.spellID) end
     end)
     button:SetHeight(SPELL_CARD_H)
@@ -1402,7 +1387,7 @@ local function SpellButton(parent, i)
     button.sub:SetPoint("TOPLEFT", holder, "RIGHT", 10, -3)
     button.sub:SetPoint("RIGHT", -8, 0)
     button.sub:SetWordWrap(false)
-    ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:1405", function(self)
+    ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:1390", function(self)
         bg:SetColorTexture(1, 1, 1, 0.04)
         if self.spellID then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1412,7 +1397,7 @@ local function SpellButton(parent, i)
             GameTooltip:Show()
         end
     end)
-    ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:1415", function()
+    ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:1400", function()
         bg:SetColorTexture(1, 1, 1, 0)
         GameTooltip:Hide()
     end)
@@ -1430,7 +1415,7 @@ local function Card(slot)
     card.art = card:CreateTexture(nil, "BACKGROUND", nil, 1)
     card.art:SetAllPoints()
     card.art:SetVertexColor(0.6, 0.6, 0.6) -- art visible but dimmed
-    ns.SetScript(card, "OnSizeChanged", "OnSizeChanged Professions.lua:1433", function(self) if self.atlas then FillArt(self.art, self.atlas) end end)
+    ns.SetScript(card, "OnSizeChanged", "OnSizeChanged Professions.lua:1418", function(self) if self.atlas then FillArt(self.art, self.atlas) end end)
     card.shade = card:CreateTexture(nil, "BACKGROUND", nil, 2)
     card.shade:SetAllPoints()
     card.shade:SetColorTexture(1, 1, 1, 1)
@@ -1448,14 +1433,14 @@ local function Card(slot)
     card.icon = holder:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(holder, card.icon, nil, 2)
     card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    ns.SetScript(holder, "OnClick", "OnClick Professions.lua:1451", function() OpenProfession(card.entry) end)
+    ns.SetScript(holder, "OnClick", "OnClick Professions.lua:1436", function() OpenProfession(card.entry) end)
     -- Dragging the icon picks up the profession's recipe spell for the action bar
     holder:RegisterForDrag("LeftButton")
-    ns.SetScript(holder, "OnDragStart", "OnDragStart Professions.lua:1454", function()
+    ns.SetScript(holder, "OnDragStart", "OnDragStart Professions.lua:1439", function()
         local entry = card.entry
         if entry and entry.spellID and not InCombatLockdown() then C_Spell.PickupSpell(entry.spellID) end
     end)
-    ns.SetScript(holder, "OnEnter", "OnEnter Professions.lua:1458", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter Professions.lua:1443", function(self)
         if not (card.entry and card.entry.hasRecipes) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         -- The recipe spell may be named differently from the profession - append it then
@@ -1465,7 +1450,7 @@ local function Card(slot)
         GameTooltip:AddLine(L["Drag onto an action bar to place it there."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave Professions.lua:1468", function() GameTooltip:Hide() end)
+    ns.SetScript(holder, "OnLeave", "OnLeave Professions.lua:1453", function() GameTooltip:Hide() end)
     card.holder = holder
     card.name = UI.Text(card, primary and 15 or 14, "LEFT")
     card.name:SetPoint("TOPLEFT", holder, "TOPRIGHT", 10, -4)
@@ -1499,17 +1484,17 @@ local function Card(slot)
         UI.Bevel(card.unlearn)
         local cross = UI.Icon(card.unlearn, "Close", 14, RED)
         cross:SetPoint("CENTER")
-        ns.SetScript(card.unlearn, "OnClick", "OnClick Professions.lua:1502", function()
+        ns.SetScript(card.unlearn, "OnClick", "OnClick Professions.lua:1487", function()
             if card.entry then StaticPopup_Show("UNLEARN_SKILL", card.entry.name, nil, card.entry.skillLine) end
         end)
-        ns.SetScript(card.unlearn, "OnEnter", "OnEnter Professions.lua:1505", function(self)
+        ns.SetScript(card.unlearn, "OnEnter", "OnEnter Professions.lua:1490", function(self)
             self.muiBevel("hover")
             cross:SetVertexColor(unpack(RED_HOVER))
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L["Unlearn"], 1, 0.38, 0.38)
             GameTooltip:Show()
         end)
-        ns.SetScript(card.unlearn, "OnLeave", "OnLeave Professions.lua:1512", function(self)
+        ns.SetScript(card.unlearn, "OnLeave", "OnLeave Professions.lua:1497", function(self)
             self.muiBevel("normal")
             cross:SetVertexColor(unpack(RED))
             GameTooltip:Hide()
@@ -1665,14 +1650,14 @@ local function Tab(i)
     tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     tab.active = ns.AddBorder(tab, true, 2)
     for _, e in ipairs(tab.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
-    ns.SetScript(tab, "OnEnter", "OnEnter Professions.lua:1668", function(self)
+    ns.SetScript(tab, "OnEnter", "OnEnter Professions.lua:1653", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.label or "", 1, 1, 1)
         if self.entry and not self.entry.hasRecipes then GameTooltip:AddLine(L["No recipes – use the spell on the overview."], 0.8, 0.8, 0.8, true) end
         GameTooltip:Show()
     end)
-    ns.SetScript(tab, "OnLeave", "OnLeave Professions.lua:1674", function() GameTooltip:Hide() end)
-    ns.SetScript(tab, "OnClick", "OnClick Professions.lua:1675", function(self)
+    ns.SetScript(tab, "OnLeave", "OnLeave Professions.lua:1659", function() GameTooltip:Hide() end)
+    ns.SetScript(tab, "OnClick", "OnClick Professions.lua:1660", function(self)
         if self.overview then
             if tradeOpen then
                 keepWindow = true
@@ -1717,24 +1702,6 @@ local function LayoutTabs(currentName)
 end
 
 -- Build ------------------------------------------------------------------------------------------
-
--- Right side of a row in the "available" sort: how often from the bags, where the rest is, or the
--- first reagent that is missing
-local function AvailableText(entry, bucket)
-    local C = ns.Craft
-    if bucket == 0 then return entry.count .. "×", ns.UI.TEXT end
-    local alts, first = false, nil
-    for _, r in ipairs(C and C.Reagents(entry.id) or {}) do
-        local missing = r.need - r.have
-        if missing > 0 then
-            if r.bank < missing then alts = true end
-            if not first and r.bank + (C.AltCount(r.itemID)) < missing then first = { r, missing - r.bank } end
-        end
-    end
-    if bucket == 1 then return alts and L["Alts"] or L["Bank"], ns.UI.MUTED end
-    if first then return first[2] .. "× " .. (C_Item.GetItemNameByID(first[1].itemID) or "?"), { 0.88, 0.64, 0.42 } end
-    return "", ns.UI.MUTED
-end
 
 local function LayoutRecipes()
     local UI = ns.UI
@@ -1787,21 +1754,9 @@ local function LayoutRecipes()
                 row.name:SetPoint("LEFT", skillAtlas and row.skill or row.holder, "RIGHT", skillAtlas and 4 or 10, 0)
                 -- profit only while the profit window is open (or sorted by profit): skilling stays calm
                 local showProfit = DockOpen("profit") or ns.db.professionSort == "profit"
-                if group.bucket then
-                    local text, color = AvailableText(entry, group.bucket)
-                    row.count:SetText(text)
-                    row.count:SetTextColor(unpack(color))
-                else
-                    -- [bags/bank+alts/vendor] like Skillet (#60); only the first while the others add nothing
-                    local stock, vendor = entry.stock or entry.count, entry.vendor or entry.count
-                    if stock > entry.count or vendor > entry.count then
-                        row.count:SetText("[" .. entry.count .. "/" .. stock .. "/" .. (vendor == math.huge and "∞" or vendor) .. "]")
-                    else
-                        row.count:SetText(entry.count > 0 and ("[" .. entry.count .. "]") or "")
-                    end
-                    row.count:SetTextColor(unpack(UI.MUTED))
-                end
-                row.countInfo = not group.bucket -- the [a/b/c] tooltip only for that format
+                -- only what you can make right now; where the rest is comes from the icons and their tooltips
+                row.count:SetText(entry.count > 0 and (entry.count .. "×") or "")
+                row.count:SetTextColor(unpack(UI.TEXT))
                 if entry.profit and showProfit then
                     row.profit:SetText((entry.profit < 0 and "−" or "+") .. (ns.Craft and ns.Craft.Short(entry.profit) or ""))
                     row.profit:SetTextColor(unpack(entry.profit < 0 and LOSS_COLOR or PROFIT_COLOR))
@@ -1810,11 +1765,11 @@ local function LayoutRecipes()
                     row.profit:SetText("")
                     row.profit:SetWidth(1)
                 end
-                -- status icons only while not craftable and not explained by the text; packed from the right
+                -- status icons only while not craftable; packed from the right
                 local last = row.profit
                 for i, spec in ipairs(STATUS_ICONS) do
                     local icon = row.flags[i]
-                    local on = not group.bucket and entry.status and entry.status[spec.key] or false
+                    local on = entry.status and entry.status[spec.key] or false
                     icon:SetShown(on)
                     if on then
                         icon:ClearAllPoints()
@@ -1875,7 +1830,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    ns.After("Timer Professions.lua:1878", 0, function()
+    ns.After("Timer Professions.lua:1833", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -1913,7 +1868,7 @@ local function CreateFilter()
         button.active = any
         button.icon:SetVertexColor(unpack(any and UI.ACCENT or UI.TEXT))
     end
-    ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:1916", function(self)
+    ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:1871", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(FILTER or L["Filter"], 1, 1, 1)
         for _, entry in ipairs(options) do
@@ -1921,7 +1876,7 @@ local function CreateFilter()
         end
         GameTooltip:Show()
     end)
-    ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:1924", function(self)
+    ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:1879", function(self)
         GameTooltip:Hide()
         self.icon:SetVertexColor(unpack(self.active and UI.ACCENT or UI.TEXT))
     end)
@@ -1941,19 +1896,19 @@ local function CreateFilter()
         local text = UI.Text(row, 13, "LEFT")
         text:SetPoint("LEFT", box, "RIGHT", 10, 0)
         text:SetText(entry.label)
-        ns.SetScript(row, "OnClick", "OnClick Professions.lua:1944", function()
+        ns.SetScript(row, "OnClick", "OnClick Professions.lua:1899", function()
             if not (Has(entry.get) and Has(entry.set)) then return end
             C_TradeSkillUI[entry.set](not C_TradeSkillUI[entry.get]())
             Update()
         end)
     end
-    ns.SetScript(button, "OnClick", "OnClick Professions.lua:1950", function()
+    ns.SetScript(button, "OnClick", "OnClick Professions.lua:1905", function()
         Update()
         menu:SetShown(not menu:IsShown())
         GameTooltip:Hide()
     end)
     menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(menu, "OnEvent", "OnEvent Professions.lua:1956", function(self)
+    ns.SetScript(menu, "OnEvent", "OnEvent Professions.lua:1911", function(self)
         if self:IsShown() and not self:IsMouseOver() and not button:IsMouseOver() then self:Hide() end
     end)
     recipe.filterUpdate = Update
@@ -2024,7 +1979,7 @@ local function CreateWindow()
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search recipes"])
-    ns.HookScript(recipe.search, "OnTextChanged", "OnTextChanged Professions.lua:2027", function(self)
+    ns.HookScript(recipe.search, "OnTextChanged", "OnTextChanged Professions.lua:1982", function(self)
         local text = self:GetText()
         hint:SetShown(text == "")
         if Has("SetRecipeItemNameFilter") then C_TradeSkillUI.SetRecipeItemNameFilter(text ~= "" and text or nil) end
@@ -2070,13 +2025,13 @@ local function CreateWindow()
             e:SetVertexColor(unpack(UI.ACCENT))
             e:Hide()
         end
-        ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:2073", function(self)
+        ns.HookScript(button, "OnEnter", "OnEnter Professions.lua:2028", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(title, 1, 1, 1)
             GameTooltip:AddLine(tip, 0.6, 0.6, 0.6, true)
             GameTooltip:Show()
         end)
-        ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:2079", function(self)
+        ns.HookScript(button, "OnLeave", "OnLeave Professions.lua:2034", function(self)
             GameTooltip:Hide()
             self.icon:SetVertexColor(unpack(self.open and UI.ACCENT or UI.TEXT)) -- the button resets it
         end)
@@ -2101,7 +2056,7 @@ local function CreateWindow()
     d.icon = d.iconButton:CreateTexture(nil, "ARTWORK")
     ns.InsetItemIcon(d.iconButton, d.icon, nil, 2)
     d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    ns.SetScript(d.iconButton, "OnEnter", "OnEnter Professions.lua:2104", function(self)
+    ns.SetScript(d.iconButton, "OnEnter", "OnEnter Professions.lua:2059", function(self)
         if not d.entry then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if GameTooltip.SetRecipeResultItem then GameTooltip:SetRecipeResultItem(d.entry.id) elseif self.link then GameTooltip:SetHyperlink(self.link) end
@@ -2109,14 +2064,14 @@ local function CreateWindow()
         ShowCompare(GameTooltip)
         self:RegisterEvent("MODIFIER_STATE_CHANGED")
     end)
-    ns.SetScript(d.iconButton, "OnLeave", "OnLeave Professions.lua:2112", function(self)
+    ns.SetScript(d.iconButton, "OnLeave", "OnLeave Professions.lua:2067", function(self)
         self:UnregisterEvent("MODIFIER_STATE_CHANGED")
         GameTooltip:Hide()
     end)
-    ns.SetScript(d.iconButton, "OnEvent", "OnEvent Professions.lua:2116", function(self)
+    ns.SetScript(d.iconButton, "OnEvent", "OnEvent Professions.lua:2071", function(self)
         if GameTooltip:IsOwned(self) then ShowCompare(GameTooltip) end
     end)
-    ns.SetScript(d.iconButton, "OnClick", "OnClick Professions.lua:2119", function(self) if self.link and IsModifiedClick() then HandleModifiedItemClick(self.link) end end)
+    ns.SetScript(d.iconButton, "OnClick", "OnClick Professions.lua:2074", function(self) if self.link and IsModifiedClick() then HandleModifiedItemClick(self.link) end end)
     d.starButton = CreateFrame("Button", nil, d.detail)
     d.starButton:SetSize(26, 26)
     d.starButton:SetPoint("TOPRIGHT", -10, -10)
@@ -2124,15 +2079,15 @@ local function CreateWindow()
     UI.Box(d.starButton, { 0, 0, 0, 0.55 })
     d.star = UI.Icon(d.starButton, "Star", 16, UI.MUTED)
     d.star:SetPoint("CENTER")
-    ns.SetScript(d.starButton, "OnClick", "OnClick Professions.lua:2127", function()
+    ns.SetScript(d.starButton, "OnClick", "OnClick Professions.lua:2082", function()
         if d.entry then C_TradeSkillUI.SetRecipeFavorite(d.entry.id, not d.entry.info.favorite) end
     end)
-    ns.SetScript(d.starButton, "OnEnter", "OnEnter Professions.lua:2130", function(self)
+    ns.SetScript(d.starButton, "OnEnter", "OnEnter Professions.lua:2085", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(L["Favorite"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(d.starButton, "OnLeave", "OnLeave Professions.lua:2135", function() GameTooltip:Hide() end)
+    ns.SetScript(d.starButton, "OnLeave", "OnLeave Professions.lua:2090", function() GameTooltip:Hide() end)
     d.name = UI.Text(d.detail, 17, "LEFT")
     d.name:SetPoint("TOPLEFT", d.iconButton, "TOPRIGHT", 14, -2)
     d.name:SetPoint("RIGHT", -56, 0) -- clear of the favorite star
@@ -2163,7 +2118,7 @@ local function CreateWindow()
     end, 110)
     d.create:SetHeight(30)
     d.create:SetPoint("BOTTOMRIGHT", -14, 14)
-    ns.HookScript(d.create, "OnEnter", "OnEnter Professions.lua:2166", function(self)
+    ns.HookScript(d.create, "OnEnter", "OnEnter Professions.lua:2121", function(self)
         local step = d.runsQueue and recipe.nextStep
         if not step then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -2171,7 +2126,7 @@ local function CreateWindow()
         GameTooltip:AddLine(L["Step %d: create %d× %s"]:format(step.index, step.casts, step.name or ""), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(d.create, "OnLeave", "OnLeave Professions.lua:2174", function(self)
+    ns.HookScript(d.create, "OnLeave", "OnLeave Professions.lua:2129", function(self)
         GameTooltip:Hide()
         self.Text:SetTextColor(unpack((d.canCraft or d.runsQueue) and ns.UI.ACCENT or ns.UI.MUTED)) -- the bevel resets it
     end)
@@ -2212,14 +2167,14 @@ local function CreateWindow()
     queuePlus:SetPoint("LEFT", 12, 0)
     d.queueAdd.Text:ClearAllPoints()
     d.queueAdd.Text:SetPoint("LEFT", queuePlus, "RIGHT", 6, 0)
-    ns.HookScript(d.queueAdd, "OnEnter", "OnEnter Professions.lua:2215", function(self)
+    ns.HookScript(d.queueAdd, "OnEnter", "OnEnter Professions.lua:2170", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Add to queue"], 1, 1, 1)
         GameTooltip:AddLine(L["Missing intermediates are queued too."], 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(d.queueAdd, "OnLeave", "OnLeave Professions.lua:2221", function() GameTooltip:Hide() end)
-    ns.SetScript(d.queueAdd, "OnClick", "OnClick Professions.lua:2222", function()
+    ns.HookScript(d.queueAdd, "OnLeave", "OnLeave Professions.lua:2176", function() GameTooltip:Hide() end)
+    ns.SetScript(d.queueAdd, "OnClick", "OnClick Professions.lua:2177", function()
         d.amountBox:ClearFocus()
         local profession = CurrentProfession()
         if not (d.entry and profession and ns.CraftQueue) then return end
@@ -2246,7 +2201,7 @@ local function CreateWindow()
     UI.Groove(d.progress.bar)
     local driver = CreateFrame("Frame", nil, recipe.frame)
     driver:Hide()
-    ns.SetOnUpdate(driver, "OnUpdate Professions.lua:2249", function()
+    ns.SetOnUpdate(driver, "OnUpdate Professions.lua:2204", function()
         if idleSince and GetTime() - idleSince > IDLE_LIMIT then return StopCountdown() end
         local pct, current, total = CraftProgress()
         if d.progress:IsShown() then
@@ -2279,21 +2234,21 @@ local function CreateWindow()
         if typed and typed > 0 then amount = typed end
         if d.entry then UpdateDetail(d.entry) else d.ShowAmount() end
     end
-    ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Professions.lua:2282", box.ClearFocus)
-    ns.SetScript(box, "OnEscapePressed", "OnEscapePressed Professions.lua:2283", function(self)
+    ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Professions.lua:2237", box.ClearFocus)
+    ns.SetScript(box, "OnEscapePressed", "OnEscapePressed Professions.lua:2238", function(self)
         self:SetText(amount) -- discard the typed number
         self:ClearFocus()
     end)
-    ns.SetScript(box, "OnEditFocusGained", "OnEditFocusGained Professions.lua:2287", function(self)
+    ns.SetScript(box, "OnEditFocusGained", "OnEditFocusGained Professions.lua:2242", function(self)
         self:HighlightText()
         self:RegisterEvent("GLOBAL_MOUSE_DOWN")
     end)
-    ns.SetScript(box, "OnEditFocusLost", "OnEditFocusLost Professions.lua:2291", function(self)
+    ns.SetScript(box, "OnEditFocusLost", "OnEditFocusLost Professions.lua:2246", function(self)
         self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
         self:HighlightText(0, 0)
         ApplyTyped()
     end)
-    ns.SetScript(box, "OnEvent", "OnEvent Professions.lua:2296", function(self) -- click outside the box applies the number
+    ns.SetScript(box, "OnEvent", "OnEvent Professions.lua:2251", function(self) -- click outside the box applies the number
         if not self:IsMouseOver() then self:ClearFocus() end
     end)
     d.track = CreateFrame("Button", nil, d.detail)
@@ -2307,7 +2262,7 @@ local function CreateWindow()
     local trackText = UI.Text(d.track, 12, "LEFT", UI.MUTED)
     trackText:SetPoint("LEFT", trackBox, "RIGHT", 8, 0)
     trackText:SetText(L["Track in quest log (missing reagents)"])
-    ns.SetScript(d.track, "OnClick", "OnClick Professions.lua:2310", function()
+    ns.SetScript(d.track, "OnClick", "OnClick Professions.lua:2265", function()
         if not d.entry then return end
         C_TradeSkillUI.SetRecipeTracked(d.entry.id, not C_TradeSkillUI.IsRecipeTracked(d.entry.id, false), false)
         UpdateDetail(d.entry)
@@ -2344,11 +2299,11 @@ local function CreateWindow()
     overviewHint:SetPoint("BOTTOMLEFT", 0, 4)
     overviewHint:SetText(L["Click a profession icon to open its recipes · buttons cast the spell (Fishing …)"])
 
-    ns.HookScript(window, "OnShow", "OnShow Professions.lua:2347", function()
+    ns.HookScript(window, "OnShow", "OnShow Professions.lua:2302", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Professions.lua:2351", function()
+    ns.HookScript(window, "OnHide", "OnHide Professions.lua:2306", function()
         SyncSpellLayer()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         recipe.filterMenu:Hide()
@@ -2385,7 +2340,7 @@ local function Toggle()
 end
 ns.ToggleProfessions = Toggle
 
-ns:On("PLAYER_LOGIN", "Professions.lua:2388", function()
+ns:On("PLAYER_LOGIN", "Professions.lua:2343", function()
     if not Enabled() then return end
     CreateWindow()
     -- Park Blizzard's frame invisibly once its load-on-demand addon loads
@@ -2394,7 +2349,7 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2388", function()
     end)
     -- K and the micro button open our window directly (overview)
     local toggle = CreateFrame("Button", "MeredanUIProfessionsToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Professions.lua:2397", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick Professions.lua:2352", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -2403,10 +2358,10 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2388", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Professions.lua:2406", BindKeys)
-    if ProfessionMicroButton then ns.SetScript(ProfessionMicroButton, "OnClick", "OnClick Professions.lua:2407", Toggle) end
+    ns:On("UPDATE_BINDINGS", "Professions.lua:2361", BindKeys)
+    if ProfessionMicroButton then ns.SetScript(ProfessionMicroButton, "OnClick", "OnClick Professions.lua:2362", Toggle) end
 
-    ns:On("TRADE_SKILL_SHOW", "Professions.lua:2409", function()
+    ns:On("TRADE_SKILL_SHOW", "Professions.lua:2364", function()
         tradeOpen = true
         mode = "recipes"
         selectedID, amount = pendingSelect, 1
@@ -2415,11 +2370,11 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2388", function()
             if Blocked(Open) then return end
             if window:IsShown() then Refresh() else window:Show() end
         end
-        ns.After("Timer Professions.lua:2418", 0, Open)
+        ns.After("Timer Professions.lua:2373", 0, Open)
     end)
-    ns:On("TRADE_SKILL_CLOSE", "Professions.lua:2420", function()
+    ns:On("TRADE_SKILL_CLOSE", "Professions.lua:2375", function()
         tradeOpen = false
-        ns.After("Timer Professions.lua:2422", 0.1, function()
+        ns.After("Timer Professions.lua:2377", 0.1, function()
             if tradeOpen then return end -- switched to another profession
             if keepWindow then
                 keepWindow = nil
@@ -2428,31 +2383,31 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2388", function()
             if mode == "recipes" and window:IsShown() and not (InCombatLockdown() and window:IsProtected()) then window:Hide() end
         end)
     end)
-    ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", "Professions.lua:2431", function() selectedID = nil; Refresh() end)
+    ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", "Professions.lua:2386", function() selectedID = nil; Refresh() end)
     -- key binding: craft the next queue step (Bindings.xml)
     local stepKey = CreateFrame("Button", "MeredanUIQueueStep", UIParent)
-    ns.SetScript(stepKey, "OnClick", "OnClick Professions.lua:2434", CraftNextStep)
+    ns.SetScript(stepKey, "OnClick", "OnClick Professions.lua:2389", CraftNextStep)
     for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do -- search buttons on the shopping list
-        ns:On(event, "Professions.lua:2436", function() ns.After("Timer Professions.lua:2436", 0.2, function() if window:IsShown() then Refresh() end end) end)
+        ns:On(event, "Professions.lua:2391", function() ns.After("Timer Professions.lua:2391", 0.2, function() if window:IsShown() then Refresh() end end) end)
     end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
         "UNIT_SPELLCAST_INTERRUPTED" }) do
-        ns:On(event, "Professions.lua:2440", OnCraftCast)
+        ns:On(event, "Professions.lua:2395", OnCraftCast)
     end
-    ns:On("UPDATE_TRADESKILL_CAST_STOPPED", "Professions.lua:2442", function() -- the run ended (out of reagents, cancelled)
-        ns.After("Timer Professions.lua:2443", 1, function() if crafting and not casting then StopCountdown() end end)
+    ns:On("UPDATE_TRADESKILL_CAST_STOPPED", "Professions.lua:2397", function() -- the run ended (out of reagents, cancelled)
+        ns.After("Timer Professions.lua:2398", 1, function() if crafting and not casting then StopCountdown() end end)
     end)
-    ns:On("TRADE_SKILL_LIST_UPDATE", "Professions.lua:2445", function()
+    ns:On("TRADE_SKILL_LIST_UPDATE", "Professions.lua:2400", function()
         if C_TradeSkillUI.IsDataSourceChanging and C_TradeSkillUI.IsDataSourceChanging() then return end
         if window:IsShown() then Refresh() end
     end)
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "TRADE_SKILL_FAVORITES_CHANGED", "TRACKED_RECIPE_UPDATE",
         "SKILL_LINES_CHANGED", "UPDATE_TRADESKILL_CAST_STOPPED", "GET_ITEM_INFO_RECEIVED" }) do
-        ns:On(event, "Professions.lua:2451", function() if window:IsShown() then Refresh() end end)
+        ns:On(event, "Professions.lua:2406", function() if window:IsShown() then Refresh() end end)
     end
     -- After combat the state driver shows the spell layer again - resync with the window
-    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2454", function()
-        ns.After("Timer Professions.lua:2455", 0, SyncSpellLayer)
+    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2409", function()
+        ns.After("Timer Professions.lua:2410", 0, SyncSpellLayer)
         if window:IsShown() then Refresh() end
     end)
 end)
