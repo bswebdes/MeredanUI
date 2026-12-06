@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.8.3
+- Fixed: the upgrade rating showed fishing poles as a huge upgrade. "Increased Fishing" no longer counts as weapon skill
+
 ## v0.8.2
 - Fixed: sharing a quest from the quest tracker or world map during combat caused an error. You now get "You can't do that while in combat", and sharing works normally after combat
 - Fixed: the "Windows" heading showed twice in the settings (bags and professions)
