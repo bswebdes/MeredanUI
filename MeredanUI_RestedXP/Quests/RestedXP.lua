@@ -113,6 +113,7 @@ end
 local view = {}  -- pooled frames, parented to the tracker's content frame
 local guideVisible = false -- the guide tab is the one shown (set by Layout / HideView)
 local DockLater -- re-dock the targets/items row (defined with the dock below)
+local BarItems -- RestedXP items/targets for mUI's item bar (defined below)
 local elementRows, stepHeads = {}, {}
 
 local function BuildTop(parent)
@@ -475,6 +476,10 @@ ns.TrackerGuide = {
         return height
     end,
     Hide = HideView,
+    BarItems = function()
+        local ok, list = pcall(BarItems)
+        return ok and list or {}
+    end,
 }
 
 -- RestedXP's small windows (Active Targets, Active Items) in mUI's look. Their buttons are secure
@@ -596,36 +601,52 @@ end
 -- Active Targets and Active Items docked right under mUI's tracker (side by side), so they belong to
 -- it instead of standing anywhere. They hold secure buttons: anchored out of combat only, never
 -- re-parented or resized. Re-docked whenever one shows, hides or the tracker moves.
+-- RestedXP's Active Targets / Active Items windows stay invisible and unclickable: their contents go
+-- into mUI's own quest item bar left of the tracker (Quests/Tracker.lua, ns.TrackerGuide.BarItems),
+-- same buttons as quest items. Their secure buttons are only made unclickable, out of combat.
 local function DockFrames()
     local addon = RXP()
-    local tracker = G("MeredanUITracker")
-    if not (addon and tracker and Enabled()) then return end
+    if not (addon and Enabled()) then return end
     if InCombatLockdown() then return ns.AfterCombat(function() DockFrames() end) end
     local targets = addon.targeting and addon.targeting.activeTargetWindow and addon.targeting.activeTargetWindow.frame
     local items = addon.activeItemWindow and addon.activeItemWindow.frame
-    -- quests tab: the row belongs to the guide, out of sight and not clickable
     for _, frame in ipairs({ targets, items }) do
         if frame then
-            frame:SetAlpha(guideVisible and 1 or 0)
+            frame:SetAlpha(0)
             frame:EnableMouse(false)
             for _, child in ipairs({ frame:GetChildren() }) do
-                if child:GetObjectType() == "Button" then child:EnableMouse(guideVisible) end
+                if child:GetObjectType() == "Button" then child:EnableMouse(false) end
             end
         end
     end
-    local left = tracker
-    local first = true
-    for _, frame in ipairs({ targets, items }) do
-        if frame and frame:IsShown() then
-            frame:ClearAllPoints()
-            if first then
-                frame:SetPoint("TOPLEFT", tracker, "BOTTOMLEFT", -4, -4) -- buttons in line with the tracker
-            else
-                frame:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
-            end
-            left, first = frame, false
+end
+
+-- What RestedXP's buttons do right now, read from them (reading attributes taints nothing):
+-- items first, then targets. Each: icon, the secure action (item / spell / macro) and a tooltip.
+BarItems = function()
+    local addon = RXP()
+    if not addon then return {} end
+    local list = {}
+    local itemWindow = addon.activeItemWindow
+    for _, button in ipairs(itemWindow and itemWindow.buttonList or {}) do
+        if button:IsShown() and button.icon then
+            local kind = button:GetAttribute("type1") or "item"
+            list[#list + 1] = { texture = button.icon:GetTexture(), itemID = button.itemId, rxpName = button.name,
+                action = kind, value = kind == "macro" and button:GetAttribute("macrotext") or button:GetAttribute(kind) }
         end
     end
+    local targetWindow = addon.targeting and addon.targeting.activeTargetWindow
+    for _, key in ipairs({ "enemyTargetButtons", "friendlyTargetButtons" }) do
+        for _, button in ipairs(targetWindow and targetWindow[key] or {}) do
+            local macro = button:IsShown() and button:GetAttribute("macrotext")
+            if macro and button.targetData then
+                local icon = button.placeholder or button.icon
+                list[#list + 1] = { texture = icon and icon:GetTexture(), rxpName = button.targetData.name,
+                    rxpTarget = button.targetData.kind, action = "macro", value = macro }
+            end
+        end
+    end
+    return list
 end
 
 DockLater = function() C_Timer.After(0, function() pcall(DockFrames) end) end
@@ -672,6 +693,13 @@ ns:On("PLAYER_LOGIN", function()
             hooksecurefunc(frame, "UpdateText", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
+        end
+        -- items or targets changed: mUI's item bar follows
+        if addon and type(addon.UpdateItemFrame) == "function" then
+            hooksecurefunc(addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
+        end
+        if addon and addon.targeting and type(addon.targeting.UpdateTargetFrame) == "function" then
+            hooksecurefunc(addon.targeting, "UpdateTargetFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
         end
         -- new timer bars: invisible too while the tab is on, and shown in the tab
         if addon and type(addon.StartTimer) == "function" then

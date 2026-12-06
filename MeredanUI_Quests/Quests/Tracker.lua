@@ -504,6 +504,13 @@ local function ItemButton(i)
     hover:SetAllPoints(button.icon)
     hover:SetColorTexture(1, 1, 1, 0.15)
     button:SetScript("OnEnter", function(self)
+        if self.rxpTarget then -- RestedXP target: its name, green friendly, red enemy
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            local friendly = self.rxpTarget == "friendly"
+            GameTooltip:SetText(self.rxpName or "", friendly and 0.3 or 1, friendly and 1 or 0.3, 0.3)
+            GameTooltip:Show()
+            return
+        end
         if not (self.logIndex or self.itemID) then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         if self.logIndex then GameTooltip:SetQuestLogSpecialItem(self.logIndex) else GameTooltip:SetItemByID(self.itemID) end
@@ -552,7 +559,8 @@ local appliedSig -- bar content last assigned (skip SetAttribute when nothing ch
 local function ItemsSig()
     local sig = ""
     for _, item in ipairs(barItems) do
-        sig = sig .. (item.questID or 0) .. ":" .. tostring(item.itemID or item.link) .. ":" .. (item.charges or 0) .. ";"
+        sig = sig .. (item.questID or 0) .. ":" .. tostring(item.itemID or item.link) .. ":" .. (item.charges or 0)
+            .. ":" .. tostring(item.value) .. ";"
     end
     return sig
 end
@@ -577,8 +585,20 @@ local function ApplyItems()
     for i, item in ipairs(barItems) do
         local button = ItemButton(i)
         button.questID, button.logIndex, button.itemID = item.questID, item.logIndex, item.itemID
-        local itemID = C_Item.GetItemInfoInstant(item.link)
-        button:SetAttribute("item", itemID and ("item:" .. itemID) or item.link)
+        button.rxpName, button.rxpTarget = item.rxpName, item.rxpTarget
+        if item.action then
+            -- RestedXP guide (ns.TrackerGuide.BarItems): its item, spell or target macro on our button
+            button:SetAttribute("type", item.action)
+            button:SetAttribute("item", item.action == "item" and item.value or nil)
+            button:SetAttribute("spell", item.action == "spell" and item.value or nil)
+            button:SetAttribute("macrotext", item.action == "macro" and item.value or nil)
+        else
+            local itemID = C_Item.GetItemInfoInstant(item.link)
+            button:SetAttribute("type", "item")
+            button:SetAttribute("macrotext", nil)
+            button:SetAttribute("spell", nil)
+            button:SetAttribute("item", itemID and ("item:" .. itemID) or item.link)
+        end
         button.icon:SetTexture(item.texture)
         button.count:SetText(item.charges and item.charges > 1 and item.charges or "")
         button:Show()
@@ -596,6 +616,12 @@ end
 -- Bar order: focus quest first, otherwise the closest quest with an item. force = always reapply;
 -- the 2 s poll only reapplies when the first slot changes (no full tracker rebuild per poll)
 local function PickBarItems(force)
+    -- RestedXP guide tab: its items and targets instead of the quest items, in its order
+    if ns.TrackerGuide and ns.db.trackerTab == "guide" and ns.TrackerGuide.Available() then
+        wipe(barItems)
+        for _, item in ipairs(ns.TrackerGuide.BarItems()) do barItems[#barItems + 1] = item end
+        return ApplyItems()
+    end
     local items, superTracked = lastItems, C_SuperTrack.GetSuperTrackedQuestID()
     local active
     for _, item in ipairs(items) do
