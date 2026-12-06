@@ -20,9 +20,11 @@ local button
 local function Enabled() return ns.db and ns.db.toasts ~= false and ns.ModuleLoaded("Toasts") end
 
 -- Own height in UIParent units plus the gap: toasts start below it while it shows
+local LOOT_GAP = 6 -- UI units between the alert and its loot bar
+local LootReserve -- below, with the loot bar
 local function ReserveHeight()
     local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    return button:GetHeight() * scale + ns.Snap(ns.TOAST_GAP)
+    return button:GetHeight() * scale + ns.Snap(ns.TOAST_GAP) + LootReserve()
 end
 
 local function UpdateReserve()
@@ -166,12 +168,78 @@ local function Style() -- mui:needs Toasts
     end
 end
 
+-- Loot bar under the alert: RareScanner's own item frames (21 px, icons edge to edge) get mUI's item
+-- frame like the loot icons in its map tooltip: 24 grid, 2 px gap, quality colour from Uncommon.
+-- RareScanner positions the frames by their own width, so only their size changes; the frame and
+-- icon sit on a box at UIParent's effective scale (the alert has its own scale, see MatchScale).
+local LOOT_PITCH, LOOT_BOX, LOOT_PAD = 24, 22, 1 -- UI units; ten in a row = a toast's width
+
+local function LootRatio(frame) return frame:GetEffectiveScale() / UIParent:GetEffectiveScale() end
+
+function LootReserve()
+    local bar = button and button.LootBar
+    local pool = bar and bar.itemFramesPool
+    if not (bar and pool and bar:IsShown() and pool:GetNumActive() > 0) then return 0 end
+    return bar:GetHeight() * LootRatio(bar) + ns.Snap(LOOT_GAP)
+end
+
+local function SizeLootItem(frame)
+    local ratio = LootRatio(frame)
+    frame:SetSize(ns.Snap(LOOT_PITCH) / ratio, ns.Snap(LOOT_PITCH) / ratio)
+    local box = frame.muiBox
+    if not box then
+        box = CreateFrame("Frame", nil, frame)
+        box.edges = ns.AddItemFrame(box, nil, LOOT_PAD)
+        frame.muiBox = box
+        frame.Icon:ClearAllPoints()
+        ns.InsetItemIcon(box, frame.Icon, nil, LOOT_PAD)
+        frame.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    box:SetScale(1 / ratio)
+    box:SetSize(ns.Snap(LOOT_BOX), ns.Snap(LOOT_BOX))
+    box:ClearAllPoints()
+    box:SetPoint("CENTER", frame, "CENTER", 0, 0)
+end
+
+local function AfterAddItem(frame, itemID, numActive)
+    local r, g, b, a = unpack(ns.ITEM_EDGE)
+    local quality = itemID and C_Item.GetItemQualityByID(itemID)
+    if quality and quality >= Enum.ItemQuality.Uncommon then
+        local qr, qg, qb = C_Item.GetItemQualityColor(quality)
+        if qr then r, g, b, a = qr, qg, qb, 1 end
+    end
+    for _, edge in ipairs(frame.muiBox.edges) do edge:SetVertexColor(r, g, b, a) end
+    -- RareScanner sizes the bar for 20 px rows and hangs it 3 px below: rows of our size, toast gap
+    local bar = frame:GetParent()
+    local perRow = math.max(1, math.floor(bar:GetWidth() / frame:GetWidth() + 0.5))
+    bar:SetHeight(math.ceil((numActive or 1) / perRow) * frame:GetHeight())
+    bar:SetPoint("TOP", button, "BOTTOM", 0, -ns.Snap(LOOT_GAP) / LootRatio(bar))
+    UpdateReserve()
+end
+
+local function SkinLootBar()
+    local pool = button.LootBar and button.LootBar.itemFramesPool
+    if not (pool and pool.Acquire) then return end
+    -- RareScanner calls AddItem right after Acquire: the frame has our size by then
+    hooksecurefunc(pool, "Acquire", function(p)
+        for frame in p:EnumerateActive() do
+            if not frame.muiLoot and frame.AddItem then
+                frame.muiLoot = true
+                hooksecurefunc(frame, "AddItem", function(...) pcall(AfterAddItem, ...) end)
+            end
+            pcall(SizeLootItem, frame)
+        end
+    end)
+    hooksecurefunc(pool, "ReleaseAll", function() UpdateReserve() end)
+end
+
 local function Setup()
     button = _G[NAME]
     if not button or button.muiToast then return end
     if InCombatLockdown() then return ns.AfterCombat(Setup) end
     button.muiToast = true
     Style()
+    pcall(SkinLootBar)
     button:HookScript("OnShow", function()
         UpdateIcon()
         Place() -- RareScanner may have set its own place again (out of combat only)
