@@ -17,7 +17,7 @@ local function Report()
     if not (lib and lib.RegisterAddon and ns.db and ns.char and ns.char.setupDone) then return end
     local wago = lib:RegisterAddon("MeredanUI")
     if not wago then return end
-    wago:Switch("Style: " .. (ns.db.style == "comfort" and "Comfort" or "Classic"), true)
+    wago:Switch("Tier: " .. (ns.ProfileTier and ns.ProfileTier() or "comfort"), true)
     for _, key in ipairs(MODULES) do wago:Switch("Module: " .. key, ns.ModuleOn and ns.ModuleOn(key) or false) end
     for _, key in ipairs(HELPERS) do wago:Switch("Option: " .. key, ns.db[key] == true) end
     -- helpers of the Extras module count only while it is loaded

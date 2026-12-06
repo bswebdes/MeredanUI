@@ -498,7 +498,7 @@ local PAGES = {
                 }
             end
             if #entries > 0 then
-                page:AddCheckboxGrid(entries, 2)
+                page:AddCheckboxGrid(entries, 2, nil, "complete")
             else
                 page:AddNote(L["Your class doesn't use reagents."])
             end
@@ -518,7 +518,7 @@ local PAGES = {
                 { label = L["Tank"], get = On("roleIconTank"), set = Setter("roleIconTank", ns.RefreshRoleIcons) },
                 { label = L["Healer"], get = On("roleIconHealer"), set = Setter("roleIconHealer", ns.RefreshRoleIcons) },
                 { label = L["DPS"], get = Getter("roleIconDamager"), set = Setter("roleIconDamager", ns.RefreshRoleIcons) },
-            }, 3)
+            }, 3, nil, "complete")
             page:AddHeader(L["Helpers"])
             page:AddCheckbox(L["Accept invites from friends and guild"], Getter("autoInvite"), Setter("autoInvite"),
                 Help(L["Battle.net friends, friends and guild members only. Invites from anyone else still ask."]))
@@ -646,113 +646,115 @@ local PAGES = {
                         end }
                 end
             end
-            page:AddCheckboxGrid(own, 2)
+            page:AddCheckboxGrid(own, 2, nil, "comfort")
 
-            -- Live preview of one frame: name, health bar, aura row(s) with sample icons
-            local SAMPLE = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- debuffs (first 5 = yours)
-            local SAMPLE_BUFFS = { 134, 6673, 467 }
-            local SAMPLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
-            local box = page:Row(172) -- fixed: rows below are placed once
-            preview = CreateFrame("Frame", nil, box)
-            preview:SetAllPoints()
-            UI.Inset(preview)
-            local caption = UI.Text(preview, 11, "LEFT", UI.MUTED)
-            caption:SetPoint("TOPLEFT", 10, -8)
-            local holder = CreateFrame("Frame", nil, preview)
-            local name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
-            local bar = CreateFrame("Frame", nil, holder)
-            UI.Groove(bar)
-            local fill = bar:CreateTexture(nil, "ARTWORK")
-            fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
-            fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
-            fill:SetTexture(ns.MEDIA .. "BarShade")
-            fill:SetVertexColor(0.79, 0.63, 0.48)
-            local icons = {}
-            local function Icon(i)
-                if icons[i] then return icons[i] end
-                local f = CreateFrame("Frame", nil, holder)
-                f.tex = f:CreateTexture(nil, "ARTWORK")
-                f.tex:SetAllPoints()
-                f.edges = ns.AddItemFrame(f, 1, 2)
-                ns.InsetItemIcon(f, f.tex, 1, 2)
-                f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-                f.time = UI.Text(f, 11, "CENTER")
-                f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
-                ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
-                icons[i] = f
-                return f
-            end
-            local function Place(f, size, x, y, texture, mine, time)
-                f:SetSize(size, size)
-                f:ClearAllPoints()
-                f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
-                f.tex:SetTexture(texture or 134400)
-                f.tex:SetDesaturated(not mine)
-                local r, g, b, a = unpack(ns.ITEM_EDGE)
-                if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
-                for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
-                f.time:SetText(time or "")
-                f:Show()
-            end
-            function preview:Update()
-                local key = previewKey
-                local width, _, sideBuffs = 235, 7, 0
-                if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
-                local count = math.max(Count(key), 1)
-                local px = ns.PixelSize()
-                local gap = 4 * px
-                local size = math.floor((width - (count - 1) * gap) / count / px) * px
-                local enemy = key ~= "Player"
-                local ownOnly = ns.db["auraOwn" .. key] == true
-                local label
-                for _, frame in ipairs(FRAMES) do if frame.key == key then label = frame.label end end
-                caption:SetText(L["Preview: %s"]:format(label or key))
-                holder:ClearAllPoints()
-                holder:SetSize(width, 150)
-                holder:SetPoint("TOP", preview, "TOP", 0, -26)
-                for _, f in ipairs(icons) do f:Hide() end
-                local y = 0
-                local side = key == "Focus" or key == "Boss"
-                local index = 0
-                -- buffs above the name: player (short buffs) and target (enemy buffs)
-                if key == "Player" or key == "Target" then
-                    for i = 1, 2 do
-                        index = index + 1
-                        Place(Icon(index), size, width - i * size - (i - 1) * gap, 0, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
-                    end
-                    y = -(size + 4)
+            if page:Visible("comfort") then -- preview of the frames section
+                -- Live preview of one frame: name, health bar, aura row(s) with sample icons
+                local SAMPLE = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- debuffs (first 5 = yours)
+                local SAMPLE_BUFFS = { 134, 6673, 467 }
+                local SAMPLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
+                local box = page:Row(172) -- fixed: rows below are placed once
+                preview = CreateFrame("Frame", nil, box)
+                preview:SetAllPoints()
+                UI.Inset(preview)
+                local caption = UI.Text(preview, 11, "LEFT", UI.MUTED)
+                caption:SetPoint("TOPLEFT", 10, -8)
+                local holder = CreateFrame("Frame", nil, preview)
+                local name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
+                local bar = CreateFrame("Frame", nil, holder)
+                UI.Groove(bar)
+                local fill = bar:CreateTexture(nil, "ARTWORK")
+                fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
+                fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
+                fill:SetTexture(ns.MEDIA .. "BarShade")
+                fill:SetVertexColor(0.79, 0.63, 0.48)
+                local icons = {}
+                local function Icon(i)
+                    if icons[i] then return icons[i] end
+                    local f = CreateFrame("Frame", nil, holder)
+                    f.tex = f:CreateTexture(nil, "ARTWORK")
+                    f.tex:SetAllPoints()
+                    f.edges = ns.AddItemFrame(f, 1, 2)
+                    ns.InsetItemIcon(f, f.tex, 1, 2)
+                    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    f.time = UI.Text(f, 11, "CENTER")
+                    f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
+                    ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
+                    icons[i] = f
+                    return f
                 end
-                name:ClearAllPoints()
-                name:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
-                name:SetText(key == "Player" and (UnitName("player") or "Koratal"):upper() or (key == "Boss" and "GNARLPINE AMBUSHER" or "L. FELGUARD"))
-                y = y - 22
-                local barHeight = side and ns.Snap(22) or ns.Snap(28)
-                bar:ClearAllPoints()
-                bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
-                bar:SetSize(width, barHeight)
-                fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
-                y = y - barHeight - ns.Snap(6)
-                -- debuffs: yours first, then others (gray) unless "only yours"; side frames keep
-                -- room for 3 buffs on the right
-                local debuffSlots = side and math.max(count - sideBuffs, 1) or count
-                local shown = 0
-                for i = 1, #SAMPLE do
-                    local mine = i <= 5 or not enemy
-                    if shown < debuffSlots and (mine or not ownOnly) then
-                        shown = shown + 1
-                        index = index + 1
-                        Place(Icon(index), size, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SAMPLE[i]), mine, SAMPLE_TIME[i])
+                local function Place(f, size, x, y, texture, mine, time)
+                    f:SetSize(size, size)
+                    f:ClearAllPoints()
+                    f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
+                    f.tex:SetTexture(texture or 134400)
+                    f.tex:SetDesaturated(not mine)
+                    local r, g, b, a = unpack(ns.ITEM_EDGE)
+                    if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
+                    for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
+                    f.time:SetText(time or "")
+                    f:Show()
+                end
+                function preview:Update()
+                    local key = previewKey
+                    local width, _, sideBuffs = 235, 7, 0
+                    if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
+                    local count = math.max(Count(key), 1)
+                    local px = ns.PixelSize()
+                    local gap = 4 * px
+                    local size = math.floor((width - (count - 1) * gap) / count / px) * px
+                    local enemy = key ~= "Player"
+                    local ownOnly = ns.db["auraOwn" .. key] == true
+                    local label
+                    for _, frame in ipairs(FRAMES) do if frame.key == key then label = frame.label end end
+                    caption:SetText(L["Preview: %s"]:format(label or key))
+                    holder:ClearAllPoints()
+                    holder:SetSize(width, 150)
+                    holder:SetPoint("TOP", preview, "TOP", 0, -26)
+                    for _, f in ipairs(icons) do f:Hide() end
+                    local y = 0
+                    local side = key == "Focus" or key == "Boss"
+                    local index = 0
+                    -- buffs above the name: player (short buffs) and target (enemy buffs)
+                    if key == "Player" or key == "Target" then
+                        for i = 1, 2 do
+                            index = index + 1
+                            Place(Icon(index), size, width - i * size - (i - 1) * gap, 0, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                        end
+                        y = -(size + 4)
+                    end
+                    name:ClearAllPoints()
+                    name:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
+                    name:SetText(key == "Player" and (UnitName("player") or "Koratal"):upper() or (key == "Boss" and "GNARLPINE AMBUSHER" or "L. FELGUARD"))
+                    y = y - 22
+                    local barHeight = side and ns.Snap(22) or ns.Snap(28)
+                    bar:ClearAllPoints()
+                    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
+                    bar:SetSize(width, barHeight)
+                    fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
+                    y = y - barHeight - ns.Snap(6)
+                    -- debuffs: yours first, then others (gray) unless "only yours"; side frames keep
+                    -- room for 3 buffs on the right
+                    local debuffSlots = side and math.max(count - sideBuffs, 1) or count
+                    local shown = 0
+                    for i = 1, #SAMPLE do
+                        local mine = i <= 5 or not enemy
+                        if shown < debuffSlots and (mine or not ownOnly) then
+                            shown = shown + 1
+                            index = index + 1
+                            Place(Icon(index), size, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SAMPLE[i]), mine, SAMPLE_TIME[i])
+                        end
+                    end
+                    if side then
+                        for i = 1, math.min(sideBuffs, 2) do
+                            index = index + 1
+                            Place(Icon(index), size, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
+                        end
                     end
                 end
-                if side then
-                    for i = 1, math.min(sideBuffs, 2) do
-                        index = index + 1
-                        Place(Icon(index), size, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SAMPLE_BUFFS[i]), true)
-                    end
-                end
+                box.Refresh = function() preview:Update() end
+                preview:Update()
             end
-            box.Refresh = function() preview:Update() end
-            preview:Update()
 
             -- Hidden spells: by ID or name, applied right away (candidate filters, Core/Style.lua)
             page:AddHeader(L["Hidden spells"])
@@ -775,68 +777,70 @@ local PAGES = {
                 if list then list:Refresh() end
                 return true
             end, Help(L["Works on debuffs on enemies and on buffs on you and your group. Debuffs on you and buffs on enemies can't be hidden (Blizzard). Every rank of a spell has its own ID."]))
-            local LINE = 24
-            list = page:Row(LINE * 5 + 8)
-            UI.Inset(list)
-            local area = UI.ScrollArea(list)
-            area:SetPoint("TOPLEFT", 6, -4)
-            area:SetPoint("BOTTOMRIGHT", -14, 4)
-            local empty = UI.Text(list, 12, "LEFT", UI.MUTED)
-            empty:SetPoint("TOPLEFT", 10, -10)
-            empty:SetText(L["No spells hidden"])
-            local lines = {}
-            function list:Refresh()
-                local ids = {}
-                for id in pairs(ns.db.auraHidden or {}) do ids[#ids + 1] = id end
-                table.sort(ids, function(a, b) return (C_Spell.GetSpellName(a) or "") < (C_Spell.GetSpellName(b) or "") end)
-                for _, line in ipairs(lines) do line:Hide() end
-                for i, id in ipairs(ids) do
-                    local line = lines[i]
-                    if not line then
-                        line = CreateFrame("Frame", nil, area.child)
-                        line:SetHeight(LINE)
-                        line.icon = line:CreateTexture(nil, "ARTWORK")
-                        line.icon:SetSize(18, 18)
-                        line.icon:SetPoint("LEFT", 2, 0)
-                        line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-                        line.name = UI.Text(line, 12, "LEFT")
-                        line.name:SetPoint("LEFT", line.icon, "RIGHT", 8, 0)
-                        line.id = UI.Text(line, 11, "RIGHT", UI.MUTED)
-                        line.remove = UI.IconButton(line, "Close", nil, 20)
-                        line.remove:SetPoint("RIGHT")
-                        line.id:SetPoint("RIGHT", line.remove, "LEFT", -8, 0)
-                        lines[i] = line
+            if page:Visible("complete") then -- list of hidden spells and where it applies
+                local LINE = 24
+                list = page:Row(LINE * 5 + 8)
+                UI.Inset(list)
+                local area = UI.ScrollArea(list)
+                area:SetPoint("TOPLEFT", 6, -4)
+                area:SetPoint("BOTTOMRIGHT", -14, 4)
+                local empty = UI.Text(list, 12, "LEFT", UI.MUTED)
+                empty:SetPoint("TOPLEFT", 10, -10)
+                empty:SetText(L["No spells hidden"])
+                local lines = {}
+                function list:Refresh()
+                    local ids = {}
+                    for id in pairs(ns.db.auraHidden or {}) do ids[#ids + 1] = id end
+                    table.sort(ids, function(a, b) return (C_Spell.GetSpellName(a) or "") < (C_Spell.GetSpellName(b) or "") end)
+                    for _, line in ipairs(lines) do line:Hide() end
+                    for i, id in ipairs(ids) do
+                        local line = lines[i]
+                        if not line then
+                            line = CreateFrame("Frame", nil, area.child)
+                            line:SetHeight(LINE)
+                            line.icon = line:CreateTexture(nil, "ARTWORK")
+                            line.icon:SetSize(18, 18)
+                            line.icon:SetPoint("LEFT", 2, 0)
+                            line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                            line.name = UI.Text(line, 12, "LEFT")
+                            line.name:SetPoint("LEFT", line.icon, "RIGHT", 8, 0)
+                            line.id = UI.Text(line, 11, "RIGHT", UI.MUTED)
+                            line.remove = UI.IconButton(line, "Close", nil, 20)
+                            line.remove:SetPoint("RIGHT")
+                            line.id:SetPoint("RIGHT", line.remove, "LEFT", -8, 0)
+                            lines[i] = line
+                        end
+                        line:ClearAllPoints()
+                        line:SetPoint("TOPLEFT", 0, -(i - 1) * LINE)
+                        line:SetPoint("RIGHT", area, "RIGHT")
+                        line.icon:SetTexture(C_Spell.GetSpellTexture(id) or 134400)
+                        line.name:SetText(C_Spell.GetSpellName(id) or ("#" .. id))
+                        line.id:SetText(id)
+                        line.remove:SetScript("OnClick", function()
+                            if ns.db.auraHidden then ns.db.auraHidden[id] = nil end
+                            ns.ApplyHiddenAuras()
+                            list:Refresh()
+                        end)
+                        line:Show()
                     end
-                    line:ClearAllPoints()
-                    line:SetPoint("TOPLEFT", 0, -(i - 1) * LINE)
-                    line:SetPoint("RIGHT", area, "RIGHT")
-                    line.icon:SetTexture(C_Spell.GetSpellTexture(id) or 134400)
-                    line.name:SetText(C_Spell.GetSpellName(id) or ("#" .. id))
-                    line.id:SetText(id)
-                    line.remove:SetScript("OnClick", function()
-                        if ns.db.auraHidden then ns.db.auraHidden[id] = nil end
-                        ns.ApplyHiddenAuras()
-                        list:Refresh()
-                    end)
-                    line:Show()
+                    empty:SetShown(#ids == 0)
+                    area:SetContentHeight(#ids * LINE)
                 end
-                empty:SetShown(#ids == 0)
-                area:SetContentHeight(#ids * LINE)
+                local function Area(key)
+                    return { get = function() return ns.HiddenAuraArea(key) end, set = function(on)
+                        ns.db.auraHiddenIn = ns.db.auraHiddenIn or {}
+                        ns.db.auraHiddenIn[key] = on
+                        ns.ApplyHiddenAuras()
+                    end }
+                end
+                local areas = { Area("frames"), Area("player") }
+                areas[1].label, areas[2].label = L["Unit frames"], L["Left of the minimap"]
+                if ns.ModuleLoaded("Nameplates") then
+                    areas[3] = Area("plates")
+                    areas[3].label = L["Nameplates"]
+                end
+                page:AddCheckboxGrid(areas, 3)
             end
-            local function Area(key)
-                return { get = function() return ns.HiddenAuraArea(key) end, set = function(on)
-                    ns.db.auraHiddenIn = ns.db.auraHiddenIn or {}
-                    ns.db.auraHiddenIn[key] = on
-                    ns.ApplyHiddenAuras()
-                end }
-            end
-            local areas = { Area("frames"), Area("player") }
-            areas[1].label, areas[2].label = L["Unit frames"], L["Left of the minimap"]
-            if ns.ModuleLoaded("Nameplates") then
-                areas[3] = Area("plates")
-                areas[3].label = L["Nameplates"]
-            end
-            page:AddCheckboxGrid(areas, 3)
         end,
     },
     {
@@ -951,7 +955,7 @@ local PAGES = {
                     function(value)
                         ns.db.addonBarHidden[entry.key] = (not value) or nil
                         ns.UpdateAddonBar()
-                    end)
+                    end, { tier = "complete" })
             end
             LockForOther(page, "actionBarModule", first)
         end,
@@ -1017,7 +1021,7 @@ local PAGES = {
                     set = function(value) ns.db.infoBar.fields[key] = value; ns.UpdateInfoBar() end,
                 }
             end
-            page:AddCheckboxGrid(fields, 3)
+            page:AddCheckboxGrid(fields, 3, nil, "complete")
         end,
     },
     {
@@ -1047,13 +1051,15 @@ local PAGES = {
             local function SecondLabel()
                 return ns.db.chatSecond and L["Remove second chat window"] or L["Set up second chat window"]
             end
-            second = page:AddButton(SecondLabel(), function()
-                if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
-                ns.db.chatSecond = not ns.db.chatSecond
-                ns.ApplySecondChat()
-                second.button.Text:SetText(SecondLabel())
-            end)
-            page:AddNote(L["Trade chat in its own window bottom right."])
+            if page:Visible("comfort") then
+                second = page:AddButton(SecondLabel(), function()
+                    if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
+                    ns.db.chatSecond = not ns.db.chatSecond
+                    ns.ApplySecondChat()
+                    second.button.Text:SetText(SecondLabel())
+                end)
+                page:AddNote(L["Trade chat in its own window bottom right."])
+            end
             page:AddHeader(L["Chat messages"])
             page:AddCheckbox(L["Short channel names ([G], [P], [1] …)"], Getter("chatShortChannels"), Setter("chatShortChannels"))
             page:AddCheckbox(L["Class icons before names"], On("chatClassIcons"), Setter("chatClassIcons"),
@@ -1091,58 +1097,60 @@ local PAGES = {
                 Help(L["Hover an item, spell or quest in chat to see its tooltip."]))
             page:AddCheckbox(L["Clickable \"inv\""], On("chatInviteLinks"), Setter("chatInviteLinks"),
                 Help(L["\"inv\" in someone's message becomes a link. Click invites them, or asks to join when they are looking for more players."]))
-            page:AddHeader(L["Emote bar"])
-            page:AddDropdown(L["Visibility"], VisibilityItems,
-                function() return ns.VisibilityMode(ns.db.emoteBar or "hidden") end,
-                function(value) ns.db.emoteBar = value; if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end end,
-                Help(L["Buttons for emotes with animation, for roleplay. With a target, the emote is aimed at it."]))
-            -- Pick a theme, below it only its emotes (all themes share the same spot)
-            local groupRows, selectedGroup = {}, 1
-            local function ShowGroup(index)
-                selectedGroup = index
-                for i, rows in ipairs(groupRows) do
-                    for _, row in ipairs(rows) do row:SetShown(i == index) end
+            if page:Visible("complete") then -- emote bar and RP mode
+                page:AddHeader(L["Emote bar"])
+                page:AddDropdown(L["Visibility"], VisibilityItems,
+                    function() return ns.VisibilityMode(ns.db.emoteBar or "hidden") end,
+                    function(value) ns.db.emoteBar = value; if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end end,
+                    Help(L["Buttons for emotes with animation, for roleplay. With a target, the emote is aimed at it."]))
+                -- Pick a theme, below it only its emotes (all themes share the same spot)
+                local groupRows, selectedGroup = {}, 1
+                local function ShowGroup(index)
+                    selectedGroup = index
+                    for i, rows in ipairs(groupRows) do
+                        for _, row in ipairs(rows) do row:SetShown(i == index) end
+                    end
                 end
-            end
-            page:AddDropdown(L["Category"], function()
-                local items = {}
-                for i, group in ipairs(ns.EMOTE_GROUPS or {}) do items[#items + 1] = { value = i, label = L[group.title] } end
-                return items
-            end, function() return selectedGroup end, ShowGroup,
-                Help(L["Up to 12 emotes on the bar, plus the RP mode button."]))
-            local startY, maxY = page.y, page.y
-            for i, group in ipairs(ns.EMOTE_GROUPS or {}) do
-                page.y = startY
-                local before = #page.items
-                local emotes = {}
-                for _, token in ipairs(group.list) do
-                    emotes[#emotes + 1] = {
-                        label = ns.EmoteLabel(token),
-                        get = function() return ns.EmoteChosen(token) end,
-                        -- twelve picked: the rest is greyed out until one is removed
-                        disabled = function()
-                            return not ns.EmoteChosen(token) and ns.EmoteChosenCount() >= ns.EMOTE_MAX
-                        end,
-                        set = function(value)
-                            ns.db.emoteBarEmotes[token] = value
-                            if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end
-                            page:Refresh() -- other checkboxes grey out or come back
-                        end,
-                    }
+                page:AddDropdown(L["Category"], function()
+                    local items = {}
+                    for i, group in ipairs(ns.EMOTE_GROUPS or {}) do items[#items + 1] = { value = i, label = L[group.title] } end
+                    return items
+                end, function() return selectedGroup end, ShowGroup,
+                    Help(L["Up to 12 emotes on the bar, plus the RP mode button."]))
+                local startY, maxY = page.y, page.y
+                for i, group in ipairs(ns.EMOTE_GROUPS or {}) do
+                    page.y = startY
+                    local before = #page.items
+                    local emotes = {}
+                    for _, token in ipairs(group.list) do
+                        emotes[#emotes + 1] = {
+                            label = ns.EmoteLabel(token),
+                            get = function() return ns.EmoteChosen(token) end,
+                            -- twelve picked: the rest is greyed out until one is removed
+                            disabled = function()
+                                return not ns.EmoteChosen(token) and ns.EmoteChosenCount() >= ns.EMOTE_MAX
+                            end,
+                            set = function(value)
+                                ns.db.emoteBarEmotes[token] = value
+                                if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end
+                                page:Refresh() -- other checkboxes grey out or come back
+                            end,
+                        }
+                    end
+                    page:AddCheckboxGrid(emotes, 3)
+                    groupRows[i] = {}
+                    for j = before + 1, #page.items do groupRows[i][#groupRows[i] + 1] = page.items[j] end
+                    maxY = math.max(maxY, page.y)
                 end
-                page:AddCheckboxGrid(emotes, 3)
-                groupRows[i] = {}
-                for j = before + 1, #page.items do groupRows[i][#groupRows[i] + 1] = page.items[j] end
-                maxY = math.max(maxY, page.y)
+                page.y = maxY
+                ShowGroup(1)
+                page:AddHeader(L["RP mode"])
+                page:AddNote(L["RP mode: hide everything except chat and emotes, also nameplates and names. Mask button at the end of the emote bar, /rp or your own key (Key Bindings > AddOns > MeredanUI). Combat ends it."])
+                page:AddButton(L["Turn on RP mode"], function()
+                    if ns.HideSettings then ns.HideSettings() end
+                    ns.SetRPMode(true)
+                end)
             end
-            page.y = maxY
-            ShowGroup(1)
-            page:AddHeader(L["RP mode"])
-            page:AddNote(L["RP mode: hide everything except chat and emotes, also nameplates and names. Mask button at the end of the emote bar, /rp or your own key (Key Bindings > AddOns > MeredanUI). Combat ends it."])
-            page:AddButton(L["Turn on RP mode"], function()
-                if ns.HideSettings then ns.HideSettings() end
-                ns.SetRPMode(true)
-            end)
             page:AddHeader(L["Setup"])
             page:AddButton(L["Set up chat the mUI way"], function() ns.SetupChat() end)
             page:AddNote(L["One chat window plus Combat Log, channels in mUI colours. You leave Trade and General chat; join again anytime."])
@@ -1232,9 +1240,9 @@ local PAGES = {
                 page:AddHeader(L["Fishing"])
                 page:AddCheckbox(L["Fishing bag"], On("fishingBag"), Setter("fishingBag"),
                     Help(L["Opens when you equip a fishing pole: catches of this fishing trip, lures for the pole, fishing logbook. /mui angeln opens it."]))
-                page:AddCheckbox(L["Double-click to cast"] .. "  |cff8a918e" .. L["Comfort"] .. "|r",
+                page:AddCheckbox(L["Double-click to cast"],
                     function() return ns.db.fishingDoubleClick == true end, Setter("fishingDoubleClick"),
-                    { advanced = true, help = L["Double right-click in the world casts Fishing while a pole is equipped (out of combat)."] })
+                    { help = L["Double right-click in the world casts Fishing while a pole is equipped (out of combat)."] })
             end
             -- Restock at vendors (Forever only: ammo and reagents only exist there)
             if ns.IS_FOREVER then
@@ -1252,16 +1260,16 @@ local PAGES = {
                 for _, reagent in ipairs(ns.CLASS_REAGENTS[myClass] or {}) do
                     if reagent.ammo then
                         local get, set = Amount("ammo", ns.AUTOBUY_AMMO_DEFAULT)
-                        page:AddSlider(L["Ammunition"], 0, 4000, 200, get, set, Off, ns.AUTOBUY_AMMO_DEFAULT)
+                        page:AddSlider(L["Ammunition"], 0, 4000, 200, get, set, Off, ns.AUTOBUY_AMMO_DEFAULT, { tier = "complete" })
                         any = true
                     elseif reagent.buy then
                         local get, set = Amount(reagent.item, reagent.buy)
                         local name = C_Item.GetItemNameByID(reagent.item) or ("Item " .. reagent.item)
-                        page:AddSlider(name, 0, math.max(reagent.buy * 4, 20), 1, get, set, Off, reagent.buy)
+                        page:AddSlider(name, 0, math.max(reagent.buy * 4, 20), 1, get, set, Off, reagent.buy, { tier = "complete" })
                         any = true
                     end
                 end
-                if not any then page:AddNote(L["Your class has nothing to restock."]) end
+                if not any and page:Visible("complete") then page:AddNote(L["Your class has nothing to restock."]) end
             end
         end,
     },
@@ -1948,42 +1956,72 @@ local FOOTER = { "whatsnew", "changelog", "credits", "profiles" }
 local START_COLUMNS, TILE_HEIGHT, TILE_GAP, PAD = 4, 58, 10, 24
 
 -- Rarely used rows per page: hidden in the "Simple" view (first cut, Benny decides). English labels.
-local ADVANCED = {
-    -- Simple = what most players set once (sizes, main switches); All = fine-tuning and niche helpers
-    appearance = { "Heading font", "Use the mUI font in Blizzard windows too", "Background opacity", "Icons",
-        "Action bar end caps", "Accent colour", "Hardcore mode (just for fun)" },
-    unitframes = { "Health text", "Power text", "Power text colour", "Cast bar position", "3D portrait in the health bar",
-        "Execute line", "Show swing timer", "Show pet helper", "Threat bar" },
-    groupframes = { "Confirm role checks with your spec role", "Decline duels",
-        "Ready check: remind me of missing food, flask and rune" },
-    nameplates = { "mUI names instead of Blizzard names", "Title below NPC names", "Owner below companions" },
-    tooltip = { "Show who cast buffs and debuffs", "Show IDs", "Stat gains", "Rare and elite behind NPC names", "Class icon",
-        "Mythic+ rating", "Target", "Position of mUI's lines" },
-    actionbars = { "Mouseover casting", "Attack with abilities", "Mark old spell ranks", "Speed aspect pulses" },
-    minimap = { "Texts and icons", "Quest XP" },
-    chat = { "Short channel names ([G], [P], [1] …)", "Level at names", "Emojis as pictures", "Reputation with a bar",
-        "Highlight group searches", "Highlight roles", "Spam brake", "Sound when someone mentions you",
-        "Nickname in guild chat", "Arrow keys in the input line", "Faster scrolling", "Tooltip on links",
-        "Clickable \"inv\"", "Category" },
-    alerts = { "Screenshot on new achievements", "Combat message", "Class trainer advice", "Profession reminder",
-        "Weapon skill reminder", "Hide combat error messages", "Skip cinematics you have seen", "Hide NPC speech pop-ups" },
-    bags = { "Repair from the guild bank", "Protect profession tools", "Also other objects (benches, chests, mailboxes)",
-        "Fishing bag", "Double-click to cast" },
-    upgrades = { "Rank in the BiS list", "Weights from", "Profile" },
-    dungeons = { "Warning sound before an ability", "Second window", "Boss kill times", "Enemy forces in mob tooltips",
-        "Insert the keystone automatically", "Pick the only gossip option automatically",
-        "Group keystones next to the Mythic+ window" },
-    quests = { "Show quest level", "Hide finished objectives", "Collapse finished quests", "Collapse in combat",
-        "Mark the most valuable reward", "Remind me of class quests", "Turn-in NPC", "Quest items from Questie" },
+-- Which view shows a row (Benny 06.12.2026, draft "mUI Stufen"): page key -> comfort / complete -> labels.
+-- Everything not listed shows already in Essentials. Grids and custom blocks pass their tier directly.
+local TIERS = {
+    appearance = { comfort = { "Background opacity", "Frame material", "Action bar end caps", "Cinema screen while AFK" },
+        complete = { "Heading font", "Use the mUI font in Blizzard windows too", "Screen margin", "Icons", "Accent colour",
+            "Hardcore mode (just for fun)" } },
+    unitframes = { comfort = { "Names", "Power text", "Cast bar", "Cast bar position", "3D portrait in the health bar",
+            "Execute line", "Show swing timer", "Buff nearby players", "Show pet helper", "Threat bar", "Show class reagents" },
+        complete = { "Power text colour" } },
+    groupframes = { comfort = { "Show group frames when solo", "mUI group tools", "Confirm role checks with your spec role",
+            "Accept summons", "Accept resurrections", "Decline duels", "Ready check: remind me of missing food, flask and rune" },
+        complete = { "Accept invites from friends and guild" } },
+    nameplates = { comfort = { "Rare and elite symbol", "mUI names instead of Blizzard names" },
+        complete = { "Name size", "Title below NPC names", "Owner below companions" } },
+    auras = { comfort = { "Time remaining", "Player", "Target", "Target of target", "Focus", "Boss frames" },
+        complete = { "Spell ID or name" } },
+    tooltip = { comfort = { "Hide in combat", "Show who cast buffs and debuffs", "Item count on your characters",
+            "Auction house price", "Rare and elite behind NPC names", "Class icon", "Item level", "Target" },
+        complete = { "Show IDs", "Stat gains", "Position of mUI's lines" } },
+    actionbars = { comfort = { "Attack with abilities", "Mark old spell ranks", "Use new ranks automatically",
+            "Put new spells on free slots", "Speed aspect pulses" },
+        complete = { "Mouseover casting" } },
+    actionbars_main = { comfort = { "Buttons" } },
+    actionbars_extra = { comfort = { "Buttons" } },
+    microbar = { comfort = { "Visibility" } },
+    minimap = { comfort = { "Texts and icons", "Quest XP", "Show flight time", "Visibility" } },
+    chat = { comfort = { "Background", "Fade out after", "Class icons before names", "Level at names", "Timestamps (12:04)",
+            "Reputation with a bar", "Highlight group searches", "Spam brake", "Arrow keys in the input line",
+            "Faster scrolling", "Tooltip on links", "Clickable \"inv\"" },
+        complete = { "Emojis as pictures", "Highlight roles", "Sound when someone mentions you", "Nickname in guild chat",
+            "Visibility", "Category" } },
+    alerts = { comfort = { "Show the group's loot", "Combat message", "Class trainer reminder", "Class trainer advice",
+            "Buff reminder", "Profession reminder", "Weapon skill reminder", "Hide combat error messages",
+            "Skip cinematics you have seen" },
+        complete = { "Roll results", "Hide NPC speech pop-ups" } },
+    bags = { comfort = { "Bag width", "Sell junk and repair at merchants", "Protect profession tools",
+            "Sparkle on herbs, ore and quest objects", "Fishing bag", "Restock ammunition and reagents" },
+        complete = { "Repair from the guild bank", "Also other objects (benches, chests, mailboxes)", "Double-click to cast" } },
+    quests = { comfort = { "Sort", "Show quest level", "Mark the most valuable reward", "Remind me of class quests",
+            "Guide tab in the tracker", "Next objective with distance", "Direction arrow", "Turn-in NPC", "Quest items from Questie" },
+        complete = { "Group by zone", "Hide finished objectives", "Collapse finished quests", "Collapse in combat",
+            "Accept quests automatically", "Hand in quests automatically" } },
+    upgrades = { comfort = { "Show gain as" }, complete = { "Rating in the tooltip", "Rank in the BiS list", "Weights from", "Profile" } },
+    character = { comfort = { "Item levels on the equipment slots", "Mark items for empty slots", "Count missing enchants" } },
+    loot = { comfort = { "Fast loot" } },
+    professions = { comfort = { "Status, sources and profit" }, complete = { "Crafting queue" } },
+    dungeons = { comfort = { "mUI damage meter", "Hide out of combat" }, complete = { "Second window" } },
 }
-local function AdvancedSet(key)
-    local list = ADVANCED[key]
-    if not list then return nil end
+-- pages with rows in Comfort/Complete (and grids/blocks that pass a tier): they get the view switch
+local function TierLabels(key)
+    local tiers = TIERS[key]
+    if not tiers then return nil end
     local set = {}
-    for _, label in ipairs(list) do set[L[label]] = true end
+    for _, label in ipairs(tiers.comfort or {}) do set[L[label]] = 2 end
+    for _, label in ipairs(tiers.complete or {}) do set[L[label]] = 3 end
     return set
 end
-local function Simple() return ns.root.settingsAll ~= true end -- "Simple" is the default view
+local function HasViews(key) return TIERS[key] ~= nil end
+local VIEWS = { "essentials", "comfort", "complete" }
+-- the view of the settings window: the one picked there, else the profile's tier from the setup
+local function ViewRank()
+    local view = ns.root.settingsView
+    if view == nil and ns.root.settingsAll then view = "complete" end -- before 0.9: Simple / All
+    view = view or (ns.ProfileTier and ns.ProfileTier()) or "comfort"
+    return ns.TIER_RANK and ns.TIER_RANK[view] or 3
+end
 local ONE_COLUMN = { skins = true, profiles = true, whatsnew = true, changelog = true, credits = true }
 
 
@@ -2005,8 +2043,8 @@ local function EnsurePage(entry)
     local page = UI.Page(window.content)
     page:Hide()
     page.key = entry.key
-    page.advancedLabels = AdvancedSet(entry.key)
-    page.simple = Simple()
+    page.tierLabels = TierLabels(entry.key)
+    page.viewRank = ViewRank()
     -- settings pages in two columns like the design; overview, skins, profiles and the footer pages
     -- stay one column (grids, lists, long texts)
     page.columns = not ONE_COLUMN[entry.key] and not entry.key:find("^plugin:")
@@ -2077,7 +2115,7 @@ function SelectArea(area, key)
     local tabbed = #area.tabs > 1
     -- the Essentials/All switch needs the tab row's height too
     local key0 = key or area.current or area.tabs[1]
-    local switch = ADVANCED[key0] and #ADVANCED[key0] > 0
+    local switch = HasViews(key0)
     window.scroll:ClearAllPoints()
     window.scroll:SetPoint("TOPLEFT", PAD, (tabbed or switch) and -94 or -62)
     window.scroll:SetPoint("BOTTOMRIGHT", -28, window.reloadShown and 52 or 16)
@@ -2586,40 +2624,39 @@ local function CreateWindow()
         end
     end
 
-    -- Simple / All: right of the tabs, only on pages that have rarely used rows
+    -- Essentials / Comfort / Complete: right of the tabs, on pages with rows above Essentials
     local switch = CreateFrame("Frame", nil, window)
-    switch:SetSize(160, 24)
+    switch:SetSize(246, 24)
     switch:SetPoint("TOPRIGHT", -PAD, -58) -- centred on the tab row (-56 … -84)
-    local function ModeButton(label, all)
+    local modeButtons = {}
+    for i, view in ipairs(VIEWS) do
         local b = CreateFrame("Button", nil, switch)
-        b:SetSize(80, 24)
+        b:SetSize(82, 24)
         b.bg = UI.Box(b)
         b.text = UI.Text(b, 11, "CENTER")
         -- the font sits high in its box: one pixel down so the space above and below is equal
         b.text:SetPoint("CENTER", 0, -1)
-        b.text:SetText(label)
+        b.text:SetText(L[view == "essentials" and "Essentials" or view == "comfort" and "Comfort" or "Complete"])
+        b:SetPoint("LEFT", (i - 1) * 82, 0)
         b:SetScript("OnClick", function()
-            if (ns.root.settingsAll == true) == all then return end
-            ns.root.settingsAll = all or nil
+            if ViewRank() == i then return end
+            ns.root.settingsView = view
+            ns.root.settingsAll = nil
             DropPages()
             local area = areaOf[window.current]
             if area then ShowPage(area, window.current) end
         end)
-        return b
+        modeButtons[i] = b
     end
-    local simpleButton = ModeButton(L["Essentials"], false)
-    simpleButton:SetPoint("LEFT")
-    local allButton = ModeButton(L["All"], true)
-    allButton:SetPoint("LEFT", simpleButton, "RIGHT", 0, 0)
     function window.UpdateModeSwitch(key)
-        local has = key and ADVANCED[key] and #ADVANCED[key] > 0
+        local has = key and HasViews(key)
         switch:SetShown(has and true or false)
         if not has then return end
-        local simple = Simple()
-        simpleButton.bg:SetColorTexture(unpack(simple and UI.HOVER or UI.FIELD))
-        allButton.bg:SetColorTexture(unpack(simple and UI.FIELD or UI.HOVER))
-        simpleButton.text:SetTextColor(unpack(simple and UI.ACCENT or UI.MUTED))
-        allButton.text:SetTextColor(unpack(simple and UI.MUTED or UI.ACCENT))
+        local rank = ViewRank()
+        for i, b in ipairs(modeButtons) do
+            b.bg:SetColorTexture(unpack(i == rank and UI.HOVER or UI.FIELD))
+            b.text:SetTextColor(unpack(i == rank and UI.ACCENT or UI.MUTED))
+        end
     end
     switch:Hide()
 
@@ -2654,7 +2691,10 @@ local function CreateWindow()
     noResult:SetText(L["Nothing found."])
     -- jump to a found row: open its page (switch to All for a rarely used one), scroll it into view, glow
     local function Jump(hit)
-        if hit.advanced and Simple() then ns.root.settingsAll = true; DropPages() end
+        if hit.rank and hit.rank > ViewRank() then -- found in a fuller view: switch to it
+            ns.root.settingsView = VIEWS[hit.rank]
+            DropPages()
+        end
         search:SetText("")
         search:ClearFocus()
         local area = areaOf[hit.key]
@@ -2716,7 +2756,7 @@ local function CreateWindow()
                 local page = EnsurePage(pageByKey[key])
                 for _, item in ipairs(page.index or {}) do
                     if #hits < MAX_RESULTS and type(item.label) == "string" and item.label:lower():find(query, 1, true) then
-                        hits[#hits + 1] = { label = item.label, key = key, advanced = item.advanced,
+                        hits[#hits + 1] = { label = item.label, key = key, rank = item.rank,
                             place = area.label .. (#area.tabs > 1 and (" › " .. pageByKey[key].label) or "") }
                     end
                 end

@@ -46,8 +46,10 @@ local STEPS = {
         text = L["Applies to the whole interface. On big screens rather medium or large."], items = SizeItems },
     { id = "role", key = "role", title = L["What do you mainly play?"],
         text = L["Decides where player, target, group and bars sit."], items = RoleItems },
-    { id = "style", key = "style", title = L["Which style suits you?"],
+    { id = "style", key = "style", title = L["How much mUI do you want?"],
         text = L["Only sets the starting values. You can turn every single feature on or off later."], items = StyleItems },
+    { id = "extras", extras = true, title = L["Optional extras"],
+        text = L["Off in every tier. Tick what you'd like, everything else stays off."] },
     { id = "bars", key = "bars", title = L["Where should the action bars sit?"],
         text = L["Preselected to match the style."], skip = function() return st.role == "healer" end,
         items = function()
@@ -66,14 +68,6 @@ local STEPS = {
         text = L["One chat window plus Combat Log, channels in mUI colours. You leave Trade and General chat; join again anytime."],
         items = function()
             return { { value = true, label = L["Yes, the mUI way"] }, { value = false, label = L["No, leave it"] } }
-        end },
-    { id = "chat2", key = "chat2", title = L["One or two chat windows?"],
-        text = L["With two, Trade chat gets its own window bottom right."],
-        items = function()
-            return {
-                { value = false, label = L["One window"], desc = L["Everything in one chat"] },
-                { value = true, label = L["Two windows"], desc = L["Trade chat on the right"] },
-            }
         end },
     { id = "others", others = true, title = L["Other addons found"],
         text = L["These do the same job as a part of mUI. Pick one per row."],
@@ -209,7 +203,7 @@ local function DrawScreen(target)
     local k = H / 1080
     local function U(v) return v * k end
     local s = ({ small = 0.85, medium = 1, large = 1.15 })[st.size] or 1
-    local comfort = st.style == "comfort"
+    local comfort = st.style ~= "essentials"
     local healer = st.role == "healer"
     local stacked = healer or st.bars == "stacked"
     local cx, cy = W / 2, H / 2
@@ -493,7 +487,12 @@ local function Finish(useDefaults)
     if st.nick and st.nick ~= "" then ns.root.nickname = st.nick end
     if ns.SyncDamageMeterCVar then ns.SyncDamageMeterCVar() end
     if ns.ApplyMouseoverCast then ns.ApplyMouseoverCast() end
+    for _, extra in ipairs(ns.SetupExtras()) do -- optional extras: what was ticked, the rest off
+        local on = st.extras[extra.key] == true
+        if extra.value then ns.db[extra.key] = on and extra.value or 0 else ns.db[extra.key] = on end
+    end
     ns.db.chatSecond = st.chat2 and true or false
+    if ns.ApplyMouseoverCast then ns.ApplyMouseoverCast() end
     if st.chat and ns.SetupChat then ns.SetupChat() end
     for areaID, choice in pairs(st.others or {}) do ns.ChooseOtherAddon(areaID, choice) end
     ReloadUI()
@@ -603,7 +602,7 @@ local function CreateWindow()
     page.nick:SetScript("OnEnterPressed", page.nick.ClearFocus)
     -- Summary (done)
     page.summary = {}
-    for i = 1, 8 do
+    for i = 1, 10 do
         local row = CreateFrame("Frame", nil, page)
         row:SetSize(LEFT_W, 22)
         row:SetPoint("TOPLEFT", page.text, "BOTTOMLEFT", 0, -16 - (i - 1) * 26)
@@ -665,6 +664,12 @@ end
 
 local SIZE_NAMES = { small = "Small", medium = "Medium", large = "Large" }
 local ROLE_NAMES = { melee = "Melee", ranged = "Ranged", tank = "Tank", healer = "Healer" }
+
+local function ExtrasSummary()
+    local count = 0
+    for _, extra in ipairs(ns.SetupExtras()) do if st.extras[extra.key] then count = count + 1 end end
+    return count == 0 and L["None"] or L["%d on"]:format(count)
+end
 
 local function StyleName(id)
     for _, style in ipairs(ns.STYLES) do if style.id == id then return style.name end end
@@ -733,6 +738,30 @@ Render = function()
     end
     for i = #options + 1, #page.options do page.options[i]:Hide() end
 
+    -- Optional extras: one checkbox each, all off at first
+    local extras = step.extras and ns.SetupExtras() or {}
+    page.extraChecks = page.extraChecks or {}
+    for i, extra in ipairs(extras) do
+        local check = page.extraChecks[i]
+        if not check then
+            check = UI.LabelCheck(page, "", function(self, on)
+                st.extras[self.extra.key] = on
+                if self.extra.key == "chatSecond" then st.chat2 = on end
+                Render()
+            end)
+            page.extraChecks[i] = check
+        end
+        check.extra = extra
+        check.Text:SetText(extra.label)
+        check:SetWidth(LEFT_W)
+        check:ClearAllPoints()
+        check:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, i == 1 and -14 or -2)
+        check:SetChecked(st.extras[extra.key] == true)
+        check:Show()
+        anchor = check
+    end
+    for i = #extras + 1, #page.extraChecks do page.extraChecks[i]:Hide() end
+
     -- Other addons
     local found = step.others and ns.OtherAddonsFound() or {}
     for i, row in ipairs(page.others) do
@@ -769,10 +798,11 @@ Render = function()
     local rows = {
         { L["Size"], L[SIZE_NAMES[st.size]] },
         { L["Screen layout"], L[ROLE_NAMES[st.role]] },
-        { L["Style"], StyleName(st.style) },
+        { L["Tier"], StyleName(st.style) },
         { L["Action bars"], (st.role == "healer" or st.bars == "stacked") and L["Stacked"] or L["Centre 2 × 6"] },
         { L["Damage meter"], st.meter and L["Yes"] or L["No"] },
         { L["Chat"], (st.chat and L["mUI style"] or L["unchanged"]) .. (st.chat2 and (" · " .. L["Two windows"]) or "") },
+        { L["Optional extras"], ExtrasSummary() },
         (st.nick and st.nick ~= "") and { L["Nickname"], st.nick } or nil,
     }
     local kept = {}
@@ -794,7 +824,7 @@ Render = function()
     local isStyle = step.id == "style"
     page.caption:SetShown(not isStyle)
     page.caption:SetText(done and L["This is how your screen will look."] or L["Preview of your choice"])
-    local comfort = st.style == "comfort"
+    local comfort = st.style ~= "essentials"
     for _, text in ipairs(page.diff) do
         text:SetShown(isStyle)
         local name, classic, full = unpack(text.entry)
@@ -822,7 +852,7 @@ function ns.OpenSetup()
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
     if not window then CreateWindow() end
     if ns.HideSettings then ns.HideSettings() end
-    local style = ns.db.style or "classic"
+    local style = ns.ProfileTier()
     st = {
         size = ns.root.uiSize or "medium",
         role = ns.CurrentLayout().id,
@@ -831,9 +861,15 @@ function ns.OpenSetup()
         meter = ns.db.damageMeter ~= false,
         chat = true,
         chat2 = ns.db.chatSecond == true,
+        extras = {},
         nick = ns.root.nickname or "",
         others = {},
     }
+    -- optional extras start off; when the setup runs again they show what this profile has
+    if ns.char.setupDone then
+        for _, extra in ipairs(ns.SetupExtras()) do st.extras[extra.key] = ns.ExtraOn(extra) end
+    end
+    st.extras.chatSecond = st.chat2
     stepIndex = 1
     window:Show()
     Render()

@@ -737,18 +737,27 @@ function UI.Page(parent)
         end
     end
 
-    -- Search and the Simple/All switch: every setting row lands in page.index (label, row). In the
-    -- simple view (page.simple) rows marked advanced (opts.advanced, or the page's advancedLabels set)
-    -- are not built; Skip returns a hidden stand-in so callers can still anchor to or hook "the row".
-    local function Advanced(self, label, opts)
-        return (opts and opts.advanced) or (self.advancedLabels and self.advancedLabels[label]) or false
+    -- Search and the view switch: every setting row lands in page.index (label, row). Rows above the
+    -- current view are not built; Skip returns a hidden stand-in so callers can still anchor to or
+    -- hook "the row".
+    -- Views (Essentials / Comfort / Complete): page.viewRank 1-3, page.tierLabels label -> rank 2 or 3
+    -- (Config/Options.lua TIERS); opts.tier = "comfort"/"complete" marks a row directly. A row whose
+    -- rank is above the view is not built.
+    local TIER_RANK = { essentials = 1, comfort = 2, complete = 3 }
+    ns.TIER_RANK = TIER_RANK
+    local function Rank(self, label, opts)
+        if opts and opts.tier then return TIER_RANK[opts.tier] or 1 end
+        if opts and opts.advanced then return 3 end
+        return self.tierLabels and self.tierLabels[label] or 1
     end
-    local function Index(self, label, row, advanced)
+    local function Advanced(self, label, opts) return Rank(self, label, opts) > (self.viewRank or 3) end
+    function page:Visible(tier) return (TIER_RANK[tier] or 1) <= (self.viewRank or 3) end
+    local function Index(self, label, row, advanced, opts)
         self.index = self.index or {}
-        self.index[#self.index + 1] = { label = label, row = row, advanced = advanced }
+        self.index[#self.index + 1] = { label = label, row = row, advanced = advanced, rank = Rank(self, label, opts) }
     end
-    local function Skip(self, label)
-        Index(self, label, nil, true)
+    local function Skip(self, label, opts)
+        Index(self, label, nil, true, opts)
         local stand = CreateFrame("Frame", nil, self)
         stand:Hide()
         stand.Refresh = function() end
@@ -756,9 +765,9 @@ function UI.Page(parent)
         return stand
     end
     function page:SkipAdvanced(label, opts)
-        if self.simple and Advanced(self, label, opts) then return Skip(self, label) end
+        if Advanced(self, label, opts) then return Skip(self, label, opts) end
     end
-    function page:Indexed(label, row, opts) Index(self, label, row, Advanced(self, label, opts)) return row end
+    function page:Indexed(label, row, opts) Index(self, label, row, Advanced(self, label, opts), opts) return row end
 
     -- set() with reload badge: records the change for the bar at the bottom
     local function Wrap(set, label, opts)
@@ -891,7 +900,8 @@ function UI.Page(parent)
     -- Many short checkboxes side by side (e.g. emotes): `columns` per row, equal-width columns.
     -- entries = { { label = ..., get = fn, set = fn, disabled = fn? }, ... }; disabled() greys an
     -- entry out and ignores clicks (e.g. a limit is reached)
-    function page:AddCheckboxGrid(entries, columns, inColumn)
+    function page:AddCheckboxGrid(entries, columns, inColumn, tier)
+        if tier and not self:Visible(tier) then return Skip(self, "", { tier = tier }) end
         columns = columns or 3
         local wide = self.columns and not inColumn and #entries > 8
         if self.columns and not wide and columns < 3 then columns = 1 end -- 3 short ones still fit a column
@@ -1253,7 +1263,7 @@ function UI.Page(parent)
         self.y = math.max(columnY[1], columnY[2])
     end
 
-    -- Public row functions: skip advanced rows in the simple view, index all of them for the search
+    -- Public row functions: skip rows above the current view, index all of them for the search
     local function Wrapper(raw, optsAt)
         return function(self, label, ...)
             local opts = optsAt and select(optsAt, ...) or nil
