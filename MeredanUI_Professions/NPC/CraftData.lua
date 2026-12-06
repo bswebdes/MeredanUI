@@ -81,6 +81,12 @@ function C.AnyRecipeFor(itemID)
     return bookIndex[itemID]
 end
 
+-- professions whose recipes are in this character's recipe book (opened at least once)
+function C.KnownSkillLines()
+    local set = {}
+    for _, e in pairs(Book()) do if e.s then set[e.s] = true end end
+    return set
+end
 function C.SkillLineOf(id) local e = Book()[id] return e and e.s end
 
 -- output item and how many one craft makes (live schematic, else the book)
@@ -260,8 +266,8 @@ local function LearnMerchant()
         end
     end
 end
-ns:On("MERCHANT_SHOW", "CraftData.lua:263", function() ns.After("Timer CraftData.lua:263", 0.3, LearnMerchant) end)
-ns:On("MERCHANT_UPDATE", "CraftData.lua:264", LearnMerchant)
+ns:On("MERCHANT_SHOW", "CraftData.lua:269", function() ns.After("Timer CraftData.lua:269", 0.3, LearnMerchant) end)
+ns:On("MERCHANT_UPDATE", "CraftData.lua:270", LearnMerchant)
 
 -- Short money text for list rows: the two biggest units with coin icons ("1g 12s", "35s", "80c")
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:1:0|t"

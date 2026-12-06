@@ -79,6 +79,29 @@ function Q.Clear()
     wipe(store.uses)
 end
 
+-- One finished cast (its GUID) counts once against the goal of that recipe. Two callers: every
+-- successful spell of the player by its spell ID (recipe IDs are spell IDs, so crafts started any
+-- way count) and the profession window with the recipe it started (in case the IDs differ).
+local lastCounted
+function Q.CountCast(guid, recipeID)
+    if not guid or guid == lastCounted or not recipeID then return false end
+    for _, goal in ipairs(Q.Goals()) do
+        if goal.id == recipeID then
+            lastCounted = guid
+            goal.casts = goal.casts - 1
+            if goal.casts <= 0 then Q.Remove(recipeID) end
+            if ns.RefreshProfessions then ns.RefreshProfessions() end
+            return true
+        end
+    end
+    return false
+end
+ns:On("UNIT_SPELLCAST_SUCCEEDED", "CraftQueue.lua:99", function(_, unit, guid, spellID)
+    if unit ~= "player" or not Q.Enabled() then return end
+    if issecretvalue and (issecretvalue(guid) or issecretvalue(spellID)) then return end
+    Q.CountCast(guid, spellID)
+end)
+
 -- a craft of this recipe finished: counts against its goal (crafted from the queue or by hand)
 function Q.OnCrafted(recipeID)
     for _, goal in ipairs(Q.Goals()) do
