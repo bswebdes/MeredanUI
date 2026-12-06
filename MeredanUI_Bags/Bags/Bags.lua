@@ -970,7 +970,7 @@ function CategoryMenu(button)
             if junkMark.SetTooltip then
                 junkMark:SetTooltip(function(tooltip)
                     tooltip:SetText(L["Mark as junk"], 1, 1, 1)
-                    tooltip:AddLine(L["On this character: listed for deleting and sold at merchants, one click each."], 0.8, 0.8, 0.8, true)
+                    tooltip:AddLine(L["Listed for deleting and sold at merchants, one click each."], 0.8, 0.8, 0.8, true)
                 end)
             end
         end
