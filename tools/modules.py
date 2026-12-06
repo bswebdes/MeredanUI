@@ -50,7 +50,7 @@ FILE_MAP = {
     "Config/WeightsEditor.lua": "MeredanUI_Upgrades",
     "NPC/Professions.lua": "MeredanUI_Professions",
     "NPC/CraftData.lua": "MeredanUI_Professions",
-    "NPC/CraftQueue.lua": "MeredanUI_CraftQueue",
+    "NPC/CraftQueue.lua": "MeredanUI_Professions",
     "NPC/AutoQuest.lua": "MeredanUI_Quests",
     "Character/Wishlist.lua": "MeredanUI_Character",  # a character window tab; the map's loot list stars ask for it
     "Skins/Kit.lua": BASE,
@@ -75,7 +75,6 @@ EXTERNAL_OPTIONAL = {
 }
 # module -> modules it needs (TOC Dependencies); their ns.X may be used unguarded
 DEPS = {
-    "MeredanUI_CraftQueue": {"MeredanUI_Professions"},
 }
 # Load order of the modules = the order their files had in the single addon's TOC (before the split).
 # Each module lists every module before it as OptionalDeps, so login handlers keep running in the same
@@ -83,7 +82,7 @@ DEPS = {
 ORDER = [
     "MeredanUI_Themes", "MeredanUI_Extras", "MeredanUI_UnitFrames", "MeredanUI_Minimap", "MeredanUI_ActionBars",
     "MeredanUI_Bags", "MeredanUI_Bagnon", "MeredanUI_Loot", "MeredanUI_Skins", "MeredanUI_Immersion", "MeredanUI_NPC",
-    "MeredanUI_Spellbook", "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions", "MeredanUI_CraftQueue",
+    "MeredanUI_Spellbook", "MeredanUI_Questie", "MeredanUI_Quests", "MeredanUI_Professions",
     "MeredanUI_Map", "MeredanUI_RestedXP", "MeredanUI_Chat", "MeredanUI_Character", "MeredanUI_AuctionHouse", "MeredanUI_Upgrades",
     "MeredanUI_Tooltip", "MeredanUI_Nameplates", "MeredanUI_Plater", "MeredanUI_Toasts", "MeredanUI_RareScanner",
     "MeredanUI_BossMods", "MeredanUI_Combat", "MeredanUI_Details", "MeredanUI_Dev",

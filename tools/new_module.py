@@ -26,12 +26,11 @@ PKGMETA = os.path.join(ROOT, ".pkgmeta")
 
 # area -> extra TOC fields (title suffix shown in the addon list, default state)
 EXTRA = {
-    "CraftQueue": {"DefaultState": "disabled"},
 }
 TITLES = {
     "UnitFrames": "Unit frames", "Nameplates": "Nameplates", "ActionBars": "Action bars", "Bags": "Bags & bank",
     "Loot": "Loot", "Map": "Map", "Quests": "Quests", "NPC": "NPC windows", "Professions": "Professions",
-    "CraftQueue": "Crafting queue", "Character": "Character", "Spellbook": "Spellbook & talents", "Chat": "Chat",
+    "Character": "Character", "Spellbook": "Spellbook & talents", "Chat": "Chat",
     "Minimap": "Minimap & info bar", "Toasts": "Notifications", "Combat": "Combat", "AuctionHouse": "Auction house",
     "Tooltip": "Tooltip", "Upgrades": "Upgrades", "Skins": "Skins", 
     "Extras": "Extras", "Themes": "Themes",

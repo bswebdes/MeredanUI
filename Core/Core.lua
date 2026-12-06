@@ -103,7 +103,7 @@ ns.MODULE_AREAS = {
     { "Combat", "Combat" }, { "BossMods", "Boss timers" }, { "Toasts", "Alerts" }, { "Minimap", "Minimap & info bar" }, { "Chat", "Chat" },
     { "Tooltip", "Tooltip" }, { "Bags", "Bags & bank" }, { "Loot", "Loot" }, { "Upgrades", "Upgrades" },
     { "Map", "Map" }, { "Quests", "Quests" }, { "NPC", "NPC windows" }, { "Professions", "Professions" },
-    { "CraftQueue", "Crafting queue" }, { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
+    { "Character", "Character" }, { "Spellbook", "Spellbook & talents" },
     { "AuctionHouse", "Auction house" }, { "Skins", "Skins" }, { "Questie", "Questie", "Questie" }, { "RareScanner", "RareScanner", "RareScanner" }, { "Bagnon", "Bagnon", "Bagnon" },
     { "Details", "Details!", "Details" }, { "Plater", "Plater", "Plater" }, { "Immersion", "Immersion", "Immersion" },
     { "RestedXP", "RestedXP", "RXPGuides" },
@@ -562,7 +562,7 @@ local DEFAULTS = {
     professionReminder = true,   -- profession reminder: next rank learnable (Toasts/ProfessionReminder.lua, Forever only)
     weaponSkillReminder = true,  -- Comfort, Forever: equipped weapon with a low skill (Toasts/WeaponSkillReminder.lua)
     professionCraftInfo = true,  -- Comfort, Forever: status, sources and profit in the profession window (NPC/CraftData.lua)
-    professionQueue = true,      -- Comfort, Forever: crafting queue + shopping list, merchant box (NPC/CraftQueue.lua)
+    professionQueue = true,      -- Comfort, Forever: crafting queue + shopping list, merchant box (module Professions, NPC/CraftQueue.lua)
     autoBuy = false,             -- restock ammo/reagents at merchants (Bags/AutoBuy.lua)
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)

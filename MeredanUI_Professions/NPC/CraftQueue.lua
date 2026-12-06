@@ -12,9 +12,8 @@
 -- For merchants the plan also stores how many of each bought reagent the queue uses from the bags
 -- (char.craftQueue.uses). The merchant box compares that with the bags at the vendor, so it works
 -- without the profession window open.
-local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
+local ns = MeredanUI_NS -- the base's namespace (this file is in the module MeredanUI_Professions)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
-ns.RegisterModule("CraftQueue") -- module MeredanUI_CraftQueue
 if not ns.IS_FOREVER then return end
 
 local Q = {}
@@ -96,7 +95,7 @@ function Q.CountCast(guid, recipeID)
     end
     return false
 end
-ns:On("UNIT_SPELLCAST_SUCCEEDED", "CraftQueue.lua:99", function(_, unit, guid, spellID)
+ns:On("UNIT_SPELLCAST_SUCCEEDED", "CraftQueue.lua:98", function(_, unit, guid, spellID)
     if unit ~= "player" or not Q.Enabled() then return end
     if issecretvalue and (issecretvalue(guid) or issecretvalue(spellID)) then return end
     Q.CountCast(guid, spellID)

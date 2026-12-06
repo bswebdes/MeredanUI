@@ -7,7 +7,7 @@
 ## Group: MeredanUI
 ## AllowLoadGameType: camelot
 ## Dependencies: MeredanUI
-## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Questie, MeredanUI_Quests, MeredanUI_Professions, MeredanUI_CraftQueue, MeredanUI_Map, MeredanUI_RestedXP, MeredanUI_Chat, MeredanUI_Character, MeredanUI_AuctionHouse, MeredanUI_Upgrades, MeredanUI_Tooltip, MeredanUI_Nameplates, MeredanUI_Plater, MeredanUI_Toasts, MeredanUI_RareScanner, DBM-Core, BigWigs
+## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Questie, MeredanUI_Quests, MeredanUI_Professions, MeredanUI_Map, MeredanUI_RestedXP, MeredanUI_Chat, MeredanUI_Character, MeredanUI_AuctionHouse, MeredanUI_Upgrades, MeredanUI_Tooltip, MeredanUI_Nameplates, MeredanUI_Plater, MeredanUI_Toasts, MeredanUI_RareScanner, DBM-Core, BigWigs
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
 
 BossMods/BossMods.lua

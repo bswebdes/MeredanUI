@@ -1068,7 +1068,7 @@ local function WhereFrom(item)
     return L["no price"]
 end
 
-local function CreateQueueDock() -- mui:needs CraftQueue
+local function CreateQueueDock()
     local UI, Q = ns.UI, ns.CraftQueue
     local dock = DockFrame(L["Queue"])
     ns.SetScript(dock.close, "OnClick", "OnClick Professions.lua:1074", function() SetDock("queue", false) end)
@@ -1122,7 +1122,7 @@ end
 
 local function UpdateQueue(profession)
     local Q = ns.CraftQueue
-    if not (Q and ns.Craft) then return end -- queue lives in the CraftQueue module
+    if not (Q and ns.Craft) then return end -- queue switched off (setting) or not Forever
     local UI, q = ns.UI, docks.queue
     local openSkill = tradeOpen and profession and profession.skillLine
     local steps, shopping = Q.Plan()

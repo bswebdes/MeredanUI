@@ -17,7 +17,6 @@ move-folders:
   MeredanUI/MeredanUI_AuctionHouse: MeredanUI_AuctionHouse
   MeredanUI/MeredanUI_Spellbook: MeredanUI_Spellbook
   MeredanUI/MeredanUI_Character: MeredanUI_Character
-  MeredanUI/MeredanUI_CraftQueue: MeredanUI_CraftQueue
   MeredanUI/MeredanUI_Professions: MeredanUI_Professions
   MeredanUI/MeredanUI_NPC: MeredanUI_NPC
   MeredanUI/MeredanUI_Bags: MeredanUI_Bags
