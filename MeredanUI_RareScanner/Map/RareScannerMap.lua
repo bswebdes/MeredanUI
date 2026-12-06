@@ -153,26 +153,52 @@ end
 -- Inside: separators as mUI's divider (thin bronze line, diamond in the middle) instead of the yellow
 -- line; item icons cropped (no glossy Blizzard edge), like mUI's flat icons. Fonts already are mUI's
 -- (GameTooltipText / GameTooltipHeaderText).
+-- divider like mUI's tooltip (Tooltip.lua, B14): material line fading out to both ends, a small gem in
+-- the middle; RareScanner's yellow line itself goes transparent
 local function StyleSeparator(tooltip)
     local line = tooltip.lines and tooltip.lines[#tooltip.lines]
     if not line then return end
-    local br, bg, bb = unpack(ns.BRONZE)
-    if line.SetBackdropColor then line:SetBackdropColor(br, bg, bb, 0.45) end
+    if line.SetBackdropColor then line:SetBackdropColor(0, 0, 0, 0) end
     tooltip.muiGems = tooltip.muiGems or {}
     tooltip.muiGemCount = (tooltip.muiGemCount or 0) + 1
-    local gem = tooltip.muiGems[tooltip.muiGemCount]
-    if not gem then
-        gem = ns.UI.Diamond(tooltip, 5)
-        tooltip.muiGems[tooltip.muiGemCount] = gem
+    local d = tooltip.muiGems[tooltip.muiGemCount]
+    if not d then
+        d = {}
+        local m = ns.Material()
+        for k = 1, 2 do
+            local t = tooltip:CreateTexture(nil, "ARTWORK")
+            t:SetTexture("Interface\\Buttons\\WHITE8X8")
+            t:SetHeight(ns.PixelSize())
+            local faded, full = CreateColor(m.item[1], m.item[2], m.item[3], 0), CreateColor(m.lit[1], m.lit[2], m.lit[3], 1)
+            if k == 1 then t:SetGradient("HORIZONTAL", faded, full) else t:SetGradient("HORIZONTAL", full, faded) end
+            d[k] = t
+        end
+        d.gem = ns.UI.Diamond(tooltip, 5)
+        tooltip.muiGems[tooltip.muiGemCount] = d
     end
-    gem:ClearAllPoints()
-    gem:SetPoint("CENTER", line, "CENTER")
-    gem:Show()
+    d[1]:ClearAllPoints()
+    d[1]:SetPoint("LEFT", tooltip, "LEFT", ns.Snap(12), 0)
+    d[1]:SetPoint("RIGHT", tooltip, "CENTER", -ns.Snap(9), 0)
+    d[1]:SetPoint("TOP", line, "CENTER", 0, 0)
+    d[2]:ClearAllPoints()
+    d[2]:SetPoint("LEFT", tooltip, "CENTER", ns.Snap(9), 0)
+    d[2]:SetPoint("RIGHT", tooltip, "RIGHT", -ns.Snap(12), 0)
+    d[2]:SetPoint("TOP", line, "CENTER", 0, 0)
+    d.gem:ClearAllPoints()
+    d.gem:SetPoint("CENTER", d[1], "RIGHT", ns.Snap(9), 0)
+    d[1]:Show() d[2]:Show() d.gem:Show()
 end
 
 local function ClearGems(tooltip)
     tooltip.muiGemCount = 0
-    for _, gem in ipairs(tooltip.muiGems or {}) do gem:Hide() end
+    for _, d in ipairs(tooltip.muiGems or {}) do d[1]:Hide() d[2]:Hide() d.gem:Hide() end
+end
+
+-- RareScanner's own backdrop (thin golden edge) goes transparent: mUI's frame is around it
+local function ClearBackdrop(tooltip)
+    if tooltip.SetBackdropBorderColor then tooltip:SetBackdropBorderColor(0, 0, 0, 0) end
+    if tooltip.SetBackdropColor then tooltip:SetBackdropColor(0, 0, 0, 0) end
+    if tooltip.NineSlice then tooltip.NineSlice:SetAlpha(0) end
 end
 
 local function CropIcons(tooltip)
@@ -194,12 +220,13 @@ local function SkinTooltips()
         local tooltip = lib.activeTooltips and lib.activeTooltips[key]
         if not tooltip then return end
         if ns.SkinTooltip then pcall(ns.SkinTooltip, tooltip) end
+        pcall(ClearBackdrop, tooltip)
         if not tooltip.muiInnerHooked then
             tooltip.muiInnerHooked = true
             hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
-            hooksecurefunc(tooltip, "Show", function(self) pcall(CropIcons, self) end)
+            hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) pcall(CropIcons, self) end)
             hooksecurefunc(tooltip, "Hide", ClearGems)
         end
     end)
