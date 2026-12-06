@@ -199,43 +199,78 @@ local function ClearBackdrop(tooltip)
     if tooltip.NineSlice then tooltip.NineSlice:SetAlpha(0) end
 end
 
--- mUI item frame around an icon cell (the icon itself is a text texture and can't be framed): a frame
--- on top of the cell, centred on the icon, like the bag slots; hidden when the cell holds text again
-local ICON_FRAMES = false -- off: the frame sat in the wrong place (06.12.), to be redone
-local function FrameIcon(cell, size)
-    local frame = cell.muiItemFrame
-    if not ICON_FRAMES then size = nil end
-    if not size then
-        if frame then frame:Hide() end
-        return
-    end
-    if not frame then
-        frame = CreateFrame("Frame", nil, cell)
-        frame.edges = ns.AddItemFrame(frame, nil, 1)
-        cell.muiItemFrame = frame
-    end
-    frame:SetFrameLevel(cell:GetFrameLevel() + 2)
-    frame:SetSize(size + 2, size + 2)
-    frame:ClearAllPoints()
-    frame:SetPoint("CENTER", cell.fontString, "LEFT", size / 2, 0)
-    local m = ns.Material()
-    for _, e in ipairs(frame.edges or {}) do e:SetVertexColor(m.item[1], m.item[2], m.item[3], 1) end
-    frame:Show()
+-- Item icons in mUI's item frame, like bag slots. RareScanner's icons are text ("|T<file>:24|t") in a
+-- cell that is only 20 wide, so the icon overflows the cell and nothing can be anchored to it reliably.
+-- So the text icon goes invisible (the cell keeps its size from it) and a real icon with the item frame
+-- sits on the cell instead. Hooked in the cell setup of RareScanner's LibQTip copy: it runs for every
+-- cell, also reused ones, and turns the overlay off again when a cell holds text.
+local ICON_PATTERN = "^|T(%d+):(%d+)|t$"
+local ICON_PAD = 2 -- UI units: dark band, like other small mUI icons (toasts, loss of control)
+
+local function IconOverlay(cell)
+    local holder = cell.muiIcon
+    if holder then return holder end
+    holder = CreateFrame("Frame", nil, cell)
+    holder.icon = holder:CreateTexture(nil, "ARTWORK")
+    holder.icon:SetAllPoints()
+    holder.edges = ns.AddItemFrame(holder, nil, ICON_PAD)
+    ns.InsetItemIcon(holder, holder.icon, nil, ICON_PAD)
+    holder.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    cell.muiIcon = holder
+    return holder
 end
 
-local function ColorIcon(cell, itemID)
-    local frame = cell.muiItemFrame
-    if not (frame and frame:IsShown() and itemID) then return end
+local function EdgeColor(holder, r, g, b, a)
+    for _, edge in ipairs(holder.edges) do edge:SetVertexColor(r, g, b, a) end
+end
+
+local function SetupIconCell(cell, _, value)
+    local file, size
+    if type(value) == "string" then file, size = value:match(ICON_PATTERN) end
+    local holder = cell.muiIcon
+    if not file then
+        if holder then holder:Hide() end
+        if cell.fontString then cell.fontString:SetAlpha(1) end
+        return
+    end
+    holder = IconOverlay(cell)
+    -- LibQTip scales its tooltips by UIParent's scale once more. mUI's pixel lines are measured for
+    -- UIParent, so the overlay gets UIParent's effective scale back: crisp 1px edges, same size
+    local ratio = cell:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    holder:SetScale(1 / ratio)
+    local side = ns.Snap(tonumber(size) * ratio)
+    holder:SetFrameLevel(cell:GetFrameLevel() + 1)
+    holder:SetSize(side, side)
+    holder:ClearAllPoints()
+    holder:SetPoint("LEFT", cell, "LEFT", 0, 0) -- where the text icon started: in line with the text above
+    holder.icon:SetTexture(tonumber(file))
+    EdgeColor(holder, unpack(ns.ITEM_EDGE)) -- quality follows once the item is known (SetCellScript)
+    holder:Show()
+    cell.fontString:SetAlpha(0)
+end
+
+-- RareScanner hands the item over with the cell's OnEnter script (arg[1] = item ID): its quality
+-- colours the frame from Uncommon up, like the bags
+local function ColorIconCell(tooltip, lineNum, colNum, script, _, arg)
+    if script ~= "OnEnter" or type(arg) ~= "table" then return end
+    local line = tooltip.lines and tooltip.lines[lineNum]
+    local cell = line and line.cells and line.cells[colNum]
+    local holder = cell and cell.muiIcon
+    local itemID = tonumber(arg[1])
+    if not (holder and holder:IsShown() and itemID) then return end
     local quality = C_Item.GetItemQualityByID(itemID)
-    local color = quality and quality >= 2 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-    if color then
-        for _, e in ipairs(frame.edges or {}) do e:SetVertexColor(color.r, color.g, color.b, 1) end
+    if quality and quality >= Enum.ItemQuality.Uncommon then
+        local r, g, b = C_Item.GetItemQualityColor(quality)
+        if r then EdgeColor(holder, r, g, b, 1) end
     end
 end
 
 local function SkinTooltips()
     local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
+    if qtip.LabelPrototype and type(qtip.LabelPrototype.SetupCell) == "function" then
+        hooksecurefunc(qtip.LabelPrototype, "SetupCell", function(...) pcall(SetupIconCell, ...) end)
+    end
     hooksecurefunc(qtip, "Acquire", function(lib, key)
         if type(key) ~= "string" or not key:find("^Rs") then return end
         local tooltip = lib.activeTooltips and lib.activeTooltips[key]
@@ -245,28 +280,7 @@ local function SkinTooltips()
         if not tooltip.muiInnerHooked then
             tooltip.muiInnerHooked = true
             hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
-            -- item icons: cropped before RareScanner hands them over (LibQTip lays cells out again
-            -- from the stored value, so changing the text afterwards doesn't last)
-            local setCell = tooltip.SetCell
-            tooltip.SetCell = function(self, lineNum, colNum, value, ...)
-                local size = type(value) == "string" and tonumber(value:match("^|T%d+:(%d+)|t$"))
-                if size then
-                    value = value:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:6:58:6:58|t")
-                end
-                local l, c = setCell(self, lineNum, colNum, value, ...)
-                local line = self.lines and self.lines[l or lineNum]
-                local cell = line and line.cells and line.cells[c or colNum]
-                if cell then pcall(FrameIcon, cell, size) end
-                return l, c
-            end
-            -- the item behind an icon (RareScanner's OnEnter data): its quality colours the frame
-            local setScript = tooltip.SetCellScript
-            tooltip.SetCellScript = function(self, lineNum, colNum, script, func, arg, ...)
-                local line = self.lines and self.lines[lineNum]
-                local cell = line and line.cells and line.cells[colNum]
-                if cell and script == "OnEnter" and type(arg) == "table" then pcall(ColorIcon, cell, tonumber(arg[1])) end
-                return setScript(self, lineNum, colNum, script, func, arg, ...)
-            end
+            hooksecurefunc(tooltip, "SetCellScript", function(...) pcall(ColorIconCell, ...) end)
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
             hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) end)
