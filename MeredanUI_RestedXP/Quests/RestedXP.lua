@@ -665,6 +665,98 @@ local function SetupPins()
     end
 end
 
+-- Route lines on mUI's map. RestedXP draws its lines (paths and area outlines of the active steps,
+-- element.segments) only while Blizzard's world map is open, which mUI replaces. So they are drawn
+-- again here from the same data, in the mUI look (mint line, dark edge), on mUI's map canvas
+-- (MeredanUIMapCanvas, Map/WorldMap.lua). Same rules as RestedXP: active steps only, skipped or
+-- finished parts left out, connectPoints closes an outline, negative start = dashed part.
+local routeHost, routeLines = nil, {}
+local function RouteLine(i)
+    if routeLines[i] then return routeLines[i] end
+    local edge = routeHost:CreateLine(nil, "OVERLAY", nil, -6)
+    edge:SetColorTexture(0, 0, 0, 0.55)
+    local line = routeHost:CreateLine(nil, "OVERLAY", nil, -5)
+    line:SetColorTexture(ns.UI.ACCENT[1], ns.UI.ACCENT[2], ns.UI.ACCENT[3], 0.9)
+    routeLines[i] = { line = line, edge = edge }
+    return routeLines[i]
+end
+
+local function DrawRoute()
+    local map = G("MeredanUIMapCanvas")
+    local addon = RXP()
+    if not (map and map:IsVisible() and addon and addon.RXPFrame and Enabled()) then return end
+    local canvas = map.GetCanvas and map:GetCanvas()
+    local mapID = map.GetMapID and map:GetMapID()
+    if not (canvas and mapID) then return end
+    if not routeHost then
+        routeHost = CreateFrame("Frame", nil, canvas)
+        routeHost:SetAllPoints(canvas)
+    end
+    routeHost:SetFrameLevel(2010)
+    local width, height = canvas:GetSize()
+    local scale = map.GetCanvasScale and map:GetCanvasScale() or 1
+    local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+    local function Point(x, y, zone) -- 0-100 coordinates of the element's zone -> canvas position
+        x, y = x / 100, y / 100
+        if zone ~= mapID then
+            if not HBD then return nil end
+            x, y = HBD:TranslateZoneCoordinates(x, y, zone, mapID)
+            if not x then return nil end
+        end
+        return x * width, -y * height
+    end
+    local n = 0
+    local function Segment(element, sX, sY, fX, fY)
+        local x1, y1 = Point(sX, sY, element.zone)
+        local x2, y2 = Point(fX, fY, element.zone)
+        if not (x1 and x2) then return end
+        n = n + 1
+        local seg = RouteLine(n)
+        local thickness = (tonumber(element.thickness) or 3) / math.max(scale, 0.2)
+        for _, l in ipairs({ seg.edge, seg.line }) do
+            l:SetStartPoint("TOPLEFT", routeHost, x1, y1)
+            l:SetEndPoint("TOPLEFT", routeHost, x2, y2)
+            l:Show()
+        end
+        seg.line:SetThickness(thickness)
+        seg.edge:SetThickness(thickness + 2 / math.max(scale, 0.2))
+    end
+    for _, step in pairs(addon.RXPFrame.activeSteps) do
+        for _, element in ipairs(type(step) == "table" and step.elements or {}) do
+            local segments = element.zone and element.segments
+            if segments and not element.skip and not (element.parent and (element.parent.completed or element.parent.skip)) then
+                local count = #segments
+                for i = 1, count - 1, 2 do
+                    local sX, sY = segments[i], segments[i + 1]
+                    local fX, fY
+                    if element.connectPoints then
+                        fX, fY = segments[(i + 1) % count + 1], segments[(i + 2) % count + 1]
+                    else
+                        fX, fY = segments[i + 2], segments[i + 3]
+                    end
+                    if sX and sY and fX and fY then
+                        -- negative start: dashed in RestedXP; here a plain line with the same course
+                        Segment(element, math.abs(sX), math.abs(sY), math.abs(fX), math.abs(fY))
+                    end
+                end
+            end
+        end
+    end
+    for i = n + 1, #routeLines do routeLines[i].line:Hide() routeLines[i].edge:Hide() end
+end
+
+local function SetupRoute()
+    local map = G("MeredanUIMapCanvas")
+    if not map or map.muiRouteHooked then return end
+    map.muiRouteHooked = true
+    map:HookScript("OnShow", function() C_Timer.After(0, function() pcall(DrawRoute) end) end)
+    for _, method in ipairs({ "OnMapChanged", "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
+        if type(map[method]) == "function" then
+            hooksecurefunc(map, method, function() pcall(DrawRoute) end)
+        end
+    end
+end
+
 -- Active Targets and Active Items docked right under mUI's tracker (side by side), so they belong to
 -- it instead of standing anywhere. They hold secure buttons: anchored out of combat only, never
 -- re-parented or resized. Re-docked whenever one shows, hides or the tracker moves.
@@ -739,6 +831,8 @@ local function Apply()
     HideWindow(Enabled() and Ready())
     if ns.RefreshTracker then ns.RefreshTracker() end
     pcall(SetupDock)
+    pcall(SetupRoute) -- the map canvas exists once mUI's map was opened
+    pcall(DrawRoute)
 end
 ns.ApplyRestedXP = Apply -- settings switch
 
@@ -781,6 +875,10 @@ ns:On("PLAYER_LOGIN", function()
                 if fadedBars[bar] then bar:SetAlpha(1) fadedBars[bar] = nil end
                 if ns.RefreshTracker then C_Timer.After(0, ns.RefreshTracker) end
             end)
+        end
+        -- mUI's map canvas is built the first time the map opens: hook it then
+        if ns.AttachHBDPins then
+            hooksecurefunc(ns, "AttachHBDPins", function() pcall(SetupRoute) C_Timer.After(0, function() pcall(DrawRoute) end) end)
         end
         Apply()
         if ns.db.rxpSkin ~= false then
