@@ -111,6 +111,8 @@ end
 
 -- The tab's content ---------------------------------------------------------------------------
 local view = {}  -- pooled frames, parented to the tracker's content frame
+local guideVisible = false -- the guide tab is the one shown (set by Layout / HideView)
+local DockLater -- re-dock the targets/items row (defined with the dock below)
 local elementRows, stepHeads = {}, {}
 
 local function BuildTop(parent)
@@ -445,10 +447,12 @@ local function Layout(parent, y, width)
     view.buttons:SetWidth(width)
     view.buttons:Show()
     y = y + 2 + 26 + 4
+    if not guideVisible then guideVisible = true if DockLater then DockLater() end end
     return y - start
 end
 
 local function HideView()
+    if guideVisible then guideVisible = false if DockLater then DockLater() end end
     if view.top then view.top:Hide() end
     if view.buttons then view.buttons:Hide() end
     if view.distance then view.distance:Hide() end
@@ -486,30 +490,24 @@ local function SkinButtons(list)
     end
 end
 
+-- Docked under the tracker the windows lose their chrome (title, background, edges): only the
+-- buttons stay, as one row in the style of the quest item bar
 local function RestyleMini(window)
     local frame, title = window.frame, window.title
     if not frame then return end
-    for _, f in ipairs({ frame, title }) do
-        if f and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
-        if f and f.shadow then f.shadow:Hide() end
+    if frame.SetBackdrop then pcall(frame.SetBackdrop, frame, nil) end
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region.SetAlpha then region:SetAlpha(0) end
     end
-    if not frame.muiBg then
-        local UI = ns.UI
-        frame.muiBg = UI.Box(frame, { 0.07, 0.075, 0.08, 0.92 })
-        for _, edge in ipairs(ns.AddBorder(frame, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
-        if title then
-            title.muiBg = UI.Box(title, { 0.07, 0.075, 0.08, 0.96 })
-            for _, edge in ipairs(ns.AddBorder(title, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
-        end
-    end
-    if title and title.text then
-        title.text:SetFont(ns.FontFor("display"), 11, "")
-        title.text:SetTextColor(unpack(ns.UI.HEADING))
-        title:SetWidth(title.text:GetStringWidth() + 14)
+    if title then title:SetAlpha(0) title:EnableMouse(false) end
+    if frame.shadow then frame.shadow:Hide() end
+    -- other child frames that are not buttons (edges, shadow layers): out of sight
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child ~= title and child:GetObjectType() ~= "Button" and child ~= window.content then child:SetAlpha(0) end
     end
     SkinButtons(window.enemyTargetButtons)
     SkinButtons(window.friendlyTargetButtons)
-    SkinButtons(window.buttonList or window.buttons)
+    SkinButtons(window.buttonList)
 end
 
 local function SkinMini(window)
@@ -601,20 +599,32 @@ local function DockFrames()
     if InCombatLockdown() then return ns.AfterCombat(function() DockFrames() end) end
     local targets = addon.targeting and addon.targeting.activeTargetWindow and addon.targeting.activeTargetWindow.frame
     local items = addon.activeItemWindow and addon.activeItemWindow.frame
+    -- quests tab: the row belongs to the guide, out of sight and not clickable
+    for _, frame in ipairs({ targets, items }) do
+        if frame then
+            frame:SetAlpha(guideVisible and 1 or 0)
+            frame:EnableMouse(false)
+            for _, child in ipairs({ frame:GetChildren() }) do
+                if child:GetObjectType() == "Button" then child:EnableMouse(guideVisible) end
+            end
+        end
+    end
     local left = tracker
     local first = true
     for _, frame in ipairs({ targets, items }) do
         if frame and frame:IsShown() then
             frame:ClearAllPoints()
             if first then
-                frame:SetPoint("TOPLEFT", tracker, "BOTTOMLEFT", 2, -18) -- room for the title above it
+                frame:SetPoint("TOPLEFT", tracker, "BOTTOMLEFT", -4, -4) -- buttons in line with the tracker
             else
-                frame:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0)
+                frame:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
             end
             left, first = frame, false
         end
     end
 end
+
+DockLater = function() C_Timer.After(0, function() pcall(DockFrames) end) end
 
 local function HookDock(frame)
     if not frame or frame.muiDockHooked then return end
