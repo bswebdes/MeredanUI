@@ -118,7 +118,8 @@ local function Attach(map)
     local child = canvas:GetCanvas()
     host.mapFrame = CreateFrame("Frame", nil, child)
     host.mapFrame:SetAllPoints(child)
-    host.mapFrame:SetFrameLevel(child:GetFrameLevel() + 10)
+    -- above the map's layers (revealed areas, Map/MapExtras.lua) like Blizzard's own pins, below the buttons
+    host.mapFrame:SetFrameLevel(2100)
     provider = CreateFromMixins(RareScannerDataProviderMixin)
     provider.GetMap = function() return host end
     host.dataProviders[provider] = true
