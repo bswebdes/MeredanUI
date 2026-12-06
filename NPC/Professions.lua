@@ -798,7 +798,8 @@ local function OnCraftCast(event, unit, guid)
         if countedGUID == guid then return end
         countedGUID = guid
         craftDone = craftDone + 1
-        if ns.CraftQueue and ns.CraftQueue.OnCrafted(crafting) and window then window.Refresh() end
+        -- the queue also counts every craft by its spell ID (CraftQueue.lua); one cast counts once
+        if ns.CraftQueue and ns.CraftQueue.CountCast(guid, crafting) and window then window.Refresh() end
         casting, idleSince = false, GetTime()
         if craftDone >= craftTotal then return StopCountdown() end
     else -- STOP (comes with SUCCEEDED or INTERRUPTED, order not fixed)
