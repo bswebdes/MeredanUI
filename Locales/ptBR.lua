@@ -2285,3 +2285,4 @@ L["Steps, intermediates and what is still missing."] = "Etapas, intermediários 
 L["Auction value, costs and profit of the selected recipe."] = "Valor no leilão, custos e lucro da receita escolhida."
 L["Creating %d of %d"] = "Fabricando %d de %d"
 L["All (%d)"] = "Tudo (%d)"
+L["Show profit"] = "Mostrar lucro"
