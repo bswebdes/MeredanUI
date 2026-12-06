@@ -148,8 +148,20 @@ local function Attach(map)
     end
 end
 
+-- RareScanner's tooltips (LibQTip, keys "Rs…") in the mUI tooltip look (Tooltip module)
+local function SkinTooltips()
+    local qtip = LibStub and LibStub("LibQTip-1.0", true)
+    if not (qtip and type(qtip.Acquire) == "function") then return end
+    hooksecurefunc(qtip, "Acquire", function(lib, key)
+        if type(key) ~= "string" or not key:find("^Rs") then return end
+        local tooltip = lib.activeTooltips and lib.activeTooltips[key]
+        if tooltip and ns.SkinTooltip then pcall(ns.SkinTooltip, tooltip) end
+    end)
+end
+
 -- mUI's map canvas is built the first time the map opens (Map/WorldMap.lua calls AttachHBDPins)
 ns:On("PLAYER_LOGIN", function()
+    pcall(SkinTooltips)
     if ns.AttachHBDPins then
         hooksecurefunc(ns, "AttachHBDPins", function(map) pcall(Attach, map) end)
     end
