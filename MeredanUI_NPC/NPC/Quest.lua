@@ -381,5 +381,14 @@ ns:On("PLAYER_LOGIN", "Quest.lua:360", function()
     ns:On("QUEST_COMPLETE", "Quest.lua:381", function() ShowMode("complete") end)
     ns:On("QUEST_FINISHED", "Quest.lua:382", function() if window:IsShown() then window:Hide() end end)
     ns:On("QUEST_ITEM_UPDATE", "Quest.lua:383", function() if window:IsShown() then Layout() end end)
-    ns:On("GET_ITEM_INFO_RECEIVED", "Quest.lua:384", function() if window:IsShown() then Layout() end end)
+    -- item data comes in bursts: one layout per frame
+    local layoutPending
+    ns:On("GET_ITEM_INFO_RECEIVED", "Quest.lua:386", function()
+        if layoutPending or not window:IsShown() then return end
+        layoutPending = true
+        ns.After("Timer Quest.lua:389", 0, function()
+            layoutPending = nil
+            if window:IsShown() then Layout() end
+        end)
+    end)
 end)

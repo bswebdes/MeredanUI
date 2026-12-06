@@ -361,9 +361,13 @@ ns:On("PLAYER_LOGIN", "Trade.lua:355", function()
     ns.Hook("Hook Trade.lua:361", TradeFrame, "SetPoint", function() if not pinning then PinTradeFrame() end end)
     for _, event in ipairs({ "TRADE_SHOW", "TRADE_UPDATE", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED",
         "GET_ITEM_INFO_RECEIVED", "TRADE_UPDATE_WARNINGS" }) do
-        ns:On(event, "Trade.lua:364", function() ns.After("Timer Trade.lua:364", 0, Refresh) end)
+        -- item data comes for every item anywhere: only while a trade is open
+        ns:On(event, "Trade.lua:365", function()
+            if event == "GET_ITEM_INFO_RECEIVED" and not window:IsVisible() then return end
+            ns.After("Timer Trade.lua:367", 0, Refresh)
+        end)
     end
-    ns:On("PLAYER_TRADE_MONEY", "Trade.lua:366", function() if window:IsVisible() then UpdateMoney() end end)
-    ns:On("TRADE_MONEY_CHANGED", "Trade.lua:367", function() if window:IsVisible() then UpdateMoney() end end)
-    ns:On("TRADE_ACCEPT_UPDATE", "Trade.lua:368", function(_, player, target) SetAccept(player, target) end)
+    ns:On("PLAYER_TRADE_MONEY", "Trade.lua:370", function() if window:IsVisible() then UpdateMoney() end end)
+    ns:On("TRADE_MONEY_CHANGED", "Trade.lua:371", function() if window:IsVisible() then UpdateMoney() end end)
+    ns:On("TRADE_ACCEPT_UPDATE", "Trade.lua:372", function(_, player, target) SetAccept(player, target) end)
 end)

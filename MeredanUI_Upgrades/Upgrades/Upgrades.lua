@@ -457,7 +457,16 @@ end)
 ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:457", Rebuild)
 ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:458", Rebuild)
 ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:459", Rebuild)
-ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:460", function() if ns.RefreshBags then ns.RefreshBags() end end)
+-- item data arrives in bursts (chat links, other addons, inspect): rescore the bags once it settles
+local bagsPending
+ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:462", function()
+    if bagsPending or not ns.RefreshBags then return end
+    bagsPending = true
+    ns.After("Timer Upgrades.lua:465", 0.3, function()
+        bagsPending = nil
+        ns.RefreshBags()
+    end)
+end)
 
 -- timed while /mui perf runs
 ns.AddUpgradeLine = ns.PerfProbe("Upgrades: tooltip", ns.AddUpgradeLine)

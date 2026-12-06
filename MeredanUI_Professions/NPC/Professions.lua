@@ -2434,12 +2434,22 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2375", function()
         if window:IsShown() then Refresh() end
     end)
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "TRADE_SKILL_FAVORITES_CHANGED", "TRACKED_RECIPE_UPDATE",
-        "SKILL_LINES_CHANGED", "UPDATE_TRADESKILL_CAST_STOPPED", "GET_ITEM_INFO_RECEIVED" }) do
+        "SKILL_LINES_CHANGED", "UPDATE_TRADESKILL_CAST_STOPPED" }) do
         ns:On(event, "Professions.lua:2438", function() if window:IsShown() then Refresh() end end)
     end
+    -- item data arrives in bursts (dozens per second in cities): one refresh once it settles
+    local itemInfoPending
+    ns:On("GET_ITEM_INFO_RECEIVED", "Professions.lua:2442", function()
+        if itemInfoPending or not window:IsShown() then return end
+        itemInfoPending = true
+        ns.After("Timer Professions.lua:2445", 0.3, function()
+            itemInfoPending = nil
+            if window:IsShown() then Refresh() end
+        end)
+    end)
     -- After combat the state driver shows the spell layer again - resync with the window
-    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2441", function()
-        ns.After("Timer Professions.lua:2442", 0, SyncSpellLayer)
+    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2451", function()
+        ns.After("Timer Professions.lua:2452", 0, SyncSpellLayer)
         if window:IsShown() then Refresh() end
     end)
 end)

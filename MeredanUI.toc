@@ -17,6 +17,7 @@
 ## X-Curse-Project-ID: 1790218
 ## X-Wago-ID: b6XyDPKp
 
+Core/ProbeStub.lua
 libs/LibStub/LibStub.lua
 libs/WagoAnalyticsShim/Shim.lua
 libs/CallbackHandler-1.0/CallbackHandler-1.0.xml
