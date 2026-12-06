@@ -1,19 +1,32 @@
--- Junk in the bags (module Bags, Comfort): protect items and delete grey junk.
---   Protected = marked "Protect" in the item's Alt+right-click menu (account-wide per item), or a
---   favorite, or a profession tool. Protected items are never deleted here and never sold as junk.
---   Delete: a button in the bag opens a list of the grey items (cheapest first, with their worth);
---   each click on "Delete" removes the next one - WoW lets addons delete one item per click.
---   Selling: Blizzard's "sell all junk" can't skip single items, only whole bags; the bags holding
---   protected grey items are left out for that one call and set back right after.
+-- Junk in the bags (module Bags, Comfort): protect items, mark items as junk, delete junk.
+--   All marks are per character (a warrior sells the milk a mage keeps), set in the item's
+--   Alt+right-click menu. Protect and junk exclude each other; favorites count as protected.
+--   Protected = marked "Protect", a favorite or a profession tool: never deleted, never sold as junk.
+--   Junk = grey items plus items marked as junk.
+--   Delete: a button in the bag opens a list of the junk (cheapest first, with its worth); each
+--   click on "Delete" removes the next one - WoW lets addons delete one item per click.
+--   Selling: Blizzard's "sell all junk" sells grey items only and can't skip single ones, only
+--   whole bags: the bags holding protected grey items are left out for that call and set back
+--   right after. Marked non-grey junk is sold one click each (Bags.lua: button at merchants).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 local L = ns.L
 
-local FAV = "Favorites" -- favorites' key in the custom categories (Bags.lua)
-
+-- per character; the old account-wide protect marks are taken over once
 local function Marked()
-    ns.root.bagProtected = ns.root.bagProtected or {}
-    return ns.root.bagProtected
+    local char = ns.char
+    if not char then return {} end
+    if not char.bagProtected then
+        char.bagProtected = {}
+        for itemID in pairs(ns.root.bagProtected or {}) do char.bagProtected[itemID] = true end
+    end
+    return char.bagProtected
+end
+local function JunkMarks()
+    local char = ns.char
+    if not char then return {} end
+    char.bagJunk = char.bagJunk or {}
+    return char.bagJunk
 end
 
 -- marked with "Protect" (the lock on the slot)
@@ -25,14 +38,24 @@ end
 function ns.BagItemProtected(itemID)
     if not itemID then return false end
     if Marked()[itemID] then return true end
-    local categories = ns.root.bagCategories
-    if categories and categories[itemID] == FAV then return true end
+    if ns.BagFavorite and ns.BagFavorite(itemID) then return true end
     return ns.IsProfessionTool and ns.IsProfessionTool(itemID) and true or false
 end
 
 function ns.ToggleBagProtect(itemID)
     if not itemID then return end
     Marked()[itemID] = not Marked()[itemID] or nil
+    if Marked()[itemID] then JunkMarks()[itemID] = nil end -- protect and junk exclude each other
+end
+
+-- marked as junk on this character (never while protected)
+function ns.BagJunkMarked(itemID)
+    return itemID ~= nil and JunkMarks()[itemID] == true and not ns.BagItemProtected(itemID)
+end
+function ns.SetBagJunk(itemID, on)
+    if not itemID then return end
+    JunkMarks()[itemID] = on or nil
+    if on then Marked()[itemID] = nil end
 end
 
 local function LastBag() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 end
@@ -48,8 +71,8 @@ function ns.DeletableJunk()
     for bag = 0, LastBag() do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and info.quality == Enum.ItemQuality.Poor and not info.isLocked
-                and not ns.BagItemProtected(info.itemID) and not IsQuestItem(bag, slot) then
+            local junk = info and (info.quality == Enum.ItemQuality.Poor or JunkMarks()[info.itemID])
+            if junk and not info.isLocked and not ns.BagItemProtected(info.itemID) and not IsQuestItem(bag, slot) then
                 local count = info.stackCount or 1
                 local price = select(11, C_Item.GetItemInfo(info.itemID)) or 0
                 list[#list + 1] = { bag = bag, slot = slot, itemID = info.itemID, count = count,
@@ -65,6 +88,22 @@ function ns.DeletableJunk()
 end
 
 function ns.BagJunkEnabled() return ns.db and ns.db.bagsDeleteJunk ~= false end
+
+-- marked junk that Blizzard's "sell all junk" won't sell (not grey) and a vendor buys:
+-- { bag, slot, itemID } in bag order (the merchant button sells one per click)
+function ns.MarkedJunkToSell()
+    local list = {}
+    for bag = 0, LastBag() do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info and info.quality ~= Enum.ItemQuality.Poor and not info.hasNoValue and not info.isLocked
+                and ns.BagJunkMarked(info.itemID) and not IsQuestItem(bag, slot) then
+                list[#list + 1] = { bag = bag, slot = slot, itemID = info.itemID }
+            end
+        end
+    end
+    return list
+end
 
 -- Selling ---------------------------------------------------------------------------------------
 
@@ -135,13 +174,13 @@ local function Row(i)
     row.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
     row.name:SetWordWrap(false)
-    ns.SetScript(row, "OnEnter", "OnEnter Junk.lua:138", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Junk.lua:177", function(self)
         if not self.link then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetHyperlink(self.link)
         GameTooltip:Show()
     end)
-    ns.SetScript(row, "OnLeave", "OnLeave Junk.lua:144", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Junk.lua:183", function() GameTooltip:Hide() end)
     dialog.rows[i] = row
     return row
 end
@@ -215,13 +254,13 @@ local function Create()
     dialog.delete:SetHeight(30)
     dialog.delete:SetPoint("BOTTOMRIGHT", -16, 16)
     dialog.delete.Text:SetTextColor(1, 0.45, 0.38) -- deleting is final: warm red, not the accent
-    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:218", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
+    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:257", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
     local cancel = UI.Button(dialog, CANCEL or L["Cancel"], function() dialog:Hide() end, 110)
     cancel:SetHeight(30)
     cancel:SetPoint("RIGHT", dialog.delete, "LEFT", -8, 0)
-    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:222", Refresh)
-    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:223", Refresh)
-    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:224", function() dialog:Hide() end)
+    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:261", Refresh)
+    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:262", Refresh)
+    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:263", function() dialog:Hide() end)
 end
 
 -- next to the bag window (left of it), else in the middle of the screen
