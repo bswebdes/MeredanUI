@@ -184,6 +184,7 @@ function ns.Dev.StutterSummary()
     return total, byAddons, byGame, slowest, strtrim(slowestWhere)
 end
 
+local sessionStats, sessionStart -- this session's frame statistics (targets, saved at logout)
 local frame = CreateFrame("Frame")
 ns:On("PLAYER_LOGIN", function()
     if not (Profiler and Profiler.IsEnabled and Profiler.IsEnabled() and Metric) then
@@ -197,9 +198,24 @@ ns:On("PLAYER_LOGIN", function()
     ns.recorderEventSink = EventSink
     if ns.SetEventSink and not (ns.root.perfRun) then ns.SetEventSink(EventSink) end
     if ns.SetProbeSink then ns.SetProbeSink(ProbeSink) end
+    if ns.NewFrameStats and ns.PerfTrackFrames then
+        sessionStats, sessionStart = ns.NewFrameStats(), GetTime()
+        ns.PerfTrackFrames(sessionStats, true)
+    end
     frame:SetScript("OnUpdate", OnFrame)
 end)
-ns:On("PLAYER_LOGOUT", function() if data then pcall(SessionTable) end end)
+-- Targets of this session (Perf.lua), saved at every reload and logout: no command needed.
+-- The last 10 sessions are kept.
+local function SaveTargets()
+    if not (data and sessionStats and ns.PerfTargetLines) then return end
+    data.targets = data.targets or {}
+    table.insert(data.targets, 1, { taken = date("%Y-%m-%d %H:%M:%S"), lines = ns.PerfTargetLines(sessionStats, GetTime() - sessionStart) })
+    while #data.targets > 10 do table.remove(data.targets) end
+end
+ns:On("PLAYER_LOGOUT", function()
+    if data then pcall(SessionTable) end
+    pcall(SaveTargets)
+end)
 
 -- Start-up breakdown (Core.lua ns.startup): load time per addon and the slowest login handlers.
 -- Kept for the last 5 logins/reloads.
