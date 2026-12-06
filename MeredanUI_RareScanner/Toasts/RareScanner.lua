@@ -92,14 +92,14 @@ local function Style() -- mui:needs Toasts
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
     -- one frame around the alert and its loot strip (two frames made a thick seam between them):
-    -- drawn on its own layer that reaches down over the strip while it shows (UpdateLootPanel)
-    local frame = CreateFrame("Frame", nil, button)
-    frame:SetPoint("TOPLEFT")
-    frame:SetPoint("BOTTOMRIGHT")
-    frame:EnableMouse(false)
-    frame:SetFrameLevel(button:GetFrameLevel() + 20) -- above the strip's background; clicks pass
-    ns.RuneFrame(frame, { small = true })
-    button.muiFrame = frame
+    -- drawn by the alert itself (its shadow stays below the content) around an invisible area that
+    -- reaches down over the strip while it shows (UpdateLootPanel)
+    local area = CreateFrame("Frame", nil, button)
+    area:SetPoint("TOPLEFT")
+    area:SetPoint("BOTTOMRIGHT")
+    area:EnableMouse(false)
+    ns.RuneFrame(button, { small = true, target = area })
+    button.muiFrame = area
     -- hover: a soft accent glow from the left (it's a button: click targets the rare) instead of
     -- RareScanner's light grey backdrop edge, which it sets on enter and we keep invisible
     local glow = button:CreateTexture(nil, "BACKGROUND", nil, -7)
