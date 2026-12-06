@@ -1,5 +1,9 @@
 # MeredanUI Changelog
 
+## v0.8.2
+- Fixed: sharing a quest from the quest tracker or world map during combat caused an error. You now get "You can't do that while in combat", and sharing works normally after combat
+- Fixed: the "Windows" heading showed twice in the settings (bags and professions)
+
 ## v0.8.1
 - World map: zooming is smooth again and the continent and Azeroth maps open quickly with Questie installed. mUI turns on Questie's "Hide Icons on Continent Map" once while mUI's map is on
 - Quest tracker: no more small hitches when quests update
