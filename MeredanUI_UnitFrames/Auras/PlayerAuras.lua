@@ -47,10 +47,11 @@ local function DebuffMetrics() return Metrics(DEBUFF_SIZES[ns.db.auraDebuffSize]
 -- Duration below or inside the icon, stacks bottom right
 local function PlaceTexts(button, time, count)
     time:ClearAllPoints()
+    local half = ns.PixelSize() / 2 -- see ns.StyleAuraButton: odd text widths sat a pixel left
     if TimeInside() then
-        time:SetPoint("CENTER", button, "CENTER", 0, 0)
+        time:SetPoint("CENTER", button, "CENTER", half, 0)
     else
-        time:SetPoint("TOP", button, "BOTTOM", 0, -ns.Snap(2))
+        time:SetPoint("TOP", button, "BOTTOM", half, -ns.Snap(2))
     end
     count:ClearAllPoints()
     count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -ns.Snap(1), ns.Snap(2))

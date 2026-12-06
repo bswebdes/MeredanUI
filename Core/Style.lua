@@ -884,7 +884,9 @@ function ns.StyleAuraButton(element, button, options)
 
     if button.Time then
         button.Time:ClearAllPoints()
-        button.Time:SetPoint("CENTER", button, "CENTER", 0, 0)
+        -- Half a pixel right: an odd-width text ("42m") on an even-width icon lands on a half pixel
+        -- and the game rounds it left, so it looked off-centre (#140). Even widths are unchanged.
+        button.Time:SetPoint("CENTER", button, "CENTER", ns.PixelSize() / 2, 0)
         ns.SetFont(button.Time, STYLE.fontSize + 1, "OUTLINE")
     end
     if button.Count then
