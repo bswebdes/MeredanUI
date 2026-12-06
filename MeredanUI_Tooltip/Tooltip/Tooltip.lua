@@ -246,14 +246,18 @@ local function Skin(tooltip)
     tooltip.muiHolder = holder
 end
 
--- other modules dress their tooltips the same way (e.g. RareScanner's map tooltips)
-ns.SkinTooltip = Skin
-
 -- Border in class or reaction color, otherwise black
 local function SetBorderColor(tooltip, color)
     if not tooltip.muiBorder then return end
     local r, g, b = unpack(color or BORDER_DEFAULT)
     for _, edge in ipairs(tooltip.muiBorder) do edge:SetVertexColor(r, g, b, 1) end
+end
+
+-- other modules dress their tooltips the same way (e.g. RareScanner's map tooltips), with the
+-- player's border colour setting
+function ns.SkinTooltip(tooltip)
+    Skin(tooltip)
+    SetBorderColor(tooltip)
 end
 
 -- Buff tooltips of our aura frame are shown by Blizzard's secure aura system with its own

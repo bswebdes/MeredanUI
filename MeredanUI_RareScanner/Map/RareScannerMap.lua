@@ -199,19 +199,6 @@ local function ClearBackdrop(tooltip)
     if tooltip.NineSlice then tooltip.NineSlice:SetAlpha(0) end
 end
 
-local function CropCell(cell)
-    local text = cell and cell.fontString and cell.fontString:GetText()
-    if text and text:find("|T%d+:%d+|t") then
-        cell.fontString:SetText((text:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:6:58:6:58|t")))
-    end
-end
-
-local function CropIcons(tooltip)
-    for _, line in ipairs(tooltip.lines or {}) do
-        for _, cell in pairs(line.cells or {}) do CropCell(cell) end
-    end
-end
-
 local function SkinTooltips()
     local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
@@ -224,14 +211,18 @@ local function SkinTooltips()
         if not tooltip.muiInnerHooked then
             tooltip.muiInnerHooked = true
             hooksecurefunc(tooltip, "AddSeparator", function(self) pcall(StyleSeparator, self) end)
-            -- item icons: cropped right when RareScanner puts them into a cell
-            hooksecurefunc(tooltip, "SetCell", function(self, lineNum, colNum)
-                local line = self.lines and self.lines[lineNum]
-                if line and line.cells then pcall(CropCell, line.cells[colNum]) end
-            end)
+            -- item icons: cropped before RareScanner hands them over (LibQTip lays cells out again
+            -- from the stored value, so changing the text afterwards doesn't last)
+            local setCell = tooltip.SetCell
+            tooltip.SetCell = function(self, lineNum, colNum, value, ...)
+                if type(value) == "string" and value:find("|T%d+:%d+|t") then
+                    value = value:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:6:58:6:58|t")
+                end
+                return setCell(self, lineNum, colNum, value, ...)
+            end
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
-            hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) pcall(CropIcons, self) end)
+            hooksecurefunc(tooltip, "Show", function(self) pcall(ClearBackdrop, self) end)
             hooksecurefunc(tooltip, "Hide", ClearGems)
         end
     end)
