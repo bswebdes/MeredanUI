@@ -2238,9 +2238,18 @@ ns:On("PLAYER_LOGIN", function()
     if not Enabled() then return end
     CreateWindow()
     -- Park Blizzard's frame invisibly once its load-on-demand addon loads
-    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", function()
-        if ProfessionsFrame then ProfessionsFrame:SetParent(hidden) end
-    end)
+    -- Opening a profession in combat loads Blizzard's frame there, and reparenting the protected
+    -- frame is blocked then: invisible right away (alpha may change in combat), parked after combat.
+    local function Park()
+        if not ProfessionsFrame then return end
+        if InCombatLockdown() then
+            pcall(ProfessionsFrame.SetAlpha, ProfessionsFrame, 0)
+            return ns.AfterCombat(Park)
+        end
+        ProfessionsFrame:SetParent(hidden)
+        ProfessionsFrame:SetAlpha(1)
+    end
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", Park)
     -- K and the micro button open our window directly (overview)
     local toggle = CreateFrame("Button", "MeredanUIProfessionsToggle", UIParent)
     toggle:SetScript("OnClick", Toggle)
