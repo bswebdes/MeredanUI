@@ -2375,13 +2375,22 @@ ns.ToggleProfessions = Toggle
 ns:On("PLAYER_LOGIN", "Professions.lua:2375", function()
     if not Enabled() then return end
     CreateWindow()
-    -- Park Blizzard's frame invisibly once its load-on-demand addon loads
-    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", function()
-        if ProfessionsFrame then ProfessionsFrame:SetParent(hidden) end
-    end)
+    -- Park Blizzard's frame invisibly once its load-on-demand addon loads. Opening a profession in
+    -- combat loads it there, and reparenting the protected frame is blocked then: invisible right
+    -- away (alpha may change in combat), parked once combat ends.
+    local function Park()
+        if not ProfessionsFrame then return end
+        if InCombatLockdown() then
+            pcall(ProfessionsFrame.SetAlpha, ProfessionsFrame, 0)
+            return ns.AfterCombat(Park)
+        end
+        ProfessionsFrame:SetParent(hidden)
+        ProfessionsFrame:SetAlpha(1)
+    end
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", Park)
     -- K and the micro button open our window directly (overview)
     local toggle = CreateFrame("Button", "MeredanUIProfessionsToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Professions.lua:2384", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick Professions.lua:2393", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -2390,10 +2399,10 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2375", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Professions.lua:2393", BindKeys)
-    if ProfessionMicroButton then ns.SetScript(ProfessionMicroButton, "OnClick", "OnClick Professions.lua:2394", Toggle) end
+    ns:On("UPDATE_BINDINGS", "Professions.lua:2402", BindKeys)
+    if ProfessionMicroButton then ns.SetScript(ProfessionMicroButton, "OnClick", "OnClick Professions.lua:2403", Toggle) end
 
-    ns:On("TRADE_SKILL_SHOW", "Professions.lua:2396", function()
+    ns:On("TRADE_SKILL_SHOW", "Professions.lua:2405", function()
         tradeOpen = true
         mode = "recipes"
         selectedID, amount = pendingSelect, 1
@@ -2402,11 +2411,11 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2375", function()
             if Blocked(Open) then return end
             if window:IsShown() then Refresh() else window:Show() end
         end
-        ns.After("Timer Professions.lua:2405", 0, Open)
+        ns.After("Timer Professions.lua:2414", 0, Open)
     end)
-    ns:On("TRADE_SKILL_CLOSE", "Professions.lua:2407", function()
+    ns:On("TRADE_SKILL_CLOSE", "Professions.lua:2416", function()
         tradeOpen = false
-        ns.After("Timer Professions.lua:2409", 0.1, function()
+        ns.After("Timer Professions.lua:2418", 0.1, function()
             if tradeOpen then return end -- switched to another profession
             if keepWindow then
                 keepWindow = nil
@@ -2415,41 +2424,41 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2375", function()
             if mode == "recipes" and window:IsShown() and not (InCombatLockdown() and window:IsProtected()) then window:Hide() end
         end)
     end)
-    ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", "Professions.lua:2418", function() selectedID = nil; Refresh() end)
+    ns:On("TRADE_SKILL_DATA_SOURCE_CHANGED", "Professions.lua:2427", function() selectedID = nil; Refresh() end)
     -- key binding: craft the next queue step (Bindings.xml)
     local stepKey = CreateFrame("Button", "MeredanUIQueueStep", UIParent)
-    ns.SetScript(stepKey, "OnClick", "OnClick Professions.lua:2421", CraftNextStep)
+    ns.SetScript(stepKey, "OnClick", "OnClick Professions.lua:2430", CraftNextStep)
     for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do -- search buttons on the shopping list
-        ns:On(event, "Professions.lua:2423", function() ns.After("Timer Professions.lua:2423", 0.2, function() if window:IsShown() then Refresh() end end) end)
+        ns:On(event, "Professions.lua:2432", function() ns.After("Timer Professions.lua:2432", 0.2, function() if window:IsShown() then Refresh() end end) end)
     end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
         "UNIT_SPELLCAST_INTERRUPTED" }) do
-        ns:On(event, "Professions.lua:2427", OnCraftCast)
+        ns:On(event, "Professions.lua:2436", OnCraftCast)
     end
-    ns:On("UPDATE_TRADESKILL_CAST_STOPPED", "Professions.lua:2429", function() -- the run ended (out of reagents, cancelled)
-        ns.After("Timer Professions.lua:2430", 1, function() if crafting and not casting then StopCountdown() end end)
+    ns:On("UPDATE_TRADESKILL_CAST_STOPPED", "Professions.lua:2438", function() -- the run ended (out of reagents, cancelled)
+        ns.After("Timer Professions.lua:2439", 1, function() if crafting and not casting then StopCountdown() end end)
     end)
-    ns:On("TRADE_SKILL_LIST_UPDATE", "Professions.lua:2432", function()
+    ns:On("TRADE_SKILL_LIST_UPDATE", "Professions.lua:2441", function()
         if C_TradeSkillUI.IsDataSourceChanging and C_TradeSkillUI.IsDataSourceChanging() then return end
         if window:IsShown() then Refresh() end
     end)
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "TRADE_SKILL_FAVORITES_CHANGED", "TRACKED_RECIPE_UPDATE",
         "SKILL_LINES_CHANGED", "UPDATE_TRADESKILL_CAST_STOPPED" }) do
-        ns:On(event, "Professions.lua:2438", function() if window:IsShown() then Refresh() end end)
+        ns:On(event, "Professions.lua:2447", function() if window:IsShown() then Refresh() end end)
     end
     -- item data arrives in bursts (dozens per second in cities): one refresh once it settles
     local itemInfoPending
-    ns:On("GET_ITEM_INFO_RECEIVED", "Professions.lua:2442", function()
+    ns:On("GET_ITEM_INFO_RECEIVED", "Professions.lua:2451", function()
         if itemInfoPending or not window:IsShown() then return end
         itemInfoPending = true
-        ns.After("Timer Professions.lua:2445", 0.3, function()
+        ns.After("Timer Professions.lua:2454", 0.3, function()
             itemInfoPending = nil
             if window:IsShown() then Refresh() end
         end)
     end)
     -- After combat the state driver shows the spell layer again - resync with the window
-    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2451", function()
-        ns.After("Timer Professions.lua:2452", 0, SyncSpellLayer)
+    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2460", function()
+        ns.After("Timer Professions.lua:2461", 0, SyncSpellLayer)
         if window:IsShown() then Refresh() end
     end)
 end)
