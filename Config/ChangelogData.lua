@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.8.2", items = {
+        "Fixed: sharing a quest from the quest tracker or world map during combat caused an error. You now get \"You can't do that while in combat\", and sharing works normally after combat",
+        "Fixed: the \"Windows\" heading showed twice in the settings (bags and professions)",
+    } },
     { version = "v0.8.1", items = {
         "World map: zooming is smooth again and the continent and Azeroth maps open quickly with Questie installed. mUI turns on Questie's \"Hide Icons on Continent Map\" once while mUI's map is on",
         "Quest tracker: no more small hitches when quests update",
@@ -56,11 +60,5 @@ ns.CHANGELOG = {
         "Upgrade lines only show on the normal item tooltips, no longer on other addons' hidden tooltips",
         "Fixed: switching back to another addon on the Modules page didn't enable it for your character",
         "Fixed: the picked option in the setup sometimes lost its accent edge",
-    } },
-    { version = "v0.7.6", items = {
-        "Fishing: double right-clicking into the water recasts while your line is out. Clicking the bobber still just catches the fish",
-        "Beast Training opens with \"Learnable only\", so you only see what your pet can actually learn. The filter button always shows the filter that is really set, and the count at the bottom no longer calls every pet ability learnable",
-        "World map: shift-clicking the waypoint pin links it in chat without an error",
-        "Battle.net friend requests no longer cause a Lua error",
     } },
 }
