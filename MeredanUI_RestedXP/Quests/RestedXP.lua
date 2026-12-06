@@ -292,10 +292,34 @@ local function TimerRow(parent, i)
     return row
 end
 
-local function BuildButtons(parent)
+-- Flat button like the design: dark field with a thin edge, lighter on hover (no bevel)
+local function FlatButton(parent, width, onClick, warm)
     local UI = ns.UI
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width or 28, 24)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    local base = warm and { 0.165, 0.149, 0.125, 1 } or { 0.114, 0.125, 0.141, 1 }
+    b.bg:SetColorTexture(unpack(base))
+    local edge = warm and { 0.29, 0.26, 0.21, 1 } or { 0.2, 0.216, 0.235, 1 }
+    for _, e in ipairs(ns.AddBorder(b, true)) do e:SetVertexColor(unpack(edge)) end
+    b:SetScript("OnEnter", function(self)
+        self.bg:SetColorTexture(base[1] + 0.06, base[2] + 0.06, base[3] + 0.06, 1)
+        if self.tip then
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(self.tip, 1, 1, 1)
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function(self) self.bg:SetColorTexture(unpack(base)) GameTooltip:Hide() end)
+    b:SetScript("OnClick", onClick)
+    b:SetPushedTextOffset(0, -1)
+    return b, UI
+end
+
+local function BuildButtons(parent)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetHeight(26)
+    bar:SetHeight(24)
     local function Step(delta)
         local addon = RXP()
         local current = tonumber(G("RXPCData") and G("RXPCData").currentStep) or 1
@@ -303,17 +327,11 @@ local function BuildButtons(parent)
         if ns.RefreshTracker then ns.RefreshTracker() end
     end
     local function Arrow(rotation, delta, tip)
-        local b = UI.Button(bar, "", function() Step(delta) end, 30)
-        b:SetHeight(26)
-        local icon = UI.Icon(b, "ChevronDown", 12, UI.MUTED)
+        local b, UI = FlatButton(bar, 28, function() Step(delta) end)
+        b.tip = tip
+        local icon = UI.Icon(b, "ChevronDown", 14, UI.TEXT)
         icon:SetPoint("CENTER")
         icon:SetRotation(rotation)
-        b:HookScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(tip, 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
         return b
     end
     bar.back = Arrow(-math.pi / 2, -1, L["Previous step"])
@@ -321,7 +339,7 @@ local function BuildButtons(parent)
     bar.forward = Arrow(math.pi / 2, 1, L["Next step"])
     bar.forward:SetPoint("RIGHT")
     -- skip: tick every element of the current step (RestedXP then moves on by itself)
-    bar.skip = UI.Button(bar, L["Skip step"], function()
+    local skip, UI = FlatButton(bar, 100, function()
         local addon = RXP()
         if not addon then return end
         local current = tonumber(G("RXPCData") and G("RXPCData").currentStep) or 1
@@ -331,10 +349,14 @@ local function BuildButtons(parent)
         end
         addon.updateSteps = true
         if ns.RefreshTracker then ns.RefreshTracker() end
-    end, 100)
-    bar.skip:SetHeight(26)
-    bar.skip:SetPoint("LEFT", bar.back, "RIGHT", 6, 0)
-    bar.skip:SetPoint("RIGHT", bar.forward, "LEFT", -6, 0)
+    end, true)
+    skip.text = UI.Text(skip, 12, "CENTER")
+    skip.text:SetPoint("CENTER", 0, -1)
+    skip.text:SetText(L["Skip step"])
+    skip:SetFontString(skip.text)
+    skip:SetPoint("LEFT", bar.back, "RIGHT", 6, 0)
+    skip:SetPoint("RIGHT", bar.forward, "LEFT", -6, 0)
+    bar.skip = skip
     return bar
 end
 
@@ -447,7 +469,7 @@ local function Layout(parent, y, width)
     view.buttons:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(y + 2))
     view.buttons:SetWidth(width)
     view.buttons:Show()
-    y = y + 2 + 26 + 4
+    y = y + 2 + 24 + 4
     if not guideVisible then guideVisible = true if DockLater then DockLater() end end
     return y - start
 end
