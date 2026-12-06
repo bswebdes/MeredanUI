@@ -627,7 +627,7 @@ local function RestylePin(icon, pin)
     if icon.inner then icon.inner:Hide() end
     if icon.muiBox then icon.muiBox:Hide() end -- the square look of an earlier version
     icon.text:Hide()
-    local size = active and 26 or 14 -- the current step clearly bigger than the later ones (Benny)
+    local size = active and 26 or 18 -- the current step clearly bigger than the later ones (Benny)
     icon:SetSize(size, size)
     m:SetSize(size, size)
     m:SetAlpha(1)
