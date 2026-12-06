@@ -1044,8 +1044,15 @@ local function ApplyGradient(bar)
     if not (ns.Readable(r) and ns.Readable(g) and ns.Readable(b)) then return end
     -- "Glass" theme: the fill stays invisible, only the lost part shows (Core/Style.lua)
     local a = (ns.STYLE.lostHealth and bar.isHealth) and 0 or 1
-    local deep = CreateColor(r * GRADIENT_DEPTH, g * GRADIENT_DEPTH, b * GRADIENT_DEPTH, a)
-    local full = CreateColor(r, g, b, a)
+    -- two colour objects per bar, reused: this runs on every power tick (a new pair each time made
+    -- lots of garbage, and the garbage collector's catch-up showed as stutters)
+    local deep, full = bar.muiDeep, bar.muiFull
+    if not deep then
+        deep, full = CreateColor(0, 0, 0, 1), CreateColor(0, 0, 0, 1)
+        bar.muiDeep, bar.muiFull = deep, full
+    end
+    deep:SetRGBA(r * GRADIENT_DEPTH, g * GRADIENT_DEPTH, b * GRADIENT_DEPTH, a)
+    full:SetRGBA(r, g, b, a)
     if bar.muiMirrored then tex:SetGradient("HORIZONTAL", full, deep) else tex:SetGradient("HORIZONTAL", deep, full) end
     -- the bevel lines run across the whole bar: on a see-through bar only stray strokes would remain
     if bar.muiBevel then
@@ -1192,7 +1199,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1195", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1202", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1334,8 +1341,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1337", function()
-    ns.After("Timer UnitFrames.lua:1338", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1344", function()
+    ns.After("Timer UnitFrames.lua:1345", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1344,7 +1351,7 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1337", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1347", ns.PlacePlayerCastbar)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1348", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1354", ns.PlacePlayerCastbar)
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1355", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
