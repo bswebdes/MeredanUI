@@ -199,6 +199,38 @@ local function ClearBackdrop(tooltip)
     if tooltip.NineSlice then tooltip.NineSlice:SetAlpha(0) end
 end
 
+-- mUI item frame around an icon cell (the icon itself is a text texture and can't be framed): a frame
+-- on top of the cell, centred on the icon, like the bag slots; hidden when the cell holds text again
+local function FrameIcon(cell, size)
+    local frame = cell.muiItemFrame
+    if not size then
+        if frame then frame:Hide() end
+        return
+    end
+    if not frame then
+        frame = CreateFrame("Frame", nil, cell)
+        frame.edges = ns.AddItemFrame(frame, nil, 1)
+        cell.muiItemFrame = frame
+    end
+    frame:SetFrameLevel(cell:GetFrameLevel() + 2)
+    frame:SetSize(size + 2, size + 2)
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER", cell.fontString, "LEFT", size / 2, 0)
+    local m = ns.Material()
+    for _, e in ipairs(frame.edges or {}) do e:SetVertexColor(m.item[1], m.item[2], m.item[3], 1) end
+    frame:Show()
+end
+
+local function ColorIcon(cell, itemID)
+    local frame = cell.muiItemFrame
+    if not (frame and frame:IsShown() and itemID) then return end
+    local quality = C_Item.GetItemQualityByID(itemID)
+    local color = quality and quality >= 2 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    if color then
+        for _, e in ipairs(frame.edges or {}) do e:SetVertexColor(color.r, color.g, color.b, 1) end
+    end
+end
+
 local function SkinTooltips()
     local qtip = LibStub and LibStub("LibQTip-1.0RS", true)
     if not (qtip and type(qtip.Acquire) == "function") then return end
@@ -215,10 +247,23 @@ local function SkinTooltips()
             -- from the stored value, so changing the text afterwards doesn't last)
             local setCell = tooltip.SetCell
             tooltip.SetCell = function(self, lineNum, colNum, value, ...)
-                if type(value) == "string" and value:find("|T%d+:%d+|t") then
+                local size = type(value) == "string" and tonumber(value:match("^|T%d+:(%d+)|t$"))
+                if size then
                     value = value:gsub("|T(%d+):(%d+)|t", "|T%1:%2:%2:0:0:64:64:6:58:6:58|t")
                 end
-                return setCell(self, lineNum, colNum, value, ...)
+                local l, c = setCell(self, lineNum, colNum, value, ...)
+                local line = self.lines and self.lines[l or lineNum]
+                local cell = line and line.cells and line.cells[c or colNum]
+                if cell then pcall(FrameIcon, cell, size) end
+                return l, c
+            end
+            -- the item behind an icon (RareScanner's OnEnter data): its quality colours the frame
+            local setScript = tooltip.SetCellScript
+            tooltip.SetCellScript = function(self, lineNum, colNum, script, func, arg, ...)
+                local line = self.lines and self.lines[lineNum]
+                local cell = line and line.cells and line.cells[colNum]
+                if cell and script == "OnEnter" and type(arg) == "table" then pcall(ColorIcon, cell, tonumber(arg[1])) end
+                return setScript(self, lineNum, colNum, script, func, arg, ...)
             end
             hooksecurefunc(tooltip, "Clear", ClearGems)
             -- LibQTip forbids HookScript on its tooltips: hook the Show/Hide methods instead
