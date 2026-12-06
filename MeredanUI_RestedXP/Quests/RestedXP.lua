@@ -192,6 +192,29 @@ local function ElementRow(parent, i)
     row.text = UI.Text(row, 12, "LEFT")
     row.text:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, -1)
     row.text:SetWordWrap(true)
+    -- like RestedXP's own rows: links open its copy window (OpenLink), tooltips on hover
+    row.hover = row:CreateTexture(nil, "BACKGROUND")
+    row.hover:SetAllPoints()
+    row.hover:SetColorTexture(1, 1, 1, 0.05)
+    row.hover:Hide()
+    row:SetScript("OnEnter", function(self)
+        local element = self.element
+        if not element then return end
+        if element.url then self.hover:Show() end
+        local tip = type(element.tooltip) == "string" and element.tooltip
+        if tip then
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    row:SetScript("OnLeave", function(self) self.hover:Hide() GameTooltip:Hide() end)
+    row:SetScript("OnMouseUp", function(self, button)
+        local element, addon = self.element, RXP()
+        if button ~= "LeftButton" or not (element and element.url and addon) then return end
+        local comms = addon.comms
+        if comms and type(comms.OpenLink) == "function" then pcall(comms.OpenLink, element.url) end
+    end)
     elementRows[i] = row
     return row
 end
@@ -430,6 +453,7 @@ local function Layout(parent, y, width)
                 e = e + 1
                 local row = ElementRow(parent, e)
                 row.element = element
+                row:EnableMouse((element.url or type(element.tooltip) == "string") and true or false)
                 local done = element.completed or element.skip
                 row.box:SetShown(not element.textOnly)
                 row.box.fill:SetShown(done and true or false)
