@@ -2418,11 +2418,11 @@ local function CreateWindow()
                 end
             end
             window:SetHeight(COLLAPSED_HEIGHT)
-            window:SetScript("OnUpdate", function(self)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2421", function(self)
                 self:SetAlpha(self:IsMouseOver() and 1 or COLLAPSED_ALPHA)
             end)
         else
-            window:SetScript("OnUpdate", nil)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2425", nil)
             window:SetAlpha(1)
             if fullHeight then window:SetHeight(fullHeight) end
             for _, child in ipairs(hiddenChildren) do child:Show() end
@@ -2848,7 +2848,7 @@ local function CreateWindow()
             if item.label == hit.label and item.row then row = item.row break end
         end
         if not row then return end
-        C_Timer.After(0, function()
+        ns.After("Timer Options.lua:2851", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2858,7 +2858,7 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            C_Timer.After(1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2861", 1.6, function() glow:Hide() end)
         end)
     end
     local function ResultRow(i)
@@ -2952,7 +2952,7 @@ local function CreateWindow()
             end
             Update()
             link:HookScript("OnShow", Update)
-            link:HookScript("OnClick", function() C_Timer.After(0, Update) end)
+            link:HookScript("OnClick", function() ns.After("Timer Options.lua:2955", 0, Update) end)
         end
         prev = link
     end
@@ -2975,7 +2975,7 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    menuWatch:SetScript("OnUpdate", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:2978", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown

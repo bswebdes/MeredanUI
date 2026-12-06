@@ -1192,7 +1192,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    C_Timer.After(1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1195", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1335,7 +1335,7 @@ function ns.PlacePlayerCastbar()
 end
 -- After the action bars (they set up on login)
 ns:On("PLAYER_LOGIN", function()
-    C_Timer.After(0.2, function()
+    ns.After("Timer UnitFrames.lua:1338", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot

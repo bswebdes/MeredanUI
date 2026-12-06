@@ -409,7 +409,7 @@ ns:On("AUCTION_HOUSE_AUCTION_CREATED", function(_, auctionID)
     if pending and AH.RecordPosted then AH.RecordPosted(auctionID, pending) end
     pending = nil
     -- same item still there? Keep it selected, otherwise clear
-    C_Timer.After(0.3, function()
+    ns.After("Timer AHSell.lua:412", 0.3, function()
         if AH.current ~= "sell" then return end
         local entry = sell.entry
         if entry and sell.location and C_Item.DoesItemExist(sell.location) then

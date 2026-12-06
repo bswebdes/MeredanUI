@@ -222,7 +222,7 @@ ns.AddCommand("news", L["What's new in mUI"], function() ns.ShowWhatsNew() end)
 
 -- After login: unseen entries, unless the setup wizard is up (fresh character) - then later
 ns:On("PLAYER_LOGIN", function()
-    C_Timer.After(4, function()
+    ns.After("Timer WhatsNew.lua:225", 4, function()
         local seen = Seen()
         local known = false
         for _, data in pairs(MeredanUIDB.chars or {}) do if data.setupDone then known = true end end

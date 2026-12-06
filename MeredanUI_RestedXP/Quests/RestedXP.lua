@@ -270,7 +270,7 @@ local function DistanceLine(parent)
     line.text:SetPoint("RIGHT")
     line.text:SetWordWrap(false)
     line.elapsed = 0
-    line:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(line, "OnUpdate RestedXP.lua:273", function(self, elapsed)
         self.elapsed = self.elapsed + elapsed
         if self.elapsed < 0.05 then return end -- 20x per second, like the tracker's arrow
         self.elapsed = 0
@@ -301,7 +301,7 @@ local function TimerRow(parent, i)
     bg:SetAllPoints()
     bg:SetColorTexture(1, 1, 1, 0.1)
     row.label:SetPoint("RIGHT", row.time, "LEFT", -8, 0)
-    row:SetScript("OnUpdate", function(self)
+    ns.SetOnUpdate(row, "OnUpdate RestedXP.lua:304", function(self)
         local bar = self.candy
         if not (bar and bar.exp) then return end
         local left = math.max(bar.exp - GetTime(), 0)
@@ -737,7 +737,7 @@ local function SetupRoute()
     local map = G("MeredanUIMapCanvas")
     if not map or map.muiRouteHooked then return end
     map.muiRouteHooked = true
-    map:HookScript("OnShow", function() C_Timer.After(0, function() pcall(DrawRoute) end) end)
+    map:HookScript("OnShow", function() ns.After("Timer RestedXP.lua:740", 0, function() pcall(DrawRoute) end) end)
     for _, method in ipairs({ "OnMapChanged", "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
         if type(map[method]) == "function" then
             hooksecurefunc(map, method, function() pcall(DrawRoute) end)
@@ -796,13 +796,13 @@ BarItems = function()
     return list
 end
 
-DockLater = function() C_Timer.After(0, function() pcall(DockFrames) end) end
+DockLater = function() ns.After("Timer RestedXP.lua:799", 0, function() pcall(DockFrames) end) end
 
 local function HookDock(frame)
     if not frame or frame.muiDockHooked then return end
     frame.muiDockHooked = true
-    frame:HookScript("OnShow", function() C_Timer.After(0, DockFrames) end)
-    frame:HookScript("OnHide", function() C_Timer.After(0, DockFrames) end)
+    frame:HookScript("OnShow", function() ns.After("Timer RestedXP.lua:804", 0, DockFrames) end)
+    frame:HookScript("OnHide", function() ns.After("Timer RestedXP.lua:805", 0, DockFrames) end)
 end
 
 local function SetupDock()
@@ -863,11 +863,11 @@ ns:On("PLAYER_LOGIN", function()
         ace:Embed(listener)
         for _, message in ipairs({ "RXP_STEP_ACTIVATED", "RXP_STEP_DEACTIVATED", "RXP_STEP_COMPLETE",
             "RXP_OBJECTIVE_COMPLETE", "RXPGuidesV2_UpdateActiveSteps", "RXPGuidesV2_GuideStepsChanged" }) do
-            listener:RegisterMessage(message, function() C_Timer.After(0, Apply) end)
+            listener:RegisterMessage(message, function() ns.After("Timer RestedXP.lua:866", 0, Apply) end)
         end
     end
     -- text-only changes (objective counts) reach RestedXP's window through UpdateText
-    C_Timer.After(1, function()
+    ns.After("Timer RestedXP.lua:870", 1, function()
         local addon = RXP()
         local frame = addon and addon.RXPFrame and addon.RXPFrame.CurrentStepFrame
         if frame and type(frame.UpdateText) == "function" then
@@ -880,7 +880,7 @@ ns:On("PLAYER_LOGIN", function()
         GuardSettings()
         if addon and type(addon.UpdateArrowData) == "function" then hooksecurefunc(addon, "UpdateArrowData", GuardSettings) end
         if addon and type(addon.UpdateItemFrame) == "function" then hooksecurefunc(addon, "UpdateItemFrame", GuardSettings) end
-        C_Timer.NewTicker(2, GuardSettings)
+        ns.NewTicker("Timer RestedXP.lua:883", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
             hooksecurefunc(addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
@@ -899,12 +899,12 @@ ns:On("PLAYER_LOGIN", function()
         if candy and candy.RegisterCallback then
             candy.RegisterCallback(listener, "LibCandyBar_Stop", function(_, bar)
                 if fadedBars[bar] then bar:SetAlpha(1) fadedBars[bar] = nil end
-                if ns.RefreshTracker then C_Timer.After(0, ns.RefreshTracker) end
+                if ns.RefreshTracker then ns.After("Timer RestedXP.lua:902", 0, ns.RefreshTracker) end
             end)
         end
         -- mUI's map canvas is built the first time the map opens: hook it then
         if ns.AttachHBDPins then
-            hooksecurefunc(ns, "AttachHBDPins", function() pcall(SetupRoute) C_Timer.After(0, function() pcall(DrawRoute) end) end)
+            hooksecurefunc(ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:907", 0, function() pcall(DrawRoute) end) end)
         end
         Apply()
         if ns.db.rxpSkin ~= false then

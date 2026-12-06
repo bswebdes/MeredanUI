@@ -58,7 +58,7 @@ local watched = {} -- widget -> { fn, hover }
 local watcher = CreateFrame("Frame")
 local elapsedSince = 0
 watcher:Hide()
-watcher:SetScript("OnUpdate", function(self, elapsed)
+ns.SetOnUpdate(watcher, "OnUpdate Kit.lua:61", function(self, elapsed)
     elapsedSince = elapsedSince + elapsed
     if elapsedSince < 0.03 then return end
     elapsedSince = 0

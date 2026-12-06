@@ -112,7 +112,7 @@ local function CreateWindow()
     back:SetAllPoints()
     back:SetColorTexture(0.04, 0.04, 0.05, 1)
     ns.AddBorder(bar)
-    bar:SetScript("OnUpdate", function(self)
+    ns.SetOnUpdate(bar, "OnUpdate ReadyCheck.lua:115", function(self)
         if not self.ends then return end
         local left = self.ends - GetTime()
         self:SetValue(math.max(left, 0))

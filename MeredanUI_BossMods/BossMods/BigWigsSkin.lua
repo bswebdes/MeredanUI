@@ -214,12 +214,12 @@ ns:On("ADDON_LOADED", function(_, name)
             tries = tries + 1
             if (ns.char.bigwigsProfile or 0) >= PROFILE_VERSION or tries > 10 then return end
             ns.ApplyBigWigsProfile()
-            C_Timer.After(1, Try)
+            ns.After("Timer BigWigsSkin.lua:217", 1, Try)
         end
-        C_Timer.After(0, Try)
+        ns.After("Timer BigWigsSkin.lua:219", 0, Try)
     end
 end)
 ns:On("PLAYER_LOGIN", function()
     RegisterStyle()
-    if C_AddOns.IsAddOnLoaded("BigWigs_Plugins") then C_Timer.After(2, function() ns.ApplyBigWigsProfile() end) end
+    if C_AddOns.IsAddOnLoaded("BigWigs_Plugins") then ns.After("Timer BigWigsSkin.lua:224", 2, function() ns.ApplyBigWigsProfile() end) end
 end)

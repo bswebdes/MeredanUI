@@ -772,7 +772,7 @@ local function CraftRecipeID(id, count)
     recipe.ShowAmount()
     -- refused without any cast (reagent missing, moving ...): the countdown driver only runs for the
     -- recipe shown in the details, so end the run here too
-    C_Timer.After(IDLE_LIMIT + 0.5, function()
+    ns.After("Timer Professions.lua:775", IDLE_LIMIT + 0.5, function()
         if crafting == id and craftDone == 0 and not casting then StopCountdown() end
     end)
 end
@@ -1676,7 +1676,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    C_Timer.After(0, function()
+    ns.After("Timer Professions.lua:1679", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -2034,7 +2034,7 @@ local function CreateWindow()
     fill:Hide()
     local driver = CreateFrame("Frame", nil, d.create)
     driver:Hide()
-    driver:SetScript("OnUpdate", function()
+    ns.SetOnUpdate(driver, "OnUpdate Professions.lua:2037", function()
         if idleSince and GetTime() - idleSince > IDLE_LIMIT then return StopCountdown() end
         local total = math.max(craftTotal, 1)
         local finished = craftDone
@@ -2267,11 +2267,11 @@ ns:On("PLAYER_LOGIN", function()
             if Blocked(Open) then return end
             if window:IsShown() then Refresh() else window:Show() end
         end
-        C_Timer.After(0, Open)
+        ns.After("Timer Professions.lua:2270", 0, Open)
     end)
     ns:On("TRADE_SKILL_CLOSE", function()
         tradeOpen = false
-        C_Timer.After(0.1, function()
+        ns.After("Timer Professions.lua:2274", 0.1, function()
             if tradeOpen then return end -- switched to another profession
             if keepWindow then
                 keepWindow = nil
@@ -2285,14 +2285,14 @@ ns:On("PLAYER_LOGIN", function()
     local stepKey = CreateFrame("Button", "MeredanUIQueueStep", UIParent)
     stepKey:SetScript("OnClick", CraftNextStep)
     for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do -- search buttons on the shopping list
-        ns:On(event, function() C_Timer.After(0.2, function() if window:IsShown() then Refresh() end end) end)
+        ns:On(event, function() ns.After("Timer Professions.lua:2288", 0.2, function() if window:IsShown() then Refresh() end end) end)
     end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
         "UNIT_SPELLCAST_INTERRUPTED" }) do
         ns:On(event, OnCraftCast)
     end
     ns:On("UPDATE_TRADESKILL_CAST_STOPPED", function() -- the run ended (out of reagents, cancelled)
-        C_Timer.After(1, function() if crafting and not casting then StopCountdown() end end)
+        ns.After("Timer Professions.lua:2295", 1, function() if crafting and not casting then StopCountdown() end end)
     end)
     ns:On("TRADE_SKILL_LIST_UPDATE", function()
         if C_TradeSkillUI.IsDataSourceChanging and C_TradeSkillUI.IsDataSourceChanging() then return end
@@ -2304,7 +2304,7 @@ ns:On("PLAYER_LOGIN", function()
     end
     -- After combat the state driver shows the spell layer again - resync with the window
     ns:On("PLAYER_REGEN_ENABLED", function()
-        C_Timer.After(0, SyncSpellLayer)
+        ns.After("Timer Professions.lua:2307", 0, SyncSpellLayer)
         if window:IsShown() then Refresh() end
     end)
 end)

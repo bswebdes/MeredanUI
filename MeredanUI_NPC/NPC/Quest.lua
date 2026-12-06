@@ -340,7 +340,7 @@ local function CreateWindow()
 end
 
 local function ShowMode(newMode)
-    C_Timer.After(0, function()
+    ns.After("Timer Quest.lua:343", 0, function()
         -- Blizzard decides: only if its parked frame actually opened
         if not QuestFrame:IsShown() then return end
         mode = newMode

@@ -217,7 +217,7 @@ function ns.Debounce(fn)
     return function()
         if pending then return end
         pending = true
-        C_Timer.After(0.2, function()
+        ns.After("Timer WeightSources.lua:220", 0.2, function()
             pending = false
             fn()
         end)

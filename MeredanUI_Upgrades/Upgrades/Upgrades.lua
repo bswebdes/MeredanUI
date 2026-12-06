@@ -431,7 +431,7 @@ local function Rebuild()
     end
     if pending then return end
     pending = true
-    C_Timer.After(0.3, function()
+    ns.After("Timer Upgrades.lua:434", 0.3, function()
         pending = false
         if not ns.IS_FOREVER then BuildWeights() end
         if ns.RefreshBags then ns.RefreshBags() end

@@ -390,7 +390,7 @@ end
 -- A click toggles the check natively; Blizzard re-inits only the group row. Their OnClick script is
 -- replaced on every init (SetScript), so we listen to OnMouseUp / the name button instead.
 function RefreshAfterClick(row)
-    C_Timer.After(0, function()
+    ns.After("Timer GroupFinder.lua:393", 0, function()
         local _, partial = RowState(row)
         UpdateActivityRow(row, partial, nil)
     end)
@@ -785,7 +785,7 @@ local function Apply()
     frame:HookScript("OnShow", function()
         Place()
         UpdateHeader()
-        C_Timer.After(0, function() Reposition(true) end)
+        ns.After("Timer GroupFinder.lua:788", 0, function() Reposition(true) end)
     end)
     -- Listing's OnShow re-anchors Blizzard's (hidden) bottom tabs only; nothing of ours, but the
     -- activity view re-anchors its comment box per category - our box follows it automatically.

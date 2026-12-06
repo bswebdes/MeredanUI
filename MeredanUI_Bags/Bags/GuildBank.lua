@@ -571,7 +571,7 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    C_Timer.After(0.05, function()
+    ns.After("Timer GuildBank.lua:574", 0.05, function()
         pending = false
         Update()
     end)
@@ -589,7 +589,7 @@ end
 local function Unpark()
     if not GuildBankFrame or GuildBankFrame:GetParent() ~= hidden then return end
     if GuildBankFrame:IsShown() then
-        C_Timer.After(0, Unpark) -- Blizzard is about to hide it (HideUIPanel)
+        ns.After("Timer GuildBank.lua:592", 0, Unpark) -- Blizzard is about to hide it (HideUIPanel)
         return
     end
     GuildBankFrame:SetParent(UIParent)
@@ -598,7 +598,7 @@ end
 local function Open(retried)
     if not (GuildBankFrame and GuildBankFrame:IsShown()) then
         -- Blizzard's interaction manager may not have run yet: retry one frame later
-        if not retried then C_Timer.After(0, function() Open(true) end) end
+        if not retried then ns.After("Timer GuildBank.lua:601", 0, function() Open(true) end) end
         return
     end
     if GuildBankFrame:GetParent() ~= hidden then

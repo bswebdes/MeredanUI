@@ -97,7 +97,7 @@ local pending
 local function RequestUpdate()
     if pending then return end
     pending = true
-    C_Timer.After(0.05, function() pending = false; Update() end)
+    ns.After("Timer AspectIndicator.lua:100", 0.05, function() pending = false; Update() end)
 end
 
 function ns.UpdateAspectIndicator() RequestUpdate() end
@@ -112,7 +112,7 @@ ns.AspectDemo = {
 ns:On("PLAYER_LOGIN", function()
     isHunter = select(2, UnitClass("player")) == "HUNTER"
     if not isHunter then return end
-    C_Timer.After(0.5, Update) -- after the bars are built
+    ns.After("Timer AspectIndicator.lua:115", 0.5, Update) -- after the bars are built
     ns:On("UNIT_AURA", function(_, unit) if unit == "player" then RequestUpdate() end end)
     for _, event in ipairs({ "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR",
         "UPDATE_SHAPESHIFT_FORMS", "UPDATE_SHAPESHIFT_FORM", "LEARNED_SPELL_IN_SKILL_LINE" }) do
@@ -121,6 +121,6 @@ ns:On("PLAYER_LOGIN", function()
     ns:On("PLAYER_REGEN_DISABLED", function()
         strongUntil = GetTime() + COMBAT_PULSE
         RequestUpdate()
-        C_Timer.After(COMBAT_PULSE + 0.1, Update)
+        ns.After("Timer AspectIndicator.lua:124", COMBAT_PULSE + 0.1, Update)
     end)
 end)

@@ -578,7 +578,7 @@ local function SkinShell(f)
     FitSize(f)
     f:HookScript("OnShow", function(self)
         FitSize(self)
-        C_Timer.After(0, function()
+        ns.After("Timer Communities.lua:581", 0, function()
             if self:IsShown() and ns.ResetWindowPosition then
                 ns.ResetWindowPosition(self, "guild", not InCombatLockdown()) -- don't close anything in combat
             end
@@ -887,7 +887,7 @@ local function SkinDetails(details)
     empty:SetText(ns.L["No guild information."])
     infoParts.empty = empty
     details:HookScript("OnShow", function()
-        if PlaceAll then PlaceAll(details:GetParent()) C_Timer.After(0, function() PlaceAll(details:GetParent()) end) end
+        if PlaceAll then PlaceAll(details:GetParent()) ns.After("Timer Communities.lua:890", 0, function() PlaceAll(details:GetParent()) end) end
     end)
     -- On show (without challenges) Blizzard puts text and pen back at the old position -
     -- reapply our layout afterwards
@@ -1079,8 +1079,8 @@ local function SkinMemberDetail(detail)
         if detail:IsShown() and ns.ResetWindowPosition then ns.ResetWindowPosition(detail, "guildsub", false) end
         Fit()
     end
-    detail:HookScript("OnShow", function() C_Timer.After(0, Place) end)
-    if detail.DisplayMember then hooksecurefunc(detail, "DisplayMember", function() C_Timer.After(0, Fit) end) end
+    detail:HookScript("OnShow", function() ns.After("Timer Communities.lua:1082", 0, Place) end)
+    if detail.DisplayMember then hooksecurefunc(detail, "DisplayMember", function() ns.After("Timer Communities.lua:1083", 0, Fit) end) end
 end
 
 -- old dialog template (guild log, edit text, news filter): corner border removed, mUI popup
@@ -1264,7 +1264,7 @@ local function SkinLikeOwnWindow(f)
         if PlaceAll then PlaceAll(f) end
     end
     f:HookScript("OnSizeChanged", HeaderLayout)
-    f:HookScript("OnShow", function() HeaderLayout() C_Timer.After(0, HeaderLayout) end)
+    f:HookScript("OnShow", function() HeaderLayout() ns.After("Timer Communities.lua:1267", 0, HeaderLayout) end)
     HeaderLayout()
     -- Chat in mUI font
     local messages = f.Chat and f.Chat.MessageFrame
@@ -1280,7 +1280,7 @@ local function SkinLikeOwnWindow(f)
         RecolorTree(f, 0)
     end)
     -- Club change, new rows (members, entries): refresh lightly, only while open
-    f:HookScript("OnUpdate", function(_, delta)
+    ns.HookOnUpdate(f, "OnUpdate Communities.lua:1283", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.5 then return end
         elapsed = 0
@@ -1556,7 +1556,7 @@ local function BuildOverview(f)
             if not asking or type(text) ~= "string" then return end
             if Parse(text) then
                 asking = false
-                if Refresh then C_Timer.After(0, Refresh) end
+                if Refresh then ns.After("Timer Communities.lua:1559", 0, Refresh) end
                 return true -- don't show in chat
             end
             -- /ginfo first prints "Guild: <name>" - hide that too during the silent query
@@ -1567,7 +1567,7 @@ local function BuildOverview(f)
     local function AskGuildInfo()
         if not GuildInfo or GetTime() - askedAt < 60 then return end
         askedAt, asking = GetTime(), true
-        C_Timer.After(3, function() asking = false end)
+        ns.After("Timer Communities.lua:1570", 3, function() asking = false end)
         GuildInfo()
     end
 
@@ -1720,7 +1720,7 @@ local function BuildOverview(f)
         panel:Show()
         Visuals()
         Refresh()
-        C_Timer.After(0, Refresh) -- bar width is only known after layout
+        ns.After("Timer Communities.lua:1723", 0, Refresh) -- bar width is only known after layout
         AskGuildInfo()
     end
     tab:SetScript("OnClick", function()
@@ -1771,7 +1771,7 @@ local function Apply()
     Try(SkinOldDialog, _G.CommunitiesGuildNewsFiltersFrame)
     Try(SkinSettingsDialog, _G.CommunitiesSettingsDialog)
     if f.SetDisplayMode then
-        hooksecurefunc(f, "SetDisplayMode", function(self) C_Timer.After(0, function() PlaceAll(self) end) end)
+        hooksecurefunc(f, "SetDisplayMode", function(self) ns.After("Timer Communities.lua:1774", 0, function() PlaceAll(self) end) end)
     end
     Try(PlaceAll, f)
 end
@@ -2105,13 +2105,13 @@ local function SkinGuildControl(control)
     end
     control:HookScript("OnShow", function()
         Relayout()
-        C_Timer.After(0.05, SkinRankRows) -- after placing: scroll names to the start of the field
+        ns.After("Timer Communities.lua:2108", 0.05, SkinRankRows) -- after placing: scroll names to the start of the field
     end)
     -- Page switching via the dropdown goes through an internal Blizzard function: re-arrange
     -- when pages are shown (rank dropdown above the divider, content below)
     for _, key in ipairs({ "orderFrame", "rankPermFrame", "bankTabFrame", "discordFrame" }) do
         local page = control[key]
-        if page then page:HookScript("OnShow", function() C_Timer.After(0, Relayout) end) end
+        if page then page:HookScript("OnShow", function() ns.After("Timer Communities.lua:2114", 0, Relayout) end) end
     end
     Relayout()
 end
@@ -2138,7 +2138,7 @@ local function AdoptSubpanels()
             Unmanage()
             if name == "GuildControlUI" then SkinGuildControl(panel) end
             panel:HookScript("OnShow", function(self)
-                C_Timer.After(0, function()
+                ns.After("Timer Communities.lua:2141", 0, function()
                     if self:IsShown() and ns.ResetWindowPosition then
                         ns.ResetWindowPosition(self, "guildsub", not InCombatLockdown())
                     end

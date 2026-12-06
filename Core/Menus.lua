@@ -92,7 +92,7 @@ ns:On("PLAYER_LOGIN", function()
         end
         if MenuVariants.CreateFontString then
             hooksecurefunc(MenuVariants, "CreateFontString", function(frame)
-                C_Timer.After(0, function() RecolorTitle(frame) end)
+                ns.After("Timer Menus.lua:95", 0, function() RecolorTitle(frame) end)
             end)
         end
         -- submenu arrow: our chevron, muted, instead of Blizzard's yellow triangle

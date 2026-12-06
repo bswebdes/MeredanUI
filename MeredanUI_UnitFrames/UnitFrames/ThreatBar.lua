@@ -170,7 +170,7 @@ function ns.ThreatTestStart()
     if not bar or Mode() == "hidden" then return end
     demo = true
     local t = 0
-    demoTicker = C_Timer.NewTicker(0.05, function()
+    demoTicker = ns.NewTicker("Timer ThreatBar.lua:173", 0.05, function()
         t = (t + 0.05) % 10
         if t < 7 then Show(t / 7 * 100) else Show(100, true) end
     end)
@@ -190,7 +190,7 @@ end
 function ns.UpdateThreatBar() Place(); Update() end
 
 local function StartTicker()
-    if not ticker then ticker = C_Timer.NewTicker(UPDATE_INTERVAL, Update) end
+    if not ticker then ticker = ns.NewTicker("Timer ThreatBar.lua:193", UPDATE_INTERVAL, Update) end
 end
 
 local function StopTicker()
@@ -202,7 +202,7 @@ ns:On("PLAYER_LOGIN", function()
     Create()
     ns.layoutFrames.threat = bar
     -- After the action bars (they set up on login)
-    C_Timer.After(0.1, function()
+    ns.After("Timer ThreatBar.lua:205", 0.1, function()
         ns.OnLayout(Place)
         Place()
     end)

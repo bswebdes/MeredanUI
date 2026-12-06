@@ -1348,7 +1348,7 @@ end
 local function Schedule()
     if pending or not tracker then return end
     pending = true
-    C_Timer.After(0.2, Run)
+    ns.After("Timer Tracker.lua:1351", 0.2, Run)
 end
 local function Refresh()
     pendingForce = true
@@ -1519,7 +1519,7 @@ local function Setup()
     end
     SyncItemLayer()
 
-    hooksecurefunc(anchor, "SetPoint", function() C_Timer.After(0, function() SyncItemLayer() Refresh() end) end)
+    hooksecurefunc(anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1522", 0, function() SyncItemLayer() Refresh() end) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1529,7 +1529,7 @@ local function Setup()
         hooksecurefunc(ns.TestMode, "Stop", Refresh)
     end
     -- boss frames come and go (also in combat): tracker follows
-    C_Timer.After(1, function()
+    ns.After("Timer Tracker.lua:1532", 1, function()
         for i = 1, 5 do
             for _, prefix in ipairs(SIDE_COLUMN) do
                 local boss = ns.sideFrames and ns.sideFrames[prefix .. i]
@@ -1541,7 +1541,7 @@ local function Setup()
         end
     end)
 
-    tracker:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1544", function(self, elapsed)
         -- Questie distances: text every second, arrow ~20x per second (facing changes quickly)
         if hasTargets and self:IsVisible() then
             self.arrowElapsed = (self.arrowElapsed or 0) + elapsed
@@ -1655,5 +1655,5 @@ end
 -- after buffs and action bars (they set up on login)
 ns:On("PLAYER_LOGIN", function()
     CreateItemLayer()
-    C_Timer.After(0.2, Setup)
+    ns.After("Timer Tracker.lua:1658", 0.2, Setup)
 end)

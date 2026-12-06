@@ -163,7 +163,7 @@ local function CreateMoneyFields(parent, x, y)
         field.text:SetPoint("RIGHT", dot, "LEFT", -3, 0)
         fields[i] = field
     end
-    overlay:SetScript("OnUpdate", function(_, elapsed)
+    ns.SetOnUpdate(overlay, "OnUpdate Trade.lua:166", function(_, elapsed)
         if not focusField then return end
         caretTime = caretTime + elapsed
         UpdateMoney()
@@ -361,7 +361,7 @@ ns:On("PLAYER_LOGIN", function()
     hooksecurefunc(TradeFrame, "SetPoint", function() if not pinning then PinTradeFrame() end end)
     for _, event in ipairs({ "TRADE_SHOW", "TRADE_UPDATE", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED",
         "GET_ITEM_INFO_RECEIVED", "TRADE_UPDATE_WARNINGS" }) do
-        ns:On(event, function() C_Timer.After(0, Refresh) end)
+        ns:On(event, function() ns.After("Timer Trade.lua:364", 0, Refresh) end)
     end
     ns:On("PLAYER_TRADE_MONEY", function() if window:IsVisible() then UpdateMoney() end end)
     ns:On("TRADE_MONEY_CHANGED", function() if window:IsVisible() then UpdateMoney() end end)

@@ -84,7 +84,7 @@ local function OnUpdate(self, elapsed)
     self:SetAlpha(eased)
     UIParent:SetAlpha(BaseAlpha() * (1 - eased))
     if progress == target then
-        self:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(self, "OnUpdate Hardcore.lua:87", nil)
         if progress == 0 then
             self:Hide()
             UIParent:SetAlpha(BaseAlpha())
@@ -95,7 +95,7 @@ end
 local function Fade(to)
     target = to
     if to == 0 then SetMinimapHidden(false) else SetMinimapHidden(true) end
-    screen:SetScript("OnUpdate", OnUpdate)
+    ns.SetOnUpdate(screen, "OnUpdate Hardcore.lua:98", OnUpdate)
 end
 
 function Hide(cancel)
@@ -279,14 +279,14 @@ local function Show(isTest)
     sub:SetFormattedText(L["%s's journey ends at level %d."], name or "", level or 0)
     testLabel:SetShown(test)
     UpdateDeathNum()
-    C_Timer.After(1, function() if active then UpdateDeathNum() end end) -- statistic catches up
+    ns.After("Timer Hardcore.lua:282", 1, function() if active then UpdateDeathNum() end end) -- statistic catches up
     PickQuote()
     if test then
         ShowKiller(L["Hogger"], ACTION_SWING or L["Melee"], C_Spell.GetSpellTexture(6603))
     else
         ShowKiller(nil)
         -- the recap is filled right after death
-        C_Timer.After(0.3, function() if active and not test then ShowKiller(KillerInfo()) end end)
+        ns.After("Timer Hardcore.lua:289", 0.3, function() if active and not test then ShowKiller(KillerInfo()) end end)
     end
     loggingOut = false
     countdown:SetText("")
@@ -294,7 +294,7 @@ local function Show(isTest)
     deadline = test and (GetTime() + COUNTDOWN) or nil
     Tick()
     if ticker then ticker:Cancel() end
-    ticker = C_Timer.NewTicker(0.25, Tick)
+    ticker = ns.NewTicker("Timer Hardcore.lua:297", 0.25, Tick)
     if not screen:IsShown() then screen:SetAlpha(0) end
     screen:Show()
     Fade(1)

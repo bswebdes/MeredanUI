@@ -89,7 +89,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    C_Timer.After(0, function()
+    ns.After("Timer Plugins.lua:92", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end

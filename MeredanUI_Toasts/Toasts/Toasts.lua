@@ -231,7 +231,7 @@ local function CreateToast()
         GameTooltip:Hide()
     end)
     -- Fade via OnUpdate alpha; hovering pauses the timer
-    toast:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(toast, "OnUpdate Toasts.lua:234", function(self, elapsed)
         -- slide to stack position
         if self.y ~= self.targetY then
             local rest = self.targetY - self.y
@@ -595,7 +595,7 @@ end)
 function ns.GroupLootFromChat(link, guid)
     -- some loot lines (e.g. after rolls) come without a player GUID
     if not GroupLootEnabled() or not Readable(guid) or guid == "" then return end
-    C_Timer.After(1.5, function()
+    ns.After("Timer Toasts.lua:598", 1.5, function()
         local won = wonLinks[link]
         if won and GetTime() - won < 15 then return end
         local quality = Quality(link)
@@ -727,7 +727,7 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", function() C_Timer.After(0.5, Pump) end)
+ns:On("ENCOUNTER_END", function() ns.After("Timer Toasts.lua:730", 0.5, Pump) end)
 ns:On("PLAYER_REGEN_ENABLED", Pump)
 
 ns:On("PLAYER_LOGIN", function()
@@ -830,7 +830,7 @@ ns.ToastsDemo = {
         PlaceHolder()
         demoStep = 0
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = C_Timer.NewTicker(DEMO_STEP, DemoTick)
+        demoTicker = ns.NewTicker("Timer Toasts.lua:833", DEMO_STEP, DemoTick)
         DemoTick()
     end,
     Stop = function()
@@ -891,7 +891,7 @@ if HelpTip and HelpTip.Show then
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        C_Timer.After(0, function()
+        ns.After("Timer Toasts.lua:894", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)

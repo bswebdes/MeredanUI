@@ -266,12 +266,12 @@ function C.Preview(parent)
     model:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
         local startX, startFacing = GetCursorPosition(), facing
-        self:SetScript("OnUpdate", function()
+        ns.SetOnUpdate(self, "OnUpdate Collections.lua:269", function()
             facing = startFacing + (GetCursorPosition() - startX) / 80
             self:SetFacing(facing)
         end)
     end)
-    model:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    model:SetScript("OnMouseUp", function(self) ns.SetOnUpdate(self, "OnUpdate Collections.lua:274", nil) end)
     model:SetScript("OnMouseWheel", function(self, delta)
         zoom = math.min(math.max(zoom + delta * 0.1, -0.5), 0.6)
         self:SetPortraitZoom(zoom)

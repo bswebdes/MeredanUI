@@ -166,7 +166,7 @@ local function Create()
     bar.label:SetPoint("LEFT", icon, "RIGHT", 5, 0)
     bar.time = ns.CreateText(bar, 12, "RIGHT", "OUTLINE")
     bar.time:SetPoint("RIGHT", -6, 0)
-    bar:SetScript("OnUpdate", OnUpdate)
+    ns.SetOnUpdate(bar, "OnUpdate FlightTimer.lua:169", OnUpdate)
     bar:Hide()
 end
 
@@ -220,8 +220,8 @@ end)
 
 -- Takeoff and landing: control lost/regained while on a taxi?
 ns:On("PLAYER_CONTROL_LOST", function()
-    C_Timer.After(0.2, function() if UnitOnTaxi("player") then Start() end end)
+    ns.After("Timer FlightTimer.lua:223", 0.2, function() if UnitOnTaxi("player") then Start() end end)
 end)
 ns:On("PLAYER_CONTROL_GAINED", function()
-    C_Timer.After(0.2, function() if not UnitOnTaxi("player") then Land() end end)
+    ns.After("Timer FlightTimer.lua:226", 0.2, function() if not UnitOnTaxi("player") then Land() end end)
 end)

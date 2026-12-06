@@ -31,7 +31,7 @@ ns:On("CONFIRM_SUMMON", function()
     local who, where = C_SummonInfo.GetSummonConfirmSummoner(), C_SummonInfo.GetSummonConfirmAreaName()
     if not (ns.Readable(who) and ns.Readable(where)) then return end
     ns.Print(L["Accepting the summon from %s (%s) in %d seconds."]:format(who or "?", where or "?", SUMMON_DELAY))
-    C_Timer.After(SUMMON_DELAY, function()
+    ns.After("Timer Comfort.lua:34", SUMMON_DELAY, function()
         if UnitAffectingCombat("player") then return end
         -- declined or replaced meanwhile: the summoner/area no longer match
         if C_SummonInfo.GetSummonConfirmTimeLeft() <= 0 then return end
@@ -88,7 +88,7 @@ ns:On("PLAY_MOVIE", function(_, movieID)
     local key = "m" .. movieID
     if seen[key] and On("skipCinematics") then
         -- MovieFrame started it in the same event: finish it one frame later
-        C_Timer.After(0, function()
+        ns.After("Timer Comfort.lua:91", 0, function()
             if MovieFrame and MovieFrame:IsShown() and MovieFrame.FinishMovie then MovieFrame:FinishMovie() end
         end)
     end
@@ -100,7 +100,7 @@ ns:On("CINEMATIC_START", function(_, canBeCancelled)
     if not seen then return end
     local key = "c" .. (C_Map.GetBestMapForUnit("player") or 0) .. ":" .. (GetSubZoneText() or "")
     if seen[key] and canBeCancelled and On("skipCinematics") then
-        C_Timer.After(0.1, function()
+        ns.After("Timer Comfort.lua:103", 0.1, function()
             if InCinematic() and CinematicFrame_CancelCinematic then CinematicFrame_CancelCinematic() end
         end)
     end

@@ -124,5 +124,5 @@ ns:On("CHAT_MSG_COMBAT_FACTION_CHANGE", function(_, text)
     if not Enabled() then return end
     local faction, amount = Parse(text)
     if not faction then return end
-    C_Timer.After(0.2, function() Print(Line(faction, amount)) end) -- new standing is available by then
+    ns.After("Timer Reputation.lua:127", 0.2, function() Print(Line(faction, amount)) end) -- new standing is available by then
 end)

@@ -632,11 +632,11 @@ local function AtLogin()
     if not (ns.char and ns.char.setupDone) then return end
     if Busy() then
         tries = tries + 1
-        if tries < TRIES then C_Timer.After(WAIT, AtLogin) end
+        if tries < TRIES then ns.After("Timer SharedFeatures.lua:635", WAIT, AtLogin) end
         return
     end
     local open = Open()
     if #open > 0 then Show(open, false) end
 end
 
-ns:On("PLAYER_LOGIN", function() C_Timer.After(6, AtLogin) end)
+ns:On("PLAYER_LOGIN", function() ns.After("Timer SharedFeatures.lua:642", 6, AtLogin) end)

@@ -244,7 +244,7 @@ local function PatchAreaLabel(canvas, label)
             prev = icon
         end
     end
-    label:SetScript("OnUpdate", ns.PerfProbe("Map: area label", function(self)
+    ns.SetOnUpdate(label, "OnUpdate MapExtras.lua:247", ns.PerfProbe("Map: area label", function(self)
         local AREA = MAP_AREA_LABEL_TYPE.AREA_NAME
         if not canvas:IsCanvasMouseFocus() then
             if lastMap ~= nil then

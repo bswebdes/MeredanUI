@@ -49,7 +49,7 @@ local function OnHistory(editBox, key)
     if key ~= "UP" and key ~= "DOWN" then return end
     local prefix = Prefix()
     if not prefix or Locked() then return end
-    C_Timer.After(0, function()
+    ns.After("Timer Chat.lua:52", 0, function()
         local text = editBox:GetText() or ""
         if StartsWith(text, prefix) then editBox:SetText(text:sub(#prefix + 1)) end
     end)
@@ -283,5 +283,5 @@ ns:On("PLAYER_LOGIN", function()
         end
         return true
     end)
-    C_Timer.After(2, RestoreChat) -- after Blizzard's own chat setup
+    ns.After("Timer Chat.lua:286", 2, RestoreChat) -- after Blizzard's own chat setup
 end)

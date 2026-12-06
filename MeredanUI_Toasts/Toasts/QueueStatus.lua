@@ -281,7 +281,7 @@ local function QueueSync()
     if syncPending then return end
     syncPending = true
     local function Run() syncPending = false; SyncCatchers() end
-    if InCombatLockdown() then ns.AfterCombat(Run) else C_Timer.After(0, Run) end
+    if InCombatLockdown() then ns.AfterCombat(Run) else ns.After("Timer QueueStatus.lua:284", 0, Run) end
 end
 
 local function Refresh()
@@ -316,7 +316,7 @@ local function Refresh()
     for i = used + 1, #entries do entries[i]:Hide() end
     QueueSync()
 
-    if timed and not ticker then ticker = C_Timer.NewTicker(1, UpdateTimes) end
+    if timed and not ticker then ticker = ns.NewTicker("Timer QueueStatus.lua:319", 1, UpdateTimes) end
     HideEye(true)
 
     local reserve = used > 0 and used * (ns.Snap(ns.TOAST_HEIGHT) + ns.Snap(ns.TOAST_GAP)) or 0
@@ -338,8 +338,8 @@ ns:On("PLAYER_LOGIN", function()
     local frame, eye = _G.QueueStatusFrame, _G.QueueStatusButton
     if not (frame and frame.Update and eye) then return end
     hooked = true
-    hooksecurefunc(frame, "Update", function() C_Timer.After(0, Refresh) end)
-    eye:HookScript("OnShow", function() C_Timer.After(0, Refresh) end)
-    eye:HookScript("OnHide", function() C_Timer.After(0, Refresh) end)
+    hooksecurefunc(frame, "Update", function() ns.After("Timer QueueStatus.lua:341", 0, Refresh) end)
+    eye:HookScript("OnShow", function() ns.After("Timer QueueStatus.lua:342", 0, Refresh) end)
+    eye:HookScript("OnHide", function() ns.After("Timer QueueStatus.lua:343", 0, Refresh) end)
     Refresh()
 end)

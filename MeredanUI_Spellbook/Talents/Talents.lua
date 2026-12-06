@@ -694,7 +694,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    C_Timer.After(0, function()
+    ns.After("Timer Talents.lua:697", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -717,7 +717,7 @@ local function Apply()
     if C_ClassTalents.CommitConfig() then
         committing = true
         if SOUNDKIT.UI_CLASS_TALENT_APPLY_CHANGES then PlaySound(SOUNDKIT.UI_CLASS_TALENT_APPLY_CHANGES) end
-        C_Timer.After(8, function() if committing then committing = nil; Refresh() end end)
+        ns.After("Timer Talents.lua:720", 8, function() if committing then committing = nil; Refresh() end end)
     end
     Refresh()
 end

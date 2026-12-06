@@ -107,7 +107,7 @@ local function ShowCopyWindow(title, text)
     box:SetText(text)
     box:SetFocus()
     box:HighlightText()
-    C_Timer.After(0, function() -- text height is only known after layout
+    ns.After("Timer ChatStyle.lua:110", 0, function() -- text height is only known after layout
         window.scroll:SetContentHeight(box:GetHeight())
         window.scroll:SetVerticalScroll(math.max(box:GetHeight() - window.scroll:GetHeight(), 0))
     end)
@@ -542,7 +542,7 @@ end
 -- Own updater: Blizzard switches a chat frame's OnUpdate off while nothing fades, hooks on it
 -- freeze. Reads the setting itself (the chat is styled before the profile is resolved).
 local chatDriver = CreateFrame("Frame")
-chatDriver:SetScript("OnUpdate", ns.PerfProbe("Chat: per frame", function()
+ns.SetOnUpdate(chatDriver, "OnUpdate ChatStyle.lua:545", ns.PerfProbe("Chat: per frame", function()
     local strength, now = BackgroundStrength(), GetTime()
     -- CHAT_FRAMES directly: no new table every frame (ChatFrames() would make garbage at 100 FPS)
     for _, name in ipairs(CHAT_FRAMES or NONE) do
@@ -656,7 +656,7 @@ local function PlaceMainChat()
         space = math.min(space, edge - (UIParent:GetLeft() or 0) - 2 * margin)
     elseif not chatWaitsForFrames then
         chatWaitsForFrames = true -- unit frames not placed yet: retry shortly
-        C_Timer.After(1, PlaceMainChat)
+        ns.After("Timer ChatStyle.lua:659", 1, PlaceMainChat)
     end
     local size = CHAT_SIZES[ns.db.chatSize] or CHAT_SIZES.medium
     -- flush with the emote bar below (the size setting then only sets the height)
@@ -899,7 +899,7 @@ local function Setup()
     if GeneralDockManager and GeneralDockManager.primary then
         PlaceTabs(GeneralDockManager, GeneralDockManager.primary)
         -- the tab's padding is only measurable once Blizzard has laid out the dock
-        C_Timer.After(1, function() PlaceTabs(GeneralDockManager, GeneralDockManager.primary) end)
+        ns.After("Timer ChatStyle.lua:902", 1, function() PlaceTabs(GeneralDockManager, GeneralDockManager.primary) end)
     end
     if FCFDock_SetPrimary then hooksecurefunc("FCFDock_SetPrimary", PlaceTabs) end
     if FCF_OpenTemporaryWindow then
@@ -917,8 +917,8 @@ local function Setup()
     -- Copy button top right (on chat mouseover): copies the selected chat frame
     ns.CreateChatCopyButton(anchor, function() return SELECTED_CHAT_FRAME or ChatFrame1 end)
     SetGlassAlpha()
-    anchor:SetScript("OnUpdate", GlassOnUpdate)
-    C_Timer.NewTicker(0.2, HoverTicker)
+    ns.SetOnUpdate(anchor, "OnUpdate ChatStyle.lua:920", GlassOnUpdate)
+    ns.NewTicker("Timer ChatStyle.lua:921", 0.2, HoverTicker)
     -- Whispers: Blizzard's own alert -> pulse our tab too
     if FCF_StartAlertFlash then hooksecurefunc("FCF_StartAlertFlash", FlashTab) end
     -- Blizzard recolors tabs on select/flash: reapply our color
@@ -943,7 +943,7 @@ local function Setup()
         local now = GetTime()
         if now - lastFix < 0.5 then return end
         lastFix = now
-        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else C_Timer.After(0, PlaceMainChat) end
+        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else ns.After("Timer ChatStyle.lua:946", 0, PlaceMainChat) end
     end)
     ns.ApplyChatTimestamps()
     -- Edit box only while typing (Blizzard's "IM" style instead of "Classic")
@@ -1052,10 +1052,10 @@ ns.ChatDemo = {
 
 ns:On("PLAYER_LOGIN", Setup)
 -- Blizzard restores saved chat positions on entering the world: place after that
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, PlaceMainChat) end)
+ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer ChatStyle.lua:1055", 1, PlaceMainChat) end)
 -- Blizzard applies its chat position when Edit Mode closes: reapply ours shortly after,
 -- outside Blizzard's call chain
-EventRegistry:RegisterCallback("EditMode.Exit", function() C_Timer.After(0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
+EventRegistry:RegisterCallback("EditMode.Exit", function() ns.After("Timer ChatStyle.lua:1058", 0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
 
 -- Chat setup (Settings > Chat) ------------------------------------------------------------
 -- No custom tabs: Blizzard's default (General + Combat Log) plus MUI channel colors.
@@ -1092,8 +1092,8 @@ local function ApplyChannelColors()
         if color and id then ChangeChatColor("CHANNEL" .. id, unpack(color)) end
     end
 end
-ns:On("CHANNEL_UI_UPDATE", function() C_Timer.After(0.5, ApplyChannelColors) end)
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, ApplyChannelColors) end)
+ns:On("CHANNEL_UI_UPDATE", function() ns.After("Timer ChatStyle.lua:1095", 0.5, ApplyChannelColors) end)
+ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer ChatStyle.lua:1096", 3, ApplyChannelColors) end)
 
 function ns.SetupChat()
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end

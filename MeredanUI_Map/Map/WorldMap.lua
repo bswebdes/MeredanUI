@@ -280,7 +280,7 @@ local function CreateCanvas(parent)
         end
         probe(self, event, ...)
     end)
-    map:SetScript("OnUpdate", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
+    ns.SetOnUpdate(map, "OnUpdate WorldMap.lua:283", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
     -- zoom runs in the scroll container (interpolates the scale every frame) and in the canvas'
     -- scale handler (all pins and layers): both timed while /mui perf runs (#128)
     local scrollUpdate = map.ScrollContainer:GetScript("OnUpdate")
@@ -915,7 +915,7 @@ end
 local function RefreshLog()
     if pendingLog then return end
     pendingLog = true
-    C_Timer.After(0, function()
+    ns.After("Timer WorldMap.lua:918", 0, function()
         pendingLog = nil
         LayoutLog()
     end)
@@ -1115,7 +1115,7 @@ local function AbandonQueue(ids)
             C_QuestLog.SetAbandonQuest()
             C_QuestLog.AbandonQuest()
         end
-        C_Timer.After(0.25, Next)
+        ns.After("Timer WorldMap.lua:1118", 0.25, Next)
     end
     Next()
 end
@@ -1250,13 +1250,13 @@ function ApplyMode()
     if not window:IsShown() then return end
     if not compact then LayoutLog() end
     -- new size: rebuild zoom levels next frame (after layout) and show the whole map
-    C_Timer.After(0, function()
+    ns.After("Timer WorldMap.lua:1253", 0, function()
         if window:IsShown() and canvas:GetMapID() then
             canvas.ScrollContainer:CreateZoomLevels()
             canvas:ResetZoom()
         end
     end)
-    if ns.RelayoutWindows then C_Timer.After(0, ns.RelayoutWindows) end
+    if ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1259", 0, ns.RelayoutWindows) end
 end
 
 function SetCompact(on)
@@ -1371,7 +1371,7 @@ local function CreateWindow()
     coords.text = UI.Text(coords, 12, "LEFT")
     coords.text:SetPoint("LEFT", 10, 0)
     local tick = 0
-    coords:SetScript("OnUpdate", ns.PerfProbe("Map: coords", function(_, elapsed)
+    ns.SetOnUpdate(coords, "OnUpdate WorldMap.lua:1374", ns.PerfProbe("Map: coords", function(_, elapsed)
         tick = tick + elapsed
         if tick < 0.1 then return end
         tick = 0
@@ -1405,7 +1405,7 @@ local function CreateWindow()
     compactGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     compactGrip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
     compactGrip:SetScript("OnMouseDown", function(self)
-        self:SetScript("OnUpdate", function()
+        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1408", function()
             local x = GetCursorPosition() / UIParent:GetEffectiveScale()
             local left = window:GetLeft()
             if not left then return end
@@ -1414,7 +1414,7 @@ local function CreateWindow()
         end)
     end)
     compactGrip:SetScript("OnMouseUp", function(self)
-        self:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1417", nil)
         ns.db.mapCompactWidth = math.floor(window:GetWidth() + 0.5)
         ApplyMode()
     end)
@@ -1537,7 +1537,7 @@ local function CreateWindow()
     ApplyMode()
 
     -- fade while moving; mouse over the map shows it fully
-    window:HookScript("OnUpdate", ns.PerfProbe("Map: fade", function(self, elapsed)
+    ns.HookOnUpdate(window, "OnUpdate WorldMap.lua:1540", ns.PerfProbe("Map: fade", function(self, elapsed)
         local target = 1
         if ns.db.mapFadeMoving ~= false and IsPlayerMoving() and not self:IsMouseOver() then target = FADE_ALPHA end
         local alpha = self:GetAlpha()
@@ -1555,7 +1555,7 @@ local function CreateWindow()
         if view then
             local wanted = view.wanted
             view.wanted = nil
-            C_Timer.After(0, function()
+            ns.After("Timer WorldMap.lua:1558", 0, function()
                 if not window:IsShown() then return end
                 local inInstance, kind = IsInInstance()
                 local instance = inInstance and (kind == "party" or kind == "raid") and select(8, GetInstanceInfo())
@@ -1564,10 +1564,10 @@ local function CreateWindow()
         end
         OnMapChanged()
         if not ns.db.mapCompact then LayoutLog() end
-        if ns.db.mapCompact and ns.RelayoutWindows then C_Timer.After(0, ns.RelayoutWindows) end
+        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1567", 0, ns.RelayoutWindows) end
         -- On first open Blizzard computes the zoom before layout (map too big, bottom cut off):
         -- after layout, rebuild zoom levels and show the whole map
-        C_Timer.After(0, function()
+        ns.After("Timer WorldMap.lua:1570", 0, function()
             if window:IsShown() and canvas:GetMapID() then
                 canvas.ScrollContainer:CreateZoomLevels()
                 canvas:ResetZoom()
@@ -1579,7 +1579,7 @@ local function CreateWindow()
         options:Hide()
         if pinMode then SetPinMode(false) end
         window:SetAlpha(1)
-        if ns.db.mapCompact and ns.RelayoutWindows then C_Timer.After(0, ns.RelayoutWindows) end
+        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1582", 0, ns.RelayoutWindows) end
     end)
 end
 

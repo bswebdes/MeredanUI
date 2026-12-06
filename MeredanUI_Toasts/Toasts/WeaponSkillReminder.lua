@@ -58,9 +58,9 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
-    C_Timer.After(6, CheckAll) -- after login, once toasts are ready
+    ns.After("Timer WeaponSkillReminder.lua:61", 6, CheckAll) -- after login, once toasts are ready
     ns:On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
-        if SLOTS[slot] then C_Timer.After(0.5, CheckAll) end
+        if SLOTS[slot] then ns.After("Timer WeaponSkillReminder.lua:63", 0.5, CheckAll) end
     end)
     ns:On("PLAYER_REGEN_ENABLED", CheckAll) -- weapon swapped in combat
 end)

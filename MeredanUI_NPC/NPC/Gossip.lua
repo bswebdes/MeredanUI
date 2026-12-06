@@ -217,7 +217,7 @@ end
 
 -- Show ours only if Blizzard's frame actually opened (checked one frame later)
 local function ShowFor(kind, blizzard, unit)
-    C_Timer.After(0, function()
+    ns.After("Timer Gossip.lua:220", 0, function()
         if not (blizzard and blizzard:IsShown()) then return end
         source = kind
         window:SetNpc(unit)

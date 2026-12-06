@@ -289,7 +289,7 @@ local function Hovered(frame)
     return false
 end
 ns.IsHovered = Hovered
-C_Timer.NewTicker(0.1, function()
+ns.NewTicker("Timer Style.lua:292", 0.1, function()
     for frame in pairs(mouseoverFrames) do
         local full = frame.muiAlpha or 1 -- frames may rest below full opacity (XP bar)
         local alpha = full
@@ -1299,7 +1299,7 @@ local resnapQueued
 function ns.SnapStatusIcons()
     if resnapQueued then return end
     resnapQueued = true
-    C_Timer.After(0.2, function() resnapQueued = false; ResnapAll() end)
+    ns.After("Timer Style.lua:1302", 0.2, function() resnapQueued = false; ResnapAll() end)
 end
 ns:On("PLAYER_ENTERING_WORLD", ns.SnapStatusIcons)
 ns:On("GROUP_ROSTER_UPDATE", ns.SnapStatusIcons)
@@ -1605,7 +1605,7 @@ function ns.CreateGCDBar(parent, mirrored)
     bar:SetReverseFill(mirrored or false)
     -- GCD end has no event - poll briefly while visible, then hide
     local elapsedSince = 0
-    bar:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(bar, "OnUpdate Style.lua:1608", function(self, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince < 0.05 then return end
         elapsedSince = 0
@@ -1802,7 +1802,7 @@ local checkPending = false
 local function CheckLayoutSize()
     if not layoutSize or checkPending then return end
     checkPending = true
-    C_Timer.After(0.5, function()
+    ns.After("Timer Style.lua:1805", 0.5, function()
         checkPending = false
         local size, pixel = SizeKey(), PixelKey()
         if size ~= layoutSize or pixel ~= layoutPixel then
@@ -1845,7 +1845,7 @@ ns:On("PLAYER_LOGIN", function()
         EditModeManagerFrame:BlockEnteringEditMode(CreateFrame("Frame", "MeredanUIEditModeBlocker"))
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(2, CheckLayoutSize) end)
+ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer Style.lua:1848", 2, CheckLayoutSize) end)
 
 
 -- Item comparison like Blizzard: Shift (or "always compare") shows the equipped item alongside.

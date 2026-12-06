@@ -17,7 +17,7 @@ end
 ns:On("PARTY_INVITE_REQUEST", function(_, name, _, _, _, _, _, guid, questSessionActive)
     if ns.db.autoInvite ~= true or questSessionActive or not Trusted(guid) then return end
     AcceptGroup()
-    C_Timer.After(0, function() StaticPopup_Hide("PARTY_INVITE") end)
+    ns.After("Timer GroupHelpers.lua:20", 0, function() StaticPopup_Hide("PARTY_INVITE") end)
     if not issecretvalue(name) and name then ns.Print(L["Accepted group invite from %s."]:format(name)) end
 end)
 
@@ -34,7 +34,7 @@ ns:On("ROLE_POLL_BEGIN", function()
     if not allowed then return end
     UnitSetRoleEnum("player", role)
     -- Blizzard shows its popup in the same event - close it afterwards
-    C_Timer.After(0, function()
+    ns.After("Timer GroupHelpers.lua:37", 0, function()
         if RolePollPopup and RolePollPopup:IsShown() then StaticPopupSpecial_Hide(RolePollPopup) end
     end)
 end)

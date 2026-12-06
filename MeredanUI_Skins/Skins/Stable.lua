@@ -473,7 +473,7 @@ local function Apply()
         Place()
         UpdateHeader()
         UpdateSlots()
-        C_Timer.After(0, function() Reposition(true) end)
+        ns.After("Timer Stable.lua:476", 0, function() Reposition(true) end)
     end)
 end
 

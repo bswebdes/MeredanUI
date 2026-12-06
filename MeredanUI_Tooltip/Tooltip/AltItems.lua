@@ -90,7 +90,7 @@ local pending = {}
 local function Soon(kind, fn)
     if pending[kind] then return end
     pending[kind] = true
-    C_Timer.After(DELAY, function()
+    ns.After("Timer AltItems.lua:93", DELAY, function()
         pending[kind] = nil
         if Enabled() then fn() end
     end)

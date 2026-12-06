@@ -289,9 +289,9 @@ local function Register(Bagnon)
             end
             if frame and not frame.muiHooked then
                 frame.muiHooked = true
-                frame:HookScript("OnShow", function(self) C_Timer.After(0, function() StyleFrame(self) end) end)
+                frame:HookScript("OnShow", function(self) ns.After("Timer BagnonSkin.lua:292", 0, function() StyleFrame(self) end) end)
             end
-            if frame then C_Timer.After(0, function() StyleFrame(frame) end) end
+            if frame then ns.After("Timer BagnonSkin.lua:294", 0, function() StyleFrame(frame) end) end
         end,
         centerColor = Paint,
         borderColor = Paint,
@@ -393,7 +393,7 @@ local function Setup()
     Register(Bagnon)
     HookClasses(Bagnon)
     -- Bagnon reads its settings on load; ours apply once both are ready
-    C_Timer.After(1, ns.ApplyBagnonStyle) -- after mUI has placed the chat (bank spot)
+    ns.After("Timer BagnonSkin.lua:396", 1, ns.ApplyBagnonStyle) -- after mUI has placed the chat (bank spot)
 end
 
 ns:On("PLAYER_LOGIN", function()

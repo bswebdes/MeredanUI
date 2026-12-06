@@ -903,7 +903,7 @@ local function ReopenIfClosedByGame()
     window:HookScript("OnHide", function(self)
         -- also fires when UIParent hides; the wizard is then still "shown" and comes back by itself
         if self:IsShown() or ns.char.setupDone then return end
-        C_Timer.After(0.5, function()
+        ns.After("Timer Setup.lua:906", 0.5, function()
             -- closed by the game (cinematic, loss of control), not by the player
             if Busy() then OpenWhenFree(2) end
         end)
@@ -911,7 +911,7 @@ local function ReopenIfClosedByGame()
 end
 
 function OpenWhenFree(delay)
-    C_Timer.After(delay, function()
+    ns.After("Timer Setup.lua:914", delay, function()
         if ns.char.setupDone or (window and window:IsShown()) then return end
         if Busy() then return OpenWhenFree(2) end
         ns.OpenSetup()

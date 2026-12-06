@@ -233,7 +233,7 @@ local function Update()
         if cells[i].blink then blinking = true end
         if not cells[i].blink then cells[i].text:SetAlpha(1) end
     end
-    holder:SetScript("OnUpdate", blinking and holder.muiBlink or nil)
+    ns.SetOnUpdate(holder, "OnUpdate ClassReagents.lua:236", blinking and holder.muiBlink or nil)
     holder:SetSize(width, math.max(y - ns.Snap(ITEM_GAP), 1)) -- keeps the block centered next to the frame
     -- Preview: class name above
     holder.demoLabel:SetShown(demoClass ~= nil)
@@ -249,7 +249,7 @@ local pending
 local function RequestUpdate()
     if pending then return end
     pending = true
-    C_Timer.After(0.2, function() pending = false; Update() end)
+    ns.After("Timer ClassReagents.lua:252", 0.2, function() pending = false; Update() end)
 end
 
 -- Right of the player frame, vertically centered (anchored to the frame)
@@ -300,7 +300,7 @@ ns.ReagentsDemo = {
             Update()
         end
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = C_Timer.NewTicker(2.5, Next)
+        demoTicker = ns.NewTicker("Timer ClassReagents.lua:303", 2.5, Next)
         Next()
     end,
     Stop = function()
@@ -322,7 +322,7 @@ ns:On("PLAYER_LOGIN", function()
             if reagent.item then C_Item.RequestLoadItemDataByID(reagent.item) end
         end
     end
-    C_Timer.After(0.1, function()
+    ns.After("Timer ClassReagents.lua:325", 0.1, function()
         ns.OnLayout(Place)
         Place()
         Update()

@@ -597,7 +597,7 @@ end
 function Char.Refresh()
     if pending then return end
     pending = true
-    C_Timer.After(0, RefreshCurrent)
+    ns.After("Timer Character.lua:600", 0, RefreshCurrent)
 end
 
 -- Tab events live on an own frame that listens only while the window is open; UNIT_* events
@@ -790,7 +790,7 @@ ns:On("PLAYER_LOGIN", function()
     if CharacterFrame then
         CharacterFrame:HookScript("OnShow", function(frame)
             shownBefore, justShown = window:IsShown(), true
-            C_Timer.After(0, function() justShown = false end)
+            ns.After("Timer Character.lua:793", 0, function() justShown = false end)
             frame:Hide()
             Char.Open(TokenFrame and TokenFrame:IsShown() and "currency" or nil)
         end)
@@ -813,7 +813,7 @@ ns:On("PLAYER_LOGIN", function()
         end)
     end
 
-    ns:On("PLAYER_LEVEL_UP", function() if window:IsShown() then C_Timer.After(0, UpdateHeader) end end)
+    ns:On("PLAYER_LEVEL_UP", function() if window:IsShown() then ns.After("Timer Character.lua:816", 0, UpdateHeader) end end)
     ns:On("PLAYER_GUILD_UPDATE", function() if window:IsShown() then UpdateHeader() end end)
     ns:On("UNIT_NAME_UPDATE", function(_, unit) if unit == "player" and window:IsShown() then UpdateHeader() end end)
     ns:On("PLAYER_AVG_ITEM_LEVEL_UPDATE", function() if window:IsShown() then UpdateHeader() end end)

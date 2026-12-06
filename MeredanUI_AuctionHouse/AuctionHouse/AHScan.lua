@@ -82,7 +82,7 @@ local function Process()
     local total = C_AuctionHouse.GetNumReplicateItems() or 0
     local best, index = {}, 0
     local ticker
-    ticker = C_Timer.NewTicker(0, function()
+    ticker = ns.NewTicker("Timer AHScan.lua:85", 0, function()
         local last = math.min(index + BATCH, total) - 1
         for i = index, last do -- replicate indices are 0-based
             local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(i)
@@ -115,7 +115,7 @@ function AH.StartScan()
     C_AuctionHouse.ReplicateItems()
     -- no answer at all (server busy): give up after a minute instead of hanging at 0 %
     if timeout then timeout:Cancel() end
-    timeout = C_Timer.NewTimer(60, function()
+    timeout = ns.NewTimer("Timer AHScan.lua:118", 60, function()
         timeout = nil
         if not scan.waiting then return end
         scan.waiting, scan.running = false, false
@@ -177,7 +177,7 @@ function AH.CreateScanButton(view)
     bar:Hide()
     scan.bar = bar
     view:HookScript("OnShow", UpdateButton)
-    C_Timer.NewTicker(20, function() if button:IsVisible() then UpdateButton() end end)
+    ns.NewTicker("Timer AHScan.lua:180", 20, function() if button:IsVisible() then UpdateButton() end end)
     UpdateButton()
 end
 

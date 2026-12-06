@@ -32,6 +32,7 @@ local function EventSink(event, ms) Record(events, event, ms) end
 -- a second listener for every probe (the stutter recorder of module mUI Dev), independent of /mui perf
 local probeSink
 function ns.SetProbeSink(sink) probeSink = sink end
+function ns.ProbesOn() return active or probeSink ~= nil end
 
 local function Finish(name, start, ...)
     local ms = debugprofilestop() - start

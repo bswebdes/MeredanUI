@@ -232,7 +232,7 @@ end
 local active = {} -- arrow -> { line, x }: the arrows the clock moves
 local clock = CreateFrame("Frame")
 clock:Hide()
-clock:SetScript("OnUpdate", function(self)
+ns.SetOnUpdate(clock, "OnUpdate ForeverTooltip.lua:235", function(self)
     local y, moving = Height(GetTime()), false
     for arrow, place in pairs(active) do
         if arrow.texture:IsVisible() then

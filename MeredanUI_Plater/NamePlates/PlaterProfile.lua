@@ -98,5 +98,5 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     if not C_AddOns.IsAddOnLoaded("Plater") then return end
-    C_Timer.After(2, function() ns.ApplyPlaterProfile() end)
+    ns.After("Timer PlaterProfile.lua:101", 2, function() ns.ApplyPlaterProfile() end)
 end)

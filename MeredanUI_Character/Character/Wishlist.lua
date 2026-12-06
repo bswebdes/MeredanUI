@@ -80,7 +80,7 @@ end
 local function ShowOnMap(entry)
     if not (entry and ns.OpenDungeonMap) then return end
     ns.OpenDungeonMap(entry.instance)
-    C_Timer.After(0, function()
+    ns.After("Timer Wishlist.lua:83", 0, function()
         if ns.DungeonPanel and entry.source then ns.DungeonPanel.Select(entry.source) end
     end)
 end
@@ -359,7 +359,7 @@ if Char then Char.AddTab({
         -- drag to turn
         model:SetScript("OnMouseDown", function(self) self.dragX = GetCursorPosition() end)
         model:SetScript("OnMouseUp", function(self) self.dragX = nil end)
-        model:SetScript("OnUpdate", function(self)
+        ns.SetOnUpdate(model, "OnUpdate Wishlist.lua:362", function(self)
             if not self.dragX then return end
             local x = GetCursorPosition()
             self:SetFacing((self:GetFacing() or 0) + (x - self.dragX) * 0.02)

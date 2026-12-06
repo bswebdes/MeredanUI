@@ -83,7 +83,7 @@ local function CreateCanvas(parent)
     function map:UpdateTitleAndPortraitIcon() end
 
     map:SetScript("OnEvent", function(self, event, ...) MapCanvasMixin.OnEvent(self, event, ...) end)
-    map:SetScript("OnUpdate", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end)
+    ns.SetOnUpdate(map, "OnUpdate FlightMap.lua:86", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end)
     map:SetScript("OnHide", function(self) MapCanvasMixin.OnHide(self) end)
 
     map:AddDataProvider(CreateFromMixins(FlightMap_FlightPathDataProviderMixin))

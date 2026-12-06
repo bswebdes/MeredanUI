@@ -510,7 +510,7 @@ local function ResetSoon(keepPools)
     if not keepPools then resetPools = true end
     if resetPending then return end
     resetPending = true
-    C_Timer.After(0.3, function()
+    ns.After("Timer ForeverPawn.lua:513", 0.3, function()
         resetPending = false
         local pools = resetPools
         resetPools = false

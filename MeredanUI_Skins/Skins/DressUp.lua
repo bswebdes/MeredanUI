@@ -324,16 +324,16 @@ ns:On("PLAYER_LOGIN", function()
 
     if frame.ConfigureSize then hooksecurefunc(frame, "ConfigureSize", Place) end
     if frame.SetShownCustomSetDetailsPanel then
-        hooksecurefunc(frame, "SetShownCustomSetDetailsPanel", function() C_Timer.After(0, function() Reposition() end) end)
+        hooksecurefunc(frame, "SetShownCustomSetDetailsPanel", function() ns.After("Timer DressUp.lua:327", 0, function() Reposition() end) end)
     end
     if frame.SetLastLink then hooksecurefunc(frame, "SetLastLink", UpdateHeader) end
     if frame.SetSelectionPanel then
-        frame.SetSelectionPanel:HookScript("OnShow", function() C_Timer.After(0, function() Reposition() end) end)
-        frame.SetSelectionPanel:HookScript("OnHide", function() C_Timer.After(0, function() Reposition() end) end)
+        frame.SetSelectionPanel:HookScript("OnShow", function() ns.After("Timer DressUp.lua:331", 0, function() Reposition() end) end)
+        frame.SetSelectionPanel:HookScript("OnHide", function() ns.After("Timer DressUp.lua:332", 0, function() Reposition() end) end)
     end
     frame:HookScript("OnShow", function()
         Place()
         UpdateHeader()
-        C_Timer.After(0, function() Reposition(true) end)
+        ns.After("Timer DressUp.lua:337", 0, function() Reposition(true) end)
     end)
 end)

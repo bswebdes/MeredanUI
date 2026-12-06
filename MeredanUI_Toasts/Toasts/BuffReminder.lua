@@ -132,14 +132,14 @@ local function Check()
     CheckWeapons()
 end
 
-local function CheckSoon(delay) C_Timer.After(delay, Check) end
+local function CheckSoon(delay) ns.After("Timer BuffReminder.lua:135", delay, Check) end
 
 ns:On("PLAYER_ENTERING_WORLD", function() CheckSoon(8) end)
 ns:On("PLAYER_REGEN_ENABLED", function() CheckSoon(3) end)
 ns:On("ZONE_CHANGED_NEW_AREA", function() CheckSoon(5) end)
 ns:On("PLAYER_LOGIN", function()
     -- weapon enchants expire silently: a slow poll out of combat (cheap: two small API calls)
-    C_Timer.NewTicker(CHECK_EVERY, function()
+    ns.NewTicker("Timer BuffReminder.lua:142", CHECK_EVERY, function()
         if Enabled() and not InCombatLockdown() then
             if Quiet() then return end
             CheckWeapons()

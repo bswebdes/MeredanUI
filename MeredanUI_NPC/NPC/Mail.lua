@@ -93,7 +93,7 @@ local WaitForMore
 local function Step()
     if not opening then return end
     if C_Mail.IsCommandPending() then -- the server has not answered the last take yet
-        C_Timer.After(0.15, Step)
+        ns.After("Timer Mail.lua:96", 0.15, Step)
         return
     end
     local num, total = GetInboxNumItems()
@@ -125,7 +125,7 @@ local function Step()
                     AutoLootMailItem(i)
                 end
                 opening.taking, opening.count, opening.key, opening.took = i, num, key, true
-                C_Timer.After(0.45, Step) -- give the server time; the same mail is checked again
+                ns.After("Timer Mail.lua:128", 0.45, Step) -- give the server time; the same mail is checked again
                 return
             end
         end
@@ -159,7 +159,7 @@ function WaitForMore()
         CheckInbox()
         opening.checked = 0
     end
-    C_Timer.After(0.5, WaitForMore)
+    ns.After("Timer Mail.lua:162", 0.5, WaitForMore)
 end
 
 -- The game refused the take (MAIL_FAILED, or "You can't carry any more of those items." for a unique
@@ -586,7 +586,7 @@ local function QuickAttach(sub)
         if not (item and free and view == "send") or CursorHasItem() then return end
         C_Container.PickupContainerItem(item[1], item[2])
         ClickSendMailItemButton(free)
-        C_Timer.After(0.25, Next)
+        ns.After("Timer Mail.lua:589", 0.25, Next)
     end
     Next()
 end
@@ -689,7 +689,7 @@ local function CreateWindow()
             if not InboxItemCanDelete(i) then list[#list + 1] = i end -- system/AH mail cannot be returned
         end
         table.sort(list, function(a, b) return a > b end) -- back to front, indices shift otherwise
-        for n, i in ipairs(list) do C_Timer.After((n - 1) * 0.4, function() ReturnInboxItem(i) end) end
+        for n, i in ipairs(list) do ns.After("Timer Mail.lua:692", (n - 1) * 0.4, function() ReturnInboxItem(i) end) end
         wipe(selected)
     end, 120)
     inbox.returnSelected:SetHeight(30)
@@ -774,7 +774,7 @@ local function CreateWindow()
         ShowContacts()
     end)
     send.to:HookScript("OnEditFocusGained", ShowContacts)
-    send.to:HookScript("OnEditFocusLost", function() C_Timer.After(0.2, function() send.book:Hide() end) end)
+    send.to:HookScript("OnEditFocusLost", function() ns.After("Timer Mail.lua:777", 0.2, function() send.book:Hide() end) end)
     send.to:SetScript("OnTabPressed", function() send.subject:SetFocus() end)
     send.to:SetScript("OnEnterPressed", function() send.subject:SetFocus() end)
     send.subject:HookScript("OnTextChanged", function(self) subjectHint:SetShown(self:GetText() == "") end)
@@ -915,7 +915,7 @@ ns:On("PLAYER_LOGIN", function()
         CreateWindow()
         MailFrame:SetParent(hidden) -- park invisibly (Blizzard only checks IsShown)
         ns:On("MAIL_SHOW", function()
-            C_Timer.After(0, function()
+            ns.After("Timer Mail.lua:918", 0, function()
                 if MailFrame:IsShown() then
                     window:SetNpc(nil, L["Mailbox"], INBOX, MAIL_ICON)
                     window:Show()

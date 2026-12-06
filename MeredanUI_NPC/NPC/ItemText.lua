@@ -106,7 +106,7 @@ ns:On("PLAYER_LOGIN", function()
     -- Park invisibly: Blizzard only checks IsShown
     ItemTextFrame:SetParent(hidden)
     ns:On("ITEM_TEXT_READY", function()
-        C_Timer.After(0, function()
+        ns.After("Timer ItemText.lua:109", 0, function()
             if not ItemTextFrame:IsShown() then return end -- Blizzard did not open it
             if not window:IsShown() then window:Show() end
             Layout()

@@ -60,7 +60,7 @@ local function Create()
     frame.text:SetWordWrap(false)
 
     local elapsedSince = 0
-    frame:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(frame, "OnUpdate ShardTransfer.lua:63", function(self, elapsed)
         if timer then timer = timer - elapsed end
         elapsedSince = elapsedSince + elapsed
         if elapsedSince < 0.25 then return end
@@ -102,7 +102,7 @@ ns:On("PLAYER_LOGIN", function()
         Show()
     end)
     -- After /reload an announcement may already be running (the event does not fire again)
-    C_Timer.After(2, function()
+    ns.After("Timer ShardTransfer.lua:105", 2, function()
         if GetEvictionTimeRemaining and (GetEvictionTimeRemaining() or 0) > 0 then Show() end
     end)
     ns:On("SHARD_TRANSFER_CANCELLED", Hide)

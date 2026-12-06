@@ -191,11 +191,11 @@ Char.AddTab({
         -- Season countdown: update every minute, only while the tab is open
         view:HookScript("OnShow", function()
             if ticker then ticker:Cancel() end
-            ticker = C_Timer.NewTicker(60, function() UpdateSeason(view) end)
+            ticker = ns.NewTicker("Timer PvP.lua:194", 60, function() UpdateSeason(view) end)
         end)
         view:HookScript("OnHide", function() if ticker then ticker:Cancel() ticker = nil end end)
         if ticker then ticker:Cancel() end
-        ticker = C_Timer.NewTicker(60, function() UpdateSeason(view) end)
+        ticker = ns.NewTicker("Timer PvP.lua:198", 60, function() UpdateSeason(view) end)
     end,
     Refresh = Refresh,
     events = { "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "PLAYER_PVP_RANK_CHANGED" },

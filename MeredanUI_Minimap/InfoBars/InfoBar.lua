@@ -666,7 +666,7 @@ ns:On("PLAYER_LOGIN", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    C_Timer.NewTicker(1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:669", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 

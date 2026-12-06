@@ -95,7 +95,7 @@ local function Create()
     offhand:Hide()
     -- On the bar, not the holder: the holder stays shown (Edit Mode), the bar hides itself when
     -- no swing runs, so nothing ticks between swings
-    bar:SetScript("OnUpdate", OnUpdate)
+    ns.SetOnUpdate(bar, "OnUpdate SwingTimer.lua:98", OnUpdate)
     bar:Hide()
 end
 
@@ -106,7 +106,7 @@ function ns.SwingTestStart()
     demo = true
     local speeds = { [Enum.PlayerSwingType.MainHand] = 2.4, [Enum.PlayerSwingType.OffHand] = 1.6 }
     for swingType, speed in pairs(speeds) do StartSwing(swingType, speed) end
-    demoTicker = C_Timer.NewTicker(0.1, function()
+    demoTicker = ns.NewTicker("Timer SwingTimer.lua:109", 0.1, function()
         for swingType, speed in pairs(speeds) do
             if GetTime() - timers[swingType].start >= speed then StartSwing(swingType, speed) end
         end
@@ -130,7 +130,7 @@ ns:On("PLAYER_LOGIN", function()
     if not C_SwingTimer or not Enum.PlayerSwingType then return end -- Forever only
     Create()
     ns.layoutFrames.swing = holder
-    C_Timer.After(0.1, function()
+    ns.After("Timer SwingTimer.lua:133", 0.1, function()
         ns.OnLayout(Place)
         Place()
         if ns.UpdateThreatBar then ns.UpdateThreatBar() end -- threat bar moves below

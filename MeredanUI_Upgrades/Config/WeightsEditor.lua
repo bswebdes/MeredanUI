@@ -228,7 +228,7 @@ local function Arm(button, id, at)
     button.danger = true
     button.Text:SetText(button == window.delete and L["Confirm delete"] or L["Confirm reset"])
     Paint(button)
-    armTimer = C_Timer.NewTimer(CONFIRM_SECONDS, Disarm)
+    armTimer = ns.NewTimer("Timer WeightsEditor.lua:231", CONFIRM_SECONDS, Disarm)
 end
 
 local function Refresh()

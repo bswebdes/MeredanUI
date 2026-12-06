@@ -77,8 +77,8 @@ function ns.LayoutMinimap()
         Minimap:SetZoom(zoom)
     end
     Redraw()
-    C_Timer.After(0, Redraw)
-    C_Timer.After(0.2, Redraw)
+    ns.After("Timer Minimap.lua:80", 0, Redraw)
+    ns.After("Timer Minimap.lua:81", 0.2, Redraw)
 end
 
 local ICON_SIZE = 16
@@ -209,7 +209,7 @@ function CreateCoordinates()
     coords:SetDrawLayer("OVERLAY", 7)
     coords:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", ns.Snap(5), ns.Snap(5))
     coords:SetTextColor(0.85, 0.85, 0.85)
-    C_Timer.NewTicker(0.2, UpdateCoordinates)
+    ns.NewTicker("Timer Minimap.lua:212", 0.2, UpdateCoordinates)
 end
 
 -- Demo (preview): all elements visible - mail, crafting orders (Retail only), difficulty
@@ -281,7 +281,7 @@ local function CreateClock()
         clock:SetSize(text:GetStringWidth() + 8, text:GetStringHeight() + 4)
     end
     Update()
-    C_Timer.NewTicker(1, Update)
+    ns.NewTicker("Timer Minimap.lua:284", 1, Update)
     clock:SetScript("OnClick", function() ToggleCalendar() end)
     return clock
 end
@@ -332,7 +332,7 @@ SetupMouseover = function(texts, icons)
     for _, region in ipairs(icons) do if region then mouseoverIcons[#mouseoverIcons + 1] = region end end
     -- alpha only set when the state changes; every 2 s anyway in case Blizzard reset a region
     local shown, ticks = nil, 0
-    C_Timer.NewTicker(0.1, function()
+    ns.NewTicker("Timer Minimap.lua:335", 0.1, function()
         local over = holder:IsMouseOver()
         local show = over or ns.db.minimapExtras ~= "mouseover" -- texts and icons share one setting
         ticks = ticks + 1
@@ -542,13 +542,13 @@ ns:On("MAIL_CLOSED", function()
     if not mailboxOpen then return end
     mailboxOpen = false
     CheckInboxSeen()
-    C_Timer.After(0.5, HideStaleMailIcon)
-    C_Timer.After(3, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:545", 0.5, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:546", 3, HideStaleMailIcon)
 end)
 
 -- Run after Blizzard's own handler has shown the icon.
 for _, event in ipairs({ "UPDATE_PENDING_MAIL", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, function() C_Timer.After(0.2, HideStaleMailIcon) end)
+    ns:On(event, function() ns.After("Timer Minimap.lua:551", 0.2, HideStaleMailIcon) end)
 end
 
 -- Load-on-demand Blizzard parts: our clock replaces Blizzard's; HybridMinimap (e.g. in some

@@ -109,7 +109,7 @@ local function DiscardOldAmmo()
         if not entry or CursorHasItem() then return end
         C_Container.PickupContainerItem(entry[1], entry[2])
         if CursorHasItem() then DeleteCursorItem() end
-        C_Timer.After(0.2, Next)
+        ns.After("Timer AutoBuy.lua:112", 0.2, Next)
     end
     Next()
 end
@@ -149,7 +149,7 @@ local function Buy(index, quantity)
     local delay = 0
     while quantity > 0 do
         local portion = math.min(quantity, maxStack)
-        C_Timer.After(delay, function()
+        ns.After("Timer AutoBuy.lua:152", delay, function()
             if MerchantFrame and MerchantFrame:IsShown() then BuyMerchantItem(index, portion) end
         end)
         quantity = quantity - portion
@@ -181,7 +181,7 @@ local function Run(retry)
     if ammoClass then
         local index, missing = BestAmmo(ammoClass)
         if missing and not retry then
-            C_Timer.After(0.6, function() Run(true) end) -- wait for item data, then rerun everything
+            ns.After("Timer AutoBuy.lua:184", 0.6, function() Run(true) end) -- wait for item data, then rerun everything
             return
         end
         if index then
@@ -226,7 +226,7 @@ local ranThisVisit
 ns:On("MERCHANT_SHOW", function()
     if not Enabled() or ranThisVisit then return end
     ranThisVisit = true
-    C_Timer.After(0.3, function() Run(false) end)
+    ns.After("Timer AutoBuy.lua:229", 0.3, function() Run(false) end)
 end)
 ns:On("MERCHANT_CLOSED", function() ranThisVisit = nil end)
 
@@ -236,5 +236,5 @@ ns:On("BAG_UPDATE_DELAYED", function()
     local itemID, ammoClass = equipAfter, discardAfter
     equipAfter, discardAfter = nil, nil
     C_Item.EquipItemByName(itemID)
-    if ammoClass then C_Timer.After(0.5, function() OfferDiscard(ammoClass, itemID) end) end
+    if ammoClass then ns.After("Timer AutoBuy.lua:239", 0.5, function() OfferDiscard(ammoClass, itemID) end) end
 end)

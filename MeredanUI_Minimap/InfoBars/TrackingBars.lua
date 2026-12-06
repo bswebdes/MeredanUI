@@ -217,7 +217,7 @@ ns:On("PLAYER_ENTERING_WORLD", RequestHouseFavor)
 if C_Housing and C_Housing.SetTrackedHouseGuid then
     hooksecurefunc(C_Housing, "SetTrackedHouseGuid", function(guid)
         if guid then houseGUID = guid end -- unchecked: keep the own house
-        C_Timer.After(0.2, RequestHouseFavor)
+        ns.After("Timer TrackingBars.lua:220", 0.2, RequestHouseFavor)
     end)
 end
 

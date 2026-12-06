@@ -573,7 +573,7 @@ function UI.Scrollbar(parent, opts)
         if button ~= "LeftButton" then return end
         dragging = { y = CursorY(), offset = opts.GetOffset() or 0 }
         Highlight()
-        self:SetScript("OnUpdate", function()
+        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:576", function()
             local free = track:GetHeight() - thumb:GetHeight()
             if free <= 0 then return end
             Set(dragging.offset + (dragging.y - CursorY()) / free * Range())
@@ -581,7 +581,7 @@ function UI.Scrollbar(parent, opts)
     end)
     thumb:SetScript("OnMouseUp", function(self)
         dragging = nil
-        self:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:584", nil)
         Highlight()
     end)
     track:SetScript("OnClick", function()

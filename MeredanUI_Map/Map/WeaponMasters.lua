@@ -197,7 +197,7 @@ function ns.AttachWeaponMasters(canvas)
     -- and redraw when it changed (only reads Questie's setting)
     local watcher = CreateFrame("Frame", nil, canvas)
     local elapsed, last = 0, nil
-    watcher:SetScript("OnUpdate", function(_, dt)
+    ns.SetOnUpdate(watcher, "OnUpdate WeaponMasters.lua:200", function(_, dt)
         elapsed = elapsed + dt
         if elapsed < 0.5 then return end
         elapsed = 0

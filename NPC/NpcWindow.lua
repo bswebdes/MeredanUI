@@ -160,7 +160,7 @@ function ns.FadeIn(frame)
     if not (frame and frame.SetAlpha) or (InCombatLockdown() and frame:IsProtected()) then return end
     local step = 0
     frame:SetAlpha(0)
-    C_Timer.NewTicker(FADE_IN / FADE_STEPS, function()
+    ns.NewTicker("Timer NpcWindow.lua:163", FADE_IN / FADE_STEPS, function()
         step = step + 1
         frame:SetAlpha(step / FADE_STEPS)
     end, FADE_STEPS)
@@ -172,7 +172,7 @@ function ns.ResetWindowPosition(window, key, opening)
         order[#order + 1] = window
         window:HookScript("OnHide", function(self)
             self.muiFadedIn = nil
-            C_Timer.After(0, Relayout)
+            ns.After("Timer NpcWindow.lua:175", 0, Relayout)
         end)
     end
     -- every window placed here fades in once per opening (later relayouts while open don't)
@@ -198,7 +198,7 @@ end
 -- open, the game would treat the old interaction as active and not open the new one.
 function ns.WatchBlizzardFrame(window, getFrame)
     local elapsed = 0
-    window:HookScript("OnUpdate", function(self, delta)
+    ns.HookOnUpdate(window, "OnUpdate NpcWindow.lua:201", function(self, delta)
         elapsed = elapsed + delta
         if elapsed < 0.2 then return end
         elapsed = 0
@@ -226,7 +226,7 @@ end
 
 -- A Blizzard panel opened: re-place our open (not user-moved) windows
 hooksecurefunc("ShowUIPanel", function()
-    C_Timer.After(0, function()
+    ns.After("Timer NpcWindow.lua:229", 0, function()
         for _, window in ipairs(order) do
             if window:IsShown() and not window.dragged then ns.ResetWindowPosition(window, managed[window] ~= true and managed[window] or nil) end
         end

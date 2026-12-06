@@ -103,7 +103,7 @@ local function Create()
     more:SetTextColor(unpack(ns.UI.MUTED))
 
     frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then state, timer = "out", 0 end end)
-    frame:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(frame, "OnUpdate LevelUp.lua:106", function(self, elapsed)
         if demo then self:SetAlpha(1) return end
         if state == "hold" and self:IsMouseOver() then return end -- hovering pauses it
         timer = timer + elapsed
@@ -238,7 +238,7 @@ ns:On("PLAYER_LEVEL_UP", function(_, level)
     if not Enabled() or not level then return end
     Show(level, Unlocks(level))
     -- the spellbook knows the new trainer spells only a moment later: add them then
-    C_Timer.After(2, function()
+    ns.After("Timer LevelUp.lua:241", 2, function()
         if frame and frame:IsShown() then Show(level, Unlocks(level), true) end
     end)
 end)

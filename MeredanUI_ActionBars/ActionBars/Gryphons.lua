@@ -159,6 +159,6 @@ ns.AddCommand("endcap", L["End caps: size and position"], function()
 end, true)
 
 ns:On("PLAYER_LOGIN", function()
-    if ns.OnLayout then ns.OnLayout(function() C_Timer.After(0, ns.UpdateGryphons) end) end
-    C_Timer.After(0, ns.UpdateGryphons)
+    if ns.OnLayout then ns.OnLayout(function() ns.After("Timer Gryphons.lua:162", 0, ns.UpdateGryphons) end) end
+    ns.After("Timer Gryphons.lua:163", 0, ns.UpdateGryphons)
 end)

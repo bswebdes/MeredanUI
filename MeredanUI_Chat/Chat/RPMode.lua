@@ -149,7 +149,7 @@ local function OnUpdate(_, elapsed)
     local step = elapsed / FADE
     alpha = goal < alpha and math.max(goal, alpha - step) or math.min(goal, alpha + step)
     Apply()
-    if alpha == goal then fader:SetScript("OnUpdate", nil) end
+    if alpha == goal then ns.SetOnUpdate(fader, "OnUpdate RPMode.lua:152", nil) end
 end
 
 local function UpdateButton()
@@ -166,7 +166,7 @@ function ns.SetRPMode(on)
     end
     active = on
     if active then PlaceBigDayNight(); Keep(); HideNames() else RestoreNames(); ShowMinimap() end
-    fader:SetScript("OnUpdate", OnUpdate)
+    ns.SetOnUpdate(fader, "OnUpdate RPMode.lua:169", OnUpdate)
     UpdateButton()
     if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end -- emote bar is always shown in RP mode
 end
@@ -191,7 +191,7 @@ ns:On("PLAYER_REGEN_DISABLED", function()
     Apply()
     RestoreNames() -- before lockdown: nameplate CVars are locked in combat
     ShowMinimap()
-    fader:SetScript("OnUpdate", nil)
+    ns.SetOnUpdate(fader, "OnUpdate RPMode.lua:194", nil)
     UpdateButton()
     if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end
     if ns.AddToast then
@@ -201,4 +201,4 @@ ns:On("PLAYER_REGEN_DISABLED", function()
 end)
 
 -- Restore names after a /reload or crash during RP mode
-ns:On("PLAYER_LOGIN", function() C_Timer.After(1, function() ns.AfterCombat(RestoreNames) end) end)
+ns:On("PLAYER_LOGIN", function() ns.After("Timer RPMode.lua:204", 1, function() ns.AfterCombat(RestoreNames) end) end)

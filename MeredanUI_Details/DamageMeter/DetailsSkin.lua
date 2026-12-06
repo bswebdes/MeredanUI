@@ -244,8 +244,8 @@ ns:On("PLAYER_LOGIN", function()
         if Details and Details.IsLoaded and Details.IsLoaded() then
             ns.ApplyDetailsStyle()
         elseif tries < 20 then
-            C_Timer.After(1, Try)
+            ns.After("Timer DetailsSkin.lua:247", 1, Try)
         end
     end
-    C_Timer.After(1, Try)
+    ns.After("Timer DetailsSkin.lua:250", 1, Try)
 end)

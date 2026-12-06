@@ -196,7 +196,7 @@ local function ShowTabVisual(which)
     if ticker then ticker:Cancel(); ticker = nil end
     if which == "world" then
         UpdateWorldMarks()
-        ticker = C_Timer.NewTicker(0.5, function()
+        ticker = ns.NewTicker("Timer GroupManager.lua:199", 0.5, function()
             if panel:IsVisible() then UpdateWorldMarks() end
         end)
     else
@@ -404,7 +404,7 @@ local function Build()
         sections.pings = Dropdown(panel, INNER, 28, function(self)
             ns.UI.OpenList(self, sections.pingItems, C_PartyInfo.GetRestrictPings(), function(value)
                 C_PartyInfo.SetRestrictPings(value)
-                C_Timer.After(0.2, UpdatePings)
+                ns.After("Timer GroupManager.lua:407", 0.2, UpdatePings)
             end)
         end)
     end

@@ -133,7 +133,7 @@ StaticPopupDialogs["MEREDANUI_OTHER_ADDON"] = {
     OnCancel = function(_, data, reason)
         if reason == "clicked" and ns.ChooseOtherAddon(data.area.id, "mui") then ReloadUI() end
     end,
-    OnHide = function() C_Timer.After(0.2, function() if ns.ShowNextOtherAddon then ns.ShowNextOtherAddon() end end) end,
+    OnHide = function() ns.After("Timer OtherAddons.lua:136", 0.2, function() if ns.ShowNextOtherAddon then ns.ShowNextOtherAddon() end end) end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = false,
@@ -150,7 +150,7 @@ end
 
 -- After the setup only: ask once per newly found addon. Before the setup, its step asks.
 ns:On("PLAYER_LOGIN", function()
-    C_Timer.After(4, function()
+    ns.After("Timer OtherAddons.lua:153", 4, function()
         if not ns.char or not ns.char.setupDone then return end
         local asked = ns.char.otherAddons or {}
         for _, entry in ipairs(ns.OtherAddonsFound()) do

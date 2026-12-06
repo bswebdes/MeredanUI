@@ -49,7 +49,7 @@ local function Build(anchorIcon, texts)
     -- text, only the text edge, and only when that number is readable; otherwise a fixed width.
     local right = 0
     local FALLBACK = 230
-    layer:SetScript("OnUpdate", function()
+    ns.SetOnUpdate(layer, "OnUpdate LossOfControl.lua:52", function()
         local edge
         for _, fs in ipairs(texts) do
             -- issecretvalue first: even a nil test on a secret errors
@@ -96,7 +96,7 @@ local function Skin()
     end
     frame:HookScript("OnShow", Sync)
     frame:HookScript("OnHide", function() layer:Hide() end)
-    layer:HookScript("OnUpdate", function()
+    ns.HookOnUpdate(layer, "OnUpdate LossOfControl.lua:99", function()
         layer:SetAlpha(frame:GetAlpha())
         local texture = frame.Icon:GetTexture()
         if issecretvalue(texture) then

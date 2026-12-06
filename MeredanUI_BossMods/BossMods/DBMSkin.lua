@@ -192,7 +192,7 @@ ns:On("PLAYER_LOGIN", function()
     local tries = 0
     local function Try()
         tries = tries + 1
-        if Available() then ns.ApplyDBMProfile() elseif tries < 15 then C_Timer.After(1, Try) end
+        if Available() then ns.ApplyDBMProfile() elseif tries < 15 then ns.After("Timer DBMSkin.lua:195", 1, Try) end
     end
-    C_Timer.After(2, Try)
+    ns.After("Timer DBMSkin.lua:197", 2, Try)
 end)

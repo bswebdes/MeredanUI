@@ -108,7 +108,7 @@ local function Place()
             tab:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -inset, ns.Snap(10))
         elseif not frame.muiTabRetried then
             frame.muiTabRetried = true -- not laid out yet: once more shortly
-            C_Timer.After(1, Place)
+            ns.After("Timer SecondChat.lua:111", 1, Place)
         end
     end
     -- copy button on the tab line, top right (like the main chat)
@@ -172,7 +172,7 @@ function ns.ApplySecondChat()
 end
 
 ns:On("PLAYER_LOGIN", function()
-    C_Timer.After(0, function()
+    ns.After("Timer SecondChat.lua:175", 0, function()
         if Enabled() or FindWindow() then ns.ApplySecondChat() end
     end)
     -- Blizzard restores the saved window names after login (UPDATE_CHAT_WINDOWS): rename again
@@ -186,7 +186,7 @@ ns:On("PLAYER_LOGIN", function()
     ns:On("CHANNEL_UI_UPDATE", function()
         if not (Enabled() and frame) or pending then return end
         pending = true
-        C_Timer.After(1, function()
+        ns.After("Timer SecondChat.lua:189", 1, function()
             pending = false
             if Enabled() and frame and not InCombatLockdown() then MoveChannels(true) end
         end)
@@ -194,7 +194,7 @@ ns:On("PLAYER_LOGIN", function()
 end)
 
 -- Something else moved the window (Blizzard restores saved positions): put it back
-ns:On("UI_SCALE_CHANGED", function() C_Timer.After(0, Place) end)
+ns:On("UI_SCALE_CHANGED", function() ns.After("Timer SecondChat.lua:197", 0, Place) end)
 hooksecurefunc("FCF_RestorePositionAndDimensions", function(chatFrame)
-    if chatFrame == frame and not placing then C_Timer.After(0, Place) end
+    if chatFrame == frame and not placing then ns.After("Timer SecondChat.lua:199", 0, Place) end
 end)

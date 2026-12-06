@@ -54,12 +54,12 @@ local pending
 local function Request()
     if pending then return end
     pending = true
-    C_Timer.After(1, function() pending = false; Check() end)
+    ns.After("Timer ProfessionReminder.lua:57", 1, function() pending = false; Check() end)
 end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
-    C_Timer.After(5, Check) -- after login, once toasts are ready
+    ns.After("Timer ProfessionReminder.lua:62", 5, Check) -- after login, once toasts are ready
     ns:On("SKILL_LINES_CHANGED", Request)
     ns:On("PLAYER_LEVEL_UP", Request)
 end)

@@ -293,7 +293,7 @@ local function Update()
     effect:Set(kind, inRange, progress)
     if not effect:IsShown() then effect:Play() end
     -- range and quest text change while walking; light 4x/s poll only while something sparkles
-    ticker = ticker or C_Timer.NewTicker(0.25, function()
+    ticker = ticker or ns.NewTicker("Timer Sparkle.lua:296", 0.25, function()
         if not effect:IsShown() then return end
         local k, r = Classify()
         if k then
@@ -342,7 +342,7 @@ ns:On("NAME_PLATE_UNIT_ADDED", function(_, unit)
     local same = UnitIsUnit(unit, UNIT)
     if Readable(same) and same then Update() end
 end)
-ns:On("NAME_PLATE_UNIT_REMOVED", function() C_Timer.After(0, Update) end)
+ns:On("NAME_PLATE_UNIT_REMOVED", function() ns.After("Timer Sparkle.lua:345", 0, Update) end)
 ns:On("PLAYER_REGEN_DISABLED", Hide)
 ns:On("PLAYER_REGEN_ENABLED", Update)
 

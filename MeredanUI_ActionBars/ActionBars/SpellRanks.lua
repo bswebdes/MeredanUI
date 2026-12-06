@@ -160,7 +160,7 @@ ns:On("PLAYER_LEVEL_UP", function()
     if not TrainerEnabled() then return end
     if ns.LevelUpDisplayOn and ns.LevelUpDisplayOn() then return end -- the level-up display lists them
     -- the spellbook is only up to date a moment after leveling
-    C_Timer.After(2, function()
+    ns.After("Timer SpellRanks.lua:163", 2, function()
         local count = TrainerSpells()
         if count > 0 and ns.AddToast then
             ns.AddToast({ title = L["Class trainer"], text = L["New spells to learn: %d"]:format(count),
@@ -174,12 +174,12 @@ local pending
 local function Request(announce)
     if pending then return end
     pending = true
-    C_Timer.After(0.5, function() pending = false; Refresh(announce) end)
+    ns.After("Timer SpellRanks.lua:177", 0.5, function() pending = false; Refresh(announce) end)
 end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
-    C_Timer.After(2, function()
+    ns.After("Timer SpellRanks.lua:182", 2, function()
         -- on login just mark silently and remember (no reminder on every login)
         Refresh(false)
         for slot, best in pairs(lowSlots) do toastedFor[slot] = best end

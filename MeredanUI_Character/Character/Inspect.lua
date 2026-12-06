@@ -114,7 +114,7 @@ local function CreateGear(view)
     model:EnableMouseWheel(true)
     model:SetScript("OnMouseDown", function(self) self.dragX = GetCursorPosition() end)
     model:SetScript("OnMouseUp", function(self) self.dragX = nil end)
-    model:SetScript("OnUpdate", function(self)
+    ns.SetOnUpdate(model, "OnUpdate Inspect.lua:117", function(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self:SetFacing(self:GetFacing() + (x - self.dragX) * 0.012)
@@ -415,7 +415,7 @@ ns:On("PLAYER_LOGIN", function()
         Refresh()
         -- the server sends the slots bit by bit after INSPECT_READY: look again shortly after
         for _, delay in ipairs({ 0.5, 1.5 }) do
-            C_Timer.After(delay, function()
+            ns.After("Timer Inspect.lua:418", delay, function()
                 if window:IsShown() and readyGUID == guid then Refresh() end
             end)
         end

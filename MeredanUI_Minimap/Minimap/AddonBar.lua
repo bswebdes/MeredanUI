@@ -289,4 +289,4 @@ local function Setup()
 end
 
 -- After the micro menu (which sets itself up one frame after login)
-ns:On("PLAYER_LOGIN", function() C_Timer.After(0.1, Setup) end)
+ns:On("PLAYER_LOGIN", function() ns.After("Timer AddonBar.lua:292", 0.1, Setup) end)

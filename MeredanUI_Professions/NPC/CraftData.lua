@@ -260,7 +260,7 @@ local function LearnMerchant()
         end
     end
 end
-ns:On("MERCHANT_SHOW", function() C_Timer.After(0.3, LearnMerchant) end)
+ns:On("MERCHANT_SHOW", function() ns.After("Timer CraftData.lua:263", 0.3, LearnMerchant) end)
 ns:On("MERCHANT_UPDATE", LearnMerchant)
 
 -- Short money text for list rows: the two biggest units with coin icons ("1g 12s", "35s", "80c")

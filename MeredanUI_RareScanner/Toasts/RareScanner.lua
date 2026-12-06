@@ -310,11 +310,11 @@ local function Setup()
     end)
     button:HookScript("OnHide", UpdateReserve)
     -- RareScanner restores its saved place at PLAYER_LOGIN; ours comes after it
-    C_Timer.After(1, Place)
+    ns.After("Timer RareScanner.lua:313", 1, Place)
     if ns.OnToastReserve then ns.OnToastReserve(Place) end
     if ns.ToastHolder then hooksecurefunc(ns.ToastHolder, "SetPoint", Place) end
     ns:On("PLAYER_REGEN_ENABLED", Place)
-    ns:On("UI_SCALE_CHANGED", function() C_Timer.After(0, Place) end)
+    ns:On("UI_SCALE_CHANGED", function() ns.After("Timer RareScanner.lua:317", 0, Place) end)
     UpdateReserve()
 end
 

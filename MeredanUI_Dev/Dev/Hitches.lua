@@ -2,7 +2,8 @@
 --   - every frame that took longer than THRESHOLD ms: how long, how much of it the whole game spent
 --     (Blizzard's profiler, application metric: includes rendering, loading, the UI) against all addons
 --     together, the five addons with the most time in that frame, mUI's own event handlers and probed
---     parts (map layers, tracker, ...) that ran in it, and where you were;
+--     parts (map layers, tracker, every timer and OnUpdate script by file:line) that ran in it, and
+--     where you were;
 --   - one line per minute: frames per second, number of drops, the slowest frame, the busiest addons;
 --   - a table of every loaded addon (average, peak, frames over 50/100 ms) when asked or at logout.
 -- Everything lives in MeredanUIDB.devPerf (survives reload and logout). /mui dev prints a summary,

@@ -174,7 +174,7 @@ local function RefreshRewards(page)
     if not levels or #levels == 0 then
         page.next:SetText("")
         page.bar:SetValue(0)
-        C_Timer.After(1, function() if window and window:IsShown() and current == "rewards" then Refresh() end end)
+        ns.After("Timer Legacy.lua:177", 1, function() if window and window:IsShown() and current == "rewards" then Refresh() end end)
         return
     end
     local nextLevel
@@ -765,7 +765,7 @@ local function BuildTree(page)
     page:SetScript("OnEvent", function()
         if pending then return end
         pending = true
-        C_Timer.After(0, function()
+        ns.After("Timer Legacy.lua:768", 0, function()
             pending = false
             if window and window:IsShown() then Refresh() end
         end)

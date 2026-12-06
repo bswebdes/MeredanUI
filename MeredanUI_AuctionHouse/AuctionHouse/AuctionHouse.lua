@@ -339,7 +339,7 @@ local pending = {}
 function AH.Coalesce(key, fn)
     if pending[key] then return end
     pending[key] = true
-    C_Timer.After(0.15, function()
+    ns.After("Timer AuctionHouse.lua:342", 0.15, function()
         pending[key] = nil
         fn()
     end)
@@ -902,7 +902,7 @@ local function OpenCommodityDialog()
             dialog.ready = false
             if buy.mode == "commodity" and buy.itemKey then C_AuctionHouse.RefreshCommoditySearchResults(buy.itemKey.itemID) end
         end)
-        dialog:SetScript("OnUpdate", function(self)
+        ns.SetOnUpdate(dialog, "OnUpdate AuctionHouse.lua:905", function(self)
             if not self.ready then return end
             local remaining = C_AuctionHouse.GetQuoteDurationRemaining and C_AuctionHouse.GetQuoteDurationRemaining() or 30
             if remaining <= 0 then self:Hide() return end
@@ -1258,7 +1258,7 @@ function AH.OpenFilter(owner)
             buy.hideQuality = buy.hideQuality or {}
             buy.hideQuality[value] = not buy.hideQuality[value] or nil
         end
-        C_Timer.After(0, function() AH.OpenFilter(owner) end)
+        ns.After("Timer AuctionHouse.lua:1261", 0, function() AH.OpenFilter(owner) end)
     end)
 end
 

@@ -326,7 +326,7 @@ SendNext = function()
     end
     C_AuctionHouse.SendSearchQuery(entry.itemKey, sorts, false)
     local token = entry
-    C_Timer.After(CHECK_TIMEOUT, function()
+    ns.After("Timer AHOwned.lua:329", CHECK_TIMEOUT, function()
         if check.current == token then -- no answer: skip this item
             check.current = nil
             SendNext()

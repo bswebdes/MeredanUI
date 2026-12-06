@@ -130,7 +130,7 @@ local pending
 local function BuildSoon()
     if pending then return end
     pending = true
-    C_Timer.After(0.5, function()
+    ns.After("Timer AutoAttack.lua:133", 0.5, function()
         pending = false
         if Enabled() then BuildList() end
     end)
@@ -139,7 +139,7 @@ end
 ns:On("PLAYER_LOGIN", function()
     controller = CreateFrame("Frame", "MeredanUIAttackController", UIParent, "SecureHandlerBaseTemplate")
     -- after the bars are built (ActionBars.lua, also PLAYER_LOGIN)
-    C_Timer.After(0, ns.ApplyAttackWithAbilities)
+    ns.After("Timer AutoAttack.lua:142", 0, ns.ApplyAttackWithAbilities)
     -- mouseover casting switched: the macro follows it
     if ns.ApplyMouseoverCast then hooksecurefunc(ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
 end)

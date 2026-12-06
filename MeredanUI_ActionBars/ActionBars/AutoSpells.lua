@@ -172,7 +172,7 @@ Process = function()
     if InCombatLockdown() then return ns.AfterCombat(Process) end
     if GetCursorInfo() then -- holding something: try again shortly
         scheduled = true
-        C_Timer.After(1, Process)
+        ns.After("Timer AutoSpells.lua:175", 1, Process)
         return
     end
     local list = queue
@@ -188,12 +188,12 @@ ns:On("LEARNED_SPELL_IN_SKILL_LINE", function(_, id, line, isGuildPerk)
     -- fires many events at once
     if not scheduled then
         scheduled = true
-        C_Timer.After(1, Process)
+        ns.After("Timer AutoSpells.lua:191", 1, Process)
     end
 end)
 
 ns:On("PLAYER_ENTERING_WORLD", function()
     ready = false
-    C_Timer.After(10, function() ready = true end)
+    ns.After("Timer AutoSpells.lua:197", 10, function() ready = true end)
 end)
 ns:On("PLAYER_LEAVING_WORLD", function() ready = false end)

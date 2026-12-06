@@ -628,7 +628,7 @@ ns:On("PLAYER_LOGIN", function()
     local combatEnd, wheel = 0, nil
     ns:On("PLAYER_REGEN_ENABLED", function() combatEnd = GetTime() end)
     local want, wantElapsed = 1, 1
-    holder:SetScript("OnUpdate", function(self, delta)
+    ns.SetOnUpdate(holder, "OnUpdate DamageMeter.lua:631", function(self, delta)
         -- Fade in/out, alpha only - no Show/Hide, so the mouse can still find it. The target is
         -- re-evaluated every 0.1 s (mouse/combat checks), the fade itself runs every frame.
         wantElapsed = wantElapsed + delta
@@ -773,7 +773,7 @@ ns.DamageMeterDemo = {
         for _, window in ipairs(windows) do Refresh(window) end
         DemoTick()
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = C_Timer.NewTicker(0.5, DemoTick)
+        demoTicker = ns.NewTicker("Timer DamageMeter.lua:776", 0.5, DemoTick)
     end,
     Stop = function()
         if demoTicker then demoTicker:Cancel() end

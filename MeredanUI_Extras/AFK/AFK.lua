@@ -105,7 +105,7 @@ local function OnUpdate(_, elapsed)
     end
     Layout()
     if progress == target then
-        screen:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:108", nil)
         if progress == 0 then screen:Hide() end
     end
 end
@@ -172,11 +172,11 @@ local function Start()
     active, startTime, whispers = true, GetTime(), 0
     FillCharacter()
     UpdateTexts()
-    ticker = C_Timer.NewTicker(1, UpdateTexts)
+    ticker = ns.NewTicker("Timer AFK.lua:175", 1, UpdateTexts)
     screen:SetScale(UIParent:GetScale())
     screen:Show()
     target = 1
-    screen:SetScript("OnUpdate", OnUpdate)
+    ns.SetOnUpdate(screen, "OnUpdate AFK.lua:179", OnUpdate)
     MoveViewLeftStart(CAMERA_SPEED)
 end
 
@@ -189,10 +189,10 @@ function ns.StopAFKScreen(instant)
     if instant then -- combat: restore the UI immediately
         progress = 0
         Layout()
-        screen:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:192", nil)
         screen:Hide()
     else
-        screen:SetScript("OnUpdate", OnUpdate)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:195", OnUpdate)
     end
 end
 

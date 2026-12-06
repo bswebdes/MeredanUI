@@ -385,7 +385,7 @@ local function SkinElements(talkbox)
         elements:AdjustToChildren(8, 8)
     end
     if elements.UpdateBoundaries then
-        hooksecurefunc(elements, "UpdateBoundaries", function() C_Timer.After(0.05, Tighten) end)
+        hooksecurefunc(elements, "UpdateBoundaries", function() ns.After("Timer Immersion.lua:388", 0.05, Tighten) end)
     end
 end
 

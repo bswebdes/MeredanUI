@@ -211,7 +211,7 @@ end
 local function Request()
     if waiting then return end
     waiting = true
-    C_Timer.After(0.2, function() waiting = false; Update() end)
+    ns.After("Timer BuffHelper.lua:214", 0.2, function() waiting = false; Update() end)
 end
 
 local function Create()
@@ -258,7 +258,7 @@ local function Create()
     button:SetScript("PostClick", function()
         local name = current and UnitName(current.unit)
         if Readable(name) then justBuffed[name] = GetTime() end
-        C_Timer.After(0.3, Update)
+        ns.After("Timer BuffHelper.lua:261", 0.3, Update)
     end)
 end
 
@@ -291,7 +291,7 @@ ns:On("PLAYER_LOGIN", function()
     if ns.OnLayout then ns.OnLayout(Place) end
     ns.OnToastReserveChanged = Place
     if ns.ToastHolder then hooksecurefunc(ns.ToastHolder, "SetPoint", Place) end
-    C_Timer.NewTicker(SCAN_EVERY, Update) -- range changes as people move
+    ns.NewTicker("Timer BuffHelper.lua:294", SCAN_EVERY, Update) -- range changes as people move
     ns:On("NAME_PLATE_UNIT_ADDED", Request)
     ns:On("NAME_PLATE_UNIT_REMOVED", Request)
     ns:On("GROUP_ROSTER_UPDATE", Request)
@@ -318,7 +318,7 @@ ns.BuffHelperDemo = {
         button:SetAttribute("type", nil)
         demoIndex = 0
         DemoStep()
-        demoTicker = C_Timer.NewTicker(2, DemoStep)
+        demoTicker = ns.NewTicker("Timer BuffHelper.lua:321", 2, DemoStep)
         shownState = nil
         ShowButton(true)
     end,

@@ -27,6 +27,30 @@ end
 function ns.ModuleLoaded(area)
     return ns.loadedModules[area] == true
 end
+
+-------------------------------------------------------------------------------
+--  Timers and OnUpdate scripts with a name (file:line), so the stutter recorder (module mUI Dev)
+--  and /mui perf can say which one ran in a slow frame (ns.PerfProbe, Perf.lua). Without a
+--  measurement a one-shot timer gets the bare function; tickers and OnUpdate scripts live long,
+--  so they are always wrapped (one flag check per call).
+-------------------------------------------------------------------------------
+local function Probed(label, fn)
+    if type(fn) ~= "function" or not ns.PerfProbe then return fn end
+    return ns.PerfProbe(label, fn)
+end
+function ns.After(label, delay, fn)
+    if ns.ProbesOn and ns.ProbesOn() then fn = Probed(label, fn) end
+    return C_Timer.After(delay, fn)
+end
+function ns.NewTimer(label, delay, fn)
+    if ns.ProbesOn and ns.ProbesOn() then fn = Probed(label, fn) end
+    return C_Timer.NewTimer(delay, fn)
+end
+function ns.NewTicker(label, interval, fn, iterations)
+    return C_Timer.NewTicker(interval, Probed(label, fn), iterations)
+end
+function ns.SetOnUpdate(frame, label, fn) frame:SetScript("OnUpdate", Probed(label, fn)) end
+function ns.HookOnUpdate(frame, label, fn) frame:HookScript("OnUpdate", Probed(label, fn)) end
 -- Addon folder of a module, nil while the area still lives inside this addon
 function ns.ModuleAddon(area)
     local name = ADDON_NAME .. "_" .. area
@@ -174,7 +198,7 @@ function ns.OnQuestsChanged(fn)
         ns:On("QUEST_LOG_UPDATE", function()
             if questPending then return end
             questPending = true
-            C_Timer.After(0.2, function()
+            ns.After("Timer Core.lua:201", 0.2, function()
                 questPending = false
                 for i = 1, #questSubscribers do SafeCall(questSubscribers[i]) end
             end)
@@ -250,7 +274,7 @@ end
 local function QueueKeepers()
     if keepPending then return end
     keepPending = true
-    C_Timer.After(0, RunKeepers) -- next frame: Blizzard's handler has finished
+    ns.After("Timer Core.lua:277", 0, RunKeepers) -- next frame: Blizzard's handler has finished
 end
 local KEEP_EVENTS = {
     "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED",
@@ -263,7 +287,7 @@ function ns.KeepPlaced(check, apply)
     if not keepTicker then
         for _, event in ipairs(KEEP_EVENTS) do ns:On(event, QueueKeepers) end -- skips unknown events
         if EventRegistry then EventRegistry:RegisterCallback("EditMode.Exit", QueueKeepers, keepers) end
-        keepTicker = C_Timer.NewTicker(1, RunKeepers)
+        keepTicker = ns.NewTicker("Timer Core.lua:290", 1, RunKeepers)
     end
     if not InCombatLockdown() then apply() end
 end
@@ -898,7 +922,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    watcher:SetScript("OnUpdate", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:925", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -931,4 +955,4 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", function() C_Timer.After(5, CheckModuleVersions) end)
+ns:On("PLAYER_LOGIN", function() ns.After("Timer Core.lua:958", 5, CheckModuleVersions) end)

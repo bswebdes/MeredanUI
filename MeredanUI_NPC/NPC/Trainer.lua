@@ -478,7 +478,7 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    C_Timer.After(0.05, function()
+    ns.After("Timer Trainer.lua:481", 0.05, function()
         pending = false
         Layout()
     end)
@@ -652,7 +652,7 @@ end
 local function Unpark()
     local frame = ClassTrainerFrame
     if not frame or frame:GetParent() ~= hidden then return end
-    if frame:IsShown() then return C_Timer.After(0, Unpark) end
+    if frame:IsShown() then return ns.After("Timer Trainer.lua:655", 0, Unpark) end
     frame:SetParent(UIParent)
 end
 
@@ -833,7 +833,7 @@ end
 
 local function Open(retried)
     if not (ClassTrainerFrame and ClassTrainerFrame:IsShown()) then
-        if not retried then C_Timer.After(0, function() Open(true) end) end
+        if not retried then ns.After("Timer Trainer.lua:836", 0, function() Open(true) end) end
         return
     end
     if IsPetTrainer() then
@@ -891,7 +891,7 @@ ns:On("PLAYER_LOGIN", function()
                 frame:HookScript("OnHide", function() if IsPetTrainer() then CloseTrainer() end end)
             end
         end
-        C_Timer.After(0, function() Open(false) end)
+        ns.After("Timer Trainer.lua:894", 0, function() Open(false) end)
     end)
     ns:On("TRAINER_CLOSED", function()
         if petOpen then
@@ -913,6 +913,6 @@ ns:On("PLAYER_LOGIN", function()
     end
     ns:On("TRAINER_UPDATE", function()
         Refresh()
-        if learnAll then C_Timer.After(0.2, LearnNext) end
+        if learnAll then ns.After("Timer Trainer.lua:916", 0.2, LearnNext) end
     end)
 end)

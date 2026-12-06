@@ -290,7 +290,7 @@ end
 
 local driver = CreateFrame("Frame")
 local sinceLayout = 0
-driver:SetScript("OnUpdate", function(_, elapsed)
+ns.SetOnUpdate(driver, "OnUpdate BossMods.lua:293", function(_, elapsed)
     sinceLayout = sinceLayout + elapsed
     if sinceLayout >= 0.1 then
         sinceLayout = 0
@@ -327,7 +327,7 @@ local function CreateWarning()
     line.right = line:CreateTexture(nil, "ARTWORK")
     line.right:SetPoint("LEFT", line.text, "RIGHT", ns.Snap(8), 0)
     for _, icon in ipairs({ line.left, line.right }) do icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-    line:SetScript("OnUpdate", function(self, elapsed)
+    ns.SetOnUpdate(line, "OnUpdate BossMods.lua:330", function(self, elapsed)
         self.age = self.age + elapsed
         local life = self.duration
         if self.age < FADE then
@@ -452,7 +452,7 @@ local demoTimer, demoWarnings
 
 local function DemoLoop()
     local loop = C_EncounterTimeline.AddEditModeEvents()
-    demoTimer = C_Timer.NewTimer(loop or 30, DemoLoop)
+    demoTimer = ns.NewTimer("Timer BossMods.lua:455", loop or 30, DemoLoop)
 end
 
 local function DemoWarnings()
@@ -472,7 +472,7 @@ ns.BossModsDemo = {
         if ns.PrivateAurasDemo then ns.PrivateAurasDemo(true) end -- placeholder above the topmost bar
         DemoLoop()
         DemoWarnings()
-        demoWarnings = C_Timer.NewTicker(7, DemoWarnings)
+        demoWarnings = ns.NewTicker("Timer BossMods.lua:475", 7, DemoWarnings)
     end,
     Stop = function()
         if demoTimer then demoTimer:Cancel() end

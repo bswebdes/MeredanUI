@@ -69,8 +69,8 @@ local function CheckTrackerConflict()
     if profile and profile.trackerEnabled then profile.trackerEnabled = false end
     HideQuestieTracker()
     -- Questie builds its tracker frame a bit after it is ready
-    C_Timer.After(2, HideQuestieTracker)
-    C_Timer.After(10, HideQuestieTracker)
+    ns.After("Timer QuestieBridge.lua:72", 2, HideQuestieTracker)
+    ns.After("Timer QuestieBridge.lua:73", 10, HideQuestieTracker)
 end
 
 -- 2. Map ----------------------------------------------------------------------------------------
@@ -368,7 +368,7 @@ function Bridge.ShowOnMap(questID, objectiveIndex)
     ns.OpenWorldMap(target.uiMapID)
     local utils = Module("TrackerUtils")
     -- after the map has placed its pins
-    C_Timer.After(0.1, function()
+    ns.After("Timer QuestieBridge.lua:371", 0.1, function()
         if not utils then return end
         if objectiveIndex and type(utils.FlashObjective) == "function" and quest.Objectives[objectiveIndex] then
             pcall(utils.FlashObjective, utils, quest.Objectives[objectiveIndex])

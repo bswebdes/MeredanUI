@@ -599,7 +599,7 @@ local function CreateWindow()
     end)
     window:HookScript("OnHide", function() SyncOverlays() end)
     -- overlays sit at fixed coordinates: follow when the window was dragged
-    window:HookScript("OnUpdate", function(self)
+    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:602", function(self)
         local x, y = self:GetLeft(), self:GetTop()
         if x and (x ~= self.muiLastX or y ~= self.muiLastY) then
             self.muiLastX, self.muiLastY = x, y
@@ -608,7 +608,7 @@ local function CreateWindow()
     end)
     -- lure timer and per-hour rate tick while open
     local elapsed = 0
-    window:HookScript("OnUpdate", function(_, delta)
+    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:611", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 1 then return end
         elapsed = 0
@@ -623,7 +623,7 @@ function F.Refresh()
     local zone = demo and "Westfall" or MapName(MapID())
     window.npcTitle:SetText(s.catches > 0 and (zone .. "  ·  " .. L["%d catches"]:format(s.catches)) or zone)
     if tab == "bag" then RefreshBag(pages.bag) else RefreshLog(pages.log) end
-    C_Timer.After(0, SyncOverlays) -- after layout, so visibility is known
+    ns.After("Timer Fishing.lua:626", 0, SyncOverlays) -- after layout, so visibility is known
 end
 
 function F.Show()
@@ -649,7 +649,7 @@ local function CheckPole()
     hadPole = has
 end
 ns:On("PLAYER_EQUIPMENT_CHANGED", function(_, slot) if slot == POLE_SLOT then CheckPole() end end)
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, CheckPole) end)
+ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer Fishing.lua:652", 1, CheckPole) end)
 ns:On("BAG_UPDATE_DELAYED", function() if window and window:IsShown() then F.Refresh() end end)
 ns:On("UNIT_INVENTORY_CHANGED", function(_, unit) if unit == "player" and window and window:IsShown() then F.Refresh() end end)
 
@@ -679,7 +679,7 @@ local function Caster()
     caster:RegisterForClicks("AnyUp")
     caster:SetAttribute("useOnKeyDown", false)
     caster:SetAttribute("type", "spell")
-    caster:SetScript("PostClick", function() C_Timer.After(0, Disarm) end)
+    caster:SetScript("PostClick", function() ns.After("Timer Fishing.lua:682", 0, Disarm) end)
     return caster
 end
 
@@ -718,7 +718,7 @@ local function OnRightDown()
     armRun = armRun + 1
     local run = armRun
     SetOverrideBindingClick(clickOwner, true, "BUTTON2", "MeredanUIFishingCast")
-    C_Timer.After(HOLD, function() if run == armRun then Disarm() end end)
+    ns.After("Timer Fishing.lua:721", HOLD, function() if run == armRun then Disarm() end end)
 end
 
 ns:On("GLOBAL_MOUSE_DOWN", function(_, button) if button == "RightButton" then OnRightDown() end end)
@@ -778,7 +778,7 @@ local function UpdateSoftInteract()
     ns.AfterCombat(function() SoftInteract(want) end)
 end
 ns:On("PLAYER_EQUIPMENT_CHANGED", function(_, slot) if slot == POLE_SLOT then UpdateSoftInteract() end end)
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, UpdateSoftInteract) end)
+ns:On("PLAYER_ENTERING_WORLD", function() ns.After("Timer Fishing.lua:781", 1, UpdateSoftInteract) end)
 ns:On("UPDATE_BINDINGS", UpdateSoftInteract)
 
 -- Preview (/mui t) ------------------------------------------------------------------------------

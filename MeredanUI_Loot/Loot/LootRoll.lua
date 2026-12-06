@@ -145,7 +145,7 @@ local function CreateFrameRow(index)
     frame.timer:SetPoint("BOTTOMRIGHT", -1, 1)
     frame.timer:SetHeight(ns.Snap(3))
     frame.timer:SetStatusBarTexture(ns.MEDIA .. "BarShade")
-    frame.timer:SetScript("OnUpdate", function(bar, elapsed)
+    ns.SetOnUpdate(frame.timer, "OnUpdate LootRoll.lua:148", function(bar, elapsed)
         if frame.demo then
             frame.demoLeft = math.max((frame.demoLeft or 0) - elapsed, 0)
             bar:SetValue(frame.demoLeft)

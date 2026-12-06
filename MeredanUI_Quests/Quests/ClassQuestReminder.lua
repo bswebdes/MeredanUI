@@ -94,14 +94,14 @@ end
 
 ns:On("PLAYER_LOGIN", function()
     if not ns.IS_FOREVER then return end
-    C_Timer.After(8, OnLogin) -- after the other login toasts
+    ns.After("Timer ClassQuestReminder.lua:97", 8, OnLogin) -- after the other login toasts
 end)
 
 ns:On("PLAYER_LEVEL_UP", function(_, level)
     if not Enabled() then return end
     -- the level-up display lists open class quests itself (Toasts/LevelUp.lua)
     if ns.LevelUpDisplayOn and ns.LevelUpDisplayOn() and ns.TrainerInfo and ns.TrainerInfo.Has() then return end
-    C_Timer.After(3, function() -- after the level-up banner
+    ns.After("Timer ClassQuestReminder.lua:104", 3, function() -- after the level-up banner
         for _, entry in ipairs(Open(level, true)) do Toast(entry[1], entry[2]) end
     end)
 end)

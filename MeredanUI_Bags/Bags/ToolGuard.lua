@@ -87,7 +87,7 @@ local function ShowBanner(dialog, itemName)
         banner.text = UI.Text(banner, 12, "LEFT", { 1, 0.8, 0.75 })
         banner.text:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
         banner.text:SetPoint("RIGHT", -12, 0)
-        banner:SetScript("OnUpdate", function(self)
+        ns.SetOnUpdate(banner, "OnUpdate ToolGuard.lua:90", function(self)
             if not (self.dialog and self.dialog:IsShown()) then self:Hide() end
         end)
     end
@@ -112,7 +112,7 @@ ns:On("DELETE_ITEM_CONFIRM", function(_, itemName)
     local itemID = CursorItem()
     if not IsTool(itemID) then return end
     -- Blizzard shows the dialog during this same event; one frame later it is guaranteed to exist
-    C_Timer.After(0, function()
+    ns.After("Timer ToolGuard.lua:115", 0, function()
         local dialog, which = VisibleDeleteDialog()
         if ns.db.protectTools ~= false then
             if which then StaticPopup_Hide(which) end
@@ -135,7 +135,7 @@ function ns.AllowToolSale(itemID)
     if not itemID then return end
     allowSale = itemID
     if armTimer then armTimer:Cancel() end
-    armTimer = C_Timer.NewTimer(ARM_SECONDS, function() allowSale = nil end)
+    armTimer = ns.NewTimer("Timer ToolGuard.lua:138", ARM_SECONDS, function() allowSale = nil end)
     local name = C_Item.GetItemNameByID(itemID) or ""
     ns.Print(L["Right-click %s again within %d seconds to sell it."]:format(name, ARM_SECONDS))
 end
@@ -165,7 +165,7 @@ ns:On("MERCHANT_UPDATE", function()
     end
     buyingBack = true
     BuybackItem(count)
-    C_Timer.After(0.5, function() buyingBack = false Snapshot() end)
+    ns.After("Timer ToolGuard.lua:168", 0.5, function() buyingBack = false Snapshot() end)
     Alert(L["%s is a profession tool and protected."]:format(C_Item.GetItemNameByID(itemID) or link)
         .. "\n" .. L["Shift+right-click, then right-click sells it anyway."])
 end)

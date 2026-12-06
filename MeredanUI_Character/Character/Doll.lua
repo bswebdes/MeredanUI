@@ -213,7 +213,7 @@ local function CreateFlyout()
     ns.RuneFrame(flyout, { small = true })
     flyout.buttons = {}
     flyout:EnableMouse(true)
-    flyout:SetScript("OnUpdate", function(self)
+    ns.SetOnUpdate(flyout, "OnUpdate Doll.lua:216", function(self)
         if not self:IsMouseOver(8, -8, -8, 8) and not (self.owner and self.owner:IsMouseOver())
             and not (self.owner and self.owner.arrow and self.owner.arrow:IsMouseOver()) then
             self:Hide()
@@ -346,7 +346,7 @@ local function CreateModel(parent)
     model:EnableMouseWheel(true)
     model:SetScript("OnMouseDown", function(self) self.dragX = GetCursorPosition() end)
     model:SetScript("OnMouseUp", function(self) self.dragX = nil end)
-    model:SetScript("OnUpdate", function(self)
+    ns.SetOnUpdate(model, "OnUpdate Doll.lua:349", function(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self:SetFacing(self:GetFacing() + (x - self.dragX) * 0.012)
@@ -999,7 +999,7 @@ local function Create(frame)
     }
     -- Poll for targeting spells while the tab is open (every 0.1 s, a single call)
     local elapsed = 0
-    frame:HookScript("OnUpdate", function(_, delta)
+    ns.HookOnUpdate(frame, "OnUpdate Doll.lua:1002", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.1 then return end
         elapsed = 0

@@ -530,7 +530,7 @@ end
 local WarmStep
 local function WarmLater(delay)
     if warmTimer then warmTimer:Cancel() end
-    warmTimer = C_Timer.NewTimer(delay, WarmStep)
+    warmTimer = ns.NewTimer("Timer BisRank.lua:533", delay, WarmStep)
 end
 
 -- One group per step: a timer chain, cancelled and started again by a reset. A group's pool is built
@@ -737,7 +737,7 @@ local function PrintTop(group, late)
                 missing = true
             end
         end
-        if missing then return C_Timer.After(1, function() PrintTop(group, true) end) end
+        if missing then return ns.After("Timer BisRank.lua:740", 1, function() PrintTop(group, true) end) end
     end
     ns.Print(L["BiS list, %s (%d items):"], ns.BIS_GROUP_LABEL[group] or group, total)
     for i, entry in ipairs(list) do

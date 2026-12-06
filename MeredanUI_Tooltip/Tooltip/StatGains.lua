@@ -174,6 +174,6 @@ if GameTooltip_ShowCompareItem then
     hooksecurefunc("GameTooltip_ShowCompareItem", function(self)
         local owner = self or GameTooltip
         Shopping(owner)
-        C_Timer.After(0, function() Shopping(owner) end)
+        ns.After("Timer StatGains.lua:177", 0, function() Shopping(owner) end)
     end)
 end

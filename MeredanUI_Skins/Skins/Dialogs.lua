@@ -113,7 +113,7 @@ local function SkinPopup(popup)
     -- Wider edit boxes: Blizzard's default (130 px) is too narrow for names and notes
     -- (e.g. "Add guild member"). Applied one frame after Blizzard's setup.
     popup:HookScript("OnShow", function(self)
-        C_Timer.After(0, function()
+        ns.After("Timer Dialogs.lua:116", 0, function()
             local edit = self.EditBox
             if self:IsShown() and edit and edit:IsShown() and edit:GetWidth() < 240 then
                 edit:SetWidth(260)

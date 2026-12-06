@@ -595,7 +595,7 @@ end
 local function Refresh()
     if pending or not window then return end
     pending = true
-    C_Timer.After(0, Layout)
+    ns.After("Timer Friends.lua:598", 0, Layout)
 end
 
 local function SelectTab(index)
@@ -843,7 +843,7 @@ local function CreateWindow()
     statusSecure:SetAttribute("macrotext2", "/dnd")
     statusSecure:SetScript("OnEnter", function(self) statusButton.ShowTip(self) end)
     statusSecure:SetScript("OnLeave", function() statusButton.HideTip() end)
-    statusSecure:HookScript("OnClick", function() C_Timer.After(0.3, Refresh) end)
+    statusSecure:HookScript("OnClick", function() ns.After("Timer Friends.lua:846", 0.3, Refresh) end)
     -- convert to raid: click Blizzard's own (hidden) button
     convertSecure = CreateFrame("Button", nil, secure, "SecureActionButtonTemplate")
     convertSecure:RegisterForClicks("AnyUp", "AnyDown")
@@ -951,7 +951,7 @@ ns:On("PLAYER_LOGIN", function()
     local function Request(kind, tab)
         if not request then
             request = { wasShown = window ~= nil and window:IsShown(), wasTab = current }
-            C_Timer.After(0, Resolve)
+            ns.After("Timer Friends.lua:954", 0, Resolve)
         end
         request.kind, request.tab = kind, tab
     end
@@ -979,5 +979,5 @@ ns:On("PLAYER_LOGIN", function()
         "BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED" }) do
         ns:On(event, function() if window:IsShown() then Refresh() end end)
     end
-    ns:On("PLAYER_REGEN_ENABLED", function() C_Timer.After(0, SyncSecure) end)
+    ns:On("PLAYER_REGEN_ENABLED", function() ns.After("Timer Friends.lua:982", 0, SyncSecure) end)
 end)

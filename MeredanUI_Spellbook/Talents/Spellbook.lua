@@ -91,7 +91,7 @@ local function NoteLearned(msg)
     if select(2, UnitClass("player")) ~= "HUNTER" or not UnitExists("npc") then return end
     for id in msg:gmatch("|Hspell:(%d+)") do
         id = tonumber(id)
-        C_Timer.After(1, function()
+        ns.After("Timer Spellbook.lua:94", 1, function()
             if C_SpellBook.IsSpellInSpellBook(id) then return end
             local name = C_Spell.GetSpellName(id)
             if name then
@@ -478,7 +478,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    C_Timer.After(0, function()
+    ns.After("Timer Spellbook.lua:481", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -661,7 +661,7 @@ ns:On("PLAYER_LOGIN", function()
         if window:IsShown() and Settings().notOnBar then Refresh() end
     end)
     local function OnTrainer()
-        C_Timer.After(0, function()
+        ns.After("Timer Spellbook.lua:664", 0, function()
             if C_Trainer.GetTrainerType() == Enum.TrainerType.Pet then
                 SnapshotBeastTraining()
                 if window:IsShown() then Refresh() end
@@ -676,7 +676,7 @@ ns:On("PLAYER_LOGIN", function()
     ns:On("TRAINER_UPDATE", OnTrainer)
     ns:On("CHAT_MSG_SYSTEM", function(_, msg) if trainerOpen then NoteLearned(msg) end end)
     ns:On("PLAYER_REGEN_ENABLED", function()
-        C_Timer.After(0, SyncLayer)
+        ns.After("Timer Spellbook.lua:679", 0, SyncLayer)
         if window:IsShown() then Refresh() end
     end)
 end)

@@ -1042,12 +1042,12 @@ local function CreateWindow()
         end
         freeText:ClearAllPoints()
         freeText:SetPoint("RIGHT", left, "LEFT", -8, 0)
-        C_Timer.After(0, SyncDisenchant) -- after the layout pass, so the button has its place
+        ns.After("Timer Bags.lua:1045", 0, SyncDisenchant) -- after the layout pass, so the button has its place
     end
     UpdateHeaderButtons()
     window:HookScript("OnShow", UpdateHeaderButtons)
     window:HookScript("OnHide", function() if not InCombatLockdown() then overlay:Hide() end end)
-    window:HookScript("OnSizeChanged", function() C_Timer.After(0, SyncDisenchant) end)
+    window:HookScript("OnSizeChanged", function() ns.After("Timer Bags.lua:1050", 0, SyncDisenchant) end)
     ns:On("PLAYER_EQUIPMENT_CHANGED", function() if window:IsShown() then UpdateHeaderButtons() end end)
     ns:On("SPELLS_CHANGED", function() if window:IsShown() then UpdateHeaderButtons() end end)
     ns:On("PLAYER_REGEN_DISABLED", function() overlay:Hide() end) -- protected: not movable in combat
@@ -1190,7 +1190,7 @@ local function OnBlizzardBagCall(kind)
     if not window then return end
     if not batch then
         batch = { wasShown = window:IsShown() }
-        C_Timer.After(0, ResolveBatch)
+        ns.After("Timer Bags.lua:1193", 0, ResolveBatch)
     end
     batch.kind = kind -- post-hooks fire inner first, so the last one is the outermost call
 end
@@ -1285,7 +1285,7 @@ ns:On("PLAYER_LOGIN", function()
         and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME) then
         SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME, true)
     end
-    C_Timer.After(2, ScanNewItems) -- items present at login don't count as new
+    ns.After("Timer Bags.lua:1288", 2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
         if _G[name] then hooksecurefunc(name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
@@ -1304,7 +1304,7 @@ local function Refresh()
     end
     if pending then return end
     pending = true
-    C_Timer.After(0.05, function()
+    ns.After("Timer Bags.lua:1307", 0.05, function()
         pending = false
         if window:IsShown() then Layout() end
     end)

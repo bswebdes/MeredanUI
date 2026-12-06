@@ -986,7 +986,7 @@ local function Setup()
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    hooksecurefunc(anchor, "SetPoint", function() C_Timer.After(0, Place) end)
+    hooksecurefunc(anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:989", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1000,5 +1000,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", function() C_Timer.After(0.2, Setup) end)
+ns:On("PLAYER_LOGIN", function() ns.After("Timer QuestTracker.lua:1003", 0.2, Setup) end)
 

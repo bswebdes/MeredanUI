@@ -511,7 +511,7 @@ local function Style(self, unit)
     end
     -- The interrupt can come off cooldown mid-cast: refresh the color regularly
     local elapsedSince = 0
-    castbar:HookScript("OnUpdate", function(bar, elapsed)
+    ns.HookOnUpdate(castbar, "OnUpdate NamePlates.lua:514", function(bar, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince > 0.1 then
             elapsedSince = 0
@@ -964,7 +964,7 @@ oUF:Factory(function(self)
         UpdateForces(frame)
         UpdateNamePrefix(frame)
         UpdateAlpha(frame)
-        C_Timer.After(0, function() PlaceQuestieIcon(frame) end) -- Questie adds its icon on the same event
+        ns.After("Timer NamePlates.lua:967", 0, function() PlaceQuestieIcon(frame) end) -- Questie adds its icon on the same event
     end)
     driver:SetTargetCallback(function() end)
     -- oUF enlarges the hit area with huge negative insets, which makes plates unclickable.
@@ -976,7 +976,7 @@ oUF:Factory(function(self)
         end)
     end
     ResetInsets()
-    C_Timer.After(0, ResetInsets) -- after oUF's own PLAYER_LOGIN
+    ns.After("Timer NamePlates.lua:979", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
     -- Stack enemy plates instead of overlapping (Blizzard option, set once; your later choice wins)
     if not ns.db.nameplatesStackSet and C_CVar.GetCVar("nameplateStackingTypes") then
         ns.AfterCombat(function()
@@ -1059,7 +1059,7 @@ local questPending = false
 local function QueueQuestUpdate()
     if questPending then return end
     questPending = true
-    C_Timer.After(0.2, function()
+    ns.After("Timer NamePlates.lua:1062", 0.2, function()
         questPending = false
         wipe(progressCache) -- progress changed: scan again
         for frame in pairs(plates) do if UnitOf(frame) then UpdateNamePrefix(frame) end end
@@ -1103,7 +1103,7 @@ ns:On("UNIT_THREAT_LIST_UPDATE", function(_, unit)
     end
     if recolorPending then return end
     recolorPending = true
-    C_Timer.After(0.2, function()
+    ns.After("Timer NamePlates.lua:1106", 0.2, function()
         recolorPending = false
         RecolorAll()
     end)
@@ -1133,5 +1133,5 @@ local function UpdateHover()
 end
 ns:On("UPDATE_MOUSEOVER_UNIT", function()
     UpdateHover()
-    if not hoverTicker then hoverTicker = C_Timer.NewTicker(0.1, UpdateHover) end
+    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1136", 0.1, UpdateHover) end
 end)

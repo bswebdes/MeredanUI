@@ -175,7 +175,7 @@ local function MakePin(i)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     button:SetScript("OnMouseDown", function(self, mouse)
         if not editing or mouse ~= "LeftButton" then return end
-        self:SetScript("OnUpdate", function(pin)
+        ns.SetOnUpdate(self, "OnUpdate DungeonPins.lua:178", function(pin)
             local x, y = CursorToMap(view.art)
             if x then
                 pin:ClearAllPoints()
@@ -184,7 +184,7 @@ local function MakePin(i)
         end)
     end)
     button:SetScript("OnMouseUp", function(self, mouse)
-        self:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(self, "OnUpdate DungeonPins.lua:187", nil)
         local e = self.entry
         if not editing and e and mouse == "LeftButton" and ns.DungeonPanel then
             ns.DungeonPanel.Select(e.kind == "rare" and ("rare:" .. e.id) or e.id)
@@ -243,7 +243,7 @@ local function TrayButton(i)
         g:SetSize(g.pin:GetSize())
         g.pin:SetAllPoints()
         g:Show()
-        g:SetScript("OnUpdate", function(f)
+        ns.SetOnUpdate(g, "OnUpdate DungeonPins.lua:246", function(f)
             local x, y = GetCursorPosition()
             local s = f:GetEffectiveScale()
             f:ClearAllPoints()
@@ -252,7 +252,7 @@ local function TrayButton(i)
     end)
     row:SetScript("OnDragStop", function(self)
         local g = Ghost()
-        g:SetScript("OnUpdate", nil)
+        ns.SetOnUpdate(g, "OnUpdate DungeonPins.lua:255", nil)
         g:Hide()
         local x, y = CursorToMap(view.art)
         local e = self.entry
@@ -384,7 +384,7 @@ local function ProbeNext()
     local job = table.remove(queue, 1)
     if not job then return end
     probe:SetUnit(job.unit)
-    C_Timer.After(0.2, function()
+    ns.After("Timer DungeonPins.lua:387", 0.2, function()
         local display = probe:GetDisplayInfo()
         -- unit changed meanwhile (mouseover moved on): drop it, it comes again. Instances hide the
         -- GUID (secret), then the name has to match.
@@ -451,7 +451,7 @@ ns.AddCommand("portraits", nil, function(arg)
         if not npc then model:Hide() return end
         model:ClearModel()
         model:SetCreature(npc)
-        C_Timer.After(0.5, function()
+        ns.After("Timer DungeonPins.lua:454", 0.5, function()
             local display = model:GetDisplayInfo()
             if Readable(display) and display and display > 0 then
                 MeredanUIDB.npcDisplays = MeredanUIDB.npcDisplays or {}

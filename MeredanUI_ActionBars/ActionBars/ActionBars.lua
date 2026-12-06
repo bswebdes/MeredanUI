@@ -730,7 +730,7 @@ end
 local FADE_TIME = 0.15
 -- The fader hides itself once every bar reached its target; WakeFader restarts it.
 local fader = CreateFrame("Frame")
-fader:SetScript("OnUpdate", function(self, elapsed)
+ns.SetOnUpdate(fader, "OnUpdate ActionBars.lua:733", function(self, elapsed)
     local step = elapsed / FADE_TIME
     local busy = false
     for _, frame in pairs(framesByKey) do
@@ -792,7 +792,7 @@ function ns.ApplyActionBarVisibility()
         if mode == "hidden" and frame:IsShown() and frame:GetAlpha() > 0 then
             -- fade out first, then really hide (the state driver hides instantly)
             frame.muiTarget = 0
-            C_Timer.After(FADE_TIME, function()
+            ns.After("Timer ActionBars.lua:795", FADE_TIME, function()
                 if InCombatLockdown() or BarMode(key) ~= "hidden" then return end
                 RegisterStateDriver(frame, "visibility", rule)
             end)
@@ -804,7 +804,7 @@ function ns.ApplyActionBarVisibility()
     end
     fader:Show()
     -- quest tracker (right) and chat (left) move aside or back
-    C_Timer.After(0, function() if ns.Relayout then ns.Relayout() end end)
+    ns.After("Timer ActionBars.lua:807", 0, function() if ns.Relayout then ns.Relayout() end end)
 end
 
 -- An open flyout is parented to its bar's button and sits beside it: mouse over it counts as over the bar
@@ -820,7 +820,7 @@ local function MouseOverFlyout(frame)
 end
 
 -- Mouseover: poll every 0.1 s (alpha may be set in combat)
-C_Timer.NewTicker(0.1, function()
+ns.NewTicker("Timer ActionBars.lua:823", 0.1, function()
     local inCombat = InCombatLockdown()
     for _, frame in pairs(framesByKey) do
         if frame.muiCombat and inCombat then
@@ -1017,7 +1017,7 @@ local function Setup()
                 if i > count and button:IsShown() then button:Hide() end
             end
         end
-        local function QueueStances() C_Timer.After(0, HideUnusedStances) end -- after Blizzard's handler
+        local function QueueStances() ns.After("Timer ActionBars.lua:1020", 0, HideUnusedStances) end -- after Blizzard's handler
         for _, event in ipairs({ "UPDATE_SHAPESHIFT_FORMS", "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR",
             "ACTIONBAR_HIDEGRID", "PLAYER_REGEN_ENABLED" }) do
             ns:On(event, QueueStances)
@@ -1086,7 +1086,7 @@ local function Setup()
     end)
     land:SetScript("OnLeave", GameTooltip_Hide)
     -- Blizzard's events for its button, plus taxi start/end; state settles after the event
-    local function QueueLand() C_Timer.After(0, UpdateLand) end
+    local function QueueLand() ns.After("Timer ActionBars.lua:1089", 0, UpdateLand) end
     for _, event in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_MULTI_CAST_ACTIONBAR", "UNIT_ENTERED_VEHICLE",
         "UNIT_EXITED_VEHICLE", "VEHICLE_UPDATE", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED",
         "UPDATE_OVERRIDE_ACTIONBAR", "PLAYER_ENTERING_WORLD" }) do

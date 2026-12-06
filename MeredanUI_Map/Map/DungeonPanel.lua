@@ -605,7 +605,7 @@ function P.Attach(parent, topLeft, bottomRight, hide)
     frame:SetScript("OnEvent", function(self)
         if self:IsShown() and current == "quests" and not self.pending then
             self.pending = true
-            C_Timer.After(0.2, function() self.pending = nil; P.Refresh() end)
+            ns.After("Timer DungeonPanel.lua:608", 0.2, function() self.pending = nil; P.Refresh() end)
         end
     end)
 

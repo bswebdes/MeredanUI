@@ -57,7 +57,7 @@ ns.CombatAlertDemo = {
     Start = function()
         local entering = true
         Show(entering)
-        demoTicker = C_Timer.NewTicker(3, function()
+        demoTicker = ns.NewTicker("Timer CombatAlert.lua:60", 3, function()
             entering = not entering
             Show(entering)
         end)

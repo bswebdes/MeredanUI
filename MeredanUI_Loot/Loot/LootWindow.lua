@@ -209,7 +209,7 @@ ns:On("PLAYER_LOGIN", function()
     ns:On("LOOT_OPENED", function(_, autoLoot)
         if autoLoot then
             -- auto loot takes everything: only show what is left afterwards
-            C_Timer.After(0.3, function()
+            ns.After("Timer LootWindow.lua:212", 0.3, function()
                 if GetNumLootItems() > 0 then Open(true) end
             end)
         else

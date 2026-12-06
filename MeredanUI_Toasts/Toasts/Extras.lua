@@ -42,7 +42,7 @@ local pending = false
 ns:On("UPDATE_INVENTORY_DURABILITY", function()
     if pending then return end
     pending = true
-    C_Timer.After(1, function()
+    ns.After("Timer Extras.lua:45", 1, function()
         pending = false
         CheckDurability()
     end)
@@ -52,5 +52,5 @@ ns:On("ACHIEVEMENT_EARNED", function()
     if ns.db.achievementScreenshot == false then return end
     -- Forever does not expose Screenshot() to addons (nil)
     if type(Screenshot) ~= "function" then return end
-    C_Timer.After(1, function() Screenshot() end)
+    ns.After("Timer Extras.lua:55", 1, function() Screenshot() end)
 end)

@@ -432,7 +432,7 @@ local function Start(quiet)
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
 
-    ticker = C_Timer.NewTicker(0.03, Animate)
+    ticker = ns.NewTicker("Timer Test.lua:435", 0.03, Animate)
     if not quiet then ns.Print(L["Test mode on. %s again to end it."], "/mui t") end
 end
 

@@ -478,7 +478,7 @@ local function ApplySocketing()
         PlaceSocketing()
         UpdateSocketHeader()
         UpdateSockets()
-        C_Timer.After(0, function() Reposition(f, "socket", true) end)
+        ns.After("Timer Misc.lua:481", 0, function() Reposition(f, "socket", true) end)
     end)
 end
 
@@ -687,7 +687,7 @@ local function ApplyTabard()
     f:HookScript("OnShow", function()
         PlaceTabard()
         if tabardParts then ShowNpc(tabardParts) end
-        C_Timer.After(0, function() Reposition(f, "tabard", true) end)
+        ns.After("Timer Misc.lua:690", 0, function() Reposition(f, "tabard", true) end)
     end)
 end
 
@@ -892,7 +892,7 @@ local function ApplyPetition()
         registrar:HookScript("OnShow", function()
             PlaceRegistrar()
             if registrarParts then ShowNpc(registrarParts) end
-            C_Timer.After(0, function() Reposition(registrar, "registrar", true) end)
+            ns.After("Timer Misc.lua:895", 0, function() Reposition(registrar, "registrar", true) end)
         end)
     end
 
@@ -903,7 +903,7 @@ local function ApplyPetition()
         if _G.PetitionFrame_Update then hooksecurefunc("PetitionFrame_Update", UpdatePetitionHeader) end
         petition:HookScript("OnShow", function()
             PlacePetition()
-            C_Timer.After(0, function() Reposition(petition, "petition", true) end)
+            ns.After("Timer Misc.lua:906", 0, function() Reposition(petition, "petition", true) end)
         end)
     end
 end
@@ -1288,7 +1288,7 @@ local function ApplyQuestie()
         Try(SkinQuestieWindow, f)
         Try(PlaceQuestieTabs, f)
     end
-    hooksecurefunc(window, "Create", function() C_Timer.After(0, Skin) end)
+    hooksecurefunc(window, "Create", function() ns.After("Timer Misc.lua:1291", 0, Skin) end)
     hooksecurefunc(window, "SetSideTabSelected", function(tab, isSelected)
         Skin()
         MarkQuestieTab(tab, isSelected)

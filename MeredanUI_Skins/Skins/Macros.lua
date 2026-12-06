@@ -424,13 +424,13 @@ local function Apply()
     local popup = _G.MacroPopupFrame
     if popup then
         -- Blizzard re-sizes its UI panel slot when the popup opens; keep our spot and re-place neighbors
-        popup:HookScript("OnShow", function() C_Timer.After(0, function() Place() Reposition() UpdateTabs() end) end)
-        popup:HookScript("OnHide", function() C_Timer.After(0, function() Reposition() UpdateTabs() end) end)
+        popup:HookScript("OnShow", function() ns.After("Timer Macros.lua:427", 0, function() Place() Reposition() UpdateTabs() end) end)
+        popup:HookScript("OnHide", function() ns.After("Timer Macros.lua:428", 0, function() Reposition() UpdateTabs() end) end)
     end
     frame:HookScript("OnShow", function()
         Place()
         UpdateTabs()
-        C_Timer.After(0, function() Reposition(true) end)
+        ns.After("Timer Macros.lua:433", 0, function() Reposition(true) end)
     end)
 end
 

@@ -95,12 +95,12 @@ local function CardEnter(card)
     end
     GameTooltip:Show()
     UpdateCursor(card)
-    card:SetScript("OnUpdate", UpdateCursor) -- modifier/gold can change while hovering
+    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:98", UpdateCursor) -- modifier/gold can change while hovering
 end
 
 local function CardLeave(card)
     card.hover:Hide()
-    card:SetScript("OnUpdate", nil)
+    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:103", nil)
     GameTooltip:Hide()
     ResetCursor()
 end
@@ -386,7 +386,7 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    C_Timer.After(0.05, function()
+    ns.After("Timer Merchant.lua:389", 0.05, function()
         pending = false
         Layout()
     end)

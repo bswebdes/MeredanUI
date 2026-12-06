@@ -162,9 +162,9 @@ ns:On("PLAYER_LOGIN", function()
             -- skin new bubbles at once (and next frame, if Blizzard creates it after the event):
             -- otherwise the original bubble flashes up until the first scan
             Scan()
-            C_Timer.After(0, Scan)
+            ns.After("Timer ChatBubbles.lua:165", 0, Scan)
             scanUntil = GetTime() + SCAN_WINDOW
-            if not scanTicker then scanTicker = C_Timer.NewTicker(SCAN_INTERVAL, ScanTick) end
+            if not scanTicker then scanTicker = ns.NewTicker("Timer ChatBubbles.lua:167", SCAN_INTERVAL, ScanTick) end
         end)
     end
 end)
