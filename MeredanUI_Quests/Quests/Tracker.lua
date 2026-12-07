@@ -1364,7 +1364,7 @@ end
 local function Schedule()
     if pending or not tracker then return end
     pending = true
-    ns.After("Timer Tracker.lua:1364", 0.2, Run)
+    ns.After("Timer Tracker.lua:1367", 0.2, Run)
 end
 local function Refresh()
     pendingForce = true
@@ -1422,8 +1422,8 @@ local watcher
 local function SetupBossHiding()
     watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
-    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1422", function() bossHidden = true; tracker:Hide() end)
-    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1423", function() bossHidden = false; Refresh() end)
+    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1425", function() bossHidden = true; tracker:Hide() end)
+    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1426", function() bossHidden = false; Refresh() end)
     RegisterStateDriver(watcher, "muiboss", BOSS_STATE)
     itemLayer:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
     RegisterStateDriver(itemLayer, "muiboss", BOSS_STATE)
@@ -1509,7 +1509,7 @@ local function Setup()
         end
     end
     scroll:EnableMouseWheel(true)
-    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1509", function(_, delta)
+    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1512", function(_, delta)
         tracker.offset = math.max(tracker.offset - delta * 40, 0)
         tracker.UpdateScroll()
     end)
@@ -1535,29 +1535,29 @@ local function Setup()
     end
     SyncItemLayer()
 
-    ns.Hook("Hook Tracker.lua:1535", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1535", 0, function() SyncItemLayer() Refresh() end) end)
+    ns.Hook("Hook Tracker.lua:1538", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1538", 0, function() SyncItemLayer() Refresh() end) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
     ns.ClampQuestlogHeight = Refresh
     if ns.TestMode then
-        ns.Hook("Hook Tracker.lua:1541", ns.TestMode, "Start", Refresh)
-        ns.Hook("Hook Tracker.lua:1542", ns.TestMode, "Stop", Refresh)
+        ns.Hook("Hook Tracker.lua:1544", ns.TestMode, "Start", Refresh)
+        ns.Hook("Hook Tracker.lua:1545", ns.TestMode, "Stop", Refresh)
     end
     -- boss frames come and go (also in combat): tracker follows
-    ns.After("Timer Tracker.lua:1545", 1, function()
+    ns.After("Timer Tracker.lua:1548", 1, function()
         for i = 1, 5 do
             for _, prefix in ipairs(SIDE_COLUMN) do
                 local boss = ns.sideFrames and ns.sideFrames[prefix .. i]
                 if boss then
-                    ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1550", Refresh)
-                    ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1551", Refresh)
+                    ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1553", Refresh)
+                    ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1554", Refresh)
                 end
             end
         end
     end)
 
-    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1557", function(self, elapsed)
+    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1560", function(self, elapsed)
         -- Questie distances: text every second, arrow ~20x per second (facing changes quickly)
         if hasTargets and self:IsVisible() then
             self.arrowElapsed = (self.arrowElapsed or 0) + elapsed
@@ -1583,14 +1583,14 @@ local function Setup()
     -- the frequent ones (every kill, every loot) only rebuild on a real change
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "SUPER_TRACKING_CHANGED", "QUEST_ACCEPTED",
         "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA" }) do
-        ns:On(event, "Tracker.lua:1583", RefreshIfChanged)
+        ns:On(event, "Tracker.lua:1586", RefreshIfChanged)
     end
     for _, event in ipairs({ "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE" }) do
-        ns:On(event, "Tracker.lua:1586", Refresh)
+        ns:On(event, "Tracker.lua:1589", Refresh)
     end
     -- Loot fires this constantly: only rebuild when bag contents are shown (quest items, recipe
     -- reagents) or Questie may know items for tracked quests
-    ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1590", function()
+    ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1593", function()
         if #lastItems > 0 or QuestieOn("trackerQuestieItems")
             or (C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0) then
             RefreshIfChanged()
@@ -1610,9 +1610,9 @@ local function Setup()
             end
         end)
     end
-    ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1610", UpdateCooldowns)
-    ns:On("UPDATE_BINDINGS", "Tracker.lua:1611", UpdateHotkey)
-    ns:On("ENCOUNTER_END", "Tracker.lua:1612", function(_, encounterID, name, _, _, success)
+    ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1613", UpdateCooldowns)
+    ns:On("UPDATE_BINDINGS", "Tracker.lua:1614", UpdateHotkey)
+    ns:On("ENCOUNTER_END", "Tracker.lua:1615", function(_, encounterID, name, _, _, success)
         if success == 1 then
             kills[encounterID] = true
             if name then kills[name] = true end
@@ -1653,13 +1653,13 @@ local function Setup()
         ns.AfterCombat(UpdateInstanceFlag)
         Refresh()
     end
-    ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1653", OnEnterWorld)
+    ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1656", OnEnterWorld)
     OnEnterWorld()
     -- "Collapse in combat": quests fold while fighting, back afterwards
-    ns:On("PLAYER_REGEN_DISABLED", "Tracker.lua:1656", function()
+    ns:On("PLAYER_REGEN_DISABLED", "Tracker.lua:1659", function()
         if OptOn("trackerCombatCollapse") then combatCollapse = true; Refresh() end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1659", function()
+    ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1662", function()
         if combatCollapse then combatCollapse = false; Refresh() end
     end)
     ns.RefreshTracker = Refresh
@@ -1669,7 +1669,7 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "Tracker.lua:1669", function()
+ns:On("PLAYER_LOGIN", "Tracker.lua:1672", function()
     CreateItemLayer()
-    ns.After("Timer Tracker.lua:1671", 0.2, Setup)
+    ns.After("Timer Tracker.lua:1674", 0.2, Setup)
 end)

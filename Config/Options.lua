@@ -2921,7 +2921,29 @@ local function CreateWindow()
         noResult:SetShown(#hits == 0)
     end
     ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2923", RunSearch) -- Hook: the clear X listens to the same script
-    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2924", function(self) self:SetText("") self:ClearFocus() end)
+    -- The search needs every page built (their rows are the index): built all at once on the first
+    -- letter it cost ~290 ms (measured 07.12.2026). After the window opens they are built in the
+    -- background instead, one page per frame.
+    local warm = CreateFrame("Frame", nil, window)
+    warm:Hide()
+    local warmQueue
+    ns.SetOnUpdate(warm, "OnUpdate Options.lua:warm", function(self)
+        if not warmQueue then
+            warmQueue = {}
+            for _, area in ipairs(window.areas) do
+                for _, key in ipairs(area.tabs) do warmQueue[#warmQueue + 1] = key end
+            end
+        end
+        while #warmQueue > 0 do
+            local entry = pageByKey[table.remove(warmQueue, 1)]
+            if entry and not entry.page then EnsurePage(entry) return end
+        end
+        warmQueue = nil
+        self:Hide()
+    end)
+    window.WarmPages = function() warmQueue = nil warm:Show() end
+    ns.HookScript(warm, "OnHide", "OnHide Options.lua:warm", function() warmQueue = nil end)
+    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2946", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
@@ -2941,9 +2963,9 @@ local function CreateWindow()
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
         -- at the very bottom of the window (Benny), above the reload bar's place
         if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
-        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2944", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2945", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
-        ns.SetScript(link, "OnClick", "OnClick Options.lua:2946", function()
+        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2966", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2967", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(link, "OnClick", "OnClick Options.lua:2968", function()
             if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
@@ -2957,8 +2979,8 @@ local function CreateWindow()
                 link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:2960", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:2961", function() ns.After("Timer Options.lua:2961", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:2982", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:2983", function() ns.After("Timer Options.lua:2983", 0, Update) end)
         end
         prev = link
     end
@@ -2966,13 +2988,14 @@ local function CreateWindow()
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:2969", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:2991", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
+        if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:2975", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:2998", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -2981,12 +3004,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:2984", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3007", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:2989", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3012", function() menuWasShown = nil end)
     window:Hide()
 end
 
