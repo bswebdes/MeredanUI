@@ -548,6 +548,9 @@ local function UpdateCooldowns()
             else
                 button.cooldown:Clear()
             end
+        elseif button:IsShown() then
+            -- no item (a RestedXP target macro): a swipe left from the item before must go
+            button.cooldown:Clear()
         end
     end
 end
