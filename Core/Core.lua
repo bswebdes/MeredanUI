@@ -313,10 +313,10 @@ local questSubscribers, questPending = {}, false
 function ns.OnQuestsChanged(label, fn)
     if fn == nil then fn = label else fn = Probed("Quests changed " .. label, fn) end
     if #questSubscribers == 0 then
-        ns:On("QUEST_LOG_UPDATE", "Core.lua:314", function()
+        ns:On("QUEST_LOG_UPDATE", "Core.lua:316", function()
             if questPending then return end
             questPending = true
-            ns.After("Timer Core.lua:317", 0.2, function()
+            ns.After("Timer Core.lua:319", 0.2, function()
                 questPending = false
                 for i = 1, #questSubscribers do SafeCall(questSubscribers[i]) end
             end)
@@ -368,7 +368,7 @@ function ns.AfterCombat(fn)
     if not InCombatLockdown() then return fn() end
     table.insert(afterCombat, fn)
 end
-ns:On("PLAYER_REGEN_ENABLED", "Core.lua:369", function()
+ns:On("PLAYER_REGEN_ENABLED", "Core.lua:371", function()
     local queue = afterCombat
     afterCombat = {}
     -- each on its own: one failing callback (a module or a plugin) must not drop the rest
@@ -392,7 +392,7 @@ end
 local function QueueKeepers()
     if keepPending then return end
     keepPending = true
-    ns.After("Timer Core.lua:393", 0, RunKeepers) -- next frame: Blizzard's handler has finished
+    ns.After("Timer Core.lua:395", 0, RunKeepers) -- next frame: Blizzard's handler has finished
 end
 local KEEP_EVENTS = {
     "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED",
@@ -403,9 +403,9 @@ local keepTicker
 function ns.KeepPlaced(check, apply)
     keepers[#keepers + 1] = { check = check, apply = apply }
     if not keepTicker then
-        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, "Core.lua:404", QueueKeepers) end -- skips unknown events
+        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, "Core.lua:406", QueueKeepers) end -- skips unknown events
         if EventRegistry then EventRegistry:RegisterCallback("EditMode.Exit", QueueKeepers, keepers) end
-        keepTicker = ns.NewTicker("Timer Core.lua:406", 1, RunKeepers)
+        keepTicker = ns.NewTicker("Timer Core.lua:408", 1, RunKeepers)
     end
     if not InCombatLockdown() then apply() end
 end
@@ -796,7 +796,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:797", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:799", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -941,7 +941,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:942", function()
+ns:On("PLAYER_LOGIN", "Core.lua:944", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1040,7 +1040,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1041", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1043", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1073,8 +1073,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1074", function()
-    ns.After("Timer Core.lua:1075", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1076", function()
+    ns.After("Timer Core.lua:1077", 5, function()
         CheckModuleVersions()
     end)
 end)

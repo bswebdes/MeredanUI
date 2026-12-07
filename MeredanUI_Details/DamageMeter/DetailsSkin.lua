@@ -218,12 +218,13 @@ function ns.ApplyDetailsStyle()
             if instance.skin == SKIN then
                 Border(instance)
                 if id == 1 then Place(instance) end
-                -- mUI's "Hide out of combat" (damageMeterFade) through Details' context rule 2
-                -- ("while out of combat": window alpha in percent)
+                -- mUI's "Hide out of combat" (damageMeterFade) is done by mUI itself (FadeDriver below),
+                -- like its own meter: Details' rule 2 ("while out of combat") hid the window at once
+                -- and the mouse couldn't bring it back. Only while the Combat module (and with it the
+                -- switch) is there; else Details' own rule stays.
                 local rule = instance.hide_on_context and instance.hide_on_context[2]
-                -- only while the Combat module (and with it the switch) is there; else Details' own rule stays
-                if rule and ns.ModuleLoaded("Combat") then
-                    rule.enabled, rule.inverse, rule.value = ns.db.damageMeterFade ~= false, false, 0
+                if rule and ns.ModuleLoaded("Combat") and rule.enabled then
+                    rule.enabled = false
                     if instance.AdjustAlphaByContext then instance:AdjustAlphaByContext() end
                 end
             end
@@ -246,7 +247,48 @@ function ns.ApplyDetailsStyle()
     end
 end
 
-ns:On("PLAYER_LOGIN", "DetailsSkin.lua:249", function()
+-- Out of combat like mUI's own meter (Combat/DamageMeter.lua): stays 30 s after combat, then fades
+-- out softly; the mouse over the window brings it back. Alpha only (no Hide), so the mouse still
+-- finds it. Details turns its mouse wheel on only while the mouse is over the window, so an
+-- invisible window doesn't swallow the camera zoom.
+local LINGER, FADE_SPEED = 30, 4
+local combatEnd = 0
+local function FadeOn()
+    return Styled() and ns.ModuleLoaded("Combat") and ns.db.damageMeterFade ~= false
+end
+local function Parts(instance)
+    return instance.baseframe, instance.rowframe, instance.windowSwitchButton
+end
+local driver = CreateFrame("Frame")
+local wantElapsed = 1
+ns.SetOnUpdate(driver, "OnUpdate DetailsSkin.lua:fade", function(_, delta)
+    local Details = _G.Details
+    if not (Details and Details.GetInstance) then return end
+    wantElapsed = wantElapsed + delta
+    local check = wantElapsed >= 0.1
+    if check then wantElapsed = 0 end
+    for id = 1, (Details.GetNumInstances and Details:GetNumInstances() or 1) do
+        local instance = Details:GetInstance(id)
+        local base, rows = instance and instance.baseframe, instance and instance.rowframe
+        if base and rows and instance.skin == SKIN and base:IsShown() then
+            if check then
+                instance.muiWant = 1
+                if FadeOn() and not UnitAffectingCombat("player") and GetTime() - combatEnd > LINGER
+                    and not base:IsMouseOver() and not rows:IsMouseOver() and not instance.is_interacting then
+                    instance.muiWant = 0
+                end
+            end
+            local target, alpha = instance.muiWant or 1, base:GetAlpha()
+            if alpha ~= target then
+                alpha = target > alpha and math.min(target, alpha + delta * FADE_SPEED) or math.max(target, alpha - delta * FADE_SPEED)
+                for _, part in ipairs({ Parts(instance) }) do part:SetAlpha(alpha) end
+            end
+        end
+    end
+end)
+ns:On("PLAYER_REGEN_ENABLED", "DetailsSkin.lua:combat", function() combatEnd = GetTime() end)
+
+ns:On("PLAYER_LOGIN", "DetailsSkin.lua:291", function()
     if not C_AddOns.IsAddOnLoaded("Details") then return end
     -- Details finishes loading its windows a moment after login
     local tries = 0
@@ -256,8 +298,8 @@ ns:On("PLAYER_LOGIN", "DetailsSkin.lua:249", function()
         if Details and Details.IsLoaded and Details.IsLoaded() then
             ns.ApplyDetailsStyle()
         elseif tries < 20 then
-            ns.After("Timer DetailsSkin.lua:259", 1, Try)
+            ns.After("Timer DetailsSkin.lua:301", 1, Try)
         end
     end
-    ns.After("Timer DetailsSkin.lua:262", 1, Try)
+    ns.After("Timer DetailsSkin.lua:304", 1, Try)
 end)

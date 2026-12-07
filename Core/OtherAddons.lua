@@ -126,8 +126,8 @@ end
 
 -- At login: integration modules follow their addons, then everything new goes into one window
 -- ("New addons found", Config/Setup.lua). After the setup only: before it, its step asks.
-ns:On("PLAYER_LOGIN", "OtherAddons.lua:155", function()
-    ns.After("Timer OtherAddons.lua:156", 4, function()
+ns:On("PLAYER_LOGIN", "OtherAddons.lua:129", function()
+    ns.After("Timer OtherAddons.lua:130", 4, function()
         local modules = ns.SyncIntegrationModules and ns.SyncIntegrationModules() or {}
         if not ns.char or not ns.char.setupDone then return end
         local asked = ns.char.otherAddons or {}
