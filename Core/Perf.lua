@@ -32,13 +32,17 @@ local function EventSink(event, ms) Record(events, event, ms) end
 -- a second listener for every probe (the stutter recorder of module mUI Dev), independent of /mui perf
 local probeSink
 function ns.SetProbeSink(sink) probeSink = sink end
-function ns.ProbesOn() return active or probeSink ~= nil end
+-- behind the first loading screen every probe is timed for the start-up breakdown (Core.lua)
+local loading = ns.LoadingCapture and ns.LoadingCapture() or false
+function ns.EndLoadingCapture() loading = false end
+function ns.ProbesOn() return active or probeSink ~= nil or loading end
 
 local ProbeEnter, ProbeLeave = ns.ProbeEnter, ns.ProbeLeave -- coverage (Core.lua)
 -- kb = garbage the call made (memory growth; a collection during the call shows as 0)
 local function Finish(name, start, startKB, ...)
     local ms = debugprofilestop() - start
-    ProbeLeave(ms)
+    local outer = ProbeLeave(ms)
+    if loading then ns.LoadingRecord(name, ms, outer) end
     if active then Record(probes, name, ms) end
     if probeSink then probeSink(name, ms, collectgarbage("count") - startKB) end
     return ...
@@ -47,7 +51,7 @@ end
 -- Wraps a hot function: timed only while a measurement or the stutter recorder runs
 function ns.PerfProbe(name, fn)
     return function(...)
-        if not (active or probeSink) then return fn(...) end
+        if not (active or probeSink or loading) then return fn(...) end
         ProbeEnter()
         return Finish(name, debugprofilestop(), collectgarbage("count"), fn(...))
     end
@@ -183,8 +187,8 @@ local function FoldSession()
         end
     end
 end
-ns:On("PLAYER_LOGOUT", "Perf.lua:186", FoldSession)
-ns:On("PLAYER_LOGIN", "Perf.lua:187", function()
+ns:On("PLAYER_LOGOUT", "Perf.lua:190", FoldSession)
+ns:On("PLAYER_LOGIN", "Perf.lua:191", function()
     run = ns.root and ns.root.perfRun
     if not run then return end
     -- a forgotten run (the stutter recorder keeps its own targets now): end it after 30 min of play

@@ -40,7 +40,10 @@ local probeDepth, covered = 0, 0
 function ns.ProbeEnter() probeDepth = probeDepth + 1 end
 function ns.ProbeLeave(ms)
     probeDepth = probeDepth - 1
-    if probeDepth <= 0 then probeDepth, covered = 0, covered + ms end
+    if probeDepth <= 0 then
+        probeDepth, covered = 0, covered + ms
+        return true -- outermost
+    end
 end
 -- per frame (recorder): measured time since the last call; also heals the depth after an error
 function ns.TakeCovered()
@@ -226,15 +229,48 @@ local eventFrame = CreateFrame("Frame")
 -- Start-up: load time per addon (from the previous addon's ADDON_LOADED to this one's, so the time
 -- of its files) and every PLAYER_LOGIN / first PLAYER_ENTERING_WORLD handler. Always on: these
 -- events come once. The recorder (module mUI Dev) saves it.
-ns.startup = { addons = {}, login = {} }
+-- Behind the first loading screen everything mUI runs is timed (loading): every event handler, probe,
+-- hook and timer by name, the outermost time summed (loadingTotal), and a timeline of the phases
+-- (marks: ms since the base started). Ends with the first LOADING_SCREEN_DISABLED.
+ns.startup = { addons = {}, login = {}, loading = {}, loadingTotal = 0, marks = {} }
 local lastLoaded = debugprofilestop() -- the base starts here (its locales before are tiny)
+local loadStart = lastLoaded
+local capturing = true
+function ns.LoadingCapture() return capturing end
+local function Mark(label)
+    local marks = ns.startup.marks
+    marks[#marks + 1] = { label, debugprofilestop() - loadStart }
+end
+function ns.LoadingRecord(label, ms, outer)
+    local entry = ns.startup.loading[label]
+    if not entry then
+        entry = { 0, 0 }
+        ns.startup.loading[label] = entry
+    end
+    entry[1], entry[2] = entry[1] + ms, entry[2] + 1
+    if outer then ns.startup.loadingTotal = ns.startup.loadingTotal + ms end
+end
 local loadFrame = CreateFrame("Frame")
 loadFrame:RegisterEvent("ADDON_LOADED")
-loadFrame:SetScript("OnEvent", function(_, _, name)
+loadFrame:RegisterEvent("PLAYER_LOGIN")
+loadFrame:RegisterEvent("LOADING_SCREEN_DISABLED")
+loadFrame:SetScript("OnEvent", function(self, event, name)
     local now = debugprofilestop()
+    if event == "PLAYER_LOGIN" then return Mark("PLAYER_LOGIN") end
+    if event == "LOADING_SCREEN_DISABLED" then
+        Mark("loading screen off")
+        capturing = false
+        if ns.EndLoadingCapture then ns.EndLoadingCapture() end
+        self:UnregisterEvent("LOADING_SCREEN_DISABLED")
+        ns.startup.done = true
+        return
+    end
     local list = ns.startup.addons
     if #list < 200 then list[#list + 1] = { name, now - lastLoaded } end
     lastLoaded = now
+    if capturing and type(name) == "string" and (name == ADDON_NAME or name:find("^" .. ADDON_NAME .. "_")) then
+        Mark(name)
+    end
 end)
 local startupEvents = { PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true }
 
@@ -243,11 +279,26 @@ local function Dispatch(_, event, ...)
     if not list then return end
     if startupEvents[event] then
         startupEvents[event] = nil
+        Mark(event .. " handlers")
         for i = 1, #list do
+            ns.ProbeEnter()
             local start = debugprofilestop()
             SafeCall(list[i], event, ...)
+            local ms = debugprofilestop() - start
             local login = ns.startup.login
-            login[#login + 1] = { Label(event, list[i]), debugprofilestop() - start }
+            login[#login + 1] = { Label(event, list[i]), ms }
+            ns.LoadingRecord(Label(event, list[i]), ms, ns.ProbeLeave(ms))
+        end
+        Mark(event .. " handlers done")
+        return
+    end
+    if capturing then
+        for i = 1, #list do
+            ns.ProbeEnter()
+            local start = debugprofilestop()
+            SafeCall(list[i], event, ...)
+            local ms = debugprofilestop() - start
+            ns.LoadingRecord(Label(event, list[i]), ms, ns.ProbeLeave(ms))
         end
         return
     end
@@ -313,10 +364,10 @@ local questSubscribers, questPending = {}, false
 function ns.OnQuestsChanged(label, fn)
     if fn == nil then fn = label else fn = Probed("Quests changed " .. label, fn) end
     if #questSubscribers == 0 then
-        ns:On("QUEST_LOG_UPDATE", "Core.lua:316", function()
+        ns:On("QUEST_LOG_UPDATE", "Core.lua:367", function()
             if questPending then return end
             questPending = true
-            ns.After("Timer Core.lua:319", 0.2, function()
+            ns.After("Timer Core.lua:370", 0.2, function()
                 questPending = false
                 for i = 1, #questSubscribers do SafeCall(questSubscribers[i]) end
             end)
@@ -368,7 +419,7 @@ function ns.AfterCombat(fn)
     if not InCombatLockdown() then return fn() end
     table.insert(afterCombat, fn)
 end
-ns:On("PLAYER_REGEN_ENABLED", "Core.lua:371", function()
+ns:On("PLAYER_REGEN_ENABLED", "Core.lua:422", function()
     local queue = afterCombat
     afterCombat = {}
     -- each on its own: one failing callback (a module or a plugin) must not drop the rest
@@ -392,7 +443,7 @@ end
 local function QueueKeepers()
     if keepPending then return end
     keepPending = true
-    ns.After("Timer Core.lua:395", 0, RunKeepers) -- next frame: Blizzard's handler has finished
+    ns.After("Timer Core.lua:446", 0, RunKeepers) -- next frame: Blizzard's handler has finished
 end
 local KEEP_EVENTS = {
     "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED",
@@ -403,9 +454,9 @@ local keepTicker
 function ns.KeepPlaced(check, apply)
     keepers[#keepers + 1] = { check = check, apply = apply }
     if not keepTicker then
-        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, "Core.lua:406", QueueKeepers) end -- skips unknown events
+        for _, event in ipairs(KEEP_EVENTS) do ns:On(event, "Core.lua:457", QueueKeepers) end -- skips unknown events
         if EventRegistry then EventRegistry:RegisterCallback("EditMode.Exit", QueueKeepers, keepers) end
-        keepTicker = ns.NewTicker("Timer Core.lua:408", 1, RunKeepers)
+        keepTicker = ns.NewTicker("Timer Core.lua:459", 1, RunKeepers)
     end
     if not InCombatLockdown() then apply() end
 end
@@ -796,7 +847,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:799", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:850", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -941,7 +992,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:944", function()
+ns:On("PLAYER_LOGIN", "Core.lua:995", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1040,7 +1091,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1043", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1094", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1073,8 +1124,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1076", function()
-    ns.After("Timer Core.lua:1077", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1127", function()
+    ns.After("Timer Core.lua:1128", 5, function()
         CheckModuleVersions()
     end)
 end)

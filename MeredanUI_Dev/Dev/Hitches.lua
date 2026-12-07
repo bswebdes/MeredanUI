@@ -257,6 +257,26 @@ local function SortedTop(list, count, filter)
     for i = 1, math.min(count, #copy) do out[i] = ("%s %d ms"):format(copy[i][1], math.floor(copy[i][2] + 0.5)) end
     return out, total
 end
+-- phases behind the loading screen: ms since the base started (Core.lua marks)
+local function Timeline(startup)
+    local out = {}
+    for _, mark in ipairs(startup.marks or {}) do
+        local label = mark[1]:gsub("^MeredanUI_", "")
+        out[#out + 1] = ("%s %d"):format(label, math.floor(mark[2] + 0.5))
+    end
+    return table.concat(out, " · ")
+end
+-- everything mUI ran behind the loading screen, by name (top 25), and the measured total
+local function LoadingTop(startup)
+    local list = {}
+    for name, entry in pairs(startup.loading or {}) do list[#list + 1] = { name, entry[1], entry[2] } end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    local out = {}
+    for i = 1, math.min(25, #list) do
+        out[i] = ("%s %d ms%s"):format(list[i][1], math.floor(list[i][2] + 0.5), list[i][3] > 1 and (" (" .. list[i][3] .. "x)") or "")
+    end
+    return ("mUI measured %d ms: %s"):format(math.floor((startup.loadingTotal or 0) + 0.5), table.concat(out, ", "))
+end
 local function SaveStartup()
     local startup = ns.startup
     if not (data and startup) then return end
@@ -270,14 +290,23 @@ local function SaveStartup()
         load = ("mUI files %d ms: %s"):format(math.floor(muiTotal + 0.5), table.concat(muiLoad, ", ")),
         others = "other addons: " .. table.concat(otherLoad, ", "),
         handlers = ("login handlers %d ms: %s"):format(math.floor(handlerTotal + 0.5), table.concat(handlers, ", ")),
+        timeline = Timeline(startup),
+        loading = LoadingTop(startup),
     })
     while #data.logins > 5 do table.remove(data.logins) end
 end
+-- saved once the first loading screen is gone (Core.lua sets startup.done), polled from a timer
 local savedStartup
 ns:On("PLAYER_ENTERING_WORLD", function()
     if savedStartup then return end
     savedStartup = true
-    ns.After("Timer Hitches.lua:280", 1, function() pcall(SaveStartup) end) -- after every login handler ran
+    local tries = 0
+    local function Save()
+        tries = tries + 1
+        if not (ns.startup and ns.startup.done) and tries < 60 then return ns.After("Timer Hitches.lua:save", 0.5, Save) end
+        pcall(SaveStartup)
+    end
+    ns.After("Timer Hitches.lua:309", 1, Save)
 end)
 
 ns.AddCommand("dev", nil, function(arg)
