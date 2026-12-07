@@ -493,23 +493,23 @@ local function Remind(show)
     if ns.char then ns.char.trainerToastLevel = UnitLevel("player") end
 end
 
-ns:On("PLAYER_LOGIN", "TrainerInfo.lua:495", function()
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:496", function()
     if not ns.IS_FOREVER then return end
     -- spellbook and talents are only complete a moment after login; once per level
-    ns.After("Timer TrainerInfo.lua:498", 6, function()
+    ns.After("Timer TrainerInfo.lua:499", 6, function()
         if ns.char and ns.char.trainerToastLevel == UnitLevel("player") then return end
         Remind(true)
     end)
-    ns:On("PLAYER_LEVEL_UP", "TrainerInfo.lua:502", function()
-        ns.After("Timer TrainerInfo.lua:503", 2, function() Remind(true) end) -- spellbook updates a moment later
+    ns:On("PLAYER_LEVEL_UP", "TrainerInfo.lua:503", function()
+        ns.After("Timer TrainerInfo.lua:504", 2, function() Remind(true) end) -- spellbook updates a moment later
     end)
     -- learned at the trainer: count down, gone when all are learned
     local pending
     local function Learned()
         if pending then return end
         pending = true
-        ns.After("Timer TrainerInfo.lua:510", 0.5, function() pending = false; Remind(false) end)
+        ns.After("Timer TrainerInfo.lua:511", 0.5, function() pending = false; Remind(false) end)
     end
-    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "TrainerInfo.lua:512", Learned)
-    ns:On("SPELLS_CHANGED", "TrainerInfo.lua:513", Learned)
+    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "TrainerInfo.lua:513", Learned)
+    ns:On("SPELLS_CHANGED", "TrainerInfo.lua:514", Learned)
 end)

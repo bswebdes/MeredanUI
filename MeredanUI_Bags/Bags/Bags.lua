@@ -596,8 +596,8 @@ UpdateButton = function(button, info, showLevel)
         button.newitemglowAnim:Stop()
     end
     SquareNewItemGlow(button, quality)
-    button.JunkIcon:SetShown(texture and quality == Enum.ItemQuality.Poor and not info.hasNoValue
-        and MerchantFrame:IsShown() or false)
+    button.muiPoor = texture and quality == Enum.ItemQuality.Poor and not info.hasNoValue or false
+    button.JunkIcon:SetShown(button.muiPoor and MerchantFrame:IsShown() or false)
     UpdateCooldown(button)
     -- No Blizzard tooltip code from here: GameTooltip refreshes its owner itself every 0.2 s
     -- (owner:UpdateTooltip), outside our execution
@@ -1341,18 +1341,48 @@ local function CreateWindow()
     window.UpdateBagSlots()
 
     ns.SetScript(window, "OnShow", "OnShow Bags.lua:1343", function()
-        if dirty then Layout() end
+        if dirty then
+            Layout()
+        else
+            -- nothing changed while closed: only what moves on its own (cooldowns started meanwhile,
+            -- the junk coin at a merchant) instead of a full rebuild (~50 ms each opening, measured)
+            local merchant = MerchantFrame:IsShown()
+            for _, list in pairs(buttons) do
+                for _, button in pairs(list) do
+                    if button:IsShown() and button.muiItemID then
+                        UpdateCooldown(button)
+                        button.JunkIcon:SetShown(button.muiPoor and merchant or false)
+                    end
+                end
+            end
+        end
         PlaySound(SOUNDKIT.IG_BACKPACK_OPEN)
     end)
-    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1347", function()
+    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1361", function()
         PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE)
         searchBox:SetText("")
         searchBox:ClearFocus()
         -- "New" lasts until close; on next open the items are sorted in
         C_NewItems.ClearAll() -- only the glow; "New" is handled by ExpireNewItems
+        -- rebuild on next open only when something changes now: "New" items sorted in or another
+        -- view (bag events while closed mark it themselves, see Refresh)
+        local before = 0
+        for _ in pairs(recent) do before = before + 1 end
         ExpireNewItems()
+        local after = 0
+        for _ in pairs(recent) do after = after + 1 end
+        if view ~= "bags" or after ~= before then dirty = true end
         view = "bags"
-        dirty = true
+        -- the new-item glow goes with ClearAll: take it off the buttons directly
+        for _, list in pairs(buttons) do
+            for _, button in pairs(list) do
+                if button.NewItemTexture and button.NewItemTexture:IsShown() then
+                    button.NewItemTexture:Hide()
+                    button.flashAnim:Stop()
+                    button.newitemglowAnim:Stop()
+                end
+            end
+        end
         openedBy = nil
         -- Never call CloseAllBags here: from addon code it runs Blizzard's container code tainted
         -- (TokenTrackerOwner, filterFlags ...) and using bag items gets blocked until reload.
@@ -1382,7 +1412,7 @@ local function OnBlizzardBagCall(kind)
     if not window then return end
     if not batch then
         batch = { wasShown = window:IsShown() }
-        ns.After("Timer Bags.lua:1385", 0, ResolveBatch)
+        ns.After("Timer Bags.lua:1415", 0, ResolveBatch)
     end
     batch.kind = kind -- post-hooks fire inner first, so the last one is the outermost call
 end
@@ -1442,7 +1472,7 @@ local function SellJunkAndRepair()
         -- bags with protected grey items are left out for this call (Junk.lua) and set back after
         local restore = ns.ExcludeProtectedBags and ns.ExcludeProtectedBags()
         pcall(C_MerchantFrame.SellAllJunkItems)
-        if restore then ns.After("Timer Bags.lua:1445", 1, restore) end
+        if restore then ns.After("Timer Bags.lua:1475", 1, restore) end
     end
 
     if CanMerchantRepair() then
@@ -1467,7 +1497,7 @@ end
 
 -- Startup -------------------------------------------------------------------------------------
 
-ns:On("PLAYER_LOGIN", "Bags.lua:1470", function()
+ns:On("PLAYER_LOGIN", "Bags.lua:1500", function()
     if not Enabled() then return end
     if C_AddOns.IsAddOnLoaded("BetterBags") then
         ns.Print(L["BetterBags is active – mUI bags stay off. Disable it to use ours."])
@@ -1482,10 +1512,10 @@ ns:On("PLAYER_LOGIN", "Bags.lua:1470", function()
         and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME) then
         SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME, true)
     end
-    ns.After("Timer Bags.lua:1485", 2, ScanNewItems) -- items present at login don't count as new
+    ns.After("Timer Bags.lua:1515", 2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
-        if _G[name] then ns.Hook("Hook Bags.lua:1488", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
+        if _G[name] then ns.Hook("Hook Bags.lua:1518", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
     end
 end)
 
@@ -1501,36 +1531,36 @@ local function Refresh()
     end
     if pending then return end
     pending = true
-    ns.After("Timer Bags.lua:1504", 0.05, function()
+    ns.After("Timer Bags.lua:1534", 0.05, function()
         pending = false
         if window:IsShown() then Layout() end
     end)
 end
 
 ns.RefreshBags = Refresh -- e.g. new upgrade scoring after a spec change
-ns:On("BAG_UPDATE_DELAYED", "Bags.lua:1511", Refresh)
-ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:1512", function()     -- bag swapped: new slots get buttons out of combat
+ns:On("BAG_UPDATE_DELAYED", "Bags.lua:1541", Refresh)
+ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:1542", function()     -- bag swapped: new slots get buttons out of combat
     ns.AfterCombat(EnsureButtons)
     Refresh()
 end)
-ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1516", function()
+ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1546", function()
     if not missingInCombat then return end
     missingInCombat = false
     EnsureButtons()
     Refresh()
 end)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1522", Refresh)
-ns:On("QUEST_ACCEPTED", "Bags.lua:1523", Refresh)
-ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:1524", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
-ns:On("ITEM_LOCK_CHANGED", "Bags.lua:1525", function(_, bag, slot)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1552", Refresh)
+ns:On("QUEST_ACCEPTED", "Bags.lua:1553", Refresh)
+ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:1554", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
+ns:On("ITEM_LOCK_CHANGED", "Bags.lua:1555", function(_, bag, slot)
     local button = bag and slot and buttons[bag] and buttons[bag][slot]
     if button and button:IsShown() then
         local info = C_Container.GetContainerItemInfo(bag, slot)
         SetItemButtonDesaturated(button, info and info.isLocked)
     end
 end)
-ns:On("CURSOR_CHANGED", "Bags.lua:1532", function() if window and window:IsShown() then UpdateReagentSlots() end end)
-ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:1533", function()
+ns:On("CURSOR_CHANGED", "Bags.lua:1562", function() if window and window:IsShown() then UpdateReagentSlots() end end)
+ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:1563", function()
     if not (window and window:IsShown()) then return end
     for _, list in pairs(buttons) do
         for _, button in pairs(list) do
@@ -1538,5 +1568,5 @@ ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:1533", function()
         end
     end
 end)
-ns:On("MERCHANT_SHOW", "Bags.lua:1541", function() if window then SellJunkAndRepair() end end)
+ns:On("MERCHANT_SHOW", "Bags.lua:1571", function() if window then SellJunkAndRepair() end end)
 

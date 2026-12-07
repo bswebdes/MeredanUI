@@ -326,8 +326,25 @@ local plates = {}
 
 -- Plate setup ---------------------------------------------------------------------------------
 
+-- Building one plate cost ~40 ms (recorder, 07.12.): its building blocks named for the stutter
+-- recorder, to find the expensive one. Only used while building.
+local P = ns.PerfProbe
+local B = {
+    CreateBar = P("Plate build: bar", function(...) return ns.CreateBar(...) end),
+    AddDeepShell = P("Plate build: deep shell", function(...) return ns.AddDeepShell(...) end),
+    Icon = P("Plate build: icon", function(...) return ns.UI.Icon(...) end),
+    AddBorder = P("Plate build: border", function(...) return ns.AddBorder(...) end),
+    CreateText = P("Plate build: text", function(...) return ns.CreateText(...) end),
+    Tag = P("Plate build: tag", function(frame, ...) return frame:Tag(...) end),
+    CreateAuras = P("Plate build: auras", function(frame, ...) return frame:CreateAuras(...) end),
+    AuraGroup = P("Plate build: aura group", function(...) return ns.AuraGroup(...) end),
+    ExecuteLine = P("Plate build: execute line", function(...) return ns.AddExecuteLine(...) end),
+    SnapBars = P("Plate build: snap bars", function(...) return ns.SnapBarsOnUnitChange(...) end),
+    HookOnUpdate = P("Plate build: castbar update", function(...) return ns.HookOnUpdate(...) end),
+}
+
 local function CreateAuraRow(self, filterOptions, size, anchor, growthX, x, y, count)
-    local auras = self:CreateAuras({
+    local auras = B.CreateAuras(self, {
         initialAnchor = anchor,
         growthX = growthX,
         growthY = "UP",
@@ -341,25 +358,25 @@ local function CreateAuraRow(self, filterOptions, size, anchor, growthX, x, y, c
     auras.showDuration = true
     auras.durationFormatter = ns.DurationFormatter
     auras.PostCreateButton = ns.StyleAuraButton
-    for _, group in ipairs(filterOptions) do ns.AuraGroup(auras, "plates", group[1], group[2]) end
+    for _, group in ipairs(filterOptions) do B.AuraGroup(auras, "plates", group[1], group[2]) end
     return auras
 end
 
 local function Style(self, unit)
-    ns.SnapBarsOnUnitChange(self)
+    B.SnapBars(self)
     plates[self] = true
     local px = ns.PixelSize()
     self:SetSize(WIDTH, HEALTH)
 
     -- Health
-    local health = ns.CreateBar(self, ns.Snap(HEALTH))
+    local health = B.CreateBar(self, ns.Snap(HEALTH))
     health:SetSize(ns.Snap(WIDTH), ns.Snap(HEALTH))
     health:SetPoint("CENTER")
     -- light look: shaded bar (B3) and a very thin shell (black, material edge, black); the shell's
     -- filled shadow goes on the plate below the bar
     health:SetStatusBarTexture(ns.MEDIA .. "BarShade")
     health.muiShaded = true
-    local _, healthShell = ns.AddDeepShell(health, 0, { shadow = 4, shadowParent = self })
+    local _, healthShell = B.AddDeepShell(health, 0, { shadow = 4, shadowParent = self })
     self.HealthShadow = healthShell.shadow
     health.UpdateColor = UpdateHealthColor
     health.colorThreat = true -- only so oUF registers the threat events; we do the coloring
@@ -369,7 +386,7 @@ local function Style(self, unit)
     local targetBorder = CreateFrame("Frame", nil, health)
     targetBorder:SetAllPoints()
     for _, side in ipairs({ { "RIGHT", "LEFT", -1, -math.pi / 2 }, { "LEFT", "RIGHT", 1, math.pi / 2 } }) do
-        local arrow = ns.UI.Icon(targetBorder, "ChevronDown", HEALTH + 8, { 1, 1, 1 })
+        local arrow = B.Icon(targetBorder, "ChevronDown", HEALTH + 8, { 1, 1, 1 })
         arrow:SetPoint(side[1], health, side[2], side[3], 0)
         arrow:SetRotation(side[4])
     end
@@ -391,33 +408,33 @@ local function Style(self, unit)
     local hoverGlow = CreateFrame("Frame", nil, health)
     hoverGlow:SetAllPoints()
     hoverGlow:SetFrameLevel(health:GetFrameLevel() + 6)
-    for _, edge in ipairs(ns.AddBorder(hoverGlow, false, 2)) do
+    for _, edge in ipairs(B.AddBorder(hoverGlow, false, 2)) do
         edge:SetVertexColor(ns.UI.ACCENT[1], ns.UI.ACCENT[2], ns.UI.ACCENT[3], 0.95)
     end
     hoverGlow:Hide()
     self.hoverGlow = hoverGlow
 
-    local name = ns.CreateText(health, 12, "LEFT", "OUTLINE")
+    local name = B.CreateText(health, 12, "LEFT", "OUTLINE")
     name:SetPoint("LEFT", 4, 0)
     name:SetWidth(NAME_WIDTH)
     -- Shorten long names ("Lightfeather Petalwing" -> "L. Petalwing").
     -- Names are secret in instances - then WoW just truncates with "..."
     self.nameWidth = NAME_WIDTH -- shorter while the quest icon is in front
     self.ShortenName = function(frame, text) return ns.ShortenName(text, name, frame.nameWidth) end
-    self:Tag(name, "[mui:name]")
+    B.Tag(self, name, "[mui:name]")
     self.NameText = name
     -- Pet owner: small line below the name ("Kalithera's pet"), friendly plates only
-    local sub = ns.CreateText(self, 10, "CENTER", "OUTLINE")
+    local sub = B.CreateText(self, 10, "CENTER", "OUTLINE")
     sub:SetTextColor(0.8, 0.8, 0.8)
     sub:Hide()
     self.SubText = sub
 
-    local percent = ns.CreateText(health, 10, "RIGHT", "OUTLINE")
+    local percent = B.CreateText(health, 10, "RIGHT", "OUTLINE")
     percent:SetPoint("RIGHT", -4, 0)
-    self:Tag(percent, "[perhp]%")
+    B.Tag(self, percent, "[perhp]%")
     self.PercentText = percent
     -- level in the difficulty colour before the percent (enemies only, set in UpdateNamePrefix)
-    local level = ns.CreateText(health, 10, "RIGHT", "OUTLINE")
+    local level = B.CreateText(health, 10, "RIGHT", "OUTLINE")
     level:SetPoint("RIGHT", health, "RIGHT", -ns.Snap(34), 0)
     level:Hide()
     self.LevelText = level
@@ -428,7 +445,7 @@ local function Style(self, unit)
     castFrame:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -GAP - 6 * px) -- clear of both thin shells
     castFrame:SetPoint("TOPRIGHT", health, "BOTTOMRIGHT", 0, -GAP - 6 * px)
     castFrame:SetHeight(cast)
-    local castbar = ns.CreateBar(self, cast)
+    local castbar = B.CreateBar(self, cast)
     castbar:SetPoint("TOPLEFT", castFrame, "TOPLEFT", cast + px, 0)
     castbar:SetPoint("BOTTOMRIGHT", castFrame, "BOTTOMRIGHT")
     castbar.PostUpdateColor = nil
@@ -436,7 +453,7 @@ local function Style(self, unit)
     castbar.muiShaded = true
     castFrame:SetParent(castbar) -- border and icon only visible while casting
     castFrame:SetFrameLevel(castbar:GetFrameLevel() + 2)
-    ns.AddDeepShell(castFrame, 0, { shadow = 4, shadowParent = castbar })
+    B.AddDeepShell(castFrame, 0, { shadow = 4, shadowParent = castbar })
     local icon = castFrame:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT")
     icon:SetSize(cast, cast)
@@ -447,10 +464,10 @@ local function Style(self, unit)
     divider:SetPoint("TOPLEFT", icon, "TOPRIGHT")
     divider:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT")
     divider:SetWidth(px)
-    castbar.Text = ns.CreateText(castFrame, 11, "LEFT", "OUTLINE")
+    castbar.Text = B.CreateText(castFrame, 11, "LEFT", "OUTLINE")
     castbar.Text:SetPoint("LEFT", castbar, "LEFT", 4, 0)
     castbar.Text:SetPoint("RIGHT", castbar, "RIGHT", -32, 0)
-    castbar.Time = ns.CreateText(castFrame, 10, "RIGHT", "OUTLINE")
+    castbar.Time = B.CreateText(castFrame, 10, "RIGHT", "OUTLINE")
     castbar.Time:SetPoint("RIGHT", castbar, "RIGHT", -4, 0)
     castbar.timeToHold = 0.4
     -- Important spell: pulsing orange border (visibility set by UpdateCastColor)
@@ -460,7 +477,7 @@ local function Style(self, unit)
     importantGlow:SetFrameLevel(castbar:GetFrameLevel() + 5)
     local pulseHolder = CreateFrame("Frame", nil, importantGlow)
     pulseHolder:SetAllPoints()
-    for _, edge in ipairs(ns.AddBorder(pulseHolder, false, 2)) do edge:SetVertexColor(unpack(C.important)) end
+    for _, edge in ipairs(B.AddBorder(pulseHolder, false, 2)) do edge:SetVertexColor(unpack(C.important)) end
     local pulse = pulseHolder:CreateAnimationGroup()
     pulse:SetLooping("BOUNCE")
     local fade = pulse:CreateAnimation("Alpha")
@@ -474,7 +491,7 @@ local function Style(self, unit)
     targetGlow:SetPoint("TOPLEFT", castFrame, -px, px)
     targetGlow:SetPoint("BOTTOMRIGHT", castFrame, px, -px)
     targetGlow:SetFrameLevel(castbar:GetFrameLevel() + 4)
-    for _, edge in ipairs(ns.AddBorder(targetGlow, false, 2)) do edge:SetVertexColor(unpack(C.targetsYou)) end
+    for _, edge in ipairs(B.AddBorder(targetGlow, false, 2)) do edge:SetVertexColor(unpack(C.targetsYou)) end
     targetGlow:SetAlpha(0)
     castbar.targetGlow = targetGlow
     local kickTick = CreateFrame("StatusBar", nil, castbar)
@@ -511,7 +528,7 @@ local function Style(self, unit)
     end
     -- The interrupt can come off cooldown mid-cast: refresh the color regularly
     local elapsedSince = 0
-    ns.HookOnUpdate(castbar, "OnUpdate NamePlates.lua:514", function(bar, elapsed)
+    B.HookOnUpdate(castbar, "OnUpdate NamePlates.lua:531", function(bar, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince > 0.1 then
             elapsedSince = 0
@@ -531,7 +548,7 @@ local function Style(self, unit)
             { "HELPFUL|IMPORTANT", { maxFrameCount = 2 } },
         }, AURA, "BOTTOMRIGHT", "LEFT", 0, GAP + 2 * px, 4),
     }
-    local cc = self:CreateAuras({ initialAnchor = "LEFT", growthX = "RIGHT", growthY = "UP", layoutLimit = 2 * (CC_AURA + 2) })
+    local cc = B.CreateAuras(self, { initialAnchor = "LEFT", growthX = "RIGHT", growthY = "UP", layoutLimit = 2 * (CC_AURA + 2) })
     cc:SetPoint("LEFT", health, "RIGHT", GAP + 2 * px, 0)
     cc:SetSize(2 * (CC_AURA + 2), CC_AURA)
     cc.size = CC_AURA
@@ -549,7 +566,7 @@ local function Style(self, unit)
     raidIcon:SetPoint("RIGHT", health, "LEFT", -HEALTH - 10, 0)
     self.RaidTargetIndicator = raidIcon
 
-    local forces = ns.CreateText(self, 10, "LEFT", "OUTLINE")
+    local forces = B.CreateText(self, 10, "LEFT", "OUTLINE")
     forces:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -GAP - cast - 4)
     forces:SetTextColor(1, 0.85, 0)
     self.ForcesText = forces
@@ -558,9 +575,9 @@ local function Style(self, unit)
     -- right and gets shorter accordingly, see UpdateNamePrefix)
     local quest = CreateFrame("Frame", nil, health)
     quest:SetSize(14, 14)
-    local questIcon = ns.UI.Icon(quest, "Quest", 14, ns.STYLE.questColor)
+    local questIcon = B.Icon(quest, "Quest", 14, ns.STYLE.questColor)
     questIcon:SetPoint("LEFT")
-    local questText = ns.CreateText(quest, 11, "LEFT", "OUTLINE")
+    local questText = B.CreateText(quest, 11, "LEFT", "OUTLINE")
     questText:SetPoint("LEFT", questIcon, "RIGHT", 1, 0)
     questText:SetTextColor(unpack(ns.STYLE.questColor))
     quest.Text = questText
@@ -574,7 +591,7 @@ local function Style(self, unit)
     self.ClassificationIcon = classIcon
 
     -- Execute line (Core/Style.lua)
-    ns.AddExecuteLine(health)
+    B.ExecuteLine(health)
 
     -- named for the stutter recorder: oUF's first update of all elements when a plate appears
     -- (also on target changes)
@@ -618,7 +635,7 @@ local function Cached(cache, key, scan, unit)
     if value == NONE then return nil end
     return value
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:621", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:638", function()
     wipe(progressCache); wipe(titleCache); wipe(ownerCache)
     cacheCount = 0
 end)
@@ -818,7 +835,7 @@ local function NotSimplified(unit)
     end
 end
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateIsSimplified then
-    ns.Hook("Hook NamePlates.lua:821", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:838", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         if nameplate and nameplate.unitFrame and nameplate.unitFrame.isNamePlate then NotSimplified(blizzFrame.unit) end
     end)
@@ -827,7 +844,7 @@ end
 -- Blizzard's (hidden) plate frame resets the hit area to its own bar on every update - set ours
 -- again right after (same tick, allowed in combat too)
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateHitTestArea then
-    ns.Hook("Hook NamePlates.lua:830", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:847", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         local frame = nameplate and nameplate.unitFrame
         if frame and frame.isNamePlate and frame:IsShown() then SetHitBox(frame) end
@@ -971,7 +988,7 @@ oUF:Factory(function(self)
     -- Blizzard resets the plate size to its own on every options/window change (also on login),
     -- after which plates stack too tightly. Re-apply our size right away.
     if NamePlateDriverFrame and NamePlateDriverFrame.UpdateNamePlateSize then
-        ns.Hook("Hook NamePlates.lua:974", NamePlateDriverFrame, "UpdateNamePlateSize", function()
+        ns.Hook("Hook NamePlates.lua:991", NamePlateDriverFrame, "UpdateNamePlateSize", function()
             ns.AfterCombat(function() C_NamePlate.SetNamePlateSize(PLATE_W, PLATE_H) end)
         end)
     end
@@ -991,7 +1008,7 @@ oUF:Factory(function(self)
         prefix(frame)
         alpha(frame)
         -- Questie adds its icon on the same event (only with Questie: no timer per plate otherwise)
-        if questie then ns.After("Timer NamePlates.lua:994", 0, function() PlaceQuestieIcon(frame) end) end
+        if questie then ns.After("Timer NamePlates.lua:1011", 0, function() PlaceQuestieIcon(frame) end) end
     end)
     driver:SetTargetCallback(function() end)
     -- oUF enlarges the hit area with huge negative insets, which makes plates unclickable.
@@ -1003,7 +1020,7 @@ oUF:Factory(function(self)
         end)
     end
     ResetInsets()
-    ns.After("Timer NamePlates.lua:1006", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
+    ns.After("Timer NamePlates.lua:1023", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
     -- Stack enemy plates instead of overlapping (Blizzard option, set once; your later choice wins)
     if not ns.db.nameplatesStackSet and C_CVar.GetCVar("nameplateStackingTypes") then
         ns.AfterCombat(function()
@@ -1063,7 +1080,7 @@ function ns.SetMuiNames(useMui)
         ns.LookCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", useMui and "1" or nil)
     end)
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1066", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1083", function()
     if ns.db and ns.db.npMuiNames ~= false and ns.ModuleOn("nameplates") then ns.SetMuiNames(true) end
 end)
 
@@ -1078,7 +1095,7 @@ function ns.RefreshNamePlates()
     end
 end
 
-ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1081", function()
+ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1098", function()
     for frame in pairs(plates) do UpdateAlpha(frame) end
 end)
 -- Quest progress changed: update all plates once, batched (events arrive in bursts)
@@ -1086,23 +1103,23 @@ local questPending = false
 local function QueueQuestUpdate()
     if questPending then return end
     questPending = true
-    ns.After("Timer NamePlates.lua:1089", 0.2, function()
+    ns.After("Timer NamePlates.lua:1106", 0.2, function()
         questPending = false
         wipe(progressCache) -- progress changed: scan again
         for frame in pairs(plates) do if UnitOf(frame) then UpdateNamePrefix(frame) end end
     end)
 end
-ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1095", QueueQuestUpdate)
-ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1096", QueueQuestUpdate)
+ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1112", QueueQuestUpdate)
+ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1113", QueueQuestUpdate)
 -- level up of a mob (rare, but e.g. scaling): refresh its level text
-ns:On("UNIT_LEVEL", "NamePlates.lua:1098", function(_, unit)
+ns:On("UNIT_LEVEL", "NamePlates.lua:1115", function(_, unit)
     if type(unit) ~= "string" or not unit:find("^nameplate") then return end
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateNamePrefix(plate.unitFrame) end
 end)
-ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1103", QueueQuestUpdate)
-ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1104", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
-ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1105", function()
+ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1120", QueueQuestUpdate)
+ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1121", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
+ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1122", function()
     for frame in pairs(plates) do if UnitOf(frame) then UpdateForces(frame) end end
 end)
 local function RecolorAll()
@@ -1110,13 +1127,13 @@ local function RecolorAll()
         if UnitOf(frame) and not frame.isFriendly then UpdateHealthColor(frame) end
     end
 end
-ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1113", RecolorAll)
-ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1114", RecolorAll)
+ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1130", RecolorAll)
+ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1131", RecolorAll)
 -- Threat changes come per mob: recolor only that plate. Other tokens (target, boss1 ...) or
 -- events without unit: one batched pass over all plates (threat events are unreliable in
 -- Forever, so nothing is dropped).
 local recolorPending = false
-ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1119", function(_, unit)
+ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1136", function(_, unit)
     if unit and not issecretvalue(unit) then
         -- tokens like "target" or "boss1" never equal a plate's "nameplateN": ask the client for the plate
         -- some tokens are refused by the call (target-of-target and alike): then the batched pass below
@@ -1130,7 +1147,7 @@ ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1119", function(_, unit)
     end
     if recolorPending then return end
     recolorPending = true
-    ns.After("Timer NamePlates.lua:1133", 0.2, function()
+    ns.After("Timer NamePlates.lua:1150", 0.2, function()
         recolorPending = false
         RecolorAll()
     end)
@@ -1158,7 +1175,7 @@ local function UpdateHover()
         hoverTicker = nil
     end
 end
-ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1161", function()
+ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1178", function()
     UpdateHover()
-    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1163", 0.1, UpdateHover) end
+    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1180", 0.1, UpdateHover) end
 end)
