@@ -1103,11 +1103,17 @@ local function ApplyChannelColors()
         local info = name and C_ChatInfo.GetChannelInfoFromIdentifier(tostring(name))
         local color = info and CHANNEL_COLORS[info.zoneChannelID]
         if type(color) == "function" then color = color() end
-        if color and id then ChangeChatColor("CHANNEL" .. id, unpack(color)) end
+        -- only when it differs: every ChangeChatColor makes Blizzard recolor the whole chat history
+        -- (~90 ms), and this runs after every loading screen
+        local current = id and ChatTypeInfo["CHANNEL" .. id]
+        if color and id and not (current and current.r and math.abs(current.r - color[1]) < 0.01
+            and math.abs(current.g - color[2]) < 0.01 and math.abs(current.b - color[3]) < 0.01) then
+            ChangeChatColor("CHANNEL" .. id, unpack(color))
+        end
     end
 end
-ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1109", function() ns.After("Timer ChatStyle.lua:1109", 0.5, ApplyChannelColors) end)
-ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1110", function() ns.After("Timer ChatStyle.lua:1110", 3, ApplyChannelColors) end)
+ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1115", function() ns.After("Timer ChatStyle.lua:1115", 0.5, ApplyChannelColors) end)
+ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1116", function() ns.After("Timer ChatStyle.lua:1116", 3, ApplyChannelColors) end)
 
 function ns.SetupChat()
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end

@@ -2540,7 +2540,7 @@ local function CreateWindow()
         b.text = UI.Text(b, 11, "CENTER")
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(size[2])
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2542", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2543", function()
             ns.Preview.SetGroupKind(size[1])
             window.UpdatePreviewPanel()
         end)
@@ -2563,7 +2563,7 @@ local function CreateWindow()
         b:SetWidth(16 + 7 + text:GetUnboundedStringWidth() + 4)
         b:SetPoint("TOPLEFT", sizeButtons[1], "BOTTOMLEFT", x, -12)
         x = x + b:GetWidth() + 16
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2565", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2566", function()
             local options = ns.Preview.Options()
             ns.Preview.SetOption(option[1], not options[option[1]])
             window.UpdatePreviewPanel()
@@ -2587,7 +2587,7 @@ local function CreateWindow()
         runButton.Text:SetText(ns.Preview.IsActive() and L["Stop preview"] or L["Start preview"])
     end
     window.previewPanel, window.previewChevron = panel, chevron
-    ns.HookScript(window, "OnHide", "OnHide Options.lua:2589", function() panel:Hide() end)
+    ns.HookScript(window, "OnHide", "OnHide Options.lua:2590", function() panel:Hide() end)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -2784,7 +2784,7 @@ local function CreateWindow()
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(L[view == "essentials" and "Essentials" or view == "comfort" and "Comfort" or "Complete"])
         b:SetPoint("LEFT", (i - 1) * 82, 0)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2786", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2787", function()
             if ViewRank() == i then return end
             ns.root.settingsView = view
             ns.root.settingsAll = nil
@@ -2852,7 +2852,7 @@ local function CreateWindow()
             if item.label == hit.label and item.row then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2854", 0, function()
+        ns.After("Timer Options.lua:2855", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2862,7 +2862,7 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2864", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2865", 1.6, function() glow:Hide() end)
         end)
     end
     local function ResultRow(i)
@@ -2878,9 +2878,9 @@ local function CreateWindow()
         b.name:SetPoint("LEFT", 10, 0)
         b.name:SetPoint("RIGHT", b.place, "LEFT", -12, 0)
         b.name:SetWordWrap(false)
-        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2880", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
-        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2881", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2882", function(self) if self.hit then Jump(self.hit) end end)
+        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2881", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
+        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2882", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2883", function(self) if self.hit then Jump(self.hit) end end)
         resultRows[i] = b
         return b
     end
@@ -2918,8 +2918,8 @@ local function CreateWindow()
         for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
         noResult:SetShown(#hits == 0)
     end
-    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2920", RunSearch) -- Hook: the clear X listens to the same script
-    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2921", function(self) self:SetText("") self:ClearFocus() end)
+    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2921", RunSearch) -- Hook: the clear X listens to the same script
+    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2922", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
@@ -2939,9 +2939,9 @@ local function CreateWindow()
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
         -- at the very bottom of the window (Benny), above the reload bar's place
         if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
-        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2941", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2942", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
-        ns.SetScript(link, "OnClick", "OnClick Options.lua:2943", function()
+        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2942", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2943", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(link, "OnClick", "OnClick Options.lua:2944", function()
             if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
@@ -2955,8 +2955,8 @@ local function CreateWindow()
                 link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:2957", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:2958", function() ns.After("Timer Options.lua:2958", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:2958", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:2959", function() ns.After("Timer Options.lua:2959", 0, Update) end)
         end
         prev = link
     end
@@ -2964,13 +2964,13 @@ local function CreateWindow()
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:2966", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:2967", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:2972", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:2973", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -2979,12 +2979,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:2981", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:2982", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:2986", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:2987", function() menuWasShown = nil end)
     window:Hide()
 end
 
