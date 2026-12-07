@@ -23,8 +23,6 @@ local SKILL_AS_HIT = 10
 -- Stamina/armor are worth 0 damage for DPS specs, yet more is never worse: a tiny weight so a pure
 -- stamina upgrade still shows as "slightly better" without moving real damage comparisons
 local TIEBREAK = { sta = 0.001, armor = 0.0001 }
--- Default talent tree while no points are spent (typical leveling spec)
-local DEFAULT_TREE = { WARRIOR = 1, ROGUE = 2, PRIEST = 3, DRUID = 2, SHAMAN = 2, PALADIN = 3 }
 
 local API_STATS = {
     ITEM_MOD_STRENGTH_SHORT = "str", ITEM_MOD_AGILITY_SHORT = "agi", ITEM_MOD_STAMINA_SHORT = "sta",
@@ -224,50 +222,18 @@ function ns.ItemUsable(link)
     return usable
 end
 
--- Points per talent tree (1-3). Forever has no GetTalentTabInfo: the three trees are the trait groups
--- of the active config, read like the talent window (Talents/Talents.lua)
-local function TreePoints()
-    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetGroupCurrencyInfo) then return end
-    local configID = C_ClassTalents.GetActiveConfigID()
-    local config = configID and C_Traits.GetConfigInfo(configID)
-    local treeID = config and config.treeIDs and config.treeIDs[1]
-    if not treeID then return end
-    local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID) or {}
-    table.sort(groups, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
-    local ids, index = {}, {}
-    for i = 1, math.min(3, #groups) do
-        ids[i] = groups[i].groupID
-        index[groups[i].groupID] = i
-    end
-    local points = {}
-    for _, info in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids) or {}) do
-        local currency = info.currencyInfos and info.currencyInfos[1]
-        local i = index[info.traitNodeGroupID]
-        if i then points[i] = currency and currency.spent or 0 end
-    end
-    return points
-end
-
--- Talent tree with the most points (else the class default), then whether the points were read
-local function ActiveTree(class)
-    local ok, points = pcall(TreePoints)
-    local best, bestPoints = nil, 0
-    for tab = 1, 3 do
-        local n = ok and points and points[tab]
-        if type(n) == "number" and n > bestPoints then best, bestPoints = tab, n end
-    end
-    return best or DEFAULT_TREE[class] or 1, ok and points ~= nil
-end
+-- Talent tree with the most points (Core/Shared.lua), then whether the points were read
+local function ActiveTree(class) return ns.ActiveTalentTree(class) end
 
 -- Talent tree for the weights, and whether a feral druid counts as bear: bear and cat share the
--- tree; the last form used decides (see CheckDruidForm). Kept until Reset (talent changes and form
+-- tree; the last form used decides (Core/Shared.lua). Kept until Reset (talent changes and form
 -- changes reset), once the talent points could be read.
 local activeTree, activeBear
 local function TreeAndForm()
     if activeTree then return activeTree, activeBear end
     local _, class = UnitClass("player")
     local tree, read = ActiveTree(class)
-    local bear = class == "DRUID" and tree == 2 and ns.char and ns.char.druidBear or false
+    local bear = class == "DRUID" and tree == 2 and ns.DruidBear() or false
     if read then activeTree, activeBear = tree, bear end
     return tree, bear
 end
@@ -510,38 +476,21 @@ local function ResetSoon(keepPools)
     if not keepPools then resetPools = true end
     if resetPending then return end
     resetPending = true
-    ns.After("Timer ForeverPawn.lua:513", 0.3, function()
+    ns.After("Timer ForeverPawn.lua:479", 0.3, function()
         resetPending = false
         local pools = resetPools
         resetPools = false
         Reset(not pools)
     end)
 end
--- Druid: remember whether the last shapeshift was bear or cat (power type rage / energy); caster and
--- travel forms keep the last choice, so a bear tank stays scored as a tank between pulls
-local function CheckDruidForm()
-    if not ns.char then return end
-    local power = UnitPowerType("player")
-    if not Readable(power) then return end
-    local rage = Enum.PowerType and Enum.PowerType.Rage or 1
-    local energy = Enum.PowerType and Enum.PowerType.Energy or 3
-    if power ~= rage and power ~= energy then return end
-    local bear = power == rage
-    if (ns.char.druidBear or false) ~= bear then
-        ns.char.druidBear = bear
-        Reset()
-    end
-end
+-- Druid bear/cat switch (tracked in Core/Shared.lua): score as tank or damage from now on
+if ns.OnDruidFormChanged then ns.OnDruidFormChanged(function() Reset() end) end
 
-ns:On("PLAYER_LOGIN", "ForeverPawn.lua:536", function()
+ns:On("PLAYER_LOGIN", "ForeverPawn.lua:489", function()
     if not ns.IS_FOREVER then return end
     -- the character entry can change at login (Core.lua): read weights and source again
     weights, source, gearTotal = nil, nil, nil
     activeTree, activeBear, talentTrees = nil, nil, nil
-    if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "ForeverPawn.lua:542", CheckDruidForm)
-        CheckDruidForm()
-    end
     for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED",
         "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
         local keepPools = event == "PLAYER_EQUIPMENT_CHANGED"

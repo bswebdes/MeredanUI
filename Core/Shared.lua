@@ -164,3 +164,99 @@ _G["BINDING_NAME_CLICK MeredanUIQuestItem1:LeftButton"] = L["Use quest item"] --
 _G["BINDING_NAME_CLICK MeredanUIFishingKey:LeftButton"] = L["Fishing: cast / reel in"] -- Loot/Fishing.lua
 _G["BINDING_NAME_CLICK MeredanUIBuffButton:LeftButton"] = L["Buff nearby player"] -- UnitFrames/BuffHelper.lua
 _G["BINDING_NAME_CLICK MeredanUIQueueStep:LeftButton"] = L["Craft next queue step"] -- NPC/Professions.lua
+
+-- Talent tree and role (Forever: three classic trees) ---------------------------------------------
+-- Used by the upgrade rating (Upgrades module) and the trainer advice (Spellbook/NPC modules).
+
+-- Default tree while no points are spent (typical leveling spec)
+local DEFAULT_TREE = { WARRIOR = 1, ROGUE = 2, PRIEST = 3, DRUID = 2, SHAMAN = 2, PALADIN = 3 }
+-- Role per tree; classes not listed are damage in every tree. Feral druids: bear = tank, cat = damage.
+local TREE_ROLE = {
+    WARRIOR = { "dps", "dps", "tank" },
+    PALADIN = { "heal", "tank", "dps" },
+    PRIEST = { "heal", "heal", "dps" },
+    SHAMAN = { "dps", "dps", "heal" },
+    DRUID = { "dps", "dps", "heal" },
+}
+
+-- Points per talent tree (1-3). Forever has no GetTalentTabInfo: the three trees are the trait groups
+-- of the active config, read like the talent window (Talents/Talents.lua)
+local function TreePoints()
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetGroupCurrencyInfo) then return end
+    local configID = C_ClassTalents.GetActiveConfigID()
+    local config = configID and C_Traits.GetConfigInfo(configID)
+    local treeID = config and config.treeIDs and config.treeIDs[1]
+    if not treeID then return end
+    local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID) or {}
+    table.sort(groups, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
+    local ids, index = {}, {}
+    for i = 1, math.min(3, #groups) do
+        ids[i] = groups[i].groupID
+        index[groups[i].groupID] = i
+    end
+    local points = {}
+    for _, info in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids) or {}) do
+        local currency = info.currencyInfos and info.currencyInfos[1]
+        local i = index[info.traitNodeGroupID]
+        if i then points[i] = currency and currency.spent or 0 end
+    end
+    return points
+end
+
+-- Talent tree with the most points (else the class default), then whether the points were read
+function ns.ActiveTalentTree(class)
+    local ok, points = pcall(TreePoints)
+    local best, bestPoints = nil, 0
+    for tab = 1, 3 do
+        local n = ok and points and points[tab]
+        if type(n) == "number" and n > bestPoints then best, bestPoints = tab, n end
+    end
+    return best or DEFAULT_TREE[class] or 1, ok and points ~= nil
+end
+
+-- Druid: whether the last shapeshift was bear (rage) or cat (energy); caster and travel forms keep
+-- the last choice, so a bear tank stays a tank between pulls
+function ns.DruidBear() return ns.char and ns.char.druidBear or false end
+
+-- "tank", "heal" or "dps", cached until talents or the druid form change
+local role
+function ns.TalentRole()
+    if role then return role end
+    local _, class = UnitClass("player")
+    local tree, read = ns.ActiveTalentTree(class)
+    local result = TREE_ROLE[class] and TREE_ROLE[class][tree] or "dps"
+    if class == "DRUID" and tree == 2 and ns.DruidBear() then result = "tank" end
+    if read then role = result end
+    return result
+end
+
+local formListeners = {}
+-- fn() runs when a druid switches between bear and cat
+function ns.OnDruidFormChanged(fn) formListeners[#formListeners + 1] = fn end
+
+local function CheckDruidForm()
+    if not ns.char then return end
+    local power = UnitPowerType("player")
+    if not ns.Readable(power) then return end
+    local rage = Enum.PowerType and Enum.PowerType.Rage or 1
+    local energy = Enum.PowerType and Enum.PowerType.Energy or 3
+    if power ~= rage and power ~= energy then return end
+    local bear = power == rage
+    if (ns.char.druidBear or false) ~= bear then
+        ns.char.druidBear = bear
+        role = nil
+        for _, fn in ipairs(formListeners) do fn() end
+    end
+end
+
+ns:On("PLAYER_LOGIN", "Shared.lua:252", function()
+    role = nil
+    if not ns.IS_FOREVER then return end
+    if select(2, UnitClass("player")) == "DRUID" then
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:256", CheckDruidForm)
+        CheckDruidForm()
+    end
+    for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
+        pcall(ns.On, ns, event, "Shared.lua:260", function() role = nil end)
+    end
+end)

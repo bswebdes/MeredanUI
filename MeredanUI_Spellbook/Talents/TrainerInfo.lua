@@ -110,11 +110,19 @@ end
 local GERMAN = ns.LOCALE == "deDE"
 
 -- advice for a spell rank: code ("r" recommended, "o" optional, "s" skip), reason in the client language
+-- A rank can have its own advice for the player's role (ro = { tank/heal/dps = { a, en, de } }), e.g.
+-- resurrection: skip solo, recommended for healers. Role from the talents (Core/Shared.lua).
+local function AdviceOf(spell)
+    local own = spell.ro and spell.ro[ns.TalentRole()]
+    if own and own.a then return own.a, GERMAN and own.de or own.en end
+    return spell.a, GERMAN and spell.de or spell.en
+end
+
 function T.Advice(spellID)
     if not (T.AdviceOn() and spellID and Data()) then return end
     local spell = byID[spellID]
     if not (spell and spell.a) then return end
-    return spell.a, GERMAN and spell.de or spell.en
+    return AdviceOf(spell)
 end
 
 local LABELS = {
@@ -152,7 +160,7 @@ function T.Waiting(level, ahead)
                         id = spell.id, name = name, icon = C_Spell.GetSpellTexture(spell.id),
                         rank = spell.rk and ((RANK or "Rank") .. " " .. spell.rk) or nil,
                         level = spell.lv, cost = spell.c or 0, quest = spell.f == "quest",
-                        ready = spell.lv <= level, advice = T.AdviceOn() and spell.a or nil,
+                        ready = spell.lv <= level, advice = T.AdviceOn() and (AdviceOf(spell)) or nil,
                     }
                 end
             end
@@ -355,6 +363,6 @@ local function AddAdviceLines(tooltip)
     if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
 end
 
-ns:On("PLAYER_LOGIN", "TrainerInfo.lua:358", function()
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:366", function()
     if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)
