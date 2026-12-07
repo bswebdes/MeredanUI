@@ -243,7 +243,15 @@ function ns.ApplyDetailsStyle()
         ns.char.detailsSkin = SKIN_VERSION
         -- Details' menus (window title clicks) and tooltips in the mUI font
         if Details.font_faces then Details.font_faces.menus = "mUI" end
-        if Details.tooltip then Details.tooltip.fontface = "mUI" end
+        if Details.tooltip then
+            Details.tooltip.fontface = "mUI"
+            -- tooltip right of the window instead of over it (top-left corner, the window holds the
+            -- screen corner): its top left at the hovered row's top right, past mUI's plate and shell
+            local tip = Details.tooltip
+            tip.anchored_to = 1
+            tip.anchor_point, tip.anchor_relative = "topleft", "topright"
+            tip.anchor_offset = { ns.Snap(INNER) + ns.ShellReach(2) + 8, 0 }
+        end
     end
 end
 
