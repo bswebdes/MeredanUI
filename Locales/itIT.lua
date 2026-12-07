@@ -1997,6 +1997,7 @@ L["Some of your addons do single jobs mUI does too. Pick who does each one: only
 L["Who does each job that mUI shares with your other addons. The side you don't pick switches off just this feature; the addon itself stays on. Takes effect after a reload."] = "Chi svolge ciascun compito che mUI condivide con gli altri tuoi addon. Per la parte che non scegli si disattiva solo questa funzione; l'addon resta attivo. Effetto dopo un ricaricamento."
 L["These jobs are done by mUI and by another addon at the same time. Pick who does each one: the other side switches off just this feature, the addon itself stays on. Both keeps it as it is."] = "Questi compiti sono svolti da mUI e da un altro addon contemporaneamente. Scegli chi fa ciascuno: per l'altra parte si disattiva solo questa funzione, l'addon resta attivo. Entrambi lascia tutto com'è."
 L["mUI's part can't be switched off, so %s can only run alongside it. Pick Both."] = "La parte di mUI non si può disattivare, quindi %s può funzionare solo accanto. Scegli Entrambi."
+L["Pick one or more"] = "Scegline uno o più"
 L["Stat gains"] = "Effetto statistiche"
 L["Behind Strength, Agility, Stamina and Intellect on items: what they bring you, e.g. crit, attack power or health."] = "Dopo Forza, Agilità, Tempra e Intelletto sugli oggetti: cosa ti danno, es. critico, potenza d'attacco o salute."
 L["AP"] = "PA"

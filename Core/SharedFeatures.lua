@@ -9,8 +9,9 @@
 --   |  ◆ LEATRIX PLUS                                                |
 --   |    Fast loot [?]                     [mUI] [Leatrix Plus] [Both]|
 --   |    Minimap [?]                       [mUI] [Leatrix Plus] [Both]|  <- addon chip greyed out
---   |  ◆ PAWN                                                        |
---   |    Upgrade arrows [?]                [mUI] [Pawn] [Both]       |
+--   |  ◆ PAWN  ·  FOREVER LEVELING BIS                               |  <- shortest name first, "+N"
+--   |    Upgrade rating [?]  Pick one or more                        |     for names that don't fit
+--   |    [■ mUI] [□ Pawn] [□ Forever Leveling BiS]                   |  <- ticks, not single picks
 --   +-[Later]------------------------------------ [Apply and reload]-+
 --
 -- [?] shows where mUI's own switch for the feature sits in the settings.
@@ -18,10 +19,14 @@
 -- preselected; "Both" is remembered and not asked again (MeredanUIDB.sharedKept). Settings > Modules
 -- > "Review shared features" (or /mui shared) opens it with the features whose option is on in the
 -- other addon (or that mUI switched off there), each preselected as it is now.
+-- Several addons that share one mUI switch (the upgrade rating: Pawn, Forever Leveling BiS,
+-- CheapUpgrades) are one row in which mUI and any of the addons can be ticked. These rows come last,
+-- after the rows of one addon.
 --
 -- Entry: id, addon (folder name), label, where (settings path of mUI's switch: page, section,
 -- option), available() (optional: mUI can do the job right now),
--- mui = { get() -> on, set(on) } - nil when mUI's part is always on (the addon chip is greyed out) -
+-- mui = { get() -> on, set(on) } - nil when mUI's part is always on (the addon chip is greyed out);
+-- entries with the same mui table share a row -
 -- other = { ready() -> the addon's settings are readable, get() -> on, save() -> value, off(),
 -- on(), restore(value) }. Settings of other addons are only touched on the player's pick.
 local _, ns = ...
@@ -281,37 +286,36 @@ local function Open()
     return list
 end
 
--- Applies a pick; true when a setting changed (reload needed)
-local function Pick(entry, choice)
+-- Sets who does the job: mUI (muiOn) and the addon (addonOn), one of them or both. True when a
+-- setting changed (reload needed).
+local function Set(entry, muiOn, addonOn)
     local saved, kept = Saved(), Kept()
     local changed = false
-    if choice == "mui" then
-        if entry.other.get() then
-            -- An entry that gained a key (cheapupgrades-bags) is on again while mUI still holds the
-            -- older keys off: their saved values from before stay, the new key's value is added
-            local copy, before = entry.other.save(), saved[entry.id]
-            if type(copy) == "table" and type(before) == "table" then
-                for key, value in pairs(before) do copy[key] = value end
-            end
-            saved[entry.id] = copy
-            entry.other.off()
-            changed = true
-        end
-        if entry.mui and not entry.mui.get() then entry.mui.set(true) changed = true end
-        kept[entry.id] = nil
-    else -- "addon" or "both": the addon's feature back on, with the value it had
+    if addonOn then -- the addon's feature back on, with the value it had
         if not entry.other.get() then
             if saved[entry.id] ~= nil then entry.other.restore(saved[entry.id]) else entry.other.on() end
             changed = true
         end
         saved[entry.id] = nil
-        if entry.mui then
-            local want = choice == "both"
-            if entry.mui.get() ~= want then entry.mui.set(want) changed = true end
+    elseif entry.other.get() then
+        -- An entry that gained a key (cheapupgrades-bags) is on again while mUI still holds the
+        -- older keys off: their saved values from before stay, the new key's value is added
+        local copy, before = entry.other.save(), saved[entry.id]
+        if type(copy) == "table" and type(before) == "table" then
+            for key, value in pairs(before) do copy[key] = value end
         end
-        kept[entry.id] = choice == "both" or nil
+        saved[entry.id] = copy
+        entry.other.off()
+        changed = true
     end
+    if entry.mui and entry.mui.get() ~= muiOn then entry.mui.set(muiOn) changed = true end
+    kept[entry.id] = (muiOn and addonOn) or nil
     return changed
+end
+
+-- Applies a pick of a one-addon row: "mui", "addon" or "both"; true when a setting changed
+local function Pick(entry, choice)
+    return Set(entry, choice ~= "addon", choice ~= "mui")
 end
 
 -- A row of the window. Review: starts as things are (neither side on = nothing picked, and Apply
@@ -327,12 +331,76 @@ local function NewRow(entry, review)
     return row
 end
 
+-- A row for several addons that share one mUI switch. pick and initial map "mui" and each entry id
+-- to on or off. Review: starts as things are. Login question: mUI ticked and the addons that ask
+-- (open) unticked; the others stay as they are (kept as "Both", or already off). A login row always
+-- applies (ask), like "Both" on a one-addon row: everything ticked keeps it as it is and stops the
+-- question.
+local function NewGroupRow(members, review, open)
+    local row = { entry = members[1], entries = members, group = true, ask = not review, initial = {}, pick = {} }
+    row.initial.mui = members[1].mui.get()
+    for _, entry in ipairs(members) do row.initial[entry.id] = entry.other.get() end
+    for key, on in pairs(row.initial) do row.pick[key] = on end
+    if not review then
+        row.pick.mui = true
+        for _, entry in ipairs(members) do
+            if open[entry] then row.pick[entry.id] = false end
+        end
+    end
+    return row
+end
+
+-- The rows for a list of entries (review: every shared feature found; login: the ones that ask).
+-- Entries that switch the same mUI option join one row, together with the other found entries of
+-- that option. Apart, each row set the option on its own: "mUI" on the Pawn row and "Forever
+-- Leveling BiS" on the next one switched mUI's upgrade rating off after all. Group rows come last,
+-- after the rows of one addon.
+local function NewRows(entries, review)
+    local found = review and entries or ns.SharedFeaturesFound()
+    local open, done, list, groups = {}, {}, {}, {}
+    for _, entry in ipairs(entries) do open[entry] = true end
+    for _, entry in ipairs(entries) do
+        if not done[entry] then
+            local members = {}
+            if entry.mui then
+                for _, other in ipairs(found) do
+                    if other.mui == entry.mui then members[#members + 1] = other end
+                end
+            end
+            if #members > 1 then
+                for _, member in ipairs(members) do done[member] = true end
+                groups[#groups + 1] = NewGroupRow(members, review, open)
+            else
+                list[#list + 1] = NewRow(entry, review)
+            end
+        end
+    end
+    for _, row in ipairs(groups) do list[#list + 1] = row end
+    return list
+end
+
+-- The row's pick differs from how things were
+local function Changed(row)
+    if not row.group then return row.pick ~= nil and row.pick ~= row.initial end
+    if row.ask then return true end
+    for key, on in pairs(row.pick) do
+        if on ~= row.initial[key] then return true end
+    end
+    return false
+end
+
 -- Applies the rows whose pick differs from how things were; true when a setting changed
 local function ApplyRows(list)
     local changed = false
     for _, row in ipairs(list) do
-        if row.pick and row.pick ~= row.initial then
-            if Pick(row.entry, row.pick) then changed = true end
+        if Changed(row) then
+            if row.group then
+                for _, entry in ipairs(row.entries) do
+                    if Set(entry, row.pick.mui, row.pick[entry.id]) then changed = true end
+                end
+            elseif Pick(row.entry, row.pick) then
+                changed = true
+            end
         end
     end
     return changed
@@ -341,10 +409,11 @@ end
 -- Window -------------------------------------------------------------------------------------------
 
 local W, ROW_H, HEAD_H, PAD, LIST_MAX_H = 580, 30, 28, 18, 340
+local GROUP_H = 2 * ROW_H -- a group row: the name on top, the chips below
 local LIST_W = W - 2 * PAD - 14 - 2 -- scroll child: room for the scrollbar, 2 px for borders (UI.ScrollArea)
 local window
-local rows = {}      -- current rows: { entry, pick, initial, line }
-local linePool, headPool = {}, {}
+local rows = {}      -- current rows: { entry, pick, initial, line } (group rows: also entries, group)
+local linePool, groupPool, headPool = {}, {}, {}
 
 -- "/mui → page → section → option": where mUI's own switch for a feature sits
 local function Where(entry)
@@ -353,8 +422,9 @@ local function Where(entry)
 end
 
 -- Selectable plate like the setup wizard's choices: accent edge when picked. Locked (tip set): greyed
--- out, not selectable, the tip says why.
-local function Chip(parent)
+-- out, not selectable, the tip says why. check: a checkbox before the name (the settings' look), for
+-- rows where several chips can be ticked.
+local function Chip(parent, check)
     local UI = ns.UI
     local chip = CreateFrame("Button", nil, parent)
     chip:SetHeight(24)
@@ -365,17 +435,27 @@ local function Chip(parent)
     chip.hover:SetColorTexture(1, 1, 1, 0.04)
     chip.hover:Hide()
     chip.text = UI.Text(chip, 12, "CENTER")
-    chip.text:SetPoint("CENTER")
-    ns.SetScript(chip, "OnEnter", "OnEnter SharedFeatures.lua:369", function(self)
+    if check then
+        local box = CreateFrame("Frame", nil, chip)
+        box:SetSize(12, 12)
+        box:SetPoint("LEFT", 9, 0)
+        UI.CheckBg(box)
+        chip.tick = UI.CheckFill(box)
+        chip.text:SetPoint("LEFT", box, "RIGHT", 7, 0)
+    else
+        chip.text:SetPoint("CENTER")
+    end
+    ns.SetScript(chip, "OnEnter", "OnEnter SharedFeatures.lua:448", function(self)
         if self.tip then UI.ShowHelp(self, self.tip) else self.hover:SetShown(not self.selected) end
     end)
-    ns.SetScript(chip, "OnLeave", "OnLeave SharedFeatures.lua:372", function(self)
+    ns.SetScript(chip, "OnLeave", "OnLeave SharedFeatures.lua:451", function(self)
         self.hover:Hide()
         if self.tip then UI.HideHelp() end
     end)
     function chip:SetLabel(text)
         self.text:SetText(text)
-        self:SetWidth(math.max(56, math.ceil(self.text:GetStringWidth()) + 22))
+        local width = math.ceil(self.text:GetStringWidth())
+        self:SetWidth(self.tick and width + 39 or math.max(56, width + 22))
     end
     function chip:SetLocked(tip)
         self.tip = tip
@@ -389,6 +469,7 @@ local function Chip(parent)
             edge:SetVertexColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 1)
             edge:SetShown(selected)
         end
+        if self.tick then self.tick:SetShown(selected) end
         self.text:SetTextColor(unpack(selected and UI.TEXT or UI.MUTED))
     end
     return chip
@@ -396,7 +477,13 @@ end
 
 local function PaintRow(row)
     for _, chip in ipairs(row.line.chips) do
-        if chip:IsShown() then chip:SetSelected(chip.choice == row.pick) end
+        if chip:IsShown() then
+            if row.group then
+                chip:SetSelected(row.pick[chip.choice] == true)
+            else
+                chip:SetSelected(chip.choice == row.pick)
+            end
+        end
     end
 end
 
@@ -404,22 +491,18 @@ end
 local function UpdateApply()
     local active = false
     for _, row in ipairs(rows) do
-        if row.pick and row.pick ~= row.initial then active = true end
+        if Changed(row) then active = true end
     end
     window.apply:SetEnabled(active)
     window.apply.Text:SetAlpha(active and 1 or 0.4)
 end
 
-local function Line(index, parent)
+-- The name of a line with a "?" right after it
+local function Name(line)
     local UI = ns.UI
-    local line = linePool[index]
-    if line then return line end
-    line = CreateFrame("Frame", nil, parent)
-    line:SetHeight(ROW_H)
     line.label = UI.Text(line, 12, "LEFT")
-    line.label:SetPoint("LEFT", 14, 0)
     line.label:SetWordWrap(false)
-    -- "?" right after the name, styled like the "i" next to a setting (Widgets.lua)
+    -- "?" styled like the "i" next to a setting (Widgets.lua)
     local help = CreateFrame("Frame", nil, line)
     help:SetSize(14, 14)
     help:SetPoint("LEFT", line.label, "RIGHT", 6, 0)
@@ -428,19 +511,28 @@ local function Line(index, parent)
     mark:SetPoint("CENTER", 0, 0)
     mark:SetText("?")
     help:EnableMouse(true)
-    ns.SetScript(help, "OnEnter", "OnEnter SharedFeatures.lua:431", function(self)
+    ns.SetScript(help, "OnEnter", "OnEnter SharedFeatures.lua:514", function(self)
         mark:SetTextColor(unpack(UI.ACCENT))
         UI.ShowHelp(self, Where(line.row.entry))
     end)
-    ns.SetScript(help, "OnLeave", "OnLeave SharedFeatures.lua:435", function()
+    ns.SetScript(help, "OnLeave", "OnLeave SharedFeatures.lua:518", function()
         mark:SetTextColor(unpack(UI.MUTED))
         UI.HideHelp()
     end)
     line.help = help
+end
+
+local function Line(index, parent)
+    local line = linePool[index]
+    if line then return line end
+    line = CreateFrame("Frame", nil, parent)
+    line:SetHeight(ROW_H)
+    Name(line)
+    line.label:SetPoint("LEFT", 14, 0)
     line.chips = {}
     for i = 1, 3 do
         local chip = Chip(line)
-        ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:443", function(self)
+        ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:535", function(self)
             if self.tip then return end -- locked
             line.row.pick = self.choice
             PaintRow(line.row)
@@ -450,6 +542,44 @@ local function Line(index, parent)
     end
     linePool[index] = line
     return line
+end
+
+-- Line of a group row: the name and "Pick one or more" on top, a ticking chip per side below
+local function GroupLine(index, parent)
+    local UI = ns.UI
+    local line = groupPool[index]
+    if line then return line end
+    line = CreateFrame("Frame", nil, parent)
+    line:SetHeight(GROUP_H)
+    Name(line)
+    line.label:SetPoint("LEFT", line, "TOPLEFT", 14, -ROW_H / 2)
+    line.hint = UI.Text(line, 12, "LEFT", UI.MUTED)
+    line.hint:SetPoint("LEFT", line.help, "RIGHT", 10, 0)
+    line.hint:SetText(L["Pick one or more"])
+    line.chips = {}
+    groupPool[index] = line
+    return line
+end
+
+-- Chip i of a group line, made on first use. A click ticks or unticks its side; the last ticked
+-- side stays, someone has to do the job.
+local function GroupChip(line, i)
+    local chip = line.chips[i]
+    if chip then return chip end
+    chip = Chip(line, true)
+    ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:570", function(self)
+        local pick = line.row.pick
+        if pick[self.choice] then
+            local ticked = 0
+            for _, on in pairs(pick) do if on then ticked = ticked + 1 end end
+            if ticked == 1 then return end
+        end
+        pick[self.choice] = not pick[self.choice]
+        PaintRow(line.row)
+        UpdateApply()
+    end)
+    line.chips[i] = chip
+    return chip
 end
 
 local function Head(index, parent)
@@ -466,57 +596,121 @@ local function Head(index, parent)
     return head
 end
 
+-- One-addon row: mUI, the addon or both, right-aligned, mUI first; without an mUI switch the addon
+-- chip is locked
+local function FillLine(line, row)
+    local entry = row.entry
+    local title = ns.OtherAddonTitle(entry.addon)
+    local choices = { { "mui", "mUI" }, { "addon", title }, { "both", L["Both"] } }
+    local prev, chipsWidth = nil, 6
+    for i = #line.chips, 1, -1 do
+        local chip, choice = line.chips[i], choices[i]
+        chip.choice = choice[1]
+        chip:SetLabel(choice[2])
+        chip:SetLocked(choice[1] == "addon" and not entry.mui
+            and L["mUI's part can't be switched off, so %s can only run alongside it. Pick Both."]:format(title) or nil)
+        chip:ClearAllPoints()
+        if prev then chip:SetPoint("RIGHT", prev, "LEFT", -6, 0) else chip:SetPoint("RIGHT", line, "RIGHT", -6, 0) end
+        chip:Show()
+        chipsWidth = chipsWidth + chip:GetWidth() + (prev and 6 or 0)
+        prev = chip
+    end
+    -- the name as wide as its text (the "?" follows it), cut short before the chips
+    line.label:SetWidth(0)
+    line.label:SetText(entry.label)
+    local room = LIST_W - 14 - chipsWidth - 10 - 20
+    line.label:SetWidth(math.max(math.min(math.ceil(line.label:GetStringWidth()) + 1, room), 1))
+end
+
+-- The addons of a group row as { id, title }, shortest name first
+local function GroupAddons(row)
+    local list = {}
+    for _, entry in ipairs(row.entries) do list[#list + 1] = { entry.id, ns.OtherAddonTitle(entry.addon) } end
+    table.sort(list, function(a, b)
+        if #a[2] ~= #b[2] then return #a[2] < #b[2] end
+        return a[2] < b[2]
+    end)
+    return list
+end
+
+-- Heading of a group row: the addon names, shortest first, as many as fit; the rest as "+N"
+local function GroupHeading(label, row)
+    local names = {}
+    for i, addon in ipairs(GroupAddons(row)) do names[i] = addon[2]:upper() end
+    local room = LIST_W - 2 * 14
+    for shown = #names, 1, -1 do
+        local text = table.concat(names, "  ·  ", 1, shown)
+        if shown < #names then text = text .. "  +" .. (#names - shown) end
+        label:SetText(text)
+        if label:GetStringWidth() <= room then return end
+    end
+end
+
+-- Group row: named like mUI's own option, one ticking chip per side under the name: mUI first, then
+-- the addons in the heading's order
+local function FillGroupLine(line, row)
+    local choices = { { "mui", "mUI" } }
+    for _, addon in ipairs(GroupAddons(row)) do choices[#choices + 1] = addon end
+    local x = 14
+    for i, choice in ipairs(choices) do
+        local chip = GroupChip(line, i)
+        chip.choice = choice[1]
+        chip:SetLabel(choice[2])
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", line, "TOPLEFT", x, -ROW_H)
+        chip:Show()
+        x = x + chip:GetWidth() + 6
+    end
+    for i = #choices + 1, #line.chips do line.chips[i]:Hide() end
+    local where = row.entry.where
+    line.label:SetWidth(0)
+    line.label:SetText(where[#where])
+    line.label:SetWidth(math.ceil(line.label:GetStringWidth()) + 1)
+end
+
 local function Fill(entries, review)
     local child = window.list.child
     for _, line in ipairs(linePool) do line:Hide() end
+    for _, line in ipairs(groupPool) do line:Hide() end
     for _, head in ipairs(headPool) do head:Hide() end
     wipe(rows)
-    local y, lines, heads, lastAddon = 0, 0, 0, nil
-    for _, entry in ipairs(entries) do
-        if entry.addon ~= lastAddon then
-            lastAddon = entry.addon
+    local y, lines, groups, heads, lastHead = 0, 0, 0, 0, nil
+    for _, row in ipairs(NewRows(entries, review)) do
+        -- a heading per addon; a group row has one of its own with the names of its addons
+        local headKey = row.group and row or row.entry.addon
+        if headKey ~= lastHead then
+            lastHead = headKey
             heads = heads + 1
             local head = Head(heads, child)
             head:ClearAllPoints()
             head:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
             head:SetPoint("RIGHT", child, "RIGHT")
-            head.label:SetText(ns.OtherAddonTitle(entry.addon):upper())
+            if row.group then
+                GroupHeading(head.label, row)
+            else
+                head.label:SetText(ns.OtherAddonTitle(row.entry.addon):upper())
+            end
             head:Show()
             y = y + HEAD_H
         end
-        lines = lines + 1
-        local line = Line(lines, child)
-        local row = NewRow(entry, review)
+        local line
+        if row.group then
+            groups = groups + 1
+            line = GroupLine(groups, child)
+        else
+            lines = lines + 1
+            line = Line(lines, child)
+        end
         row.line = line
         rows[#rows + 1] = row
         line.row = row
         line:ClearAllPoints()
         line:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
         line:SetPoint("RIGHT", child, "RIGHT")
-        -- right-aligned, mUI first; without an mUI switch the addon chip is locked
-        local title = ns.OtherAddonTitle(entry.addon)
-        local choices = { { "mui", "mUI" }, { "addon", title }, { "both", L["Both"] } }
-        local prev, chipsWidth = nil, 6
-        for i = #line.chips, 1, -1 do
-            local chip, choice = line.chips[i], choices[i]
-            chip.choice = choice[1]
-            chip:SetLabel(choice[2])
-            chip:SetLocked(choice[1] == "addon" and not entry.mui
-                and L["mUI's part can't be switched off, so %s can only run alongside it. Pick Both."]:format(title) or nil)
-            chip:ClearAllPoints()
-            if prev then chip:SetPoint("RIGHT", prev, "LEFT", -6, 0) else chip:SetPoint("RIGHT", line, "RIGHT", -6, 0) end
-            chip:Show()
-            chipsWidth = chipsWidth + chip:GetWidth() + (prev and 6 or 0)
-            prev = chip
-        end
-        -- the name as wide as its text (the "?" follows it), cut short before the chips
-        line.label:SetWidth(0)
-        line.label:SetText(entry.label)
-        local room = LIST_W - 14 - chipsWidth - 10 - 20
-        line.label:SetWidth(math.max(math.min(math.ceil(line.label:GetStringWidth()) + 1, room), 1))
+        if row.group then FillGroupLine(line, row) else FillLine(line, row) end
         PaintRow(row)
         line:Show()
-        y = y + ROW_H
+        y = y + (row.group and GROUP_H or ROW_H)
     end
     window.list:SetHeight(math.min(y, LIST_MAX_H))
     window.list:SetContentHeight(y)
@@ -553,8 +747,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:556", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:557", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:750", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:751", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUISharedFeatures")
     ns.RuneFrame(window)
@@ -632,11 +826,11 @@ local function AtLogin()
     if not (ns.char and ns.char.setupDone) then return end
     if Busy() then
         tries = tries + 1
-        if tries < TRIES then ns.After("Timer SharedFeatures.lua:635", WAIT, AtLogin) end
+        if tries < TRIES then ns.After("Timer SharedFeatures.lua:829", WAIT, AtLogin) end
         return
     end
     local open = Open()
     if #open > 0 then Show(open, false) end
 end
 
-ns:On("PLAYER_LOGIN", "SharedFeatures.lua:642", function() ns.After("Timer SharedFeatures.lua:642", 6, AtLogin) end)
+ns:On("PLAYER_LOGIN", "SharedFeatures.lua:836", function() ns.After("Timer SharedFeatures.lua:836", 6, AtLogin) end)
