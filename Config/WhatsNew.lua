@@ -75,6 +75,17 @@ ns.WHATS_NEW = {
     -- v0.8.0
     { id = "bis-rank", image = "BisRank", title = "How good is it, really?", foreverOnly = true,
       text = "Gear tooltips show its score, the gain over what you wear and its rank among everything you can get at your level. Weights from mUI, Pawn or Forever Leveling BiS, under Tooltip > Upgrade rating." },
+    -- v0.9.0
+    { id = "modules", image = "Modules", title = "mUI in modules",
+      text = "mUI is now a base plus modules, still one download. Every area has its own checkbox in the addon list, and a module you turn off isn't loaded at all." },
+    { id = "settings-window", image = "SettingsWindow", title = "A new settings window",
+      text = "A start page with search, every area with its own tabs and a preview on every page. Your profile and layout sit right at the top." },
+    { id = "tiers", image = "Tiers", title = "Essentials, Comfort, Complete",
+      text = "Pick how much mUI does for you. The settings show everything up to your tier, and the setup asks for optional extras like the 3D portrait." },
+    { id = "your-addons", image = "YourAddons", title = "Your addons, mUI's look",
+      text = "Questie, RestedXP and RareScanner show up on mUI's map and tracker, Details and Bagnon in mUI's look. New addons are found at login and you pick who does the job." },
+    { id = "protect-junk", image = "ProtectJunk", title = "Protect and clear out",
+      text = "Alt + right-click an item to protect it or mark it as junk. Grey junk waits in a list you clear one click at a time, and BoE shows on gear that isn't bound yet." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256
