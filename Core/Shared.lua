@@ -230,6 +230,62 @@ function ns.TalentRole()
     return result
 end
 
+-- Spec key per tree, as used by the per-spec trainer advice (Data/TrainerData.lua "ps")
+local TREE_SPEC = {
+    WARRIOR = { "arms", "fury", "prot" }, PALADIN = { "holy", "prot", "ret" }, HUNTER = { "bm", "mm", "surv" },
+    ROGUE = { "assa", "combat", "sub" }, PRIEST = { "disc", "holy", "shadow" }, SHAMAN = { "ele", "enh", "resto" },
+    MAGE = { "arcane", "fire", "frost" }, WARLOCK = { "aff", "demo", "destro" }, DRUID = { "balance", "cat", "resto" },
+}
+-- e.g. "fire", "bear"; cached like the role
+local spec
+function ns.TalentSpec()
+    if spec then return spec end
+    local _, class = UnitClass("player")
+    local tree, read = ns.ActiveTalentTree(class)
+    local result = TREE_SPEC[class] and TREE_SPEC[class][tree]
+    if class == "DRUID" and tree == 2 and ns.DruidBear() then result = "bear" end
+    if read then spec = result end
+    return result
+end
+
+-- The class's specs for "recommended for" lists: key, name, icon (talent tree icon) and role, in tree
+-- order; the feral tree as two entries, bear and cat (Bear/Cat Form icons). nil until the talent data
+-- has loaded.
+local BEAR_FORM, CAT_FORM = 5487, 768
+local specList
+local function BuildSpecList()
+    local _, class = UnitClass("player")
+    local keys = TREE_SPEC[class]
+    if not (keys and C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then return end
+    local configID = C_ClassTalents.GetActiveConfigID()
+    local config = configID and C_Traits.GetConfigInfo(configID)
+    local treeID = config and config.treeIDs and config.treeIDs[1]
+    if not treeID then return end
+    local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID) or {}
+    if #groups < 3 then return end
+    table.sort(groups, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
+    local list = {}
+    for i = 1, 3 do
+        local group = groups[i]
+        if class == "DRUID" and i == 2 then
+            for _, form in ipairs({ { "bear", BEAR_FORM, "tank" }, { "cat", CAT_FORM, "dps" } }) do
+                list[#list + 1] = { key = form[1], role = form[3], name = C_Spell.GetSpellName(form[2]) or group.displayName,
+                    icon = C_Spell.GetSpellTexture(form[2]) or group.icon }
+            end
+        else
+            list[#list + 1] = { key = keys[i], role = TREE_ROLE[class] and TREE_ROLE[class][i] or "dps",
+                name = group.displayName, icon = group.icon }
+        end
+    end
+    return list
+end
+function ns.SpecList()
+    if specList then return specList end
+    local ok, list = pcall(BuildSpecList)
+    if ok and list then specList = list end
+    return specList
+end
+
 local formListeners = {}
 -- fn() runs when a druid switches between bear and cat
 function ns.OnDruidFormChanged(fn) formListeners[#formListeners + 1] = fn end
@@ -244,19 +300,19 @@ local function CheckDruidForm()
     local bear = power == rage
     if (ns.char.druidBear or false) ~= bear then
         ns.char.druidBear = bear
-        role = nil
+        role, spec = nil, nil
         for _, fn in ipairs(formListeners) do fn() end
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:252", function()
-    role = nil
+ns:On("PLAYER_LOGIN", "Shared.lua:308", function()
+    role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:256", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:312", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:260", function() role = nil end)
+        pcall(ns.On, ns, event, "Shared.lua:316", function() role, spec = nil, nil end)
     end
 end)

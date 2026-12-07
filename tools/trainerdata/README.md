@@ -13,6 +13,7 @@ addon yet; the folder is excluded from the packaged addon (`.pkgmeta` ignores `t
 | `LearningOrder.md` | Short leveling plan per class (what to buy when, what to skip, money tips). Generated. |
 | `SOURCES.md` | Sources, builds, date checked, Forever differences, open questions. Generated from `SOURCES.template.md`. |
 | `advice/<CLASS>.json` | Hand-checked leveling advice per spell name (the input for the advice fields). Edit these. |
+| `advice/specs/<CLASS>.json` | Per-spec overrides (spec keys as in Core/Shared.lua `TREE_SPEC`, druid bear/cat), only where a spec differs; read by `export_addon.py` (`ps`). Each entry lists its sources. |
 | `checks.txt` | Differences between the sources found by the build (e.g. trainer level vs. client level). Generated. |
 | `wowhead_check.txt` | Spot checks of spell IDs against Wowhead Forever tooltips. |
 | `build_trainer_spells.py` | Builds `TrainerSpells.lua`, `LearningOrder.md`, `SOURCES.md`, `checks.txt`. |

@@ -1,0 +1,102 @@
+{
+  "class": "WARLOCK",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Warcraft Tavern - WoW Forever Warlock Leveling Guide",
+      "url": "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "no date shown"
+    },
+    {
+      "title": "Method.gg - WoW Forever Warlock Leveling Guide and Talents",
+      "url": "https://www.method.gg/wow-forever/wow-forever-warlock-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-11-16"
+    },
+    {
+      "title": "Maxroll - WoW Forever Warlock Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-12-04"
+    }
+  ],
+  "spells": {
+    "Searing Pain": {
+      "demo": {
+        "advice": "recommended",
+        "reason_en": "Demo: core with Demonic Brand on pet's target",
+        "reason_de": "Dämo: Kern mit Dämonenmal auf dem Ziel des Dämons",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide",
+          "https://www.method.gg/wow-forever/wow-forever-warlock-leveling-guide-and-talents"
+        ]
+      },
+      "aff": {
+        "advice": "skip",
+        "reason_en": "Not used by Affliction; pulls threat off pet",
+        "reason_de": "Gebrechen nutzt ihn nicht; zieht Bedrohung vom Dämon",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide"
+        ]
+      },
+      "destro": {
+        "advice": "skip",
+        "reason_en": "Not used by Destruction; pulls threat off pet",
+        "reason_de": "Zerstörung nutzt ihn nicht; zieht Bedrohung vom Dämon",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide",
+          "https://www.method.gg/wow-forever/wow-forever-warlock-leveling-guide-and-talents"
+        ]
+      }
+    },
+    "Drain Life": {
+      "destro": {
+        "advice": "optional",
+        "reason_en": "Destro: only as emergency self-heal",
+        "reason_de": "Zerstörung: nur als Notfall-Selbstheilung",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide",
+          "https://www.method.gg/wow-forever/wow-forever-warlock-leveling-guide-and-talents"
+        ]
+      }
+    },
+    "Curse of the Elements": {
+      "aff": {
+        "advice": "recommended",
+        "reason_en": "Affliction: part of the DoT setup from 40",
+        "reason_de": "Gebrechen: ab 40 fester Teil der DoTs",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide"
+        ]
+      },
+      "destro": {
+        "advice": "recommended",
+        "reason_en": "Destro: extra fire damage on long fights from 40",
+        "reason_de": "Zerstörung: ab 40 mehr Feuerschaden bei langen Kämpfen",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warlock-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/warlock-leveling-guide"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Soul Fire for Demonology: only Method uses it (when free via Decimation); Warcraft Tavern and Maxroll leave it out of every rotation. Kept at class advice.",
+    "Health Funnel for Demonology: only Method mentions it (with Demonic Embrace/Aegis talents); Maxroll's FAQ calls it 'very bad' early (resummon instead). Kept at class advice.",
+    "Create Spellstone (Aff/Demo) and Create Firestone (Destro): only Warcraft Tavern ties them to specs; Maxroll says keep 'this' up without naming a spec. Class reasons already mention it.",
+    "Corruption for Destruction: Method and Warcraft Tavern leave it out of the Destro rotation; Maxroll uses it only if the mob lives over 12s. Not clear enough for an override.",
+    "Hellfire: Maxroll uses it for multi-target in all three specs; Warcraft Tavern never does. Class advice is skip - worth a second look, but not spec-specific.",
+    "Shadow Bolt for Affliction: Warcraft Tavern says wand + Drain Life after 30 and Shadow Bolt only before a wand; Maxroll and Method still use Shadow Bolt as filler/finisher. Disagreement, no override.",
+    "Curse of the Elements for Demonology: Maxroll recommends it in every spec, Warcraft Tavern leaves it out for Demo. Kept at class advice.",
+    "Bane of Agony for Destruction: Method leaves it out, Warcraft Tavern (long fights) and Maxroll (opener) use it. No override."
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "class": "PRIEST",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Maxroll - WoW Forever Priest Leveling Guide (updated 2026-12-04)",
+      "url": "https://maxroll.gg/wow-forever/class-guides/priest-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern - WoW Forever Priest Leveling Guide (no date; builds from beta)",
+      "url": "https://www.warcrafttavern.com/forever/guides/priest-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg - WoW Forever Priest Leveling Guide and Talents (updated 2026-12-05)",
+      "url": "https://www.method.gg/wow-forever/wow-forever-priest-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Wowhead Forever tooltips: Shadowform 15473, Searing Light 14909, Holy Binding 1328569",
+      "url": "https://nether.wowhead.com/forever/tooltip/spell/15473",
+      "kind": "game_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Smite": {
+      "shadow": {
+        "advice": "optional",
+        "reason_en": "Mind Blast and Mind Flay replace it",
+        "reason_de": "Gedankenschlag und Gedankenschinden ersetzen ihn",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/priest-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-priest-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/priest-leveling-guide"
+        ]
+      }
+    },
+    "Holy Fire": {
+      "shadow": {
+        "advice": "skip",
+        "reason_en": "Shadow uses Mind Blast instead",
+        "reason_de": "Schatten nutzt stattdessen Gedankenschlag",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/priest-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-priest-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/priest-leveling-guide"
+        ]
+      },
+      "holy": {
+        "advice": "recommended",
+        "reason_en": "Searing Light boosts it; good puller",
+        "reason_de": "Talent verstärkt Heiligschaden; guter Pull-Zauber",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/priest-leveling-guide",
+          "https://nether.wowhead.com/forever/tooltip/spell/14909"
+        ]
+      }
+    },
+    "Renew": {
+      "shadow": {
+        "advice": "optional",
+        "reason_en": "No heals in Shadowform from 40",
+        "reason_de": "In Schattengestalt ab 40 keine Heilzauber",
+        "sources": [
+          "https://nether.wowhead.com/forever/tooltip/spell/15473",
+          "https://maxroll.gg/wow-forever/class-guides/priest-leveling-guide",
+          "https://www.method.gg/wow-forever/wow-forever-priest-leveling-guide-and-talents"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Forever Shadowform blocks only healing spells (tooltip), not Holy damage spells. Smite/Holy Fire overrides for Shadow rest on all three guides leaving them out of the Shadow rotation, not on a hard block.",
+    "Renew for Shadow: keep early ranks (before 40); only the ranks after Shadowform lose value. Same logic would apply to Flash Heal/Greater Heal, but those are already optional.",
+    "Holy Fire for Holy: Maxroll's Holy-style damage loop uses Holy Fire + Smite; Searing Light (+10% Holy damage) is in the addon's Holy leveling build. Maxroll also warns Holy Fire is only worth it to pull enemies that are not running at you.",
+    "Flash Heal for Holy: based on the Holy Binding talent in the addon's own (custom) Holy build; no guide rates Flash Heal specially for Holy leveling. Heal role override already says recommended. Weakest override in this file - drop it if you want guide-only overrides.",
+    "Holy Fire for Discipline: Maxroll's Disc damage loop uses it, Warcraft Tavern pulls with Smite. Not taken.",
+    "Maxroll recommends Discipline 10-39 and respec to Shadow at 40; Method says it is 'highly recommended' to level Shadow instead of Holy.",
+    "No source gives downranking/heal-rank advice for Disc/Holy; role overrides (heal) already cover Flash Heal, Greater Heal, Prayer of Healing.",
+    "Dropped (single source): Flash Heal / holy"
+  ]
+}

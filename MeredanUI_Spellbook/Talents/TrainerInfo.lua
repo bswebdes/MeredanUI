@@ -110,10 +110,11 @@ end
 local GERMAN = ns.LOCALE == "deDE"
 
 -- advice for a spell rank: code ("r" recommended, "o" optional, "s" skip), reason in the client language
--- A rank can have its own advice for the player's role (ro = { tank/heal/dps = { a, en, de } }), e.g.
--- resurrection: skip solo, recommended for healers. Role from the talents (Core/Shared.lua).
+-- A rank can have its own advice for the player's talent spec (ps = { fire/bear/... = { a, en, de } })
+-- or role (ro = { tank/heal/dps = ... }), e.g. resurrection: skip solo, recommended for healers. Spec
+-- wins over role. Both from the talents (Core/Shared.lua).
 local function AdviceOf(spell)
-    local own = spell.ro and spell.ro[ns.TalentRole()]
+    local own = spell.ps and spell.ps[ns.TalentSpec()] or spell.ro and spell.ro[ns.TalentRole()]
     if own and own.a then return own.a, GERMAN and own.de or own.en end
     return spell.a, GERMAN and spell.de or spell.en
 end
@@ -123,6 +124,23 @@ function T.Advice(spellID)
     local spell = byID[spellID]
     if not (spell and spell.a) then return end
     return AdviceOf(spell)
+end
+
+-- Advice for every spec of the class: { r = { spec, ... }, o = { ... }, s = { ... } } with the entries
+-- of ns.SpecList (Core/Shared.lua), in tree order. nil without advice or before the talent data loads.
+function T.AdviceBySpec(spellID)
+    if not (T.AdviceOn() and spellID and Data()) then return end
+    local spell = byID[spellID]
+    if not (spell and spell.a) then return end
+    local specs = ns.SpecList and ns.SpecList()
+    if not specs then return end
+    local out = { r = {}, o = {}, s = {} }
+    for _, spec in ipairs(specs) do
+        local own = spell.ps and spell.ps[spec.key] or spell.ro and spell.ro[spec.role]
+        local list = out[own and own.a or spell.a]
+        if list then list[#list + 1] = spec end
+    end
+    return out
 end
 
 local LABELS = {
@@ -357,12 +375,33 @@ local function AddAdviceLines(tooltip)
     if not spellID then return end
     local code, reason = T.Advice(spellID)
     if not code then return end
-    local label, color = T.AdviceLabel(code)
     tooltip = ns.TooltipSection(tooltip)
-    tooltip:AddLine(label, color[1], color[2], color[3])
+    local by = T.AdviceBySpec(spellID)
+    if by and (#by.r > 0 or #by.o > 0) then
+        -- "Recommended for: [icon] Fire, [icon] Arcane" - own spec bright, the others greyed
+        local own = ns.TalentSpec()
+        for _, key in ipairs({ "r", "o" }) do
+            if #by[key] > 0 then
+                local names = {}
+                for _, spec in ipairs(by[key]) do
+                    local mine = spec.key == own
+                    local tint = mine and "255:255:255" or "130:130:130"
+                    -- 14 px icon next to 12 px text: 1 px up sits in the middle of the line
+                    local icon = ("|T%s:14:14:0:1:64:64:5:59:5:59:%s|t"):format(tostring(spec.icon), tint)
+                    names[#names + 1] = icon .. " " .. (mine and "|cffffffff" or "|cff9a968c") .. spec.name .. "|r"
+                end
+                local _, color = T.AdviceLabel(key)
+                tooltip:AddLine(L[key == "r" and "Recommended for:" or "Optional for:"] .. " " .. table.concat(names, ", "),
+                    color[1], color[2], color[3])
+            end
+        end
+    else
+        local label, color = T.AdviceLabel(code)
+        tooltip:AddLine(label, color[1], color[2], color[3])
+    end
     if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
 end
 
-ns:On("PLAYER_LOGIN", "TrainerInfo.lua:366", function()
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:405", function()
     if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)

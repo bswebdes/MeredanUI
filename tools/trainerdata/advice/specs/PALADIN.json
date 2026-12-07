@@ -1,0 +1,182 @@
+{
+  "class": "PALADIN",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Maxroll – WoW Forever Paladin Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern – Forever Paladin Leveling",
+      "url": "https://www.warcrafttavern.com/forever/guides/paladin-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg – WoW Forever Paladin Leveling Guide",
+      "url": "https://www.method.gg/wow-forever/wow-forever-paladin-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Wowhead Forever talent tooltips for the addon's leveling builds",
+      "url": "https://www.wowhead.com/forever (spell tooltips via nether.wowhead.com, dataEnv 16)",
+      "kind": "forever_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Seal of Command": {
+      "ret": {
+        "advice": "recommended",
+        "reason_en": "Ret: main seal with a slow two-hander",
+        "reason_de": "Vergeltung: Hauptsiegel mit langsamer Zweihandwaffe",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      },
+      "holy": {
+        "advice": "skip",
+        "reason_en": "Holy build doesn't take Seal of Command",
+        "reason_de": "Der Heilig-Build nimmt das Siegel des Befehls nicht",
+        "sources": [
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/"
+        ]
+      }
+    },
+    "Seal of Fury": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: your only seal; Judgement taunts",
+        "reason_de": "Schutz: dein einziges Siegel; das Urteil spottet",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-paladin-leveling-guide-and-talents"
+        ]
+      }
+    },
+    "Seal of Righteousness": {
+      "prot": {
+        "advice": "optional",
+        "reason_en": "Prot uses Seal of Fury from level 10",
+        "reason_de": "Schutz nutzt ab Stufe 10 ein anderes Siegel",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/"
+        ]
+      }
+    },
+    "Righteous Fury": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: threat plus Improved Righteous Fury",
+        "reason_de": "Schutz: Bedrohung, per Talent verstärkt",
+        "sources": [
+          "https://www.method.gg/wow-forever/wow-forever-paladin-leveling-guide-and-talents",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Holy Shield": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: core talent, keep charges up",
+        "reason_de": "Schutz: Kerntalent, Aufladungen aufrechterhalten",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Consecration": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: AoE several mobs at once",
+        "reason_de": "Schutz: mehrere Gegner gleichzeitig per AoE",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/"
+        ]
+      },
+      "holy": {
+        "advice": "recommended",
+        "reason_en": "Holy Conduit makes it 40% cheaper",
+        "reason_de": "Heilig: per Talent 40 % günstiger",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Blessing of Might": {
+      "prot": {
+        "advice": "optional",
+        "reason_en": "Prot uses Blessing of Kings",
+        "reason_de": "Schutz nutzt Segen der Könige",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/"
+        ]
+      },
+      "holy": {
+        "advice": "optional",
+        "reason_en": "Holy uses Blessing of Kings or Wisdom",
+        "reason_de": "Heilig nutzt Segen der Könige oder der Weisheit",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/"
+        ]
+      }
+    },
+    "Holy Shock": {
+      "holy": {
+        "advice": "recommended",
+        "reason_en": "Holy: core heal and damage, every rank",
+        "reason_de": "Heilig: Kern für Heilung und Schaden, jeder Rang",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/paladin-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-paladin-leveling-guide-and-talents",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Light's Vigil": {
+      "holy": {
+        "advice": "recommended",
+        "reason_en": "Holy: talent in the build, buy ranks",
+        "reason_de": "Heilig: Talent im Build, Ränge kaufen",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Flash of Light": {
+      "holy": {
+        "advice": "recommended",
+        "reason_en": "Holy talents boost it (Infusion of Light)",
+        "reason_de": "Heilig: von mehreren Talenten verstärkt",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/paladin-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Seal of the Crusader for Ret: Maxroll opens every pull with Seal of the Crusader + Judgement; Warcraft Tavern only says its Judgement helps single-target damage and leaves it out of the Ret rotation. Not taken.",
+    "Seal of Wisdom for Holy: Maxroll's Holy (healing) rotation uses it; Warcraft Tavern's Shockadin uses Seal of Righteousness. Not taken.",
+    "Blessing of Wisdom for Holy: Maxroll yes, Warcraft Tavern uses Kings. Heal role override already covers healers.",
+    "Exorcism for Prot: Maxroll's Prot loop casts it when available; Exorcism only hits Undead/Demons in Forever, so class advice kept. Holy's Holy Conduit/Purifying Power also cheapen Exorcism, same limitation.",
+    "Consecration Ret: Warcraft Tavern uses it on AoE pulls, Maxroll/Method warn about mana; class advice (optional) kept.",
+    "Holy downranking: Maxroll says deranking is uncertain in this version; no rank-specific advice.",
+    "German talent names (Lichtdurchdringung, Heilige Leitung, Verbesserter Zorn der Gerechtigkeit) are Classic/TBC translations or literal; check in a deDE client before shipping."
+  ]
+}

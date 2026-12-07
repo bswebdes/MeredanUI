@@ -1,0 +1,124 @@
+{
+  "class": "ROGUE",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Warcraft Tavern - WoW Forever Rogue Leveling Guide (no date, sidebar Dec 2026)",
+      "url": "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg - WoW Forever Rogue Leveling Guide & Talents (updated 2026-11-14)",
+      "url": "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Maxroll - WoW Forever Rogue Leveling Guide (updated 2026-12-04)",
+      "url": "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Wowhead Forever tooltips: Hemorrhage 16511, Death Mark 1316709, Mutilate 399956",
+      "url": "https://nether.wowhead.com/forever/tooltip/spell/16511",
+      "kind": "game_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Backstab": {
+      "assa": {
+        "advice": "recommended",
+        "reason_en": "Dagger builder until Mutilate at 40",
+        "reason_de": "Dolch-Angriff zum Aufbauen bis Stufe 40",
+        "sources": [
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide"
+        ]
+      },
+      "combat": {
+        "advice": "skip",
+        "reason_en": "Combat uses Sinister Strike, not daggers",
+        "reason_de": "Kampf nutzt Finsterer Stoß statt Dolchen",
+        "sources": [
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide"
+        ]
+      }
+    },
+    "Sinister Strike": {
+      "assa": {
+        "advice": "optional",
+        "reason_en": "Mutilate replaces it from 40",
+        "reason_de": "Ab 40 ersetzt Mutilate ihn",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide"
+        ]
+      },
+      "sub": {
+        "advice": "optional",
+        "reason_en": "Hemorrhage replaces it from 30",
+        "reason_de": "Blutsturz ersetzt ihn ab 30",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide",
+          "https://nether.wowhead.com/forever/tooltip/spell/16511"
+        ]
+      }
+    },
+    "Ambush": {
+      "sub": {
+        "advice": "recommended",
+        "reason_en": "Core opener; Subtlety needs a dagger",
+        "reason_de": "Wichtigster Eröffner; Täuschung braucht einen Dolch",
+        "sources": [
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/"
+        ]
+      }
+    },
+    "Garrote": {
+      "sub": {
+        "advice": "recommended",
+        "reason_en": "Opener; Hemorrhage and Death Mark boost it",
+        "reason_de": "Eröffner; Blutsturz und Talente verstärken ihn",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://nether.wowhead.com/forever/tooltip/spell/16511",
+          "https://nether.wowhead.com/forever/tooltip/spell/1316709"
+        ]
+      }
+    },
+    "Rupture": {
+      "sub": {
+        "advice": "recommended",
+        "reason_en": "Main bleed finisher; Hemorrhage boosts it",
+        "reason_de": "Wichtigster Blutungs-Finisher; Blutsturz verstärkt ihn",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/rogue-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/rogue-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents",
+          "https://nether.wowhead.com/forever/tooltip/spell/16511"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Ambush for Assassination: Warcraft Tavern opens with Ambush, Method only gives general Ambush/Garrote advice, Maxroll opens with Garrote. Not taken (class text already says 'core for Subtlety/Assassination').",
+    "Garrote for Assassination: Maxroll opens with Garrote, Warcraft Tavern with Ambush. Not taken.",
+    "Rupture for Assassination: Warcraft Tavern lists it but not in the rotation; Maxroll/Method don't use it. Class advice (optional) kept.",
+    "Ambush for Combat: Maxroll opens with Ambush (needs a main-hand dagger), Method says Combat should avoid daggers. Contradiction, no override.",
+    "Sinister Strike for Assassination before 40: Method uses Backstab with daggers, Warcraft Tavern uses Sinister Strike early. The override (optional) only reflects that Mutilate takes over at 40; the early ranks are still useful.",
+    "Maxroll recommends leveling Combat to 30/40 and switching to Subtlety/Assassination later; Method and Warcraft Tavern give full-level rotations per spec.",
+    "Hemorrhage, Ghostly Strike, Death Mark, Riposte, Blade Flurry are talents without trainer ranks, so they are not in TrainerSpells.lua."
+  ]
+}

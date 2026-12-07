@@ -1,0 +1,82 @@
+{
+  "class": "MAGE",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Warcraft Tavern - WoW Forever Mage Leveling Guide",
+      "url": "https://www.warcrafttavern.com/forever/guides/mage-leveling/",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "no date shown"
+    },
+    {
+      "title": "Method.gg - WoW Forever Mage Leveling Guide and Talents",
+      "url": "https://www.method.gg/wow-forever/wow-forever-mage-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-11-29"
+    },
+    {
+      "title": "Maxroll - WoW Forever Mage Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/mage-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-12-04"
+    }
+  ],
+  "spells": {
+    "Fireball": {
+      "fire": {
+        "advice": "recommended",
+        "reason_en": "Fire: main filler, buy every rank",
+        "reason_de": "Feuer: Hauptzauber, jeden Rang kaufen",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/mage-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/mage-leveling-guide"
+        ]
+      }
+    },
+    "Frostbolt": {
+      "fire": {
+        "advice": "optional",
+        "reason_en": "Fire: low rank for slows is enough",
+        "reason_de": "Feuer: niedriger Rang zum Verlangsamen reicht",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/mage-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/mage-leveling-guide"
+        ]
+      }
+    },
+    "Arcane Missiles": {
+      "arcane": {
+        "advice": "recommended",
+        "reason_en": "Arcane: free casts on Missile Barrage procs",
+        "reason_de": "Arkan: gratis bei jedem Geschosssalve-Proc",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/mage-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/mage-leveling-guide"
+        ]
+      }
+    },
+    "Arcane Explosion": {
+      "arcane": {
+        "advice": "recommended",
+        "reason_en": "Arcane: main AoE and filler at 4 stacks",
+        "reason_de": "Arkan: Haupt-AoE und Füller bei 4 Stapeln",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/mage-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/mage-leveling-guide"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Scorch for Fire: only Warcraft Tavern uses it (to stack Improved Scorch); Maxroll's Fire rotation never mentions Scorch and the addon's Fire leveling build has no Improved Scorch. Class advice (optional, 'Fire spec: needed for Improved Scorch') kept.",
+    "Blizzard for Frost: Method says it is 'still very strong' after the Forever nerf; Warcraft Tavern uses it only when getting close is too dangerous; Maxroll lists it as situational. Not enough agreement for 'recommended'.",
+    "Flamestrike opens AoE pulls for all three specs in Maxroll and for Frost in Warcraft Tavern - not spec-specific, so no override (class says optional). Could argue for 'recommended' class-wide if AoE grinding is the norm.",
+    "Arcane Missiles for Frost/Fire: Warcraft Tavern has all specs cast it on Missile Barrage procs (Missile Barrage is an Arcane talent; Method's Frost build takes it late). Class advice optional kept.",
+    "Fireball for Frost: Maxroll opens with Fireball until level 20, Warcraft Tavern only until level 4. Class advice already covers this.",
+    "Method treats only Frost as a leveling spec and gives no Fire/Arcane rotation; Fire/Arcane overrides rely on Warcraft Tavern + Maxroll.",
+    "Frostfire Bolt: no guide uses it in any spec rotation (Maxroll lists it at trainer 50 only)."
+  ]
+}

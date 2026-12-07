@@ -1,0 +1,163 @@
+{
+  "class": "SHAMAN",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Maxroll - WoW Forever Shaman Leveling Guide (updated 2026-12-04)",
+      "url": "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern - WoW Forever Shaman Leveling Guide (no date, Oct 2026 images)",
+      "url": "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg - WoW Forever Shaman Leveling Guide and Talents (updated 2026-11-24, Enhancement only)",
+      "url": "https://www.method.gg/wow-forever/wow-forever-shaman-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Wowhead Forever tooltips: Water Shield 408510, Call of Thunder 16120, Lightning Mastery 16166, Riptide 408521, Mana Tide Totem 16190",
+      "url": "https://nether.wowhead.com/forever/tooltip/spell/408510",
+      "kind": "game_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Lightning Bolt": {
+      "ele": {
+        "advice": "recommended",
+        "reason_en": "Main nuke; talents halve its mana cost",
+        "reason_de": "Hauptzauber; Talente halbieren die Manakosten",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+          "https://nether.wowhead.com/forever/tooltip/spell/16120"
+        ]
+      }
+    },
+    "Chain Lightning": {
+      "ele": {
+        "advice": "recommended",
+        "reason_en": "Elemental talents make it cheap and fast",
+        "reason_de": "Elementar-Talente machen ihn billig und schnell",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+          "https://nether.wowhead.com/forever/tooltip/spell/16120",
+          "https://nether.wowhead.com/forever/tooltip/spell/16166"
+        ]
+      }
+    },
+    "Lightning Shield": {
+      "ele": {
+        "advice": "optional",
+        "reason_en": "Water Shield talent replaces it from 20",
+        "reason_de": "Das Wasserschild-Talent ersetzt ihn ab 20",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+          "https://nether.wowhead.com/forever/tooltip/spell/408510"
+        ]
+      },
+      "resto": {
+        "advice": "optional",
+        "reason_en": "Water Shield talent replaces it from 20",
+        "reason_de": "Das Wasserschild-Talent ersetzt ihn ab 20",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://nether.wowhead.com/forever/tooltip/spell/408510"
+        ]
+      }
+    },
+    "Windfury Weapon": {
+      "ele": {
+        "advice": "optional",
+        "reason_en": "Only if you melee while leveling",
+        "reason_de": "Nur wenn du im Nahkampf levelst",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/"
+        ]
+      },
+      "resto": {
+        "advice": "optional",
+        "reason_en": "Only if you melee while leveling",
+        "reason_de": "Nur wenn du im Nahkampf levelst",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/"
+        ]
+      }
+    },
+    "Strength of Earth Totem": {
+      "ele": {
+        "advice": "optional",
+        "reason_en": "Strength does little for casters",
+        "reason_de": "Stärke bringt Castern wenig",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/"
+        ]
+      }
+    },
+    "Lesser Healing Wave": {
+      "resto": {
+        "advice": "recommended",
+        "reason_en": "Core fast heal for Restoration",
+        "reason_de": "Wichtige schnelle Heilung für Wiederherstellung",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/"
+        ]
+      }
+    },
+    "Chain Heal": {
+      "resto": {
+        "advice": "recommended",
+        "reason_en": "Core Restoration heal from 40",
+        "reason_de": "Wichtigste Resto-Heilung ab 40",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/"
+        ]
+      }
+    },
+    "Riptide": {
+      "resto": {
+        "advice": "recommended",
+        "reason_en": "Resto capstone; instant heal, boosts Chain Heal",
+        "reason_de": "Resto-Talent; Sofortheilung, stärkt Kettenheilung",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/shaman-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/shaman-leveling/",
+          "https://nether.wowhead.com/forever/tooltip/spell/408521"
+        ]
+      }
+    },
+    "Mana Tide Totem": {
+      "resto": {
+        "advice": "recommended",
+        "reason_en": "Resto talent; big mana return",
+        "reason_de": "Resto-Talent; viel Mana zurück",
+        "sources": [
+          "https://nether.wowhead.com/forever/tooltip/spell/16190"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Rockbiter Weapon for Elemental/Restoration: neither guide lists an imbue for those specs (Warcraft Tavern keeps Water Shield instead), but early levels everyone melees. Class advice kept.",
+    "Lava Burst for Elemental: Maxroll lists it, Warcraft Tavern doesn't mention it, and the addon's Elemental leveling build does not reach it. The dps role override already says recommended. No spec override.",
+    "Healing Stream Totem for Restoration: Warcraft Tavern lists it (or Mana Spring), Maxroll doesn't. Heal role override already covers it.",
+    "Strength of Earth Totem for Restoration: Maxroll's Resto loop uses it, so no override for resto.",
+    "Mana Tide Totem for Restoration: talent in the addon's Resto leveling build; trainer only sells ranks if talented, so the override mainly fixes the 'optional' wording.",
+    "Frost Shock for Enhancement: Maxroll uses it as a threat-reducing swap in groups only. No override.",
+    "Flametongue Weapon: Maxroll calls it a viable Enhancement alternative with 1H + shield; no source recommends it for casters. Class advice kept.",
+    "All three guides call Enhancement the leveling spec; Elemental 'not recommended' (Maxroll), Resto 'sub-optimal' solo (Warcraft Tavern)."
+  ]
+}

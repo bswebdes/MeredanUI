@@ -1,0 +1,186 @@
+{
+  "class": "WARRIOR",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Maxroll – WoW Forever Warrior Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern – Forever Warrior Leveling",
+      "url": "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg – WoW Forever Warrior Leveling Guide",
+      "url": "https://www.method.gg/wow-forever/wow-forever-warrior-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Icy Veins – Forever Fury Warrior rotation (search summary only, 403)",
+      "url": "https://www.icy-veins.com/wow-forever/fury-warrior-melee-dps-pve-rotation-cooldowns-abilities",
+      "kind": "forever_guide",
+      "fetched": false
+    },
+    {
+      "title": "Mobalytics – Forever Fury Warrior guide (search summary only, 403)",
+      "url": "https://mobalytics.gg/wow-forever/classes/fury-warrior-guide",
+      "kind": "forever_guide",
+      "fetched": false
+    },
+    {
+      "title": "Wowhead Forever talent tooltips for the addon's leveling builds",
+      "url": "https://www.wowhead.com/forever (spell tooltips via nether.wowhead.com, dataEnv 16)",
+      "kind": "forever_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Slam": {
+      "arms": {
+        "advice": "recommended",
+        "reason_en": "Arms takes Improved Slam: fast, no swing reset",
+        "reason_de": "Waffen: mit dem Talent schnell und stark",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Mortal Strike": {
+      "arms": {
+        "advice": "recommended",
+        "reason_en": "Arms: core strike, buy every rank",
+        "reason_de": "Waffen: Kernfähigkeit, jeden Rang kaufen",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      },
+      "fury": {
+        "advice": "skip",
+        "reason_en": "Fury build doesn't reach Mortal Strike",
+        "reason_de": "Der Furor-Build kommt nicht bis Tödlicher Stoß",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Bloodthirst": {
+      "fury": {
+        "advice": "recommended",
+        "reason_en": "Fury: core strike, buy every rank",
+        "reason_de": "Furor: Kernfähigkeit, jeden Rang kaufen",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.icy-veins.com/wow-forever/fury-warrior-melee-dps-pve-rotation-cooldowns-abilities",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      },
+      "arms": {
+        "advice": "skip",
+        "reason_en": "Arms build doesn't take Bloodthirst",
+        "reason_de": "Der Waffen-Build nimmt Blutdurst nicht",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Dual Wield": {
+      "fury": {
+        "advice": "recommended",
+        "reason_en": "Fury levels with two one-handers",
+        "reason_de": "Furor levelt mit zwei Einhandwaffen",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+          "https://www.icy-veins.com/wow-forever/fury-warrior-melee-dps-pve-rotation-cooldowns-abilities"
+        ]
+      }
+    },
+    "Shield Slam": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: main strike, buy every rank",
+        "reason_de": "Schutz: Hauptfähigkeit, jeden Rang kaufen",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Revenge": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: use on cooldown; Improved Revenge",
+        "reason_de": "Schutz: auf Cooldown nutzen, per Talent stärker",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-warrior-leveling-guide-and-talents"
+        ]
+      }
+    },
+    "Thunder Clap": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: keep on cooldown; Improved Thunder Clap",
+        "reason_de": "Schutz: auf Cooldown halten, per Talent stärker",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-warrior-leveling-guide-and-talents"
+        ]
+      }
+    },
+    "Shield Block": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot levels with shield; big mitigation",
+        "reason_de": "Schutz levelt mit Schild; starke Schadensminderung",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/"
+        ]
+      }
+    },
+    "Demoralizing Shout": {
+      "prot": {
+        "advice": "recommended",
+        "reason_en": "Prot: keep up, even on single mobs",
+        "reason_de": "Schutz: immer aufrechterhalten, auch bei einem Gegner",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "https://www.warcrafttavern.com/forever/guides/warrior-leveling/"
+        ]
+      }
+    },
+    "Overpower": {
+      "prot": {
+        "advice": "optional",
+        "reason_en": "Battle Stance only; Prot stays Defensive",
+        "reason_de": "Nur in Kampfhaltung; Schutz bleibt in Verteidigung",
+        "sources": [
+          "https://maxroll.gg/wow-forever/class-guides/warrior-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Fury Rend: Maxroll drops Rend from the loop once Bloodthirst is learned; no second source, so no override.",
+    "Fury Intercept / Berserker Rage: Fury fights in Berserker Stance (Icy Veins summary), but no source gives leveling advice for these; class advice kept.",
+    "Prot Pummel: a shield-using Prot warrior could rely on Shield Bash, but no source says to skip Pummel.",
+    "Prot Sunder Armor: Maxroll leaves it out of the Prot rotation, Warcraft Tavern doesn't mention it; class advice kept.",
+    "Overpower for Prot rests on Maxroll's Prot rotation leaving it out plus the build's Vanguard talent (Charge in Defensive Stance, so no stance dancing); Warcraft Tavern's Prot list doesn't include it either.",
+    "Mortal Strike/Bloodthirst skip overrides only matter for players who picked the dps role (role advice says recommended); the trainer only offers them with the talent anyway.",
+    "Icy Veins and Mobalytics Forever pages returned 403; only search summaries were used (weaker)."
+  ]
+}

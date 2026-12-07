@@ -120,7 +120,10 @@ local function Entries(query)
             if ns.TrainerInfo and not isProfession and not IsPetTrainer() and ns.TrainerInfo.AdviceOn() then
                 local data = C_TooltipInfo.GetTrainerService(index)
                 local id = data and ns.Readable(data.id) and data.id
-                if type(id) == "number" then entry.spellID, entry.advice = id, ns.TrainerInfo.Advice(id) end
+                if type(id) == "number" then
+                    entry.spellID, entry.advice = id, ns.TrainerInfo.Advice(id)
+                    entry.adviceBy = ns.TrainerInfo.AdviceBySpec and ns.TrainerInfo.AdviceBySpec(id)
+                end
             end
             -- Grey line: "Cooking (50)" with green/red rank, else level, else "known"
             if serviceType == "used" then
@@ -190,18 +193,18 @@ local function Row(i)
     row.line = UI.Text(row, 11, "LEFT", UI.MUTED)
     row.line:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", 10, 2)
     row.line:SetPoint("RIGHT", row.cost, "LEFT", -8, 0)
-    ns.SetScript(row, "OnEnter", "OnEnter Trainer.lua:193", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Trainer.lua:196", function(self)
         ns.UI.CardTintState(self.tint, self.selected, true)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         self.muiAdviceID = self.entry.spellID -- advice lines: TrainerInfo's tooltip postcall
         GameTooltip:SetTrainerService(self.entry.index)
         GameTooltip:Show()
     end)
-    ns.SetScript(row, "OnLeave", "OnLeave Trainer.lua:200", function(self)
+    ns.SetScript(row, "OnLeave", "OnLeave Trainer.lua:203", function(self)
         ns.UI.CardTintState(self.tint, self.selected, false)
         GameTooltip:Hide()
     end)
-    ns.SetScript(row, "OnClick", "OnClick Trainer.lua:204", function(self)
+    ns.SetScript(row, "OnClick", "OnClick Trainer.lua:207", function(self)
         local link = GetTrainerServiceItemLink and GetTrainerServiceItemLink(self.entry.index)
         if link and HandleModifiedItemClick(link) then return end
         Select(self.entry)
@@ -217,6 +220,57 @@ local function CostText(cost)
     return GetMoneyString(cost, true)
 end
 
+-- "Recommended [spec icons]  Optional [spec icons]" after the grey line; own spec in colour, the
+-- others greyed. Real textures anchored to the line (inline |T|t icons sit too low).
+local SPEC_ICON = 14
+local function FillSpecAdvice(row, by)
+    row.specParts = row.specParts or { labels = {}, icons = {} }
+    local parts = row.specParts
+    for _, part in ipairs(parts.labels) do part:Hide() end
+    for _, part in ipairs(parts.icons) do part:Hide() end
+    if not (by and ns.TrainerInfo) then return end
+    local text = row.line:GetText()
+    local x = (text and text ~= "") and (row.line:GetUnboundedStringWidth() + 10) or 0
+    local own = ns.TalentSpec and ns.TalentSpec()
+    local nLabel, nIcon = 0, 0
+    for _, key in ipairs({ "r", "o" }) do
+        if #by[key] > 0 then
+            nLabel = nLabel + 1
+            local label = parts.labels[nLabel]
+            if not label then
+                label = ns.UI.Text(row, 11, "LEFT")
+                parts.labels[nLabel] = label
+            end
+            local name, color = ns.TrainerInfo.AdviceLabel(key)
+            label:SetText(name)
+            label:SetTextColor(color[1], color[2], color[3])
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", row.line, "LEFT", x, 0)
+            label:Show()
+            x = x + label:GetUnboundedStringWidth() + 4
+            for _, spec in ipairs(by[key]) do
+                nIcon = nIcon + 1
+                local icon = parts.icons[nIcon]
+                if not icon then
+                    icon = row:CreateTexture(nil, "ARTWORK")
+                    icon:SetSize(SPEC_ICON, SPEC_ICON)
+                    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    parts.icons[nIcon] = icon
+                end
+                local mine = spec.key == own
+                icon:SetTexture(spec.icon)
+                icon:SetDesaturated(not mine)
+                icon:SetAlpha(mine and 1 or 0.55)
+                icon:ClearAllPoints()
+                icon:SetPoint("LEFT", row.line, "LEFT", x, 0)
+                icon:Show()
+                x = x + SPEC_ICON + 2
+            end
+            x = x + 10
+        end
+    end
+end
+
 local function FillRow(row, entry)
     row.entry = entry
     row.icon:SetTexture(entry.texture)
@@ -226,11 +280,16 @@ local function FillRow(row, entry)
     row.name:SetText(entry.name)
     row.name:SetTextColor(unpack(available and ns.UI.TEXT or { 0.48, 0.47, 0.45 }))
     local line = entry.line or ""
-    if entry.advice == "s" and entry.kind ~= "used" then
+    local open = entry.kind ~= "used"
+    -- per spec when the talent data is there: icons instead of the gem; "skip" only when no spec wants it
+    local by = open and entry.adviceBy
+    local skip = by and (#by.r == 0 and #by.o == 0) or (not by and entry.advice == "s")
+    if skip and open then
         line = line .. (line ~= "" and "  ·  " or "") .. "|cffa39a86" .. L["You can skip it"] .. "|r"
     end
     row.line:SetText(line)
-    row.gem:SetShown(entry.advice == "r" and entry.kind ~= "used")
+    FillSpecAdvice(row, (by and not skip) and by or nil)
+    row.gem:SetShown(not by and entry.advice == "r" and open)
     row.cost:SetText(entry.kind ~= "used" and CostText(entry.cost) or "")
     if not IsPetTrainer() and entry.cost > GetMoney() then row.cost:SetTextColor(1, 0.3, 0.3) else row.cost:SetTextColor(unpack(ns.UI.TEXT)) end
     row.selected = entry.key == selectedName
@@ -247,7 +306,7 @@ local function Header(i)
     header.text:SetPoint("LEFT", 8, 0)
     header.sign = UI.Icon(header, "Minus", 12, UI.MUTED)
     header.sign:SetPoint("RIGHT", -8, 0)
-    ns.SetScript(header, "OnClick", "OnClick Trainer.lua:250", function(self)
+    ns.SetScript(header, "OnClick", "OnClick Trainer.lua:309", function(self)
         if not self.key then return end
         collapsed[self.key] = not collapsed[self.key]
         window.Layout()
@@ -478,7 +537,7 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    ns.After("Timer Trainer.lua:481", 0.05, function()
+    ns.After("Timer Trainer.lua:540", 0.05, function()
         pending = false
         Layout()
     end)
@@ -527,7 +586,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Trainer.lua:530", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Trainer.lua:589", function(self)
         hint:SetShown(self:GetText() == "")
         Layout()
     end)
@@ -613,7 +672,7 @@ local function CreateWindow()
     gold = UI.Text(window, 13, "RIGHT")
     gold:SetPoint("BOTTOMRIGHT", -PAD, 20)
 
-    ns.HookScript(window, "OnShow", "OnShow Trainer.lua:616", function()
+    ns.HookScript(window, "OnShow", "OnShow Trainer.lua:675", function()
         selectedName = nil
         learnAll = false
         filterButton.Text:SetText(L[CurrentFilter().label])
@@ -621,7 +680,7 @@ local function CreateWindow()
         list:ScrollToTop()
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Trainer.lua:624", function()
+    ns.HookScript(window, "OnHide", "OnHide Trainer.lua:683", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         learnAll = false
@@ -645,14 +704,14 @@ StaticPopupDialogs["MEREDANUI_CONFIRM_PROFESSION"] = {
 local function Park()
     local frame = ClassTrainerFrame
     if not frame or frame:GetParent() == hidden then return end
-    ns.SetScript(frame, "OnHide", "OnHide Trainer.lua:648", nil)
+    ns.SetScript(frame, "OnHide", "OnHide Trainer.lua:707", nil)
     frame:SetParent(hidden)
 end
 
 local function Unpark()
     local frame = ClassTrainerFrame
     if not frame or frame:GetParent() ~= hidden then return end
-    if frame:IsShown() then return ns.After("Timer Trainer.lua:655", 0, Unpark) end
+    if frame:IsShown() then return ns.After("Timer Trainer.lua:714", 0, Unpark) end
     frame:SetParent(UIParent)
 end
 
@@ -712,8 +771,8 @@ local function SkinPetRow(button)
     if button.UpdateNameWidth then button:UpdateNameWidth() end
     petRows[button] = { fill = fill, strip = strip }
     if button.selectedTex then
-        ns.Hook("Hook Trainer.lua:715", button.selectedTex, "Show", function() PaintPetRow(button) end)
-        ns.Hook("Hook Trainer.lua:716", button.selectedTex, "Hide", function() PaintPetRow(button) end)
+        ns.Hook("Hook Trainer.lua:774", button.selectedTex, "Show", function() PaintPetRow(button) end)
+        ns.Hook("Hook Trainer.lua:775", button.selectedTex, "Hide", function() PaintPetRow(button) end)
     end
     PaintPetRow(button)
 end
@@ -750,7 +809,7 @@ local function PrepareEmbed(f)
     local box = f.ScrollBox
     if box and box.ForEachFrame then
         local function Each() if not box.GetView or box:GetView() then box:ForEachFrame(SkinPetRow) end end
-        if box.Update then ns.Hook("Hook Trainer.lua:753", box, "Update", Each) end
+        if box.Update then ns.Hook("Hook Trainer.lua:812", box, "Update", Each) end
         Each()
     end
     if ns.SkinKit then
@@ -758,7 +817,7 @@ local function PrepareEmbed(f)
         ns.SkinKit.Button(f.TrainButton)
     end
     -- our detail follows Blizzard's selection (row clicks, nearest learnable on open)
-    ns.Hook("Hook Trainer.lua:761", "ClassTrainer_SetSelection", function(displayIndex)
+    ns.Hook("Hook Trainer.lua:820", "ClassTrainer_SetSelection", function(displayIndex)
         if not (window and window:IsShown() and IsPetTrainer()) then return end
         local map = ClassTrainerFrame.displayIndexToSkillIndex
         local index = map and displayIndex and map[displayIndex]
@@ -833,7 +892,7 @@ end
 
 local function Open(retried)
     if not (ClassTrainerFrame and ClassTrainerFrame:IsShown()) then
-        if not retried then ns.After("Timer Trainer.lua:836", 0, function() Open(true) end) end
+        if not retried then ns.After("Timer Trainer.lua:895", 0, function() Open(true) end) end
         return
     end
     if IsPetTrainer() then
@@ -864,14 +923,14 @@ local function HideBlizzardTrainer()
     if not frame or frame.muiInvisible then return end
     frame.muiInvisible = true
     frame:SetAlpha(0)
-    ns.HookScript(frame, "OnShow", "OnShow Trainer.lua:867", function(self) self:SetAlpha(0) end)
+    ns.HookScript(frame, "OnShow", "OnShow Trainer.lua:926", function(self) self:SetAlpha(0) end)
 end
 
-ns:On("PLAYER_LOGIN", "Trainer.lua:870", function()
+ns:On("PLAYER_LOGIN", "Trainer.lua:929", function()
     if not Enabled() then return end
     CreateWindow()
     if ClassTrainerFrame then HideBlizzardTrainer() else EventUtil.ContinueOnAddOnLoaded("Blizzard_TrainerUI", HideBlizzardTrainer) end
-    ns:On("TRAINER_SHOW", "Trainer.lua:874", function()
+    ns:On("TRAINER_SHOW", "Trainer.lua:933", function()
         -- casting Beast Training again while it is open closes it, like Blizzard's frame does
         -- (the client may also close and reopen it in one go: a reopen right after closing counts too)
         if petOpen and window:IsShown() then
@@ -888,12 +947,12 @@ ns:On("PLAYER_LOGIN", "Trainer.lua:870", function()
             -- closing Beast Training would leave the interaction open
             local frame = ClassTrainerFrame
             if frame and not frame:GetScript("OnHide") then
-                ns.HookScript(frame, "OnHide", "OnHide Trainer.lua:891", function() if IsPetTrainer() then CloseTrainer() end end)
+                ns.HookScript(frame, "OnHide", "OnHide Trainer.lua:950", function() if IsPetTrainer() then CloseTrainer() end end)
             end
         end
-        ns.After("Timer Trainer.lua:894", 0, function() Open(false) end)
+        ns.After("Timer Trainer.lua:953", 0, function() Open(false) end)
     end)
-    ns:On("TRAINER_CLOSED", "Trainer.lua:896", function()
+    ns:On("TRAINER_CLOSED", "Trainer.lua:955", function()
         if petOpen then
             petClosedAt = GetTime()
             ClosePetTrainer()
@@ -901,7 +960,7 @@ ns:On("PLAYER_LOGIN", "Trainer.lua:870", function()
         window:Hide()
         Unpark()
     end)
-    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "Trainer.lua:904", function(_, kind)
+    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "Trainer.lua:963", function(_, kind)
         if kind == Enum.PlayerInteractionType.Trainer then
             window:Hide()
             Unpark()
@@ -909,10 +968,10 @@ ns:On("PLAYER_LOGIN", "Trainer.lua:870", function()
     end)
     for _, event in ipairs({ "TRAINER_DESCRIPTION_UPDATE", "TRAINER_SERVICE_INFO_NAME_UPDATE", "PLAYER_MONEY",
         "UNIT_PET_TRAINING_POINTS", "SKILL_LINES_CHANGED" }) do
-        ns:On(event, "Trainer.lua:912", Refresh)
+        ns:On(event, "Trainer.lua:971", Refresh)
     end
-    ns:On("TRAINER_UPDATE", "Trainer.lua:914", function()
+    ns:On("TRAINER_UPDATE", "Trainer.lua:973", function()
         Refresh()
-        if learnAll then ns.After("Timer Trainer.lua:916", 0.2, LearnNext) end
+        if learnAll then ns.After("Timer Trainer.lua:975", 0.2, LearnNext) end
     end)
 end)

@@ -1,0 +1,207 @@
+{
+  "class": "HUNTER",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Maxroll – WoW Forever Hunter Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/hunter-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern – Forever Hunter Leveling",
+      "url": "https://www.warcrafttavern.com/forever/guides/hunter-leveling/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern – Forever Survival Hunter Guide",
+      "url": "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Warcraft Tavern – Forever Marksmanship Hunter Guide",
+      "url": "https://www.warcrafttavern.com/forever/guides/marksmanship-hunter/",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Method.gg – WoW Forever Hunter Leveling Guide",
+      "url": "https://www.method.gg/wow-forever/wow-forever-hunter-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true
+    },
+    {
+      "title": "Mobalytics – Forever Survival Hunter 1-60 (search summary only, 403)",
+      "url": "https://mobalytics.gg/wow-forever/classes/survival-hunter-guide-1-60-ludideo",
+      "kind": "forever_guide",
+      "fetched": false
+    },
+    {
+      "title": "Icy Veins – Forever Survival Hunter Leveling (search summary only, 403)",
+      "url": "https://www.icy-veins.com/wow-forever/survival-hunter-leveling",
+      "kind": "forever_guide",
+      "fetched": false
+    },
+    {
+      "title": "Wowhead Forever talent tooltips for the addon's leveling builds",
+      "url": "https://www.wowhead.com/forever (spell tooltips via nether.wowhead.com, dataEnv 16)",
+      "kind": "forever_data",
+      "fetched": true
+    }
+  ],
+  "spells": {
+    "Raptor Strike": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Survival melee: core strike, every rank",
+        "reason_de": "Überleben Nahkampf: Kernschlag, jeder Rang",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/hunter-leveling/",
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "https://mobalytics.gg/wow-forever/classes/survival-hunter-guide-1-60-ludideo",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Mongoose Bite": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Survival: Expose Prey procs it often",
+        "reason_de": "Überleben: ein Talent löst ihn oft aus",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/hunter-leveling/",
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "https://mobalytics.gg/wow-forever/classes/survival-hunter-guide-1-60-ludideo",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Aspect of the Beast": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Melee aspect; Deadly Aspects procs in it",
+        "reason_de": "Nahkampf-Aspekt; Talente wirken darin",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/hunter-leveling/",
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "https://mobalytics.gg/wow-forever/classes/survival-hunter-guide-1-60-ludideo",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Dual Wield": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Predator's Edge: +50% off-hand damage",
+        "reason_de": "Überleben: Talent gibt +50 % Schaden der Nebenhand",
+        "sources": [
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Immolation Trap": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Survival rotation; Clever Traps +30% damage",
+        "reason_de": "Überleben-Rotation; Talent gibt +30 % Schaden",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/hunter-leveling/",
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "https://maxroll.gg/wow-forever/class-guides/hunter-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Explosive Trap": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Survival AoE; Clever Traps +30% damage",
+        "reason_de": "Überleben-AoE; Talent gibt +30 % Schaden",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "https://maxroll.gg/wow-forever/class-guides/hunter-leveling-guide",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Track Undead": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Improved Tracking: +5% damage vs Undead",
+        "reason_de": "Talent: +5 % Schaden gegen Untote",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Track Elementals": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Improved Tracking: +5% damage vs Elementals",
+        "reason_de": "Talent: +5 % Schaden gegen Elementare",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Track Demons": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Improved Tracking: +5% damage vs Demons",
+        "reason_de": "Talent: +5 % Schaden gegen Dämonen",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Track Giants": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Improved Tracking: +5% damage vs Giants",
+        "reason_de": "Talent: +5 % Schaden gegen Riesen",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Track Dragonkin": {
+      "surv": {
+        "advice": "recommended",
+        "reason_en": "Improved Tracking: +5% damage vs Dragonkin",
+        "reason_de": "Talent: +5 % Schaden gegen Drachkin",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/survival-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    },
+    "Serpent Sting": {
+      "mm": {
+        "advice": "recommended",
+        "reason_en": "Rapid Recuperation needs it on the target",
+        "reason_de": "Ein Treffsicherheits-Talent braucht ihn auf dem Ziel",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/marksmanship-hunter/",
+          "MeredanUI_Spellbook/Talents/Builds.lua (leveling build talents, names via Wowhead Forever tooltips)"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Survival overrides apply to the addon's Survival build (melee from 40, Maxroll: level as Beast Mastery before that). Improved Tracking is its first talent, so tracking matters from level 10.",
+    "Dual Wield for Survival rests only on the build's Predator's Edge talent (+50% off-hand damage); no guide text mentions Dual Wield. Talent effect is certain.",
+    "Serpent Sting for Beast Mastery: Maxroll says not worth using after level 10; Warcraft Tavern and Method keep it (Method: skip on fast-dying mobs). No override.",
+    "Raptor Strike for BM/MM: Method says it loses value after 10 (kite instead); Maxroll's BM still uses it in melee. Class advice (optional) kept.",
+    "Counterattack: Survival leveling build doesn't take it; class advice already says buy only with the talent.",
+    "Marksmanship (Warcraft Tavern 60 guide) lists Improved Tracking early too, but the addon's MM leveling build doesn't take it, so no tracking override for MM.",
+    "Explosive Trap rotation use comes from Warcraft Tavern's Survival guide plus Maxroll's (unlabelled) dungeon rotation; talent support from Clever Traps / Survivalist's Discipline / Resourcefulness.",
+    "German names in reasons (Beute entblößen, Tödliche Aspekte, Raubtierschneide, Clevere Fallen, Schnelle Genesung, Verbessertes Aufspüren) are new Forever talents and translated literally; check in a deDE client.",
+    "Mobalytics and Icy Veins Forever pages returned 403; only search summaries were used (weaker)."
+  ]
+}

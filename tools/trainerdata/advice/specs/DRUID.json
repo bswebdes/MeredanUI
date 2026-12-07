@@ -1,0 +1,146 @@
+{
+  "class": "DRUID",
+  "checked": "2026-12-07",
+  "sources": [
+    {
+      "title": "Warcraft Tavern - WoW Forever Druid Leveling Guide",
+      "url": "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "no date shown"
+    },
+    {
+      "title": "Method.gg - WoW Forever Druid Leveling Guide and Talents",
+      "url": "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-11-29"
+    },
+    {
+      "title": "Maxroll - WoW Forever Druid Leveling Guide",
+      "url": "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide",
+      "kind": "forever_guide",
+      "fetched": true,
+      "updated": "2026-12-04"
+    }
+  ],
+  "spells": {
+    "Wrath": {
+      "balance": {
+        "advice": "recommended",
+        "reason_en": "Balance: main filler with Eclipse, buy every rank",
+        "reason_de": "Gleichgewicht: Hauptzauber mit Eklipse, jeden Rang kaufen",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    },
+    "Moonfire": {
+      "balance": {
+        "advice": "recommended",
+        "reason_en": "Balance: core DoT, keep ranks current",
+        "reason_de": "Gleichgewicht: wichtiger DoT, Ränge aktuell halten",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    },
+    "Starfire": {
+      "balance": {
+        "advice": "recommended",
+        "reason_en": "Balance: big opener and Eclipse spender",
+        "reason_de": "Gleichgewicht: starker Eröffner und Eklipse-Zauber",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      },
+      "cat": {
+        "advice": "skip",
+        "reason_en": "Feral never casts it in forms",
+        "reason_de": "Wildheit nutzt ihn in Gestalten nie",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      },
+      "bear": {
+        "advice": "skip",
+        "reason_en": "Feral never casts it in forms",
+        "reason_de": "Wildheit nutzt ihn in Gestalten nie",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    },
+    "Maul": {
+      "bear": {
+        "advice": "recommended",
+        "reason_en": "Bear: main single-target attack",
+        "reason_de": "Bär: wichtigster Einzelziel-Angriff",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    },
+    "Swipe": {
+      "bear": {
+        "advice": "recommended",
+        "reason_en": "Bear: main AoE attack",
+        "reason_de": "Bär: wichtigster Flächenangriff",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://www.method.gg/wow-forever/wow-forever-druid-leveling-guide-and-talents",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    },
+    "Lacerate": {
+      "bear": {
+        "advice": "recommended",
+        "reason_en": "Bear: bleed in single and multi-target pulls",
+        "reason_de": "Bär: Blutung bei einem und mehreren Gegnern",
+        "sources": [
+          "https://www.warcrafttavern.com/forever/guides/druid-leveling/",
+          "https://maxroll.gg/wow-forever/class-guides/druid-leveling-guide"
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Balance hotfix (2026-11-25): none of the three guides mentions it. Method (updated 2026-11-29) and Maxroll (2026-12-04) are dated after it; the Balance overrides (Wrath/Moonfire/Starfire core) hold in every version. Icy Veins/Wowhead post-hotfix Balance pages were not fetched.",
+    "Hurricane for Balance: only Maxroll calls it the AoE unlock at 40 ('not great at AoE until Hurricane'); Method has it only in a macro, Warcraft Tavern only in the level table. Kept at class advice (optional).",
+    "Cat-ability overrides for bear/balance/resto rest on all three guides' rotations containing no cat finishers/openers for those specs (absence, not an explicit 'skip'). Bear leveling is a low-confidence spec in Builds.lua. Drop these if the addon should stay conservative.",
+    "Demoralizing Roar for Cat: no Cat rotation uses it (Warcraft Tavern, Method; Maxroll does not mention it at all), but nobody says skip it. Kept at class advice (recommended).",
+    "Wrath/Moonfire for Restoration: Warcraft Tavern's Resto damage rotation is Thorns, Wrath, Moonfire; Maxroll's Resto build is 'with Balance'. Only one explicit source, so no override (class advice optional).",
+    "Wrath/Moonfire for Bear: Method opens with Wrath + Moonfire before shifting; class advice (optional, 'Feral can skip ranks after 20') already fits.",
+    "Maul/Swipe for Cat: Maxroll's Cat AoE shifts to Bear Form and spams Swipe; class advice (optional) already fits.",
+    "Lacerate learn level differs (Maxroll lists 42, Warcraft Tavern a talent at 25); see the class file's disagreements.",
+    "Pounce for Cat: Maxroll says only for CC on player targets; Method/Tavern ignore it. Class advice optional already fits.",
+    "Dropped (single source): Shred / bear",
+    "Dropped (single source): Shred / balance",
+    "Dropped (single source): Shred / resto",
+    "Dropped (single source): Rake / bear",
+    "Dropped (single source): Rake / balance",
+    "Dropped (single source): Rake / resto",
+    "Dropped (single source): Rip / bear",
+    "Dropped (single source): Rip / balance",
+    "Dropped (single source): Rip / resto",
+    "Dropped (single source): Ferocious Bite / bear",
+    "Dropped (single source): Ferocious Bite / balance",
+    "Dropped (single source): Ferocious Bite / resto",
+    "Dropped (single source): Ravage / bear",
+    "Dropped (single source): Ravage / balance",
+    "Dropped (single source): Ravage / resto"
+  ]
+}
