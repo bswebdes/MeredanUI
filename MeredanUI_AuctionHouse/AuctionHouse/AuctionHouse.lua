@@ -1485,15 +1485,31 @@ ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1436", function()
         if AH.OnPurchaseCompleted then AH.OnPurchaseCompleted(auctionID) end
         if buy.mode == "item" and buy.itemKey then C_AuctionHouse.RefreshItemSearchResults(buy.itemKey) end
     end)
-    ns:On("AUCTION_HOUSE_SHOW_ERROR", "AuctionHouse.lua:1488", function(_, err)
-        if DevLog then DevLog("MeredanUI", "AH error " .. tostring(err)) end
+    -- developer log only (DevLog is never in a release): the last calls to the auction house go
+    -- with each error, so a server error ("DatabaseError" came 4 times in a row) names its trigger
+    local recentCalls = {}
+    if DevLog then
+        for _, name in ipairs({ "SendBrowseQuery", "SendSearchQuery", "SendSellSearchQuery", "PostItem", "PostCommodity",
+            "ConfirmPostItem", "ConfirmPostCommodity", "StartCommoditiesPurchase", "ConfirmCommoditiesPurchase",
+            "PlaceBid", "CancelAuction", "QueryOwnedAuctions", "QueryBids", "ReplicateItems",
+            "RefreshItemSearchResults", "RefreshCommoditySearchResults" }) do
+            if type(C_AuctionHouse[name]) == "function" then
+                hooksecurefunc(C_AuctionHouse, name, function()
+                    table.insert(recentCalls, 1, ("%s %s"):format(date("%H:%M:%S"), name))
+                    recentCalls[6] = nil
+                end)
+            end
+        end
+    end
+    ns:On("AUCTION_HOUSE_SHOW_ERROR", "AuctionHouse.lua:1504", function(_, err)
+        if DevLog then DevLog("MeredanUI", "AH error " .. tostring(err) .. " after: " .. table.concat(recentCalls, ", ")) end
         local text = AuctionHouseUtil and AuctionHouseUtil.GetErrorText and AuctionHouseUtil.GetErrorText(err)
         if text then UIErrorsFrame:AddExternalErrorMessage(text) end
     end)
-    ns:On("AUCTION_HOUSE_FAVORITES_UPDATED", "AuctionHouse.lua:1493", function()
+    ns:On("AUCTION_HOUSE_FAVORITES_UPDATED", "AuctionHouse.lua:1509", function()
         if buy.favorites and window and window:IsShown() and buy.mode == "browse" then AH.Search() end
     end)
-    ns:On("PLAYER_MONEY", "AuctionHouse.lua:1496", function()
+    ns:On("PLAYER_MONEY", "AuctionHouse.lua:1512", function()
         AH.UpdateGold()
         if buy.mode == "commodity" then AH.RefreshCommodity() end
     end)
