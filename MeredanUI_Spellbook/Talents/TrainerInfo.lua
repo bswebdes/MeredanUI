@@ -368,6 +368,11 @@ end
 -- Advice lines below the tooltip of a spellbook card / trainer row (the owner carries muiAdviceID),
 -- under the gem divider. As a tooltip postcall: the game rebuilds spell tooltips once their data has
 -- loaded, lines added after SetSpellByID would be lost.
+-- Air in the advice lines: a transparent inline texture (same file as the tooltip skin's spacers);
+-- ROW makes a line 20 px high, GAP(n) is n px of horizontal space
+local ROW = "|T1319037:20:1|t"
+local function GAP(px) return ("|T1319037:1:%d|t"):format(px) end
+
 local function AddAdviceLines(tooltip)
     if tooltip ~= GameTooltip then return end
     local owner = tooltip:GetOwner()
@@ -388,20 +393,20 @@ local function AddAdviceLines(tooltip)
                     local tint = mine and "255:255:255" or "130:130:130"
                     -- 14 px icon next to 12 px text: 1 px up sits in the middle of the line
                     local icon = ("|T%s:14:14:0:1:64:64:5:59:5:59:%s|t"):format(tostring(spec.icon), tint)
-                    names[#names + 1] = icon .. " " .. (mine and "|cffffffff" or "|cff9a968c") .. spec.name .. "|r"
+                    names[#names + 1] = icon .. GAP(5) .. (mine and "|cffffffff" or "|cff9a968c") .. spec.name .. "|r"
                 end
                 local _, color = T.AdviceLabel(key)
-                tooltip:AddLine(L[key == "r" and "Recommended for:" or "Optional for:"] .. " " .. table.concat(names, ", "),
-                    color[1], color[2], color[3])
+                tooltip:AddLine(ROW .. L[key == "r" and "Recommended for:" or "Optional for:"] .. GAP(8)
+                    .. table.concat(names, GAP(14)), color[1], color[2], color[3])
             end
         end
     else
         local label, color = T.AdviceLabel(code)
         tooltip:AddLine(label, color[1], color[2], color[3])
     end
-    if reason and reason ~= "" then tooltip:AddLine(reason, 0.64, 0.6, 0.53, true) end
+    if reason and reason ~= "" then tooltip:AddLine(ROW .. reason, 0.64, 0.6, 0.53, true) end
 end
 
-ns:On("PLAYER_LOGIN", "TrainerInfo.lua:405", function()
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:410", function()
     if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)

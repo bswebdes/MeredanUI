@@ -247,7 +247,7 @@ local function FillSpecAdvice(row, by)
             label:ClearAllPoints()
             label:SetPoint("LEFT", row.line, "LEFT", x, 0)
             label:Show()
-            x = x + label:GetUnboundedStringWidth() + 4
+            x = x + label:GetUnboundedStringWidth() + 6
             for _, spec in ipairs(by[key]) do
                 nIcon = nIcon + 1
                 local icon = parts.icons[nIcon]
@@ -264,9 +264,9 @@ local function FillSpecAdvice(row, by)
                 icon:ClearAllPoints()
                 icon:SetPoint("LEFT", row.line, "LEFT", x, 0)
                 icon:Show()
-                x = x + SPEC_ICON + 2
+                x = x + SPEC_ICON + 4
             end
-            x = x + 10
+            x = x + 12
         end
     end
 end
