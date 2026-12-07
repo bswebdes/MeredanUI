@@ -800,13 +800,13 @@ BarItems = function()
     return list
 end
 
-DockLater = function() ns.After("Timer RestedXP.lua:799", 0, function() pcall(DockFrames) end) end
+DockLater = function() ns.After("Timer RestedXP.lua:803", 0, function() pcall(DockFrames) end) end
 
 local function HookDock(frame)
     if not frame or frame.muiDockHooked then return end
     frame.muiDockHooked = true
-    ns.HookScript(frame, "OnShow", "OnShow RestedXP.lua:804", function() ns.After("Timer RestedXP.lua:804", 0, DockFrames) end)
-    ns.HookScript(frame, "OnHide", "OnHide RestedXP.lua:805", function() ns.After("Timer RestedXP.lua:805", 0, DockFrames) end)
+    ns.HookScript(frame, "OnShow", "OnShow RestedXP.lua:808", function() ns.After("Timer RestedXP.lua:808", 0, DockFrames) end)
+    ns.HookScript(frame, "OnHide", "OnHide RestedXP.lua:809", function() ns.After("Timer RestedXP.lua:809", 0, DockFrames) end)
 end
 
 local function SetupDock()
@@ -861,46 +861,46 @@ local function GuardSettings()
     guarding = false
 end
 
-ns:On("PLAYER_LOGIN", "RestedXP.lua:860", function()
+ns:On("PLAYER_LOGIN", "RestedXP.lua:864", function()
     local ace = LibStub and LibStub("AceEvent-3.0", true)
     if ace then
         ace:Embed(listener)
         for _, message in ipairs({ "RXP_STEP_ACTIVATED", "RXP_STEP_DEACTIVATED", "RXP_STEP_COMPLETE",
             "RXP_OBJECTIVE_COMPLETE", "RXPGuidesV2_UpdateActiveSteps", "RXPGuidesV2_GuideStepsChanged" }) do
-            listener:RegisterMessage(message, function() ns.After("Timer RestedXP.lua:866", 0, Apply) end)
+            listener:RegisterMessage(message, function() ns.After("Timer RestedXP.lua:870", 0, Apply) end)
         end
     end
     -- text-only changes (objective counts) reach RestedXP's window through UpdateText
-    ns.After("Timer RestedXP.lua:870", 1, function()
+    ns.After("Timer RestedXP.lua:874", 1, function()
         local addon = RXP()
         local frame = addon and addon.RXPFrame and addon.RXPFrame.CurrentStepFrame
         if frame and type(frame.UpdateText) == "function" then
-            ns.Hook("Hook RestedXP.lua:874", frame, "UpdateText", function()
+            ns.Hook("Hook RestedXP.lua:878", frame, "UpdateText", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         -- RestedXP options that break the tab: off again right away (their switches call these), and a
         -- slow check for the window switch
         GuardSettings()
-        if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:881", addon, "UpdateArrowData", GuardSettings) end
-        if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:882", addon, "UpdateItemFrame", GuardSettings) end
-        ns.NewTicker("Timer RestedXP.lua:883", 2, GuardSettings)
+        if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:885", addon, "UpdateArrowData", GuardSettings) end
+        if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", GuardSettings) end
+        ns.NewTicker("Timer RestedXP.lua:887", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", function()
+            ns.Hook("Hook RestedXP.lua:890", addon, "UpdateItemFrame", function()
                 pcall(DockFrames) -- RestedXP made the window visible again
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         if addon and addon.targeting and type(addon.targeting.UpdateTargetFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:889", addon.targeting, "UpdateTargetFrame", function()
+            ns.Hook("Hook RestedXP.lua:896", addon.targeting, "UpdateTargetFrame", function()
                 pcall(DockFrames) -- RestedXP made the window visible again
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         -- new timer bars: invisible too while the tab is on, and shown in the tab
         if addon and type(addon.StartTimer) == "function" then
-            ns.Hook("Hook RestedXP.lua:893", addon, "StartTimer", function()
+            ns.Hook("Hook RestedXP.lua:903", addon, "StartTimer", function()
                 if hidden then FadeBars(true) end
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
@@ -909,12 +909,12 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:860", function()
         if candy and candy.RegisterCallback then
             candy.RegisterCallback(listener, "LibCandyBar_Stop", function(_, bar)
                 if fadedBars[bar] then bar:SetAlpha(1) fadedBars[bar] = nil end
-                if ns.RefreshTracker then ns.After("Timer RestedXP.lua:902", 0, ns.RefreshTracker) end
+                if ns.RefreshTracker then ns.After("Timer RestedXP.lua:912", 0, ns.RefreshTracker) end
             end)
         end
         -- mUI's map canvas is built the first time the map opens: hook it then
         if ns.AttachHBDPins then
-            ns.Hook("Hook RestedXP.lua:907", ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:907", 0, function() pcall(DrawRoute) end) end)
+            ns.Hook("Hook RestedXP.lua:917", ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:917", 0, function() pcall(DrawRoute) end) end)
         end
         Apply()
         if ns.db.rxpSkin ~= false then
@@ -924,10 +924,10 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:860", function()
             -- the windows may be created later: skin them then
             local targeting = addon and addon.targeting
             if targeting and type(targeting.CreateTargetFrame) == "function" then
-                ns.Hook("Hook RestedXP.lua:917", targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:927", targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
             if addon and type(addon.CreateActiveItemFrame) == "function" then
-                ns.Hook("Hook RestedXP.lua:920", addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:930", addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
         end
     end)

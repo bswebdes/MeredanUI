@@ -59,8 +59,8 @@ local function Border(instance)
     ns.AddDeepShell(plate, ns.Snap(2), { shadow = 12 })
     frame.muiPlate = plate
     local function Toasts() if ns.PlaceToastHolder then ns.PlaceToastHolder() end end
-    ns.HookScript(frame, "OnShow", "OnShow DetailsSkin.lua:55", Toasts)
-    ns.HookScript(frame, "OnHide", "OnHide DetailsSkin.lua:56", Toasts)
+    ns.HookScript(frame, "OnShow", "OnShow DetailsSkin.lua:62", Toasts)
+    ns.HookScript(frame, "OnHide", "OnHide DetailsSkin.lua:63", Toasts)
 end
 
 -- Window 1 while shown, top edge including Details' title bar (for the toast position)
@@ -246,7 +246,7 @@ function ns.ApplyDetailsStyle()
     end
 end
 
-ns:On("PLAYER_LOGIN", "DetailsSkin.lua:237", function()
+ns:On("PLAYER_LOGIN", "DetailsSkin.lua:249", function()
     if not C_AddOns.IsAddOnLoaded("Details") then return end
     -- Details finishes loading its windows a moment after login
     local tries = 0
@@ -256,8 +256,8 @@ ns:On("PLAYER_LOGIN", "DetailsSkin.lua:237", function()
         if Details and Details.IsLoaded and Details.IsLoaded() then
             ns.ApplyDetailsStyle()
         elseif tries < 20 then
-            ns.After("Timer DetailsSkin.lua:247", 1, Try)
+            ns.After("Timer DetailsSkin.lua:259", 1, Try)
         end
     end
-    ns.After("Timer DetailsSkin.lua:250", 1, Try)
+    ns.After("Timer DetailsSkin.lua:262", 1, Try)
 end)

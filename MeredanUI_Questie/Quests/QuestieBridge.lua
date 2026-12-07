@@ -519,7 +519,7 @@ local function OnQuestieReady()
     wipe(readyCallbacks)
 end
 
-ns:On("PLAYER_LOGIN", "QuestieBridge.lua:514", function()
+ns:On("PLAYER_LOGIN", "QuestieBridge.lua:522", function()
     if not QuestieLoaded() then return end
     local api = G("Questie").API
     if type(api) == "table" and type(api.RegisterOnReady) == "function" then

@@ -395,9 +395,9 @@ local function Setup()
     Register(Bagnon)
     HookClasses(Bagnon)
     -- Bagnon reads its settings on load; ours apply once both are ready
-    ns.After("Timer BagnonSkin.lua:396", 1, ns.ApplyBagnonStyle) -- after mUI has placed the chat (bank spot)
+    ns.After("Timer BagnonSkin.lua:398", 1, ns.ApplyBagnonStyle) -- after mUI has placed the chat (bank spot)
 end
 
-ns:On("PLAYER_LOGIN", "BagnonSkin.lua:399", function()
+ns:On("PLAYER_LOGIN", "BagnonSkin.lua:401", function()
     if C_AddOns.IsAddOnLoaded("Bagnon") then Setup() end
 end)
