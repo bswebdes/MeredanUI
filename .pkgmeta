@@ -31,6 +31,7 @@ move-folders:
   MeredanUI/MeredanUI_Combat: MeredanUI_Combat
   MeredanUI/MeredanUI_Nameplates: MeredanUI_Nameplates
   MeredanUI/MeredanUI_Extras: MeredanUI_Extras
+  MeredanUI/MeredanUI_Dev: MeredanUI_Dev
 
 # Changelog für CurseForge/GitHub: englisch, von Hand gepflegt (nicht aus Git-Nachrichten)
 manual-changelog:

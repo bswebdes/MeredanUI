@@ -343,6 +343,14 @@ def main():
                 print(f"    {rel}:{ln}  ns.{name}")
     if unmapped:
         print(f"\n{len(unmapped)} file(s) without a target (--unmapped lists them)")
+    # every module folder must be moved to its own addon folder by the packager (.pkgmeta), else it
+    # ships nested inside the base and WoW never loads it (MeredanUI_Dev was missing, 07.12.2026)
+    pkgmeta = open(os.path.join(ROOT, ".pkgmeta"), encoding="utf-8").read()
+    for folder in sorted(os.listdir(ROOT)):
+        if folder.startswith(BASE + "_") and os.path.isdir(os.path.join(ROOT, folder)) \
+                and f"{BASE}/{folder}: {folder}" not in pkgmeta:
+            print(f"    .pkgmeta: move-folders lacks {BASE}/{folder}: {folder}")
+            total += 1
     print(f"\nModule check: {total} unguarded use(s) of another module")
     return 1 if total else 0
 
