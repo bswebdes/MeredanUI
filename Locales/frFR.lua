@@ -689,6 +689,7 @@ L["Updated %d spells to their highest rank."] = "%d sorts mis à jour vers leur 
 L["Mark old spell ranks"] = "Signaler les anciens rangs de sorts"
 L["Small golden arrow on buttons whose spell has a higher rank you already know, and one notification when you learn one – click it to update your bars."] = "Petite flèche dorée sur les boutons dont vous connaissez déjà un rang supérieur du sort, et une notification quand vous en apprenez un – cliquez dessus pour mettre à jour vos barres."
 L["New spells to learn: %d"] = "Nouveaux sorts à apprendre : %d"
+L["Recommended spells to learn: %d"] = "Sorts recommandés à apprendre : %d"
 L["Class trainer reminder"] = "Rappel du maître de classe"
 L["On level-up: one notification when new spells are waiting at your class trainer."] = "Au passage de niveau : une notification quand de nouveaux sorts vous attendent chez votre maître de classe."
 L["Your class doesn't use reagents."] = "Votre classe n'utilise pas de composants."

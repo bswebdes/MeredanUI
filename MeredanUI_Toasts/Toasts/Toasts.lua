@@ -196,6 +196,13 @@ local function CreateToast()
         self:SetAlpha(1)
         local data = self.data
         if data and data.closable then self.close:Show() end
+        -- own tooltip content (data.tooltip(GameTooltip)), e.g. the trainer's recommended spells
+        if data and data.tooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT", 0, self:GetHeight())
+            data.tooltip(GameTooltip)
+            GameTooltip:Show()
+            return
+        end
         if data and data.rolls then
             ShowRollPanel(self, data.rolls)
             return
@@ -209,7 +216,7 @@ local function CreateToast()
         end
     end)
     -- Toasts with an action (data.onClick): click runs it, then the toast fades out
-    ns.SetScript(toast, "OnMouseUp", "OnMouseUp Toasts.lua:212", function(self, button)
+    ns.SetScript(toast, "OnMouseUp", "OnMouseUp Toasts.lua:219", function(self, button)
         local data = self.data
         if button == "LeftButton" and data and data.onClick and not data.demo then
             data.onClick()
@@ -217,7 +224,7 @@ local function CreateToast()
             self.age = math.max(self.age, HOLD)
         end
     end)
-    ns.SetScript(toast, "OnLeave", "OnLeave Toasts.lua:220", function(self)
+    ns.SetScript(toast, "OnLeave", "OnLeave Toasts.lua:227", function(self)
         if StillOver(self) then return end -- moved onto the close button or the icon
         self.hovered = false
         if self.data and self.data.hold then
@@ -231,7 +238,7 @@ local function CreateToast()
         GameTooltip:Hide()
     end)
     -- Fade via OnUpdate alpha; hovering pauses the timer
-    ns.SetOnUpdate(toast, "OnUpdate Toasts.lua:234", function(self, elapsed)
+    ns.SetOnUpdate(toast, "OnUpdate Toasts.lua:241", function(self, elapsed)
         -- slide to stack position
         if self.y ~= self.targetY then
             local rest = self.targetY - self.y
@@ -426,7 +433,7 @@ end
 
 -- Own loot from chat (mobs, chests, quest rewards): link and quantity parsed locale-independently,
 -- player via GUID. In instances the text may be a secret value -> skip.
-ns:On("CHAT_MSG_LOOT", "Toasts.lua:429", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
+ns:On("CHAT_MSG_LOOT", "Toasts.lua:436", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
     if not Enabled() or issecretvalue(text) or issecretvalue(guid) then return end
     local link = text:match("|c.-|Hitem:.-|h.-|h|r") or text:match("|Hitem:.-|h.-|h")
     if not link then return end
@@ -568,7 +575,7 @@ local function Quality(link)
     return Readable(quality) and quality or nil
 end
 
-ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:571", function(_, encounterID, lootListKey)
+ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:578", function(_, encounterID, lootListKey)
     if not GroupLootEnabled() or not C_LootHistory then return end
     local info = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
     if not info or not (info.winner or info.allPassed) or not Readable(info.itemHyperlink) then return end
@@ -595,7 +602,7 @@ end)
 function ns.GroupLootFromChat(link, guid)
     -- some loot lines (e.g. after rolls) come without a player GUID
     if not GroupLootEnabled() or not Readable(guid) or guid == "" then return end
-    ns.After("Timer Toasts.lua:598", 1.5, function()
+    ns.After("Timer Toasts.lua:605", 1.5, function()
         local won = wonLinks[link]
         if won and GetTime() - won < 15 then return end
         local quality = Quality(link)
@@ -617,8 +624,8 @@ local function MoneyText(copper)
     return C_CurrencyInfo.GetCoinTextureString(copper)
 end
 
-ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:620", function() lastMoney = GetMoney() end)
-ns:On("PLAYER_MONEY", "Toasts.lua:621", function()
+ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:627", function() lastMoney = GetMoney() end)
+ns:On("PLAYER_MONEY", "Toasts.lua:628", function()
     local money = GetMoney()
     local gain = lastMoney and money - lastMoney or 0
     lastMoney = money
@@ -631,7 +638,7 @@ ns:On("PLAYER_MONEY", "Toasts.lua:621", function()
 end)
 
 -- Currencies
-ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:634", function(_, currencyID, _, change)
+ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:641", function(_, currencyID, _, change)
     if not Enabled() or not currencyID or not change or change <= 0 then return end
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     if not info or info.isHeader or not info.discovered or not info.name or info.name == "" then return end
@@ -646,7 +653,7 @@ ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:634", function(_, currencyID, _, ch
     })
 end)
 
-ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:649", function(_, factionID, level)
+ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:656", function(_, factionID, level)
     if not Enabled() then return end
     local data = C_MajorFactions.GetMajorFactionData(factionID)
     if not data then return end
@@ -727,19 +734,19 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", "Toasts.lua:730", function() ns.After("Timer Toasts.lua:730", 0.5, Pump) end)
-ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:731", Pump)
+ns:On("ENCOUNTER_END", "Toasts.lua:737", function() ns.After("Timer Toasts.lua:737", 0.5, Pump) end)
+ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:738", Pump)
 
-ns:On("PLAYER_LOGIN", "Toasts.lua:733", function()
+ns:On("PLAYER_LOGIN", "Toasts.lua:740", function()
     if not Enabled() then return end
     PlaceHolder()
     if DamageMeterSessionWindow1 then
         -- Meter moved/resized -> toasts follow (position is only recomputed on show)
-        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:738", PlaceHolder)
+        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:745", PlaceHolder)
     end
     for _, event in ipairs(TAKEN_OVER) do
         if AlertFrame then AlertFrame:UnregisterEvent(event) end
-        ns:On(event, "Toasts.lua:742", function(_, ...) HANDLERS[event](...) end)
+        ns:On(event, "Toasts.lua:749", function(_, ...) HANDLERS[event](...) end)
     end
 end)
 
@@ -767,7 +774,7 @@ end
 
 local function DemoActions()
     local accent = ns.UI.ACCENT
-    return {
+    local list = {
         DemoItem(L["Blade of the Storm"], 135349, Enum.ItemQuality.Epic, "demo:blade"),
         DemoItem(L["Stormforged Shoulderguards"], 135056, Enum.ItemQuality.Rare, "demo:shoulder"),
         DemoMoney(1234567),
@@ -810,6 +817,13 @@ local function DemoActions()
         { demo = true, title = L["New mount"], text = SpellName(8394, "Striped Frostsaber"), icon = C_Spell.GetSpellTexture(8394) or 132265, color = accent },
         { demo = true, title = L["Quest completed"], text = L["A Storm Is Brewing"], icon = 236669, color = { 1, 0.82, 0 }, countText = L["%s XP"]:format(BreakUpLargeNumbers(12500)) },
     }
+    -- trainer: recommended spells open (Talents/TrainerInfo.lua, Forever), list on hover
+    if ns.TrainerInfo and ns.TrainerInfo.DemoTooltip then
+        table.insert(list, #list - 2, { demo = true, closable = true, hold = 5, title = L["Class trainer"],
+            text = L["Recommended spells to learn: %d"]:format(3), icon = 136243, color = { 1, 0.82, 0 },
+            tooltip = ns.TrainerInfo.DemoTooltip })
+    end
+    return list
 end
 
 local function DemoTick()
@@ -830,7 +844,7 @@ ns.ToastsDemo = {
         PlaceHolder()
         demoStep = 0
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer Toasts.lua:833", DEMO_STEP, DemoTick)
+        demoTicker = ns.NewTicker("Timer Toasts.lua:847", DEMO_STEP, DemoTick)
         DemoTick()
     end,
     Stop = function()
@@ -878,6 +892,25 @@ function ns.AddToast(data)
     return true
 end
 
+-- Toast with this key on screen or waiting?
+function ns.ToastShown(key)
+    for _, toast in ipairs(shown) do if toast.data and toast.data.key == key then return true end end
+    for _, data in ipairs(queue) do if data.key == key then return true end end
+    return false
+end
+
+-- Take the toast with this key away (shown or waiting), e.g. once its reason is gone
+function ns.RemoveToast(key)
+    for i = #queue, 1, -1 do if queue[i].key == key then table.remove(queue, i) end end
+    for i = #shown, 1, -1 do
+        local toast = shown[i]
+        if toast.data and toast.data.key == key then
+            if toast:IsMouseOver() then GameTooltip:Hide() end
+            Release(toast)
+        end
+    end
+end
+
 -- Blizzard HelpTips anchor to buttons mUI hides or replaces (bags, micro menu) and would float
 -- somewhere on screen. If the anchor is invisible, show the tip as a toast and acknowledge it.
 local function AnchorHidden(region)
@@ -887,11 +920,11 @@ local function AnchorHidden(region)
 end
 
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:890", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:923", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:894", 0, function()
+        ns.After("Timer Toasts.lua:927", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)

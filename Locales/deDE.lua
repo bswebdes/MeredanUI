@@ -709,6 +709,7 @@ L["Updated %d spells to their highest rank."] = "%d Zauber auf den höchsten Ran
 L["Mark old spell ranks"] = "Alte Zauberränge markieren"
 L["Small golden arrow on buttons whose spell has a higher rank you already know, and one notification when you learn one – click it to update your bars."] = "Kleiner goldener Pfeil auf Knöpfen, deren Zauber du schon in einem höheren Rang kennst, und ein Hinweis, wenn du einen lernst – Klick darauf aktualisiert deine Leisten."
 L["New spells to learn: %d"] = "Neue Zauber zu lernen: %d"
+L["Recommended spells to learn: %d"] = "Empfohlene Zauber zu lernen: %d"
 L["Class trainer reminder"] = "Erinnerung an den Klassenlehrer"
 L["On level-up: one notification when new spells are waiting at your class trainer."] = "Beim Stufenaufstieg: ein Hinweis, wenn beim Klassenlehrer neue Zauber warten."
 L["Your class doesn't use reagents."] = "Deine Klasse braucht keine Reagenzien."

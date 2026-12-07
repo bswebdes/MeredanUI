@@ -706,6 +706,7 @@ L["Updated %d spells to their highest rank."] = "%d incantesimi aggiornati al gr
 L["Mark old spell ranks"] = "Segna i gradi vecchi"
 L["Small golden arrow on buttons whose spell has a higher rank you already know, and one notification when you learn one – click it to update your bars."] = "Piccola freccia dorata sui pulsanti il cui incantesimo ha un grado superiore che conosci già, e una notifica quando ne impari uno – cliccala per aggiornare le barre."
 L["New spells to learn: %d"] = "Incantesimi da imparare: %d"
+L["Recommended spells to learn: %d"] = "Incantesimi consigliati da imparare: %d"
 L["Class trainer reminder"] = "Promemoria istruttore di classe"
 L["On level-up: one notification when new spells are waiting at your class trainer."] = "Quando sali di livello: una notifica se ti aspettano nuovi incantesimi dall'istruttore di classe."
 L["Your class doesn't use reagents."] = "La tua classe non usa reagenti."

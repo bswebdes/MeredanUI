@@ -159,8 +159,10 @@ end
 ns:On("PLAYER_LEVEL_UP", "SpellRanks.lua:159", function()
     if not TrainerEnabled() then return end
     if ns.LevelUpDisplayOn and ns.LevelUpDisplayOn() then return end -- the level-up display lists them
+    -- the spellbook module's toast lists the recommended ones (Talents/TrainerInfo.lua)
+    if ns.TrainerInfo and ns.TrainerInfo.AdviceOn() then return end
     -- the spellbook is only up to date a moment after leveling
-    ns.After("Timer SpellRanks.lua:163", 2, function()
+    ns.After("Timer SpellRanks.lua:165", 2, function()
         local count = TrainerSpells()
         if count > 0 and ns.AddToast then
             ns.AddToast({ title = L["Class trainer"], text = L["New spells to learn: %d"]:format(count),
@@ -174,19 +176,19 @@ local pending
 local function Request(announce)
     if pending then return end
     pending = true
-    ns.After("Timer SpellRanks.lua:177", 0.5, function() pending = false; Refresh(announce) end)
+    ns.After("Timer SpellRanks.lua:179", 0.5, function() pending = false; Refresh(announce) end)
 end
 
-ns:On("PLAYER_LOGIN", "SpellRanks.lua:180", function()
+ns:On("PLAYER_LOGIN", "SpellRanks.lua:182", function()
     if not ns.IS_FOREVER then return end
-    ns.After("Timer SpellRanks.lua:182", 2, function()
+    ns.After("Timer SpellRanks.lua:184", 2, function()
         -- on login just mark silently and remember (no reminder on every login)
         Refresh(false)
         for slot, best in pairs(lowSlots) do toastedFor[slot] = best end
     end)
-    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "SpellRanks.lua:187", function() Request(true) end)
-    ns:On("SPELLS_CHANGED", "SpellRanks.lua:188", function() Request(true) end)
-    ns:On("ACTIONBAR_SLOT_CHANGED", "SpellRanks.lua:189", function() Request(false) end)
+    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "SpellRanks.lua:189", function() Request(true) end)
+    ns:On("SPELLS_CHANGED", "SpellRanks.lua:190", function() Request(true) end)
+    ns:On("ACTIONBAR_SLOT_CHANGED", "SpellRanks.lua:191", function() Request(false) end)
 end)
 
 ns.RefreshSpellRanks = function() Refresh(false) end

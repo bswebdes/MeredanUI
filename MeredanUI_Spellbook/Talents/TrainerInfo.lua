@@ -410,3 +410,105 @@ end
 ns:On("PLAYER_LOGIN", "TrainerInfo.lua:410", function()
     if ns.IS_FOREVER and ns.AddTooltipLines then ns.AddTooltipLines(TooltipDataProcessor.AllTypes, AddAdviceLines) end
 end)
+
+-- Trainer toast (setting "Class trainer reminder"): "Recommended spells to learn: 3" after a level-up
+-- and once per level at login while some are open. Stays until hovered; hovering lists them with
+-- cost and the total. Goes away by itself once all are learned. Only what is recommended for the
+-- player's own spec and level, trainer spells only (no class quest spells).
+local TOAST_KEY = "trainer:recommended"
+local TRAINER_ICON = 136243
+
+local function OpenRecommended()
+    local list = {}
+    for _, spell in ipairs(T.Waiting(UnitLevel("player"), 0)) do
+        if spell.ready and not spell.quest and spell.advice == "r" then list[#list + 1] = spell end
+    end
+    return list
+end
+
+local function OwnSpec()
+    local own = ns.TalentSpec()
+    for _, spec in ipairs(ns.SpecList() or {}) do
+        if spec.key == own then return spec end
+    end
+end
+
+local function TrainerTooltip(tooltip, list)
+    list = list or OpenRecommended()
+    tooltip:AddLine(L["Class trainer"], 1, 1, 1)
+    local spec = OwnSpec()
+    if spec then
+        local _, color = T.AdviceLabel("r")
+        tooltip:AddLine(ROW .. L["Recommended for:"] .. GAP(8) .. ("|T%s:14:14:0:1:64:64:5:59:5:59|t"):format(tostring(spec.icon))
+            .. GAP(5) .. "|cffffffff" .. spec.name .. "|r", color[1], color[2], color[3])
+    end
+    tooltip = ns.TooltipSection(tooltip)
+    local total = 0
+    for _, spell in ipairs(list) do
+        local left = ROW .. ("|T%s:16:16:0:0:64:64:5:59:5:59|t"):format(tostring(spell.icon)) .. GAP(6) .. spell.name
+            .. (spell.rank and ("  |cff9a968c" .. spell.rank .. "|r") or "")
+        tooltip:AddDoubleLine(left, spell.cost > 0 and GetMoneyString(spell.cost, true) or "", 1, 1, 1, 1, 1, 1)
+        total = total + spell.cost
+    end
+    if #list > 1 and total > 0 then
+        local short = total > GetMoney()
+        tooltip:AddDoubleLine(ROW .. L["Total"], GetMoneyString(total, true), 0.64, 0.6, 0.53,
+            1, short and 0.3 or 1, short and 0.3 or 1)
+    end
+end
+
+-- Preview (/mui t, Toasts/Toasts.lua): three recommended ranks of the player's class as an example
+function T.DemoTooltip(tooltip)
+    local list = {}
+    for _, spell in ipairs(Data() and Data().spells or {}) do
+        local name = spell.f ~= "quest" and spell.a == "r" and spell.c and C_Spell.GetSpellName(spell.id)
+        if name then
+            list[#list + 1] = { name = name, icon = C_Spell.GetSpellTexture(spell.id), cost = spell.c,
+                rank = spell.rk and ((RANK or "Rank") .. " " .. spell.rk) or nil }
+            if #list == 3 then break end
+        end
+    end
+    TrainerTooltip(tooltip, list)
+end
+
+local function ReminderOn()
+    return ns.IS_FOREVER and ns.AddToast and ns.db.trainerReminder ~= false and T.AdviceOn()
+end
+
+-- show = put up a new toast; otherwise only update or remove the one that is up
+local function Remind(show)
+    if not (ns.AddToast and ReminderOn()) then return end
+    local list = OpenRecommended()
+    if #list == 0 then
+        if ns.RemoveToast then ns.RemoveToast(TOAST_KEY) end
+        return
+    end
+    if not show and not (ns.ToastShown and ns.ToastShown(TOAST_KEY)) then return end
+    ns.AddToast({
+        key = TOAST_KEY, title = L["Class trainer"], text = L["Recommended spells to learn: %d"]:format(#list),
+        icon = TRAINER_ICON, color = { 1, 0.82, 0 }, hold = 5, closable = true, tooltip = function(tt) TrainerTooltip(tt) end,
+        merge = function(old, new) old.text = new.text end,
+    })
+    if ns.char then ns.char.trainerToastLevel = UnitLevel("player") end
+end
+
+ns:On("PLAYER_LOGIN", "TrainerInfo.lua:495", function()
+    if not ns.IS_FOREVER then return end
+    -- spellbook and talents are only complete a moment after login; once per level
+    ns.After("Timer TrainerInfo.lua:498", 6, function()
+        if ns.char and ns.char.trainerToastLevel == UnitLevel("player") then return end
+        Remind(true)
+    end)
+    ns:On("PLAYER_LEVEL_UP", "TrainerInfo.lua:502", function()
+        ns.After("Timer TrainerInfo.lua:503", 2, function() Remind(true) end) -- spellbook updates a moment later
+    end)
+    -- learned at the trainer: count down, gone when all are learned
+    local pending
+    local function Learned()
+        if pending then return end
+        pending = true
+        ns.After("Timer TrainerInfo.lua:510", 0.5, function() pending = false; Remind(false) end)
+    end
+    ns:On("LEARNED_SPELL_IN_SKILL_LINE", "TrainerInfo.lua:512", Learned)
+    ns:On("SPELLS_CHANGED", "TrainerInfo.lua:513", Learned)
+end)
