@@ -751,15 +751,19 @@ end
 -- RestedXP's Active Targets / Active Items windows stay invisible and unclickable: their contents go
 -- into mUI's own quest item bar left of the tracker (Quests/Tracker.lua, ns.TrackerGuide.BarItems),
 -- same buttons as quest items. Their secure buttons are only made unclickable, out of combat.
+-- RestedXP sets both windows back to alpha 1 on every update (UpdateTargetFrame, UpdateItemFrame):
+-- this runs after each of them (hooks at login). Alpha also in combat, the mouse only out of combat.
 local function DockFrames()
     local addon = RXP()
     if not (addon and Enabled()) then return end
-    if InCombatLockdown() then return ns.AfterCombat(function() DockFrames() end) end
     local targets = addon.targeting and addon.targeting.activeTargetWindow and addon.targeting.activeTargetWindow.frame
     local items = addon.activeItemWindow and addon.activeItemWindow.frame
     for _, frame in ipairs({ targets, items }) do
+        if frame then frame:SetAlpha(0) end
+    end
+    if InCombatLockdown() then return ns.AfterCombat(function() DockFrames() end) end
+    for _, frame in ipairs({ targets, items }) do
         if frame then
-            frame:SetAlpha(0)
             frame:EnableMouse(false)
             for _, child in ipairs({ frame:GetChildren() }) do
                 if child:GetObjectType() == "Button" then child:EnableMouse(false) end
@@ -883,10 +887,16 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:860", function()
         ns.NewTicker("Timer RestedXP.lua:883", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
+            ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", function()
+                pcall(DockFrames) -- RestedXP made the window visible again
+                if ns.RefreshTracker then ns.RefreshTracker() end
+            end)
         end
         if addon and addon.targeting and type(addon.targeting.UpdateTargetFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:889", addon.targeting, "UpdateTargetFrame", function() if ns.RefreshTracker then ns.RefreshTracker() end end)
+            ns.Hook("Hook RestedXP.lua:889", addon.targeting, "UpdateTargetFrame", function()
+                pcall(DockFrames) -- RestedXP made the window visible again
+                if ns.RefreshTracker then ns.RefreshTracker() end
+            end)
         end
         -- new timer bars: invisible too while the tab is on, and shown in the tab
         if addon and type(addon.StartTimer) == "function" then

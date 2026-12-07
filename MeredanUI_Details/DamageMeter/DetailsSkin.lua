@@ -4,12 +4,19 @@
 -- window (instance.skin) while the switch is on; afterwards Details' own options stay usable.
 -- Window 1 sits where mUI's damage meter sits (top left, same width, 5 rows) and is locked - set on
 -- every login, like mUI's fixed layouts.
--- Switch: ns.db.detailsStyle (Dungeons & raids page, only while Details is active).
+-- Switch: ns.db.detailsStyle (Skins > Other addons, only while Details is active).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 -- integration: only while Details itself is loaded (OptionalDeps loads it first), else stay asleep
 if not C_AddOns.IsAddOnLoaded("Details") then return end
 ns.RegisterModule("Details") -- module MeredanUI_Details
+
+-- Title font for the skin, registered at load: Details builds its window titles at startup through
+-- LibSharedMedia, before our login code runs (registered later, every login fell back to LSM's default)
+do
+    local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+    if LSM then LSM:Register(LSM.MediaType.FONT, "mUI Title", ns.FontFor("display")) end
+end
 
 local SKIN = "MeredanUI"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -90,7 +97,6 @@ local function SkinTable()
         icon_on_top = true,
         icon_ignore_alpha = true,
         icon_titletext_position = { 2, 5 },
-        callback = function(_, instance) Border(instance) end,
 
         instance_cprops = {
             menu_icons_alpha = 0.92,
@@ -180,12 +186,15 @@ local installed = false
 local function Install()
     local Details = _G.Details
     if installed or not (Details and Details.InstallSkin and Details.IsLoaded and Details.IsLoaded()) then return end
-    -- the title font (Cinzel or mUI, setting "Heading font") and the shaded bar for Details' pickers
-    local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
-    if LSM then
-        LSM:Register(LSM.MediaType.FONT, "mUI Title", ns.FontFor("display"))
-    end
     installed = Details:InstallSkin(SKIN, SkinTable()) and true or false
+    -- Details no longer calls a skin's callback: a window switched to our skin later (new window,
+    -- Details' own options) gets its plate and shell here
+    if installed and Details.ChangeSkin then
+        -- windows inherit ChangeSkin from Details through their metatable
+        ns.Hook("DetailsSkin.lua", Details, "ChangeSkin", function(instance, name)
+            if name == SKIN and instance.baseframe then Border(instance) end
+        end)
+    end
 end
 
 -- Every open window gets the skin once; a window already on it just gets its border back
@@ -199,6 +208,9 @@ function ns.ApplyDetailsStyle()
         if instance and instance.baseframe then
             local outdated = (ns.char.detailsSkin or 0) < SKIN_VERSION
             if Styled() and (instance.skin ~= SKIN or outdated) then
+                -- ChangeSkin to the skin a window already has only refreshes and skips the skin's
+                -- values: an outdated window goes through another skin first
+                if instance.skin == SKIN then instance:ChangeSkin("Minimalistic") end
                 instance:ChangeSkin(SKIN)
             elseif not Styled() and instance.skin == SKIN then
                 instance:ChangeSkin("Minimalistic")

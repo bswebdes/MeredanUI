@@ -498,6 +498,7 @@ local function Finish(useDefaults)
     if ns.ApplyMouseoverCast then ns.ApplyMouseoverCast() end
     if st.chat and ns.SetupChat then ns.SetupChat() end
     for areaID, choice in pairs(st.others or {}) do ns.ChooseOtherAddon(areaID, choice) end
+    ns.SyncIntegrationModules(true)
     ReloadUI()
 end
 

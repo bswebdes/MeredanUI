@@ -3,7 +3,7 @@
 -- like mUI's bags, and the inventory where mUI's bags sit (bottom right above the micro menu).
 -- Bagnon's frames get visual regions only; the profile values (skin, colours, position) are
 -- Bagnon's own settings.
--- Switch: ns.db.bagnonStyle (Bags page, only while Bagnon is active). Like mUI's own windows the
+-- Switch: ns.db.bagnonStyle (Skins > Other addons, only while Bagnon is active). Like mUI's own windows the
 -- inventory has a fixed spot: set on every login and locked with Bagnon's own lock option.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -298,12 +298,14 @@ local function Register(Bagnon)
     })
 end
 
--- Profiles in use: the account-wide one plus the current character's own (if it has one)
+-- Profiles in use: the account-wide one plus the current character's own (if it has one). Bagnon
+-- resolves that itself (Bagnon.player.profile): on Forever its profiles are keyed by ruleset
+-- ("PvE", "RP-PvP" ...), not by realm name.
 local function Profiles(Bagnon)
-    local list = { Bagnon.sets and Bagnon.sets.global }
-    local realm = GetRealmName()
-    local own = Bagnon.sets and Bagnon.sets.profiles and Bagnon.sets.profiles[realm]
-    for _, profile in pairs(own or {}) do list[#list + 1] = profile end
+    local global = Bagnon.sets and Bagnon.sets.global
+    local list = { global }
+    local own = Bagnon.player and Bagnon.player.profile
+    if own and own ~= global then list[#list + 1] = own end
     return list
 end
 

@@ -19,7 +19,9 @@ ns.OTHER_ADDON_AREAS = {
         addons = { "Plater", "Platynator", "Kui_Nameplates", "TidyPlates_ThreatPlates" } },
     { id = "bags", module = "Bags", key = "bags", label = L["Bags & bank"],
         addons = { "Bagnon", "BetterBags", "AdiBags", "ArkInventory", "Baganator" } },
-    { id = "bossmods", module = "BossMods", key = "bossMods", label = L["Boss timers"],
+    -- not asked on Forever: mUI has no boss timers there (no encounter timeline), choosing mUI would
+    -- leave the player without any
+    { id = "bossmods", module = "BossMods", key = "bossMods", label = L["Boss timers"], retailOnly = true,
         addons = { "DBM-Core", "BigWigs" } },
     { id = "meter", module = "Combat", key = "damageMeter", label = L["Damage meter"],
         addons = { "Details", "Skada", "Recount" } },
@@ -88,7 +90,8 @@ function ns.OtherAddonsFound()
     local found = {}
     for _, area in ipairs(ns.OTHER_ADDON_AREAS) do
         -- the matching mUI module is switched off: nothing to choose, the other addon does the job
-        local name = (not area.module or ns.ModuleLoaded(area.module)) and ns.OtherAddonFor(area.id)
+        local name = not (area.retailOnly and ns.IS_FOREVER)
+            and (not area.module or ns.ModuleLoaded(area.module)) and ns.OtherAddonFor(area.id)
         if name then found[#found + 1] = { area = area, addon = name } end
     end
     return found

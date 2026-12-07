@@ -1507,14 +1507,16 @@ local PAGES = {
                     Help(L["Uses Blizzard's own boss data (encounter timeline and warnings), the same data boss mods get in Midnight. Bars left of the player frame, big abilities at the top centre. Pull timer: /pull 10. Which warnings you see is set in Blizzard's options (Gameplay > Combat > Boss warnings)."], true))
                 page:AddCheckbox(L["Warning sound before an ability"], On("bossModsSound"), Setter("bossModsSound"))
             end
-            if ns.ModuleLoaded("BossMods") and ns.OtherAddonFor("bossMods") == "BigWigs" then
-                if ns.IS_FOREVER then page:AddHeader(L["Boss timers"]) end
+            -- each boss mod that is loaded gets its switch (both can be installed at once)
+            local hasBigWigs = ns.ModuleLoaded("BossMods") and C_AddOns.IsAddOnLoaded("BigWigs")
+            local hasDBM = ns.ModuleLoaded("BossMods") and C_AddOns.IsAddOnLoaded("DBM-Core")
+            if ns.IS_FOREVER and (hasBigWigs or hasDBM) then page:AddHeader(L["Boss timers"]) end
+            if hasBigWigs then
                 page:AddCheckbox(L["BigWigs in the mUI look"], On("bigwigsStyle"), Setter("bigwigsStyle", function()
                     if ns.db.bigwigsStyle ~= false then ns.ApplyBigWigsProfile(true) end
                 end), Help(L["Bar style \"MeredanUI\": flat bars above your player frame, big bars top centre, mUI font."]))
             end
-            if ns.ModuleLoaded("BossMods") and ns.OtherAddonFor("bossMods") == "DBM-Core" then
-                if ns.IS_FOREVER then page:AddHeader(L["Boss timers"]) end
+            if hasDBM then
                 page:AddCheckbox(L["DBM in the mUI look"], On("dbmStyle"), Setter("dbmStyle", function()
                     if ns.db.dbmStyle ~= false then ns.ApplyDBMProfile(true) end
                 end), Help(L["Own DBM profile \"MeredanUI\": flat bars left of the player frame, big bars top centre, mUI font. Your old DBM profile stays."]))

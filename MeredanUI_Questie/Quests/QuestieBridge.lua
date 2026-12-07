@@ -385,14 +385,23 @@ function Bridge.IsFocused(questID)
     return q and q.db and q.db.char and q.db.char.TrackerFocus == questID or false
 end
 
+-- Questie's "update all quest icons" (showIcons): MapIconVisibility.ToggleQuestNotes since Questie 12.x
+-- (a dot function), QuestieQuest:ToggleQuestNotes before
+local function ToggleNotes()
+    local vis = Module("MapIconVisibility")
+    if vis and type(vis.ToggleQuestNotes) == "function" then return vis.ToggleQuestNotes end
+    local questMod = Module("QuestieQuest")
+    if questMod and type(questMod.ToggleQuestNotes) == "function" then return questMod.ToggleQuestNotes end
+end
+
 function Bridge.ToggleFocus(questID)
-    local utils, questMod = Module("TrackerUtils"), Module("QuestieQuest")
-    if not (utils and questMod and type(questMod.ToggleQuestNotes) == "function") then return end
+    local utils, notes = Module("TrackerUtils"), ToggleNotes()
+    if not (utils and notes) then return end
     if Bridge.IsFocused(questID) then
-        if type(utils.UnFocus) == "function" and pcall(utils.UnFocus, utils) then pcall(questMod.ToggleQuestNotes, true) end
+        if type(utils.UnFocus) == "function" and pcall(utils.UnFocus, utils) then pcall(notes, true) end
     elseif type(utils.FocusQuest) == "function" then
-        local ok, done = pcall(utils.FocusQuest, utils, questID)
-        if ok and done then pcall(questMod.ToggleQuestNotes, false) end
+        local ok, done = pcall(utils.FocusQuest, utils, questID, Quest(questID))
+        if ok and done then pcall(notes, false) end
     end
 end
 
@@ -403,13 +412,12 @@ function Bridge.IconsHidden(questID)
 end
 
 function Bridge.ToggleQuestIcons(questID)
-    local q, quest, questMod = G("Questie"), Quest(questID), Module("QuestieQuest")
-    if not (q and q.db and q.db.char and q.db.char.TrackerHiddenQuests and quest and questMod
-        and type(questMod.ToggleQuestNotes) == "function") then return end
+    local q, quest, notes = G("Questie"), Quest(questID), ToggleNotes()
+    if not (q and q.db and q.db.char and q.db.char.TrackerHiddenQuests and quest and notes) then return end
     local hide = not Bridge.IconsHidden(questID)
     quest.HideIcons = hide or nil
     q.db.char.TrackerHiddenQuests[questID] = hide or nil
-    pcall(questMod.ToggleQuestNotes, not hide)
+    pcall(notes, not hide)
 end
 
 -- Waypoint to a target ({ name, uiMapID, x, y (0-100) }): TomTom if loaded, else Blizzard's map pin

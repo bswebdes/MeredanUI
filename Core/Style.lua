@@ -76,7 +76,7 @@ end
 ns.DEFAULT_TEXTURE_PATH = STATUSBARS[ns.DEFAULT_TEXTURE]
 -- the shaded bar of the rune look, for other addons' texture pickers (Details, BigWigs ...)
 ns.SHADE_TEXTURE = "MeredanUI Shade"
-if LSM then LSM:Register(LSM.MediaType.STATUSBAR, ns.SHADE_TEXTURE, "Interface\\AddOns\\MeredanUI\\Media\\BarShade") end
+if LSM then LSM:Register(LSM.MediaType.STATUSBAR, ns.SHADE_TEXTURE, "Interface\\AddOns\\MeredanUI\\Media\\BarShade.tga") end -- with extension: BigWigs checks the path with C_UIFileAsset.IsKnownFile
 
 -- mUI fonts: based on Blue Highway (Raymond Larabie, CC0, renamed), Cyrillic from Overpass (OFL). Names/headings "mUI Bold",
 -- body text (chat, tooltips) "mUI Text" with +1% letter spacing, everything else "mUI".

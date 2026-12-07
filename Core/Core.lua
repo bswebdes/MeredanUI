@@ -123,6 +123,34 @@ function ns.SetModuleEnabled(area, on)
     if on then C_AddOns.EnableAddOn(name, UnitGUID("player")) else C_AddOns.DisableAddOn(name, UnitGUID("player")) end
 end
 
+-- Integration modules follow their addon in the addon list: unticked while the addon is missing or
+-- off, ticked again once it is back. Only boxes mUI unticked itself come back (ns.root.autoOffModules);
+-- a box the player unticked stays off. Takes effect after the next reload (login check, setup end).
+function ns.SyncIntegrationModules(quiet)
+    if not (ns.root and C_AddOns.DoesAddOnExist) then return end
+    local auto = ns.root.autoOffModules or {}
+    ns.root.autoOffModules = auto
+    local char = UnitGUID("player")
+    for _, entry in ipairs(ns.MODULE_AREAS) do
+        local area, label, addon = entry[1], entry[2], entry[3]
+        if addon and ns.ModuleAddon(area) then
+            local present = C_AddOns.DoesAddOnExist(addon)
+                and C_AddOns.GetAddOnEnableState(addon, char) > Enum.AddOnEnableState.None
+            local on = ns.ModuleEnabled(area)
+            if not present and on then
+                ns.SetModuleEnabled(area, false)
+                auto[area] = true
+            elseif present and not on and auto[area] then
+                ns.SetModuleEnabled(area, true)
+                auto[area] = nil
+                if not quiet then ns.Print(L["%s found: its mUI module is active after the next /reload."], label) end
+            elseif present and on then
+                auto[area] = nil
+            end
+        end
+    end
+end
+
 -- Half-finished update (old module folders next to a new base or the other way round): the parts
 -- don't fit together, errors would follow. One warning per login names the modules (ElvUI does
 -- the same for its folders).
@@ -1043,4 +1071,9 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1046", function() ns.After("Timer Core.lua:1046", 5, CheckModuleVersions) end)
+ns:On("PLAYER_LOGIN", "Core.lua:1046", function()
+    ns.After("Timer Core.lua:1046", 5, function()
+        CheckModuleVersions()
+        ns.SyncIntegrationModules()
+    end)
+end)
