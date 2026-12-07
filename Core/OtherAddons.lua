@@ -124,42 +124,18 @@ function ns.ChooseOtherAddon(areaID, choice)
     return false
 end
 
--- New-addon dialog -------------------------------------------------------------------------------
-
-local queue = {}
-
-StaticPopupDialogs["MEREDANUI_OTHER_ADDON"] = {
-    text = "%s",
-    button1 = "",   -- set to the addon's name before showing
-    button2 = "mUI",
-    OnAccept = function(_, data) ns.ChooseOtherAddon(data.area.id, "addon") end,
-    OnCancel = function(_, data, reason)
-        if reason == "clicked" and ns.ChooseOtherAddon(data.area.id, "mui") then ReloadUI() end
-    end,
-    OnHide = function() ns.After("Timer OtherAddons.lua:139", 0.2, function() if ns.ShowNextOtherAddon then ns.ShowNextOtherAddon() end end) end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = false,
-}
-
-function ns.ShowNextOtherAddon()
-    if InCombatLockdown() then return ns.AfterCombat(ns.ShowNextOtherAddon) end
-    local entry = table.remove(queue, 1)
-    if not entry then return end
-    local text = L["%s found (%s). Use it or mUI?"]:format(Title(entry.addon), entry.area.label)
-    StaticPopupDialogs["MEREDANUI_OTHER_ADDON"].button1 = Title(entry.addon)
-    StaticPopup_Show("MEREDANUI_OTHER_ADDON", text, nil, entry)
-end
-
--- After the setup only: ask once per newly found addon. Before the setup, its step asks.
+-- At login: integration modules follow their addons, then everything new goes into one window
+-- ("New addons found", Config/Setup.lua). After the setup only: before it, its step asks.
 ns:On("PLAYER_LOGIN", "OtherAddons.lua:155", function()
     ns.After("Timer OtherAddons.lua:156", 4, function()
+        local modules = ns.SyncIntegrationModules and ns.SyncIntegrationModules() or {}
         if not ns.char or not ns.char.setupDone then return end
         local asked = ns.char.otherAddons or {}
+        local entries = {}
         for _, entry in ipairs(ns.OtherAddonsFound()) do
             -- "hint": answered back when bar addons were only hinted at - ask properly now
-            if not asked[entry.addon] or asked[entry.addon] == "hint" then queue[#queue + 1] = entry end
+            if not asked[entry.addon] or asked[entry.addon] == "hint" then entries[#entries + 1] = entry end
         end
-        ns.ShowNextOtherAddon()
+        if ns.ShowFoundAddons then ns.ShowFoundAddons(entries, modules) end
     end)
 end)

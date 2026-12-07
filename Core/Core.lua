@@ -125,9 +125,9 @@ end
 
 -- Integration modules follow their addon in the addon list: unticked while the addon is missing or
 -- off, ticked again once it is back. Only boxes mUI unticked itself come back (ns.root.autoOffModules);
--- a box the player unticked stays off. Takes effect after the next reload (login check, setup end).
-function ns.SyncIntegrationModules(quiet)
-    if not (ns.root and C_AddOns.DoesAddOnExist) then return end
+-- a box the player unticked stays off. Takes effect after the next reload (login: Core/OtherAddons.lua, setup end).
+function ns.SyncIntegrationModules()
+    if not (ns.root and C_AddOns.DoesAddOnExist) then return {} end
     local auto = ns.root.autoOffModules or {}
     ns.root.autoOffModules = auto
     local char = UnitGUID("player")
@@ -150,18 +150,8 @@ function ns.SyncIntegrationModules(quiet)
             end
         end
     end
-    -- a reload needs a click of the player's own (blocked from a timer): one dialog with the button
-    if #found > 0 and not quiet then StaticPopup_Show("MEREDANUI_MODULES_RELOAD", table.concat(found, ", ")) end
+    return found -- names of integrations switched on again (shown in "New addons found")
 end
-StaticPopupDialogs["MEREDANUI_MODULES_RELOAD"] = {
-    text = L["%s found. Its mUI module is active after a reload."],
-    button1 = L["Reload UI"],
-    button2 = LATER or "Later",
-    OnAccept = function() ReloadUI() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-}
 
 -- Half-finished update (old module folders next to a new base or the other way round): the parts
 -- don't fit together, errors would follow. One warning per login names the modules (ElvUI does
@@ -1086,6 +1076,5 @@ end
 ns:On("PLAYER_LOGIN", "Core.lua:1074", function()
     ns.After("Timer Core.lua:1075", 5, function()
         CheckModuleVersions()
-        ns.SyncIntegrationModules()
     end)
 end)

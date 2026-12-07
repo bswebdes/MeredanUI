@@ -498,7 +498,7 @@ local function Finish(useDefaults)
     if ns.ApplyMouseoverCast then ns.ApplyMouseoverCast() end
     if st.chat and ns.SetupChat then ns.SetupChat() end
     for areaID, choice in pairs(st.others or {}) do ns.ChooseOtherAddon(areaID, choice) end
-    ns.SyncIntegrationModules(true)
+    ns.SyncIntegrationModules()
     ReloadUI()
 end
 
@@ -924,3 +924,108 @@ ns:On("PLAYER_LOGIN", "Setup.lua:923", function()
     if ns.char.setupDone then return end
     OpenWhenFree(3)
 end)
+
+-- "New addons found": one window for everything found at login (Core/OtherAddons.lua), in the
+-- setup's look: a row per area with mUI or the addon (the addon picked first), the integration
+-- modules mUI switched on, and one button. A reload only when something needs it; it has to be the
+-- player's click (blocked from a timer).
+local found
+local function FoundWindow()
+    if found then return found end
+    found = CreateFrame("Frame", "MeredanUIFoundAddons", UIParent)
+    found:SetWidth(420)
+    found:SetPoint("CENTER", 0, 80)
+    found:SetFrameStrata("DIALOG")
+    found:SetClampedToScreen(true)
+    found:EnableMouse(true)
+    found:SetMovable(true)
+    found:RegisterForDrag("LeftButton")
+    ns.SetScript(found, "OnDragStart", "OnDragStart Setup.lua:found", found.StartMoving)
+    ns.SetScript(found, "OnDragStop", "OnDragStop Setup.lua:found", found.StopMovingOrSizing)
+    UI.Box(found, ns.RuneBackground(0.98), true)
+    tinsert(UISpecialFrames, "MeredanUIFoundAddons")
+    ns.RuneFrame(found)
+    found.title = UI.Text(found, 15, "LEFT")
+    found.title:SetPoint("TOPLEFT", 16, -16)
+    found.title:SetText("Meredan|cff8ecbb4UI|r  ·  " .. L["New addons found"])
+    local headLine = found:CreateTexture(nil, "ARTWORK")
+    headLine:SetColorTexture(1, 1, 1, 0.08)
+    headLine:SetPoint("TOPLEFT", 0, -44)
+    headLine:SetPoint("TOPRIGHT", 0, -44)
+    headLine:SetHeight(1)
+    found.rows = {}
+    found.modules = UI.Text(found, 12, "LEFT", UI.MUTED)
+    found.modules:SetWidth(388)
+    found.button = UI.Button(found, L["Done"], function() found:Apply() end, 200)
+    found.button:SetPoint("BOTTOM", 0, 14)
+    return found
+end
+
+local function FoundRow(window, i)
+    local row = window.rows[i]
+    if row then return row end
+    row = CreateFrame("Frame", nil, window)
+    row:SetSize(388, 32)
+    row.label = UI.Text(row, 12, "LEFT", UI.MUTED)
+    row.label:SetPoint("LEFT")
+    row.mui = OptionButton(row)
+    row.addon = OptionButton(row)
+    for _, b in ipairs({ row.mui, row.addon }) do
+        b:SetSize(110, 28)
+        b.title:ClearAllPoints()
+        b.title:SetPoint("CENTER")
+    end
+    row.addon:SetPoint("RIGHT")
+    row.mui:SetPoint("RIGHT", row.addon, "LEFT", -6, 0)
+    window.rows[i] = row
+    return row
+end
+
+-- entries: { { area, addon } } from ns.OtherAddonsFound; modules: names of integrations switched on
+function ns.ShowFoundAddons(entries, modules)
+    entries, modules = entries or {}, modules or {}
+    if #entries == 0 and #modules == 0 then return end
+    if InCombatLockdown() then return ns.AfterCombat(function() ns.ShowFoundAddons(entries, modules) end) end
+    local window = FoundWindow()
+    local choices = {}
+    local function NeedsReload()
+        if #modules > 0 then return true end
+        for _, entry in ipairs(entries) do
+            if choices[entry.area.id] == "mui" then return true end
+        end
+        return false
+    end
+    local function Render()
+        local y = -56
+        for i, entry in ipairs(entries) do
+            local row, id = FoundRow(window, i), entry.area.id
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 16, y)
+            row.label:SetText(entry.area.label)
+            row.mui.title:SetText("mUI")
+            row.addon.title:SetText(ns.OtherAddonTitle(entry.addon))
+            row.mui:SetSelected(choices[id] == "mui")
+            row.addon:SetSelected(choices[id] ~= "mui")
+            ns.SetScript(row.mui, "OnClick", "OnClick Setup.lua:found mui", function() choices[id] = "mui" Render() end)
+            ns.SetScript(row.addon, "OnClick", "OnClick Setup.lua:found addon", function() choices[id] = "addon" Render() end)
+            row:Show()
+            y = y - 40
+        end
+        for i = #entries + 1, #window.rows do window.rows[i]:Hide() end
+        window.modules:ClearAllPoints()
+        window.modules:SetPoint("TOPLEFT", 16, y - 4)
+        window.modules:SetShown(#modules > 0)
+        window.modules:SetText(#modules > 0 and L["mUI modules for %s are switched on."]:format(table.concat(modules, ", ")) or "")
+        local textH = #modules > 0 and (window.modules:GetStringHeight() + 12) or 0
+        window:SetHeight(-y + textH + 60)
+        window.button:SetText(NeedsReload() and L["Apply & reload"] or L["Done"])
+    end
+    function window:Apply()
+        for _, entry in ipairs(entries) do ns.ChooseOtherAddon(entry.area.id, choices[entry.area.id] or "addon") end
+        local reload = NeedsReload()
+        self:Hide()
+        if reload then ReloadUI() end
+    end
+    Render()
+    window:Show()
+end
