@@ -486,9 +486,14 @@ local function CreateWindow()
     end)
     forceCheck:SetPoint("LEFT", allOff, "RIGHT", 16, 0)
 
-    reloadButton = UI.Button(window, RELOADUI or L["Reload UI"], function() ReloadUI() end, 150)
+    reloadButton = UI.Button(window, RELOADUI or L["Reload UI"], function() ReloadUI() end, 110)
     reloadButton:SetHeight(28)
     reloadButton:SetPoint("BOTTOMRIGHT", -PAD, 14)
+    -- the footer row must fit: "Load out of date addons" ran into the reload button (long
+    -- translations even more), so the window grows when the row needs more room
+    local need = PAD + allOn:GetWidth() + 6 + allOff:GetWidth() + 16 + forceCheck:GetWidth() + 16
+        + reloadButton:GetWidth() + PAD
+    if need > window:GetWidth() then window:SetWidth(math.ceil(need)) end
     reloadEdges = ns.AddBorder(reloadButton, true)
     for _, edge in ipairs(reloadEdges) do edge:SetVertexColor(unpack(UI.ACCENT)) end
 
