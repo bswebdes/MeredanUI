@@ -497,11 +497,11 @@ local function CreateWindow()
     reloadEdges = ns.AddBorder(reloadButton, true)
     for _, edge in ipairs(reloadEdges) do edge:SetVertexColor(unpack(UI.ACCENT)) end
 
-    ns.HookScript(window, "OnShow", "OnShow AddonList.lua:495", function()
+    ns.HookScript(window, "OnShow", "OnShow AddonList.lua:500", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
         Refresh()
     end)
-    ns.HookScript(window, "OnHide", "OnHide AddonList.lua:499", function()
+    ns.HookScript(window, "OnHide", "OnHide AddonList.lua:504", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
         UI.CloseList()
         C_AddOns.SaveAddOns()
@@ -515,7 +515,7 @@ local function Open()
 end
 ns.OpenAddonList = Open
 
-ns:On("PLAYER_LOGIN", "AddonList.lua:513", function()
+ns:On("PLAYER_LOGIN", "AddonList.lua:518", function()
     if not Enabled() or not AddonList then return end
     Snapshot()
     -- Blizzard's list: no panel management (ShowUIPanel then just calls Show), parked invisibly.
@@ -527,7 +527,7 @@ ns:On("PLAYER_LOGIN", "AddonList.lua:513", function()
     end
     Unmanage()
     AddonList:SetParent(hidden)
-    ns.Hook("Hook AddonList.lua:525", AddonList, "Show", function(self)
+    ns.Hook("Hook AddonList.lua:530", AddonList, "Show", function(self)
         self:Hide()
         Open()
     end)
