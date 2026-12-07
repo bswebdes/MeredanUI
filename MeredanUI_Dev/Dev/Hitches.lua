@@ -48,7 +48,7 @@ local function ProbeSink(name, ms, kb)
     AddGarbage(name, kb)
 end
 local merged = {}
-local function TopOf(store, prev)
+local function TopOf(store, prev, count)
     wipe(merged)
     for name, ms in pairs(prev) do merged[name] = ms end
     for name, ms in pairs(store) do merged[name] = (merged[name] or 0) + ms end
@@ -58,7 +58,7 @@ local function TopOf(store, prev)
     end
     table.sort(list, function(a, b) return a[2] > b[2] end)
     local out = {}
-    for i = 1, math.min(5, #list) do out[i] = list[i][1] .. " " .. Round(list[i][2]) end
+    for i = 1, math.min(count or 5, #list) do out[i] = list[i][1] .. " " .. Round(list[i][2]) end
     return table.concat(out, ", ")
 end
 
@@ -110,7 +110,9 @@ local function OnFrame(_, elapsed)
         local ok, line = pcall(function()
             local game = Profiler.GetApplicationMetric(Metric.LastTime)
             local addons = Profiler.GetOverallMetric(Metric.LastTime)
-            local events, parts = TopOf(frameEvents, prevEvents), TopOf(frameParts, prevParts)
+            -- long frames (map open, loading) list more parts: the top 5 hid the steps under the big wrappers
+            local many = ms >= 300 and 15 or 5
+            local events, parts = TopOf(frameEvents, prevEvents), TopOf(frameParts, prevParts, many)
             -- coverage: mUI's whole time (profiler) against what the probes named; the rest needs a new probe
             local cover = ""
             if frameSample and ns.PerfMuiTime then
@@ -275,7 +277,7 @@ local savedStartup
 ns:On("PLAYER_ENTERING_WORLD", function()
     if savedStartup then return end
     savedStartup = true
-    ns.After("Timer Hitches.lua:278", 1, function() pcall(SaveStartup) end) -- after every login handler ran
+    ns.After("Timer Hitches.lua:280", 1, function() pcall(SaveStartup) end) -- after every login handler ran
 end)
 
 ns.AddCommand("dev", nil, function(arg)

@@ -1592,14 +1592,16 @@ end
 
 -- Opening -----------------------------------------------------------------------------------------
 
+local BuildWindow = ns.PerfProbe("Map open: build window", function() CreateWindow() end)
+local ShowWindow = ns.PerfProbe("Map open: show", function() window:Show() end)
 local function Open(mapID)
-    if not window then CreateWindow() end
+    if not window then BuildWindow() end
     if window:IsShown() then
         if mapID then canvas:SetMapID(mapID) end
         return
     end
     canvas.wantedMap = mapID
-    window:Show()
+    ShowWindow()
 end
 
 -- Dungeon swirl click (Map/MapExtras.lua): show that dungeon's map
@@ -1621,7 +1623,7 @@ function ns.OpenWorldMap(mapID)
     if Enabled() then Open(mapID) elseif OpenWorldMap then OpenWorldMap(mapID) end
 end
 
-ns:On("PLAYER_LOGIN", "WorldMap.lua:1624", function()
+ns:On("PLAYER_LOGIN", "WorldMap.lua:1626", function()
     if not Enabled() then return end
     -- the window is built the first time it opens (Open): built at login it cost ~105 ms, and its
     -- pin layers (HereBeDragons, Questie) worked on zone and quest changes while nobody saw it
@@ -1635,7 +1637,7 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1624", function()
     end
     -- M and L open our window directly (override bindings; Blizzard's bindings stay untouched)
     local toggle = CreateFrame("Button", "MeredanUIWorldMapToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:1638", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:1640", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1646,8 +1648,8 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1624", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1649", BindKeys)
-    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:1650", Toggle) end
+    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1651", BindKeys)
+    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:1652", Toggle) end
     -- Redirect Blizzard's global openers (chat quest/waypoint links, dialogs ...) to our window. Only
     -- these global names, no methods on Blizzard frames. Deliberately NOT hooks like the other
     -- windows (Inspect, Collections, Friends): WorldMapFrame can't be parked (quest log and content
@@ -1673,11 +1675,11 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1624", function()
 
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
         "QUEST_TURNED_IN", "SUPER_TRACKING_CHANGED", "UNIT_QUEST_LOG_CHANGED" }) do
-        ns:On(event, "WorldMap.lua:1676", function() if window and window:IsShown() then RefreshLog() end end)
+        ns:On(event, "WorldMap.lua:1678", function() if window and window:IsShown() then RefreshLog() end end)
     end
     -- Focus changed elsewhere (tracker, map pin ...) while the map is open: collapse old quest, expand
     -- new one, scroll the list to it, show its zone. Nothing happens while the map is closed.
-    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:1680", function()
+    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:1682", function()
         if not (window and window:IsShown()) then return end
         local questID = C_SuperTrack.GetSuperTrackedQuestID()
         if listTracked then
@@ -1694,11 +1696,11 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1624", function()
     -- map follows the player on zone change (only while it shows the player's map)
     local playerMap = MapUtil.GetDisplayableMapForPlayer()
     for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "NEW_WMO_CHUNK" }) do
-        ns:On(event, "WorldMap.lua:1697", function()
+        ns:On(event, "WorldMap.lua:1699", function()
             local now = MapUtil.GetDisplayableMapForPlayer()
             if window and window:IsShown() and canvas:GetMapID() == playerMap and now ~= playerMap then canvas:SetMapID(now) end
             playerMap = now
         end)
     end
-    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:1703", function() if pinMode then SetPinMode(false) end end)
+    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:1705", function() if pinMode then SetPinMode(false) end end)
 end)

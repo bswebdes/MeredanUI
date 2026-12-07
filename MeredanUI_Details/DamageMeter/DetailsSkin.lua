@@ -296,7 +296,7 @@ ns.SetOnUpdate(driver, "OnUpdate DetailsSkin.lua:fade", function(_, delta)
 end)
 ns:On("PLAYER_REGEN_ENABLED", "DetailsSkin.lua:combat", function() combatEnd = GetTime() end)
 
-ns:On("PLAYER_LOGIN", "DetailsSkin.lua:291", function()
+ns:On("PLAYER_LOGIN", "DetailsSkin.lua:299", function()
     if not C_AddOns.IsAddOnLoaded("Details") then return end
     -- Details finishes loading its windows a moment after login
     local tries = 0
@@ -306,8 +306,8 @@ ns:On("PLAYER_LOGIN", "DetailsSkin.lua:291", function()
         if Details and Details.IsLoaded and Details.IsLoaded() then
             ns.ApplyDetailsStyle()
         elseif tries < 20 then
-            ns.After("Timer DetailsSkin.lua:301", 1, Try)
+            ns.After("Timer DetailsSkin.lua:309", 1, Try)
         end
     end
-    ns.After("Timer DetailsSkin.lua:304", 1, Try)
+    ns.After("Timer DetailsSkin.lua:312", 1, Try)
 end)
