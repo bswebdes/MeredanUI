@@ -173,6 +173,7 @@ local function UndercutHint()
 end
 
 local function Suggest(lowest, ownLowest)
+    if sell.SetNoOffers then sell.SetNoOffers(not (lowest or ownLowest)) end
     if sell.touched then return end
     local price
     if lowest then price = Undercut(lowest)
@@ -318,6 +319,7 @@ function AH.SetSellItem(loc)
     sell.offers.rows = sell.offers.rows or {}
     sell.offers:Fill({}, function() end)
     sell.offerCount:SetText("")
+    if sell.SetNoOffers then sell.SetNoOffers(false) end
     sell.hint:SetText(L["Loading …"])
     RefreshBags()
     QueryOffers()
@@ -596,7 +598,21 @@ function AH.CreateSellView(view)
         end
     end
     sell.LayoutUndercut()
-    sell.hint:SetPoint("LEFT", sell.undercut[#UNDERCUTS], "RIGHT", 10, 0)
+    sell.hint:SetWordWrap(false)
+    -- No offers: nothing to undercut, the buttons give way and the hint takes their place; otherwise
+    -- the hint sits right of them. Bounded on the right either way (long translations ran over the
+    -- form's edge).
+    function sell.SetNoOffers(none)
+        for _, b in ipairs(sell.undercut) do b:SetShown(not none) end
+        sell.hint:ClearAllPoints()
+        if none then
+            sell.hint:SetPoint("LEFT", sell.undercut[1], "LEFT", 0, 0)
+        else
+            sell.hint:SetPoint("LEFT", sell.undercut[#UNDERCUTS], "RIGHT", 10, 0)
+        end
+        sell.hint:SetPoint("RIGHT", content, "RIGHT", -16, 0)
+    end
+    sell.SetNoOffers(false)
     SyncUndercut()
 
     y = y - 64
