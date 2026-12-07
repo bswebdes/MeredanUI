@@ -1,6 +1,6 @@
 <!-- Project settings (CurseForge + Wago), not part of the description:
 Name: MeredanUI - WoW Forever UI
-Summary: All-in-one UI for WoW Forever. Unit frames, bars, bags, chat, dungeon maps with boss loot and class trainer help, in iron or bronze.
+Summary: All-in-one UI for WoW Forever, built from modules. Unit frames, bars, bags, chat, dungeon maps with boss loot and class trainer help, in iron or bronze.
 Main category: HUDs
 -->
 
@@ -10,7 +10,7 @@ Main category: HUDs
 > Your feedback is incredibly valuable, every bug report and idea directly shapes the addon. Found something? Open an issue on [GitHub](https://github.com/bswebdes/MeredanUI/issues) – a screenshot helps a lot.
 
 **MeredanUI** is an all-in-one interface for **WoW Forever** with a look of its own. Deep frames, warm colours and small gem accents, in cool iron or warm bronze.
-One addon, one look, one settings window (`/mui`).
+One download, one look, one settings window (`/mui`). Every part is its own module, so you can switch off what you don't need.
 
 ### Why mUI?
 Like many players, I used one of the big all-in-one UIs for years and knew it inside out. But with every expansion it grew more
@@ -29,13 +29,13 @@ The idea behind mUI:
 
 New features are welcome – as long as they're genuinely useful and don't bloat it.
 
-### New in 0.5
-- **A new look** for every frame and window, with iron or bronze frames and four colour themes
-- **Class animals** at the ends of the action bars, one for every class (or Blizzard's gryphons, or none)
-- **New tooltips** with an icon, clear rows and a slim health bar
-- **Level-up display** that shows the spells waiting at your class trainer and the class quest that is ready
-- **Class trainer help.** The spellbook gets a class trainer tab, and at the trainer a gem marks the ranks worth buying while leveling. Ranks you can skip are marked too
-- **Class quests at a glance** in the character window, done or still open, and one click opens the map with a pin
+### New in 0.9
+- **Modules.** mUI is now a base plus modules, still one download. Every area (unit frames, bags, map, chat and more) has its own checkbox in the addon list, and a module you switch off isn't loaded at all
+- **A new settings window** with a start page, search, tabs and a preview on every page
+- **Essentials, Comfort or Complete.** Pick how much mUI does for you. The setup asks once, and the settings show everything up to your tier
+- **Your addons in the mUI look.** Questie, RestedXP Guides and RareScanner show up on mUI's map and tracker. Bagnon, Details, Plater, Immersion, DBM and BigWigs get the mUI look. New addons are found at login, and you pick who does the job
+- **Plugins.** Other authors can write their own mUI modules with their own settings page. A short guide is on [GitHub](https://github.com/bswebdes/MeredanUI/blob/main/docs/MODULES.md)
+- **Bags** with protected items, a junk list and a BoE marker on gear that isn't bound yet
 
 ### Highlights
 - **Unit frames** for player, target, party and raid with a big name on top and health and power as numbers in the bar
@@ -49,8 +49,8 @@ New features are welcome – as long as they're genuinely useful and don't bloat
 - **Dungeon maps** for WoW Forever with bosses where they stand, their loot with drop chances, all dungeon quests and a **wishlist** with try-on
 - **Class trainer and class quests** for WoW Forever with leveling advice per spell rank
 - **Comfort helpers**, each with its own switch. Sparkle on herbs, ore and quest objects, class quest reminders, auto quests, summons, buff reminders, item counts across your characters
-- **Plays nice with other addons.** Bagnon, Details, Plater, DBM and BigWigs are picked up and styled to fit
-- **Setup wizard** with two styles (Classic / Comfort), profiles and layouts
+- **Plays nice with other addons.** Questie, RestedXP Guides, RareScanner, Bagnon, Details, Plater, Immersion, DBM and BigWigs are picked up and styled to fit
+- **Setup wizard** with three tiers (Essentials, Comfort, Complete), profiles and layouts
 
 ### Recommended: Questie
 MeredanUI works best together with **[Questie](https://github.com/Questie/Questie)**. It is built right in, so it feels like part of mUI.
@@ -67,7 +67,7 @@ MeredanUI works best together with **[Questie](https://github.com/Questie/Questi
 If you use the Wago app, MeredanUI sends anonymous statistics through Wago Analytics. That is which style, modules and helpers are switched on, and Lua errors from MeredanUI, so bugs get fixed even when nobody reports them. Nothing is sent without the Wago app.
 
 ### Languages
-English and German (deDE).
+English, German, French, Spanish, Italian and Portuguese.
 
 ### About this project
 MeredanUI is an **original addon**, written from scratch – it is **not a fork, port or edit** of another UI
@@ -115,7 +115,7 @@ The full list with license texts is in `CREDITS.txt` in the addon folder.
 > Dein Feedback ist Gold wert. Jede Fehlermeldung und jede Idee formt das Addon direkt mit. Etwas gefunden? Melde es auf [GitHub](https://github.com/bswebdes/MeredanUI/issues) – ein Screenshot hilft sehr.
 
 **MeredanUI** ist ein Komplett-Interface für **WoW Forever** mit eigenem Look. Tiefe Rahmen, warme Farben und kleine Edelstein-Akzente, in kühlem Eisen oder warmer Bronze.
-Ein Addon, ein Look, ein Einstellungsfenster (`/mui`). Komplett auf Deutsch verfügbar.
+Ein Download, ein Look, ein Einstellungsfenster (`/mui`). Jeder Teil ist ein eigenes Modul, das du abschalten kannst. Komplett auf Deutsch verfügbar.
 
 An alle Addon-Entwickler: Ich schätze eure Arbeit sehr. Ohne die Inspiration aus euren Addons gäbe es
 mUI nicht. Wenn ihr das Gefühl habt, dass in mUI etwas nicht in Ordnung ist, meldet euch bitte. Ich
