@@ -131,6 +131,7 @@ function ns.SyncIntegrationModules(quiet)
     local auto = ns.root.autoOffModules or {}
     ns.root.autoOffModules = auto
     local char = UnitGUID("player")
+    local found = {}
     for _, entry in ipairs(ns.MODULE_AREAS) do
         local area, label, addon = entry[1], entry[2], entry[3]
         if addon and ns.ModuleAddon(area) then
@@ -143,13 +144,24 @@ function ns.SyncIntegrationModules(quiet)
             elseif present and not on and auto[area] then
                 ns.SetModuleEnabled(area, true)
                 auto[area] = nil
-                if not quiet then ns.Print(L["%s found: its mUI module is active after the next /reload."], label) end
+                found[#found + 1] = label
             elseif present and on then
                 auto[area] = nil
             end
         end
     end
+    -- a reload needs a click of the player's own (blocked from a timer): one dialog with the button
+    if #found > 0 and not quiet then StaticPopup_Show("MEREDANUI_MODULES_RELOAD", table.concat(found, ", ")) end
 end
+StaticPopupDialogs["MEREDANUI_MODULES_RELOAD"] = {
+    text = L["%s found. Its mUI module is active after a reload."],
+    button1 = L["Reload UI"],
+    button2 = LATER or "Later",
+    OnAccept = function() ReloadUI() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
 
 -- Half-finished update (old module folders next to a new base or the other way round): the parts
 -- don't fit together, errors would follow. One warning per login names the modules (ElvUI does
