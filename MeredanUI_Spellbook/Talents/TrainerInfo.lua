@@ -442,7 +442,8 @@ local function TrainerTooltip(tooltip, list)
         tooltip:AddLine(ROW .. L["Recommended for:"] .. GAP(8) .. ("|T%s:14:14:0:1:64:64:5:59:5:59|t"):format(tostring(spec.icon))
             .. GAP(5) .. "|cffffffff" .. spec.name .. "|r", color[1], color[2], color[3])
     end
-    tooltip = ns.TooltipSection(tooltip)
+    -- plain lines: ns.TooltipSection only flushes on Blizzard's data tooltips, not on a free one like this
+    tooltip:AddLine(" ")
     local total = 0
     for _, spell in ipairs(list) do
         local left = ROW .. ("|T%s:16:16:0:0:64:64:5:59:5:59|t"):format(tostring(spell.icon)) .. GAP(6) .. spell.name
