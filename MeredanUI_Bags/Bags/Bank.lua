@@ -500,29 +500,30 @@ local function Refresh()
         if window:IsShown() then Layout() end
     end)
 end
+ns.RefreshBank = Refresh -- e.g. a plugin's bag badges changed
 
-ns:On("PLAYER_LOGIN", "Bank.lua:504", function()
+ns:On("PLAYER_LOGIN", "Bank.lua:505", function()
     if not Enabled() or C_AddOns.IsAddOnLoaded("BetterBags") then return end
     CreateWindow()
     ns.layoutFrames.bank = window
     -- park Blizzard's bank frame invisibly (don't close it, see above)
     if BankFrame then BankFrame:SetParent(hidden) end
 
-    ns:On("BANKFRAME_OPENED", "Bank.lua:511", function() window:Show() end)
-    ns:On("BANKFRAME_CLOSED", "Bank.lua:512", function() window:Hide() end)
-    ns:On("BAG_UPDATE_DELAYED", "Bank.lua:513", Refresh)
-    ns:On("PLAYERBANKSLOTS_CHANGED", "Bank.lua:514", Refresh)
-    ns:On("BANK_TABS_CHANGED", "Bank.lua:515", Refresh)
-    ns:On("BAG_CONTAINER_UPDATE", "Bank.lua:516", Refresh)
-    ns:On("PLAYER_MONEY", "Bank.lua:517", Refresh)
-    ns:On("ITEM_LOCK_CHANGED", "Bank.lua:518", function(_, bag, slot)
+    ns:On("BANKFRAME_OPENED", "Bank.lua:512", function() window:Show() end)
+    ns:On("BANKFRAME_CLOSED", "Bank.lua:513", function() window:Hide() end)
+    ns:On("BAG_UPDATE_DELAYED", "Bank.lua:514", Refresh)
+    ns:On("PLAYERBANKSLOTS_CHANGED", "Bank.lua:515", Refresh)
+    ns:On("BANK_TABS_CHANGED", "Bank.lua:516", Refresh)
+    ns:On("BAG_CONTAINER_UPDATE", "Bank.lua:517", Refresh)
+    ns:On("PLAYER_MONEY", "Bank.lua:518", Refresh)
+    ns:On("ITEM_LOCK_CHANGED", "Bank.lua:519", function(_, bag, slot)
         local button = bag and slot and buttons[bag] and buttons[bag][slot]
         if button and button:IsShown() then
             local info = C_Container.GetContainerItemInfo(bag, slot)
             SetItemButtonDesaturated(button, info and info.isLocked)
         end
     end)
-    ns:On("BAG_UPDATE_COOLDOWN", "Bank.lua:525", function()
+    ns:On("BAG_UPDATE_COOLDOWN", "Bank.lua:526", function()
         if not window:IsShown() then return end
         for _, list in pairs(buttons) do
             for _, button in pairs(list) do

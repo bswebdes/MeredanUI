@@ -543,7 +543,7 @@ local function Refresh(live)
     if not bar or not bar:IsShown() then return end
     live = live == true
     for _, cell in ipairs(cells) do
-        if cell:IsShown() and (not live or LIVE[cell.field.key]) then
+        if cell:IsShown() and (not live or LIVE[cell.field.key] or cell.field.live) then
             cell.text:SetText(cell.field.text())
             if cell.field.specIcon then
                 local icon
@@ -562,6 +562,18 @@ local function Refresh(live)
     if not live then Layout() end
 end
 
+-- Is a field switched on? Plugin and broker fields are off until the player picks them (a plugin
+-- can ask for on with enabled = true).
+local fieldByKey = {}
+function ns.InfoBarFieldOn(key)
+    local value = ns.db.infoBar.fields[key]
+    if value == nil then
+        local field = fieldByKey[key]
+        return field and field.defaultOn or false
+    end
+    return value and true or false
+end
+
 -- Lay out visible fields evenly across the bar
 function ns.UpdateInfoBar()
     if not bar then return end
@@ -570,7 +582,7 @@ function ns.UpdateInfoBar()
     bar.muiMouseover = mode == "mouseover"
     local shown = {}
     for _, cell in ipairs(cells) do
-        local on = ns.db.infoBar.fields[cell.field.key] and true or false
+        local on = ns.InfoBarFieldOn(cell.field.key)
         if cell.field.foreverOnly and not ns.IS_FOREVER then on = false end
         cell:SetShown(on)
         if on then shown[#shown + 1] = cell end
@@ -586,10 +598,11 @@ local function CreateCell(field)
     -- Icon left of the value; both centered together in the cell
     if field.icon then
         cell.icon = ns.UI.Icon(cell, field.icon, 12, ClassColor())
-    elseif field.specIcon then
+    elseif field.specIcon or field.texture then
         cell.icon = cell:CreateTexture(nil, "OVERLAY")
         cell.icon:SetSize(13, 13)
         cell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        if field.texture then cell.icon:SetTexture(field.texture) end
     end
     if cell.icon then
         cell.icon:SetPoint("LEFT")
@@ -601,22 +614,24 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:604", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:617", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
+        if field.onEnter then return field.onEnter(self) end -- broker: draws its own tooltip
         if field.tooltip then
             GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
-            field.tooltip()
+            field.tooltip(GameTooltip)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:612", function()
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:626", function(self)
         cell:SetAlpha(1)
+        if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.click then
-        if field.rightClick then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:618", function(self, button)
-            if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click() end
+        if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:633", function(self, button)
+            if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
         end)
     end
     return cell
@@ -634,28 +649,135 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:637", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:652", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:643", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:658", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:648", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:663", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:654", function()
+-- Fields of plugins and LibDataBroker data sources ------------------------------------------------
+-- They come after mUI's own fields. A field registered again (same key) keeps its cell and takes
+-- the new functions.
+
+local function AddField(field)
+    local old = fieldByKey[field.key]
+    fieldByKey[field.key] = field
+    if old then
+        for i, f in ipairs(FIELDS) do if f == old then FIELDS[i] = field end end
+        for _, cell in ipairs(cells) do
+            if cell.field == old then
+                cell.field = field
+                if field.texture and cell.icon and cell.icon.SetTexture then cell.icon:SetTexture(field.texture) end
+            end
+        end
+    else
+        FIELDS[#FIELDS + 1] = field
+        if bar then cells[#cells + 1] = CreateCell(field) end
+    end
+    if bar then ns.UpdateInfoBar() end
+end
+ns.AddInfoBarField = AddField
+
+-- A refresh on the next frame: brokers can change their text many times a second
+local refreshPending = false
+function ns.RefreshInfoBar()
+    if refreshPending then return end
+    refreshPending = true
+    ns.After("Timer InfoBar.lua:refresh", 0, function()
+        refreshPending = false
+        Refresh()
+    end)
+end
+
+-- LibDataBroker "data source" objects (Titan Panel and ChocolateBar show the same ones). Launchers
+-- are minimap buttons: they belong to the addon bar (Minimap/AddonBar.lua).
+local function BrokerText(object)
+    local text = object.text
+    if text == nil and object.value ~= nil then text = tostring(object.value) .. (object.suffix or "") end
+    return text ~= nil and tostring(text) or ""
+end
+
+local function AddBroker(name, object)
+    if type(name) ~= "string" or type(object) ~= "table" or object.type ~= "data source" then return end
+    local key = "broker:" .. name
+    if fieldByKey[key] then return end
+    AddField({
+        key = key, label = object.label or name, texture = object.icon, extra = true, anyButton = true,
+        text = function()
+            local ok, text = pcall(BrokerText, object)
+            return ok and text or ""
+        end,
+        onEnter = function(cell)
+            if object.OnEnter then
+                pcall(object.OnEnter, cell)
+            elseif object.OnTooltipShow then
+                GameTooltip:SetOwner(cell, "ANCHOR_TOP", 0, 4)
+                pcall(object.OnTooltipShow, GameTooltip)
+                GameTooltip:Show()
+            end
+        end,
+        onLeave = function(cell) if object.OnLeave then pcall(object.OnLeave, cell) end end,
+        click = function(cell, button) if object.OnClick then pcall(object.OnClick, cell, button) end end,
+    })
+end
+
+local brokersWatched = false
+local function ScanBrokers()
+    local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
+    if not ldb then return end
+    for name, object in ldb:DataObjectIterator() do AddBroker(name, object) end
+    if brokersWatched then return end
+    brokersWatched = true
+    local watcher = {}
+    ldb.RegisterCallback(watcher, "LibDataBroker_DataObjectCreated", function(_, name, object) AddBroker(name, object) end)
+    ldb.RegisterCallback(watcher, "LibDataBroker_AttributeChanged", function(_, name, attribute, value)
+        local field = fieldByKey["broker:" .. name]
+        if not field then return end
+        if attribute == "icon" then
+            for _, cell in ipairs(cells) do
+                if cell.field == field and cell.icon and cell.icon.SetTexture then cell.icon:SetTexture(value) end
+            end
+            field.texture = value
+        elseif (attribute == "text" or attribute == "value" or attribute == "suffix") and ns.InfoBarFieldOn(field.key) then
+            ns.RefreshInfoBar()
+        end
+    end)
+end
+
+-- Plugin and broker fields for the settings: { key, label }, plugins first
+function ns.InfoBarExtraFields()
+    ScanBrokers() -- a broker addon loaded on demand shows up here too
+    local list = {}
+    for _, field in ipairs(FIELDS) do
+        if field.extra then list[#list + 1] = { key = field.key, label = field.label, broker = field.key:find("^broker:") ~= nil } end
+    end
+    table.sort(list, function(a, b)
+        if a.broker ~= b.broker then return not a.broker end
+        return tostring(a.label):lower() < tostring(b.label):lower()
+    end)
+    return list
+end
+
+ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
     SaveMoney()
     bar = CreateFrame("Frame", "MeredanUIInfoBar", UIParent)
     bar:SetSize(ns.ExtraBarWidth(), ns.Snap(HEIGHT))
     bar:SetFrameStrata("LOW")
+    for _, field in ipairs(ns.pluginInfoFields or {}) do
+        if not fieldByKey[field.key] then AddField(field) end
+    end
+    ScanBrokers()
     for _, field in ipairs(FIELDS) do cells[#cells + 1] = CreateCell(field) end
 
     -- Bottom center, intentionally without the 25 px margin
@@ -666,11 +788,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:654", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:669", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:791", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:673", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:795", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -679,5 +801,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:682", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:804", function() Refresh() end)
 end
