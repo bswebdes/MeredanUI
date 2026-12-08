@@ -37,8 +37,12 @@ local function G(name) return _G[name] end
 -- mUI side -----------------------------------------------------------------------------------------
 
 -- Switches in ns.db; on while any of them is on. default = value of a key that is still unset.
+-- The same keys give the same table: entries of several addons for one mUI option share a row.
+local muiKeys = {}
 local function MuiKeys(keys, default)
-    return {
+    local id = table.concat(keys, ",") .. "=" .. tostring(default)
+    if muiKeys[id] then return muiKeys[id] end
+    muiKeys[id] = {
         get = function()
             for _, key in ipairs(keys) do
                 local v = ns.db[key]
@@ -51,6 +55,7 @@ local function MuiKeys(keys, default)
             for _, key in ipairs(keys) do ns.db[key] = on and true or false end
         end,
     }
+    return muiKeys[id]
 end
 
 -- Upgrade rating: a mode ("damage", "item") or "off"; legacy false counts as off
@@ -445,10 +450,10 @@ local function Chip(parent, check)
     else
         chip.text:SetPoint("CENTER")
     end
-    ns.SetScript(chip, "OnEnter", "OnEnter SharedFeatures.lua:448", function(self)
+    ns.SetScript(chip, "OnEnter", "OnEnter SharedFeatures.lua:453", function(self)
         if self.tip then UI.ShowHelp(self, self.tip) else self.hover:SetShown(not self.selected) end
     end)
-    ns.SetScript(chip, "OnLeave", "OnLeave SharedFeatures.lua:451", function(self)
+    ns.SetScript(chip, "OnLeave", "OnLeave SharedFeatures.lua:456", function(self)
         self.hover:Hide()
         if self.tip then UI.HideHelp() end
     end)
@@ -511,11 +516,11 @@ local function Name(line)
     mark:SetPoint("CENTER", 0, 0)
     mark:SetText("?")
     help:EnableMouse(true)
-    ns.SetScript(help, "OnEnter", "OnEnter SharedFeatures.lua:514", function(self)
+    ns.SetScript(help, "OnEnter", "OnEnter SharedFeatures.lua:519", function(self)
         mark:SetTextColor(unpack(UI.ACCENT))
         UI.ShowHelp(self, Where(line.row.entry))
     end)
-    ns.SetScript(help, "OnLeave", "OnLeave SharedFeatures.lua:518", function()
+    ns.SetScript(help, "OnLeave", "OnLeave SharedFeatures.lua:523", function()
         mark:SetTextColor(unpack(UI.MUTED))
         UI.HideHelp()
     end)
@@ -532,7 +537,7 @@ local function Line(index, parent)
     line.chips = {}
     for i = 1, 3 do
         local chip = Chip(line)
-        ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:535", function(self)
+        ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:540", function(self)
             if self.tip then return end -- locked
             line.row.pick = self.choice
             PaintRow(line.row)
@@ -567,7 +572,7 @@ local function GroupChip(line, i)
     local chip = line.chips[i]
     if chip then return chip end
     chip = Chip(line, true)
-    ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:570", function(self)
+    ns.SetScript(chip, "OnClick", "OnClick SharedFeatures.lua:575", function(self)
         local pick = line.row.pick
         if pick[self.choice] then
             local ticked = 0
@@ -747,8 +752,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:750", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:751", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:755", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:756", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUISharedFeatures")
     ns.RuneFrame(window)
@@ -826,11 +831,11 @@ local function AtLogin()
     if not (ns.char and ns.char.setupDone) then return end
     if Busy() then
         tries = tries + 1
-        if tries < TRIES then ns.After("Timer SharedFeatures.lua:829", WAIT, AtLogin) end
+        if tries < TRIES then ns.After("Timer SharedFeatures.lua:834", WAIT, AtLogin) end
         return
     end
     local open = Open()
     if #open > 0 then Show(open, false) end
 end
 
-ns:On("PLAYER_LOGIN", "SharedFeatures.lua:836", function() ns.After("Timer SharedFeatures.lua:836", 6, AtLogin) end)
+ns:On("PLAYER_LOGIN", "SharedFeatures.lua:841", function() ns.After("Timer SharedFeatures.lua:841", 6, AtLogin) end)
