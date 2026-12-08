@@ -423,9 +423,9 @@ end
 -- strips of neighbouring messages touch (each covers half of the gap), the text gets 12 px room
 -- on the left. Strips live in Blizzard's clipped line container, so they clip and
 -- hover-fade together with the text.
-local BG_LEFT, BG_RIGHT = 28, 96          -- gradient widths in px (Glass: 12/96; 12 looked hard here)
+local BG_LEFT, BG_RIGHT = 20, 96          -- gradient widths in px (Glass: 12/96; 12 looked hard here)
 local BG_COLOR = { 17 / 255, 17 / 255, 17 / 255 }
-local TEXT_LEFT, TEXT_RIGHT = 22, 36      -- text room inside the background
+local TEXT_LEFT, TEXT_RIGHT = 10, 36      -- text room inside the background (22 read as an indent, #165)
 local TEXT_LEFT_PLAIN = 0                 -- without a background: the text starts on the chat's edge
 local BG_ROOM = 6                         -- shade below the newest / above the oldest message
 local NEW_FADE = 0.3                      -- new message fades in while it slides in
