@@ -426,6 +426,7 @@ end
 local BG_LEFT, BG_RIGHT = 28, 96          -- gradient widths in px (Glass: 12/96; 12 looked hard here)
 local BG_COLOR = { 17 / 255, 17 / 255, 17 / 255 }
 local TEXT_LEFT, TEXT_RIGHT = 22, 36      -- text room inside the background
+local TEXT_LEFT_PLAIN = 0                 -- without a background: the text starts on the chat's edge
 local BG_ROOM = 6                         -- shade below the newest / above the oldest message
 local NEW_FADE = 0.3                      -- new message fades in while it slides in
 local REVEAL_FADE = 0.4                   -- hover: faded messages fade back in
@@ -712,10 +713,11 @@ LayoutLines = function(frame)
     if not lines or frame:GetInsertMode() == SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP then return end
     local spacing = CHAT_LINE_SPACING
     local channelGap = ns.Snap(CHANNEL_GAP)
-    -- room for the background around the text - always the same, so the chat never jumps when
-    -- the background is switched on or off
-    local x, room = ns.Snap(TEXT_LEFT), ns.Snap(BG_ROOM)
-    local width = frame:GetWidth() - ns.Snap(TEXT_LEFT + TEXT_RIGHT)
+    -- room for the background around the text; without a background the text starts on the edge
+    -- (the room alone looked like an indent, #165). Switching the background moves the text once.
+    local left = BackgroundStrength() > 0 and TEXT_LEFT or TEXT_LEFT_PLAIN
+    local x, room = ns.Snap(left), ns.Snap(BG_ROOM)
+    local width = frame:GetWidth() - ns.Snap(left + TEXT_RIGHT)
     local previous, previousKind
     for _, line in ipairs(lines) do
         local info = line.messageInfo
