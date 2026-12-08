@@ -774,6 +774,7 @@ local PAGES = {
             page:AddTitle(L["Nameplates"], ns.IS_FOREVER -- Forever: no Mythic+
                 and L["Enemy plates with priority colours, interrupt-ready cast bar and your debuffs. Friendly plates show names only."]
                 or L["Enemy plates with priority colours, interrupt-ready cast bar, Mythic+ percentage and your debuffs. Friendly plates show names only."])
+            if ns.SettingsPreview then ns.SettingsPreview.Add(page, "nameplates") end
             page:AddCheckbox(ModuleLabel(L["mUI nameplates"], "nameplates"), On("nameplates"), Setter("nameplates"), RELOAD)
             page:Break() -- the module switch stays on its own (never greyed out)
             -- Display: Blizzard's own nameplate toggles in one place (take effect immediately)

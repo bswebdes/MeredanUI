@@ -554,3 +554,210 @@ BUILDERS.unitframes = {
         end
     end,
 }
+
+-- Nameplates ----------------------------------------------------------------------------
+-- Mirrors Style() and the name row in MeredanUI_Nameplates/NamePlates/NamePlates.lua: one enemy
+-- plate as your target (larger, white arrows, accent glow) with level, elite dragon, cast bar,
+-- your debuffs, a purgeable buff and crowd control; beside it two friendly names (companion with
+-- its owner, NPC with its title) as mUI names draw them.
+local NP = { width = 170, health = 20, cast = 16, aura = 22, cc = 28, gap = 2, nameWidth = 130,
+    targetScale = 1.15, hostile = { 0.85, 0.1, 0.1 }, castColor = { 0.99, 0.8, 0 } }
+local NP_NAME_SIZE = { small = 12, medium = 14, large = 16 } -- "Name size" (friendly names)
+local NP_AURAS = {
+    debuffs = { { 132302, "18" }, { 136139, "9", 2 } },
+    buffs = { { 136075, "20", nil, "Magic", nil, true } },
+    cc = { { 136071, "6" } },
+}
+
+-- Row of icons from the anchor corner outward; returns a frame spanning them (hover region)
+local function PlateAuraRow(parent, list, size, point, relative, relPoint, x, y, grow)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(#list * (size + 2) - 2, size)
+    holder:SetPoint(point, relative, relPoint, x, y)
+    for i, data in ipairs(list) do
+        local icon = AuraIcon(holder, size, data)
+        icon:SetPoint(point, holder, point, (i - 1) * (size + 2) * grow, 0)
+    end
+    return holder
+end
+
+local function PlateSample(stage)
+    local p = {}
+    local px = ns.PixelSize()
+    local plate = CreateFrame("Frame", nil, stage)
+    plate:SetSize(NP.width, NP.health)
+    plate:SetScale(NP.targetScale) -- your target
+    p.plate = plate
+
+    local health = ns.CreateBar(plate, ns.Snap(NP.health))
+    health:SetSize(ns.Snap(NP.width), ns.Snap(NP.health))
+    health:SetPoint("CENTER")
+    health:SetStatusBarTexture(ns.MEDIA .. "BarShade")
+    health.muiShaded = true
+    health:SetMinMaxValues(0, 1)
+    health:SetValue(0.72)
+    ns.AddDeepShell(health, 0, { shadow = 4, shadowParent = plate })
+    p.health = health
+    local arrows = CreateFrame("Frame", nil, health)
+    arrows:SetAllPoints()
+    for _, side in ipairs({ { "RIGHT", "LEFT", -1, -math.pi / 2 }, { "LEFT", "RIGHT", 1, math.pi / 2 } }) do
+        local arrow = UI.Icon(arrows, "ChevronDown", NP.health + 8, { 1, 1, 1 })
+        arrow:SetPoint(side[1], health, side[2], side[3], 0)
+        arrow:SetRotation(side[4])
+    end
+    local glow = plate:CreateTexture(nil, "BACKGROUND")
+    glow:SetTexture(ns.MEDIA .. "Glow")
+    glow:SetPoint("TOPLEFT", health, "TOPLEFT", -30, 14)
+    glow:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 30, -14)
+    glow:SetVertexColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.7)
+    glow:SetBlendMode("ADD")
+
+    local name = ns.CreateText(health, 12, "LEFT", "OUTLINE")
+    name:SetTextColor(1, 1, 1)
+    p.name = name
+    local percent = ns.CreateText(health, 10, "RIGHT", "OUTLINE")
+    percent:SetPoint("RIGHT", -4, 0)
+    percent:SetText("72%")
+    p.percent = percent
+    local level = ns.CreateText(health, 10, "RIGHT", "OUTLINE")
+    level:SetPoint("RIGHT", health, "RIGHT", -ns.Snap(34), 0)
+    level:SetText(LevelColored(EnemyLevel()))
+    p.level = level
+    local classIcon = health:CreateTexture(nil, "OVERLAY", nil, 6)
+    classIcon:SetSize(16, 16)
+    classIcon:SetAtlas(ELITE_ATLAS)
+    classIcon:SetPoint("LEFT", health, "LEFT", 2, 0)
+    p.classIcon = classIcon
+
+    -- cast bar right below: icon left inside the shell, text in the bar, interrupt tick
+    local cast = ns.Snap(NP.cast)
+    local castbar = ns.CreateBar(plate, cast)
+    local castFrame = CreateFrame("Frame", nil, castbar)
+    castFrame:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -NP.gap - 6 * px)
+    castFrame:SetPoint("TOPRIGHT", health, "BOTTOMRIGHT", 0, -NP.gap - 6 * px)
+    castFrame:SetHeight(cast)
+    castFrame:SetFrameLevel(castbar:GetFrameLevel() + 2)
+    castbar:SetPoint("TOPLEFT", castFrame, "TOPLEFT", cast + px, 0)
+    castbar:SetPoint("BOTTOMRIGHT", castFrame, "BOTTOMRIGHT")
+    castbar.PostUpdateColor = nil
+    castbar:SetStatusBarTexture(ns.MEDIA .. "BarShade")
+    castbar.muiShaded = true
+    castbar:SetStatusBarColor(NP.castColor[1], NP.castColor[2], NP.castColor[3])
+    castbar:SetMinMaxValues(0, 1)
+    castbar:SetValue(0.55)
+    ns.AddDeepShell(castFrame, 0, { shadow = 4, shadowParent = castbar })
+    local icon = castFrame:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("TOPLEFT")
+    icon:SetSize(cast, cast)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetTexture(SpellIcon(SPELL_FIREBALL, 135812))
+    local divider = castFrame:CreateTexture(nil, "OVERLAY")
+    divider:SetColorTexture(0, 0, 0, 1)
+    divider:SetPoint("TOPLEFT", icon, "TOPRIGHT")
+    divider:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT")
+    divider:SetWidth(px)
+    local castText = ns.CreateText(castFrame, 11, "LEFT", "OUTLINE")
+    castText:SetPoint("LEFT", castbar, "LEFT", 4, 0)
+    castText:SetPoint("RIGHT", castbar, "RIGHT", -32, 0)
+    castText:SetText(SpellName(SPELL_FIREBALL, L["Test Spell"]))
+    local castTime = ns.CreateText(castFrame, 10, "RIGHT", "OUTLINE")
+    castTime:SetPoint("RIGHT", castbar, "RIGHT", -4, 0)
+    castTime:SetText("1.2")
+    local tick = castFrame:CreateTexture(nil, "OVERLAY", nil, 2)
+    tick:SetColorTexture(1, 1, 1, 1)
+    tick:SetWidth(2 * px)
+    local tickX = (ns.Snap(NP.width) - cast - px) * 0.8
+    tick:SetPoint("TOP", castbar, "TOPLEFT", tickX, 2 * px)
+    tick:SetPoint("BOTTOM", castbar, "BOTTOMLEFT", tickX, -2 * px)
+    p.castFrame = castFrame
+
+    -- auras: your debuffs top left, purgeable buffs top right, crowd control right of the plate
+    local auraY = NP.gap + 2 * px
+    p.debuffs = PlateAuraRow(plate, NP_AURAS.debuffs, NP.aura, "BOTTOMLEFT", health, "TOPLEFT", 0, auraY, 1)
+    p.buffs = PlateAuraRow(plate, NP_AURAS.buffs, NP.aura, "BOTTOMRIGHT", health, "TOPRIGHT", 0, auraY, -1)
+    p.cc = PlateAuraRow(plate, NP_AURAS.cc, NP.cc, "LEFT", health, "RIGHT", NP.gap + 2 * px, 0, 1)
+    return p
+end
+
+-- German genitive like the plates ("Koratals Begleiter"), else "Koratal's pet"
+local function PetTitle(owner)
+    if ns.LOCALE == "deDE" then
+        local ends = owner:lower():match("[sßxz]$") or owner:lower():match("tz$")
+        return (ends and (owner .. "'") or (owner .. "s")) .. " " .. L["Companion"]
+    end
+    return L["%s's pet"]:format(owner)
+end
+
+-- Friendly name with a second line (owner or title), centred like friendly plates
+local function FriendlySample(parent)
+    local s = {}
+    s.name = ns.CreateText(parent, 14, "CENTER", "OUTLINE")
+    s.name:SetTextColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3])
+    s.sub = ns.CreateText(parent, 10, "CENTER", "OUTLINE")
+    s.sub:SetTextColor(0.8, 0.8, 0.8)
+    s.sub:SetPoint("TOP", s.name, "BOTTOM", 0, -1)
+    -- hover spots: hidden with their text (mUI names off, line switched off)
+    s.nameSpot = CreateFrame("Frame", nil, parent)
+    s.nameSpot:SetAllPoints(s.name)
+    s.subSpot = CreateFrame("Frame", nil, parent)
+    s.subSpot:SetAllPoints(s.sub)
+    return s
+end
+
+local function UpdateFriendly(s, size, subline, mui, y)
+    ns.SetFont(s.name, size, "OUTLINE")
+    s.name:ClearAllPoints()
+    s.name:SetPoint("CENTER", s.name:GetParent(), "CENTER", 0, y + (subline and 6 or 0))
+    s.sub:SetText(subline or "")
+    s.sub:SetShown(subline ~= nil)
+    s.nameSpot:SetShown(mui)
+    s.subSpot:SetShown(mui and subline ~= nil)
+end
+
+BUILDERS.nameplates = {
+    module = "Nameplates", height = 112,
+    build = function(stage, Part)
+        local p = PlateSample(stage)
+        p.plate:SetPoint("CENTER", stage, "CENTER", -130 / NP.targetScale, -2 / NP.targetScale)
+        local friends = CreateFrame("Frame", nil, stage)
+        friends:SetSize(200, 90)
+        friends:SetPoint("CENTER", stage, "CENTER", 220, 0)
+        local pet, npc = FriendlySample(friends), FriendlySample(friends)
+        pet.name:SetText(L["Test Pet"])
+        npc.name:SetText(L["Innkeeper Farley"])
+
+        local plateLabels = { L["mUI nameplates"] }
+        Part(p.health, L["Health bar"], { L["Enemies"], L["mUI nameplates"] })
+        Part(p.castFrame, L["Cast bar"], plateLabels)
+        Part(p.debuffs, L["Debuffs"], plateLabels)
+        Part(p.buffs, L["Buffs"], plateLabels)
+        Part(p.cc, L["Crowd control"], plateLabels)
+        Part(p.name, L["Name"], plateLabels)
+        Part(p.level, L["Level"], plateLabels)
+        Part(p.classIcon, L["Rare and elite symbol"], L["Rare and elite symbol"])
+        Part(friends, L["Friendly names"], L["mUI names instead of Blizzard names"], nil, 0)
+        Part(pet.nameSpot, L["Name"], L["Name size"])
+        Part(pet.subSpot, L["Owner"], L["Owner below companions"])
+        Part(npc.nameSpot, L["Name"], L["Name size"])
+        Part(npc.subSpot, L["Title"], L["Title below NPC names"])
+        return function()
+            PaintBar(p.health, NP.hostile[1], NP.hostile[2], NP.hostile[3]) -- theme: empty part
+            -- [elite][name] ... [level] [percent], the name shortened to the rest
+            local elite = ns.db.plateClassification ~= false
+            p.classIcon:SetShown(elite)
+            local offset = elite and 20 or 4
+            local levelWidth = p.level:GetUnboundedStringWidth() + 4
+            p.name:ClearAllPoints()
+            p.name:SetPoint("LEFT", p.health, "LEFT", offset, 0)
+            local width = NP.nameWidth - (offset - 4) - levelWidth
+            p.name:SetWidth(width)
+            p.name:SetText(ns.ShortenName(L["Defias Pillager"], p.name, width))
+
+            local mui = ns.db.npMuiNames ~= false
+            friends:SetAlpha(mui and 1 or 0.35) -- off: Blizzard's own names instead
+            local size = NP_NAME_SIZE[ns.db.npNameSize or "medium"] or 14
+            UpdateFriendly(pet, size, ns.db.npPetOwner ~= false and PetTitle(PlayerName():match("^%S+") or PlayerName()) or nil, mui, 20)
+            UpdateFriendly(npc, size, ns.db.npNpcTitle ~= false and L["Innkeeper"] or nil, mui, -22)
+        end
+    end,
+}
