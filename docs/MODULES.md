@@ -98,6 +98,19 @@ Errors in `init`, `build` and on your settings page are caught and reported in t
 
 - `api.IsModuleLoaded(area)` tells you whether one of mUI's modules runs. The area is the folder name after `MeredanUI_`, for example `"Bags"` or `"Map"`. Ask from `init` on, as modules may load after your files.
 - `api.AfterCombat(fn)` runs `fn` now or right after combat. Use it for anything that touches protected frames.
+- `api.SetTalentTooltipHandler(fn)` lets your plugin write the description in mUI's talent tooltips (class talents and legacy). Needs `apiVersion = 2`. Pass `nil` to remove it; only one plugin can hold it.
+
+```lua
+api.SetTalentTooltipHandler(function(tooltip, talent)
+    -- talent = { entryID, rank, maxRanks, nextEntryID, nextRank }
+    -- rank is the learned rank (0 when no point is spent)
+    -- nextEntryID and nextRank are nil at max rank (legacy talents can use another entry for the next rank)
+    tooltip:AppendInfo("GetTraitEntry", talent.entryID, math.max(talent.rank, 1))
+    return true -- you added the description: mUI skips its own and the "Next rank:" block
+end)
+```
+
+  Return `false` (or nothing) to keep mUI's text. If your handler raises an error, mUI shows its own text and prints the error once.
 - `api.VERSION` is the API version of the installed mUI. It only grows, so code written for version 1 keeps working.
 
 ## Good to know

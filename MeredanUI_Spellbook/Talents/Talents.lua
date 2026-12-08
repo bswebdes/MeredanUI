@@ -182,8 +182,10 @@ local function ShowTooltip(button)
     GameTooltip:AddLine(L["Rank %d/%d"]:format(rank, max), unpack(ns.UI.MUTED))
     if node.entryID then
         GameTooltip_AddBlankLineToTooltip(GameTooltip)
-        GameTooltip:AppendInfo("GetTraitEntry", node.entryID, math.max(rank, 1))
-        if rank > 0 and rank < max then
+        local handled = ns.TalentTooltipHandled(GameTooltip, { entryID = node.entryID, rank = rank, maxRanks = max,
+            nextEntryID = rank < max and node.entryID or nil, nextRank = rank < max and rank + 1 or nil })
+        if not handled then GameTooltip:AppendInfo("GetTraitEntry", node.entryID, math.max(rank, 1)) end
+        if not handled and rank > 0 and rank < max then
             GameTooltip_AddBlankLineToTooltip(GameTooltip)
             GameTooltip:AddLine(L["Next rank:"], 1, 1, 1)
             GameTooltip:AppendInfo("GetTraitEntry", node.entryID, rank + 1)

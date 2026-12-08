@@ -824,10 +824,14 @@ local function NodeButton(page, i)
         GameTooltip:SetText(self.name or "", 1, 1, 1)
         GameTooltip:AddLine((TALENT_BUTTON_TOOLTIP_RANK_FORMAT or "%d/%d"):format(info.currentRank or 0, info.maxRanks or 0), 1, 1, 1)
         local entry = self.entry
-        if entry and entry.entryID and GameTooltip.AppendInfo then
+        local rank, max = info.currentRank or 0, info.maxRanks or 0
+        local nextEntry = rank < max and info.nextEntry or nil
+        local handled = entry and entry.entryID and ns.TalentTooltipHandled(GameTooltip, { entryID = entry.entryID,
+            rank = rank, maxRanks = max, nextEntryID = nextEntry and nextEntry.entryID, nextRank = nextEntry and nextEntry.rank })
+        if not handled and entry and entry.entryID and GameTooltip.AppendInfo then
             GameTooltip:AppendInfo("GetTraitEntry", entry.entryID, math.max(entry.rank or 1, 1))
         end
-        if info.nextEntry and (info.ranksPurchased or 0) > 0 and GameTooltip.AppendInfo then
+        if not handled and info.nextEntry and (info.ranksPurchased or 0) > 0 and GameTooltip.AppendInfo then
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(TALENT_BUTTON_TOOLTIP_NEXT_RANK or L["Next rank:"], 1, 1, 1)
             GameTooltip:AppendInfo("GetTraitEntry", info.nextEntry.entryID, info.nextEntry.rank)
