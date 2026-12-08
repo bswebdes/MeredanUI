@@ -110,7 +110,7 @@ local function CreateWindow()
     bar:SetStatusBarColor(unpack(UI.ACCENT))
     local back = bar:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
-    back:SetColorTexture(0.04, 0.04, 0.05, 1)
+    back:SetColorTexture(0.04, 0.04, 0.05, ns.PanelAlpha(1))
     ns.AddBorder(bar)
     ns.SetOnUpdate(bar, "OnUpdate ReadyCheck.lua:115", function(self)
         if not self.ends then return end

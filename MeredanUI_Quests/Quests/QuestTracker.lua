@@ -510,7 +510,7 @@ local function SkinChallengeBlock(block, header)
     bar:SetStatusBarColor(unpack(ns.UI.ACCENT))
     local back = bar:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
-    back:SetColorTexture(0, 0, 0, 0.5)
+    back:SetColorTexture(0, 0, 0, ns.PanelAlpha(0.5))
     ns.AddBorder(bar)
     -- marks: left of them the time for +3 / +2 is no longer enough
     for _, share in ipairs({ 0.4, 0.2 }) do

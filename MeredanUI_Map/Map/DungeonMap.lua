@@ -134,7 +134,7 @@ function view.Attach(holder, onChange)
     frame:Hide()
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.04, 0.03, 1)
+    bg:SetColorTexture(0.05, 0.04, 0.03, ns.PanelAlpha(1))
     view.art = CreateFrame("Frame", nil, frame)
     view.art:SetClipsChildren(true)
     -- artist credit (Santiago Reyes' maps), above the pins

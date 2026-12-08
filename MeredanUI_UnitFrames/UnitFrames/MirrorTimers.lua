@@ -29,7 +29,7 @@ local function Style(frame)
     bar:SetHeight(HEIGHT)
     local bg = bar:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(0.04, 0.04, 0.05, 0.9)
+    bg:SetColorTexture(0.04, 0.04, 0.05, ns.PanelAlpha(0.9))
     ns.AddThinShell(bar)
     -- Text centered inside the bar instead of the box below
     local text = frame.Text

@@ -190,7 +190,7 @@ local function CreateDetail()
     detail:EnableMouse(true)
     local bg = detail:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.03, 0.03, 0.03, 0.97) -- darker than other panels for readability
+    bg:SetColorTexture(0.03, 0.03, 0.03, ns.PanelAlpha(0.97)) -- darker than other panels for readability
     ns.RuneFrame(detail, { small = true })
     local pad = ns.Snap(8)
     detail.title = ns.CreateText(detail, 13, "LEFT", nil, "bold")

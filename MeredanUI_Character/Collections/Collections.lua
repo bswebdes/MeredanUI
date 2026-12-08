@@ -247,7 +247,7 @@ function C.Preview(parent)
     local panel = CreateFrame("Frame", nil, parent)
     local bg = panel:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.045, 0.055, 0.055, 1)
+    bg:SetColorTexture(0.045, 0.055, 0.055, ns.PanelAlpha(1))
     -- Blizzard's mount journal backdrop, zoomed past its corner ornaments, faded over the mUI ground
     local art = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
     art:SetAllPoints()
