@@ -237,7 +237,8 @@ end
 -- Events ------------------------------------------------------------------------------------------
 -- mUI tells plugins when something changes while playing. A profile switch always reloads the UI,
 -- so it needs no event: read your settings in init.
---   StyleChanged   look, material, colours or font changed (fn())
+--   StyleChanged   theme, background opacity or font changed (fn()); the frame material reloads
+--                  the UI instead
 --   LayoutChanged  the screen layout or the screen size changed; mUI placed its frames again
 --                  (fn(layoutID)). Out of combat only: in combat it comes once combat ends.
 local EVENTS = { StyleChanged = true, LayoutChanged = true }

@@ -191,7 +191,7 @@ Return `nil` for no badge, or `{ text, color, icon, position }` with a text or a
 
 | Event | When | `fn` gets |
 |---|---|---|
-| `"StyleChanged"` | the look, material, colours or font changed | nothing |
+| `"StyleChanged"` | the theme, the background opacity or the font changed | nothing |
 | `"LayoutChanged"` | the screen layout or the screen size changed and mUI placed its frames again (out of combat; in combat it comes once combat ends) | the layout ID |
 
 ```lua
@@ -200,7 +200,7 @@ api.On("StyleChanged", function()
 end)
 ```
 
-Switching the mUI profile always reloads the UI, so there is no event for it: read your settings in `init`.
+Switching the mUI profile or the frame material always reloads the UI, so there is no event for them: read your settings and colours in `init`.
 
 ## Commands
 
