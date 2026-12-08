@@ -56,7 +56,7 @@ local function SkinProgressBar(popup)
     back:SetFrameLevel(popup:GetFrameLevel())
     local bg = back:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.04, 0.04, 0.05, 1)
+    bg:SetColorTexture(0.04, 0.04, 0.05, ns.PanelAlpha(1))
     ns.AddBorder(back)
     local function Sync() back:SetShown(border:IsShown()) end
     for _, method in ipairs({ "Show", "Hide", "SetShown" }) do ns.Hook("Hook Dialogs.lua:62", border, method, Sync) end

@@ -81,7 +81,7 @@ local function Create()
     bar:SetStatusBarColor(unpack(ClassColor()))
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetColorTexture(0, 0, 0, ns.PanelAlpha(0.5))
     ns.AddThinShell(bar)
     -- Off hand: thin white strip at the bottom of the bar
     offhand = CreateFrame("StatusBar", nil, bar)

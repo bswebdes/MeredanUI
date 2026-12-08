@@ -228,7 +228,7 @@ local function SkinExpBar(bar)
     local UI = ns.UI
     FadeRegions(bar)
     local area = bar.FillArea
-    local track = Tex(bar, "BACKGROUND", -8, { 0.04, 0.04, 0.05, 0.85 })
+    local track = Tex(bar, "BACKGROUND", -8, { 0.04, 0.04, 0.05, ns.PanelAlpha(0.85) })
     track:SetPoint("LEFT", area, "LEFT")
     track:SetPoint("RIGHT", area, "RIGHT")
     track:SetHeight(14)
