@@ -2,6 +2,14 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.2", items = {
+        "World map: the mouse wheel zooms smoothly at the cursor, without fixed steps",
+        "RestedXP: without a chosen guide, the Guide tab in the quest tracker shows a Choose guide button with RestedXP's guide list in mUI's look. RestedXP only picks a guide by itself on level 1 characters",
+        "Quest window: a green arrow marks rewards that are better than what you wear or fill an empty slot",
+        "Chat keeps 1000 messages instead of 128, so a message you scrolled up to read no longer disappears in busy channels",
+        "Fixed: without right action bars the quest tracker sat too close to the screen edge, and after hiding the bars it only moved back after a reload",
+        "Fixed: \"New addons found\" and the end of the setup could fail to reload the interface. They now ask in a short dialog",
+    } },
     { version = "v0.9.1", items = {
         "Fixed: the \"Dark\" theme kept green health bars on the player and target frames after the first update, and mUI's own windows stayed brown",
         "Fixed: with the Air frame material, windows didn't line up with the micro menu",
@@ -51,24 +59,5 @@ ns.CHANGELOG = {
         "Settings: mUI's own windows (map, merchant, mailbox, auction house, spellbook and more) moved from Skins to Modules. Skins now only holds looks for Blizzard's windows",
         "Fixed: gold showed \"k\" for copper on English clients",
         "Fixed: when the auction house doesn't answer a full scan, mUI now says why and the button waits out the 15 minutes",
-    } },
-    { version = "v0.8.0", items = {
-        "Upgrade rating on WoW Forever: gear tooltips show the item's score, the gain over what you wear and its rank among everything you can get at your level (\"43% of best · #43 Back\"). The rank shows as text or as a bar, or not at all",
-        "Choose where the stat weights come from: mUI's own, a Pawn scale or Forever Leveling BiS. Edit mUI's weights per class and talent tree with the pencil next to the profile",
-        "/mui bis <slot> lists the best items you can get now for a slot",
-        "Settings > Tooltip has its own Upgrade rating group",
-        "Gold tooltip: only characters of your faction and ruleset count, with the faction and ruleset on top",
-        "Every search box has an X to clear it",
-        "RareScanner: its rare alert looks like an mUI toast and sits at the top of the toast column. Click to target still works as before",
-        "Spellbook: new display option to show only spells that aren't on any action bar",
-        "Bags: enchanters get a disenchant button in the bag window. Click it, then the item",
-        "mUI is now also in French, Spanish, Italian and Portuguese",
-        "Fixed: right-clicking bag items could stop working after opening the bags for the first time in combat",
-        "Fixed: the mail icon at the minimap stayed after reading the last letter",
-        "Fixed: gold taken from mail was reported twice",
-        "Fixed: \"This session\" in the gold tooltip counted all your gold after logging in",
-        "Fixed: a Lua error in the auction house after a failed search",
-        "Fixed: scrolling the settings could move a slider under the mouse, for example the button count of bar 8",
-        "Fixed: some addons showed up twice in the addon bar, or with a question mark",
     } },
 }
