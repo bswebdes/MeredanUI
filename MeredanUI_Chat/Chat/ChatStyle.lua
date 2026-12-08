@@ -92,6 +92,19 @@ local function ShowCopyWindow(title, text)
         box:SetTextColor(unpack(UI.TEXT))
         box:SetPoint("TOPLEFT")
         ns.SetScript(box, "OnEscapePressed", "OnEscapePressed ChatStyle.lua:94", function() copyWindow:Hide() end)
+        -- the text's height settles over several frames for long texts: follow it, or the end
+        -- can't be scrolled to
+        ns.SetScript(box, "OnSizeChanged", "OnSizeChanged ChatStyle.lua:copy", function(self)
+            scroll:SetContentHeight(self:GetHeight())
+            if copyWindow.toBottom then scroll:ScrollTo(self:GetHeight()) end
+        end)
+        -- keep the cursor in view (arrow keys, Ctrl+End, selecting with the keyboard)
+        ns.SetScript(box, "OnCursorChanged", "OnCursorChanged ChatStyle.lua:copy", function(_, _, y, _, height)
+            local top, view = scroll:GetVerticalScroll(), scroll:GetHeight()
+            if -y < top then scroll:ScrollTo(-y) elseif -y + height > top + view then scroll:ScrollTo(-y + height - view) end
+        end)
+        ns.SetScript(scroll, "OnMouseDown", "OnMouseDown ChatStyle.lua:copy", function() copyWindow.toBottom = nil end)
+        ns.HookScript(scroll, "OnMouseWheel", "OnMouseWheel ChatStyle.lua:copy", function() copyWindow.toBottom = nil end)
         copyWindow.box, copyWindow.scroll = box, scroll
     end
     local window, box = copyWindow, copyWindow.box
@@ -104,12 +117,13 @@ local function ShowCopyWindow(title, text)
     -- Width from the window size (the scroll child is still 0 wide on first open)
     box:SetWidth(window:GetWidth() - 34)
     box:SetMaxLetters(0)
+    window.toBottom = true -- newest lines in view until the player scrolls (OnSizeChanged)
     box:SetText(text)
     box:SetFocus()
     box:HighlightText()
     ns.After("Timer ChatStyle.lua:110", 0, function() -- text height is only known after layout
         window.scroll:SetContentHeight(box:GetHeight())
-        window.scroll:SetVerticalScroll(math.max(box:GetHeight() - window.scroll:GetHeight(), 0))
+        if window.toBottom then window.scroll:ScrollTo(box:GetHeight()) end
     end)
 end
 
@@ -224,6 +238,7 @@ end
 -- History survives /reload and logout (like Prat): last lines per character and chat frame
 -- are saved and restored on login. Protected lines never.
 local HISTORY_LINES = 200
+local CHAT_MAX_LINES = 1000 -- messages each chat frame keeps (Blizzard: 128)
 local FlashTab, OnNewMessage, LayoutLines -- defined below
 
 local function RecordLine(frame, text, r, g, b)
@@ -601,6 +616,9 @@ local function StyleChatFrame(frame)
     Kill(frame.ScrollBar)
     StyleTab(_G[name .. "Tab"])
     StyleEditBox(_G[name .. "EditBox"])
+    -- Blizzard keeps 128 messages: in busy channels the line being read scrolled away and Copy
+    -- chat had little to copy
+    if frame:GetMaxLines() < CHAT_MAX_LINES then frame:SetMaxLines(CHAT_MAX_LINES) end
     -- MUI font, size from MUI settings, shadow instead of a box
     ApplyChatFont(frame)
     frame:SetShadowOffset(1, -1)
