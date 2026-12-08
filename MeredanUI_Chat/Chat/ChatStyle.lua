@@ -181,7 +181,7 @@ ns.ShowLinkWindow = ShowLinkWindow -- also used by the quest tracker (Wowhead li
 -- stayed empty at 2500 px with 1000 messages kept), so only the newest messages that fit go in.
 local COPY_MAX_HEIGHT = 1900
 local copyMeasure
-local function FitsCopyWindow(text)
+local function LineHeight(text)
     if not copyMeasure then
         copyMeasure = UIParent:CreateFontString(nil, "BACKGROUND")
         copyMeasure:Hide()
@@ -189,26 +189,25 @@ local function FitsCopyWindow(text)
     copyMeasure:SetFont(ns.STYLE.font, ns.FontPx(12), "")
     copyMeasure:SetWidth(620 - 34) -- the copy box's width (ShowCopyWindow)
     copyMeasure:SetText(text)
-    return copyMeasure:GetStringHeight() <= COPY_MAX_HEIGHT
+    return copyMeasure:GetStringHeight()
 end
 
+-- newest first, each message measured on its own (wrapped lines add up), until the window is full:
+-- measuring the whole text over and over made opening slow
 local function CopyChat(frame)
-    local lines = {}
-    for i = 1, frame:GetNumMessages() do
+    local picked, height = {}, 0
+    for i = frame:GetNumMessages(), 1, -1 do
         local text = frame:GetMessageInfo(i)
-        if text and not issecretvalue(text) then lines[#lines + 1] = PlainText(text) end
-    end
-    local first = 1
-    if not FitsCopyWindow(table.concat(lines, "\n")) then
-        -- first line to keep: the smallest index whose tail still fits
-        local low, high = 2, #lines
-        while low < high do
-            local mid = math.floor((low + high) / 2)
-            if FitsCopyWindow(table.concat(lines, "\n", mid)) then high = mid else low = mid + 1 end
+        if text and not issecretvalue(text) then
+            local line = PlainText(text)
+            height = height + LineHeight(line ~= "" and line or " ")
+            if height > COPY_MAX_HEIGHT and #picked > 0 then break end
+            picked[#picked + 1] = line
         end
-        first = math.min(low, #lines)
     end
-    ShowCopyWindow(L["Chat history"] .. " – " .. (frame.name or ""), table.concat(lines, "\n", first))
+    local lines = {}
+    for k = #picked, 1, -1 do lines[#lines + 1] = picked[k] end
+    ShowCopyWindow(L["Chat history"] .. " – " .. (frame.name or ""), table.concat(lines, "\n"))
 end
 
 -- Clickable URLs -----------------------------------------------------------------------
