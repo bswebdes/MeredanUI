@@ -499,7 +499,9 @@ local function Finish(useDefaults)
     if st.chat and ns.SetupChat then ns.SetupChat() end
     for areaID, choice in pairs(st.others or {}) do ns.ChooseOtherAddon(areaID, choice) end
     ns.SyncIntegrationModules()
-    ReloadUI()
+    -- a reload right after the addon list changed is blocked (ADDON_ACTION_BLOCKED Reload): a fresh
+    -- click in the dialog does it (Core/SharedFeatures.lua)
+    StaticPopup_Show("MEREDANUI_SHARED_RELOAD")
 end
 
 local function CreateWindow()
@@ -1024,7 +1026,7 @@ function ns.ShowFoundAddons(entries, modules)
         for _, entry in ipairs(entries) do ns.ChooseOtherAddon(entry.area.id, choices[entry.area.id] or "addon") end
         local reload = NeedsReload()
         self:Hide()
-        if reload then ReloadUI() end
+        if reload then StaticPopup_Show("MEREDANUI_SHARED_RELOAD") end -- (see the setup's finish)
     end
     Render()
     window:Show()
