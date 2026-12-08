@@ -113,6 +113,82 @@ end)
   Return `false` (or nothing) to keep mUI's text. If your handler raises an error, mUI shows its own text and prints the error once.
 - `api.VERSION` is the API version of the installed mUI. It only grows, so code written for version 1 keeps working.
 
+## Toasts
+
+`api.ShowToast(def)` shows a toast in mUI's look, like the loot and trainer toasts. Needs `apiVersion = 2`.
+
+```lua
+api.ShowToast({
+    title = "My plugin",                -- small line on top
+    text = "Something happened",        -- the main line
+    icon = 134400,                      -- texture (file ID or path)
+    color = { 0.56, 0.8, 0.71 },        -- text colour, or quality = an item quality
+    key = "ready",                      -- optional: a toast with the same key updates the first one
+    sticky = true,                      -- optional: stays until the player closes it
+    tooltip = function(tooltip) tooltip:AddLine("More details") end, -- optional
+    onClick = function() print("clicked") end,                        -- optional
+})
+```
+
+It returns `false` when the player switched mUI's toasts off, so you can show your own message instead. `api.HideToast(key)` takes a toast away, `api.IsToastShown(key)` tells you whether it's still there. Keys are your own: they never collide with mUI's toasts.
+
+## Info bar
+
+`api.AddInfoBarField(def)` adds a field to mUI's info bar at the bottom of the screen. Needs `apiVersion = 2`.
+
+```lua
+api.AddInfoBarField({
+    key = "session",                     -- unique within your plugin
+    label = "Session time",              -- name in the settings
+    icon = 134400,                       -- optional texture
+    text = function() return "12 min" end,
+    tooltip = function(tooltip) tooltip:AddLine("Played this session") end, -- optional
+    onClick = function(button, mouseButton) end,                             -- optional
+    live = true,                         -- optional: read the text every second
+    enabled = false,                     -- optional: true = on until the player switches it off
+})
+```
+
+The player switches the field on under Settings › Minimap & info bar › Info bar. Without `live`, call `api.UpdateInfoBar()` when your text changes. Registering the same key again replaces the field.
+
+The info bar also lists every LibDataBroker data source, so addons with a broker display (as used by Titan Panel or ChocolateBar) can show up there without being an mUI plugin.
+
+## Item tooltips
+
+`api.AddItemTooltipLines(fn)` adds your lines to mUI's block on item tooltips, after mUI's own lines. Needs `apiVersion = 2`.
+
+```lua
+api.AddItemTooltipLines(function(lines, item)
+    -- item = { itemID, link }; link can be nil
+    if item.itemID == 6948 then
+        lines:AddLine("Takes you home", 0.8, 0.8, 0.8)
+        lines:AddDoubleLine("Uses", "12", 1, 1, 1, 1, 0.82, 0)
+    end
+end)
+```
+
+It runs while mUI's tooltip module is on (`api.IsModuleLoaded("Tooltip")`) and only on the main tooltips, not on the comparison tooltips.
+
+## Bag slots
+
+`api.AddBagBadge(fn)` puts a small badge on the slots of mUI's bag, bank and guild bank windows. Needs `apiVersion = 2`.
+
+```lua
+api.AddBagBadge(function(item)
+    -- item = { itemID, link, quality, count, bag, slot }; no bag and slot in the guild bank
+    -- the table is reused for every slot: read it, don't keep it
+    if item.quality == 0 then
+        return { text = "J", color = { 0.6, 0.6, 0.6 }, position = "TOP" }
+    end
+end)
+```
+
+Return `nil` for no badge, or `{ text, color, icon, position }` with a text or an icon. `position` is `"TOP"` (the default), `"CENTER"`, `"LEFT"`, `"RIGHT"`, `"BOTTOM"` or a corner. mUI's own marks sit in the corners: the upgrade arrow top left, "BoE" top right, the item level bottom left and the stack count bottom right. Call `api.RefreshBagBadges()` when your badges change. The slot buttons themselves stay mUI's, so a plugin can't break them in combat.
+
+## Errors in your functions
+
+mUI calls the functions you hand to these helpers on its own (tooltips, slots, info bar). If one of them raises an error, mUI prints it once in the chat and goes on without your part.
+
 ## Good to know
 
 - WoW Forever hides some combat values from addons (secret values). Check with `issecretvalue(v)` before you compare or calculate anything that comes from units or combat.

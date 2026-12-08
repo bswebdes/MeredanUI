@@ -845,7 +845,7 @@ local function NodeButton(page, i)
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(b, "OnLeave", "OnLeave Legacy.lua:844", function() GameTooltip:Hide() end)
+    ns.SetScript(b, "OnLeave", "OnLeave Legacy.lua:848", function() GameTooltip:Hide() end)
     page.nodes[i] = b
     return b
 end
@@ -967,14 +967,14 @@ local function CreateWindow()
     -- Positioned like all mUI windows (above the chat, else beside it), not centered, so it does not
     -- cover other windows
     window.extraRight = 46 -- tabs on the right (40 + 6): neighbor windows keep extra distance
-    ns.HookScript(window, "OnShow", "OnShow Legacy.lua:966", function()
+    ns.HookScript(window, "OnShow", "OnShow Legacy.lua:970", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         -- the client drops search results on every loading screen: re-run the search
         local text = pages.challenges and pages.challenges.search:GetText() or ""
         if text ~= "" then SetAchievementSearchString(text) end
         Refresh()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Legacy.lua:973", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE) end)
+    ns.HookScript(window, "OnHide", "OnHide Legacy.lua:977", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE) end)
 
     local top = ns.NPC_HEADER_BOTTOM + 18
     for key, build in pairs({ rewards = BuildRewards, challenges = BuildChallenges, tree = BuildTree }) do
@@ -999,13 +999,13 @@ local function CreateWindow()
         tab.active = ns.AddBorder(tab, true, 2)
         for _, e in ipairs(tab.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
         tab.key = t.key
-        ns.SetScript(tab, "OnEnter", "OnEnter Legacy.lua:998", function(self)
+        ns.SetScript(tab, "OnEnter", "OnEnter Legacy.lua:1002", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L[t.label], 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.SetScript(tab, "OnLeave", "OnLeave Legacy.lua:1003", function() GameTooltip:Hide() end)
-        ns.SetScript(tab, "OnClick", "OnClick Legacy.lua:1004", function()
+        ns.SetScript(tab, "OnLeave", "OnLeave Legacy.lua:1007", function() GameTooltip:Hide() end)
+        ns.SetScript(tab, "OnClick", "OnClick Legacy.lua:1008", function()
             current = t.key
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Refresh()
@@ -1026,11 +1026,11 @@ local function Toggle(force)
 end
 ns.ToggleLegacy = Toggle
 
-ns:On("PLAYER_LOGIN", "Legacy.lua:1025", function()
+ns:On("PLAYER_LOGIN", "Legacy.lua:1029", function()
     if not Enabled() then return end
     -- key binding (TOGGLELEGACYSYSTEM) and micro button open this window
     local toggle = CreateFrame("Button", "MeredanUILegacyToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Legacy.lua:1029", function() Toggle() end)
+    ns.SetScript(toggle, "OnClick", "OnClick Legacy.lua:1033", function() Toggle() end)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1039,6 +1039,6 @@ ns:On("PLAYER_LOGIN", "Legacy.lua:1025", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Legacy.lua:1038", BindKeys)
-    if LegacyMicroButton then ns.SetScript(LegacyMicroButton, "OnClick", "OnClick Legacy.lua:1039", function() Toggle() end) end
+    ns:On("UPDATE_BINDINGS", "Legacy.lua:1042", BindKeys)
+    if LegacyMicroButton then ns.SetScript(LegacyMicroButton, "OnClick", "OnClick Legacy.lua:1043", function() Toggle() end) end
 end)

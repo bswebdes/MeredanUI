@@ -87,6 +87,144 @@ function ns.TalentTooltipHandled(tooltip, talent)
     return false
 end
 
+-- A plugin function that mUI calls on its own (tooltips, bag slots, info bar): an error is reported
+-- once, then the call quietly returns nil, so a broken plugin can't spam the chat or stop mUI.
+local function Safe(label, fn)
+    local failed = false
+    return function(...)
+        local ok, result = pcall(fn, ...)
+        if ok then return result end
+        if not failed then
+            failed = true
+            Report(label, result)
+        end
+    end
+end
+
+local function Check(value, kind, message)
+    if type(value) ~= kind then error("MeredanUI_API." .. message, 3) end
+end
+
+-- Toasts ------------------------------------------------------------------------------------------
+-- A toast in mUI's look. def = { title, text, icon, color = { r, g, b }, quality, key, sticky,
+-- tooltip = function(tooltip), onClick = function() }. A key merges toasts: a second one with the
+-- same key updates the first. Returns false while mUI's toasts are off; show your own message then.
+local function ToastKey(key) return key ~= nil and ("plugin:" .. tostring(key)) or nil end
+
+local function ToastMerge(old, new)
+    old.title, old.text, old.icon, old.color, old.quality = new.title, new.text, new.icon, new.color, new.quality
+    old.tooltip, old.onClick = new.tooltip, new.onClick
+end
+
+function API.ShowToast(def)
+    Check(def, "table", "ShowToast: table expected")
+    if not ns.AddToast then return false end
+    local data = {
+        title = def.title ~= nil and tostring(def.title) or "",
+        text = def.text ~= nil and tostring(def.text) or "",
+        icon = def.icon,
+        color = type(def.color) == "table" and def.color or nil,
+        quality = tonumber(def.quality),
+        key = ToastKey(def.key),
+        hold = def.sticky and math.huge or nil, -- stays until the player closes it (X on hover)
+        closable = def.sticky and true or nil,
+        tooltip = type(def.tooltip) == "function" and Safe("toast tooltip", def.tooltip) or nil,
+        onClick = type(def.onClick) == "function" and Safe("toast click", def.onClick) or nil,
+        merge = ToastMerge,
+    }
+    return ns.AddToast(data)
+end
+
+function API.HideToast(key)
+    if ns.RemoveToast and key ~= nil then ns.RemoveToast(ToastKey(key)) end
+end
+
+function API.IsToastShown(key)
+    return key ~= nil and ns.ToastShown and ns.ToastShown(ToastKey(key)) or false
+end
+
+-- Info bar ----------------------------------------------------------------------------------------
+-- An own field in the info bar. def = { key, label, icon (texture), text = function() -> string,
+-- tooltip = function(tooltip), onClick = function(button, mouseButton), live, enabled }. The player
+-- switches it on in the settings (enabled = true: on until they switch it off). live: the text is
+-- read every second; otherwise call UpdateInfoBar when it changes.
+ns.pluginInfoFields = {}
+function API.AddInfoBarField(def)
+    Check(def, "table", "AddInfoBarField: table expected")
+    Check(def.key, "string", "AddInfoBarField: key missing")
+    Check(def.text, "function", "AddInfoBarField: text function missing")
+    local key = "plugin:" .. def.key
+    local text = Safe("info bar field " .. def.key, def.text)
+    local field = {
+        key = key, label = def.label ~= nil and tostring(def.label) or def.key, texture = def.icon,
+        text = function()
+            local value = text()
+            return value ~= nil and tostring(value) or ""
+        end,
+        tooltip = type(def.tooltip) == "function" and Safe("info bar tooltip " .. def.key, def.tooltip) or nil,
+        click = type(def.onClick) == "function" and Safe("info bar click " .. def.key, def.onClick) or nil,
+        anyButton = true, live = def.live == true, defaultOn = def.enabled == true, extra = true,
+    }
+    for i, old in ipairs(ns.pluginInfoFields) do
+        if old.key == key then table.remove(ns.pluginInfoFields, i) break end
+    end
+    ns.pluginInfoFields[#ns.pluginInfoFields + 1] = field
+    if ns.AddInfoBarField then ns.AddInfoBarField(field) end
+end
+
+function API.UpdateInfoBar()
+    if ns.RefreshInfoBar then ns.RefreshInfoBar() end
+end
+
+-- Item tooltips -----------------------------------------------------------------------------------
+-- Own lines in mUI's block on item tooltips, after mUI's lines. fn(lines, item): lines has
+-- AddLine(text, r, g, b, wrap) and AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb); item =
+-- { itemID, link }. Runs only while mUI's tooltip module is on, and only on the main tooltips.
+local tipSection
+local tipLines = {
+    AddLine = function(_, text, r, g, b, wrap)
+        if tipSection and text ~= nil then tipSection:AddLine(tostring(text), r, g, b, wrap) end
+    end,
+    AddDoubleLine = function(_, left, right, lr, lg, lb, rr, rg, rb)
+        if tipSection then
+            tipSection:AddDoubleLine(tostring(left or ""), tostring(right or ""), lr, lg, lb, rr, rg, rb)
+        end
+    end,
+}
+function API.AddItemTooltipLines(fn)
+    Check(fn, "function", "AddItemTooltipLines: function expected")
+    local safe = Safe("item tooltip", fn)
+    ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
+        if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end -- comparison tooltips are secure
+        local id = data and data.id
+        if not ns.Readable(id) or type(id) ~= "number" then return end
+        local link = data.hyperlink
+        if not ns.Readable(link) then link = nil end
+        tipSection = ns.TooltipSection(tooltip)
+        safe(tipLines, { itemID = id, link = link })
+        tipSection = nil
+    end)
+end
+
+-- Bag slots ---------------------------------------------------------------------------------------
+-- A badge on the slots of mUI's bag, bank and guild bank windows. fn(item) -> nil or { text, color =
+-- { r, g, b }, icon, position }; item = { itemID, link, quality, count, bag, slot } (no bag and slot
+-- in the guild bank), reused for every slot. position: "TOP" (default), "CENTER", "LEFT", "RIGHT",
+-- "BOTTOM" or a corner; mUI's own marks sit in the corners. The slot buttons stay mUI's: the badge
+-- is drawn on a layer of its own.
+ns.bagBadgeHandlers = {}
+function API.AddBagBadge(fn)
+    Check(fn, "function", "AddBagBadge: function expected")
+    ns.bagBadgeHandlers[#ns.bagBadgeHandlers + 1] = Safe("bag badge", fn)
+    API.RefreshBagBadges()
+end
+
+function API.RefreshBagBadges()
+    if ns.RefreshBags then ns.RefreshBags() end
+    if ns.RefreshBank then ns.RefreshBank() end
+    if ns.RefreshGuildBank then ns.RefreshGuildBank() end
+end
+
 -- The mUI look ------------------------------------------------------------------------------------
 API.UI = {
     Text = function(...) return ns.UI.Text(...) end,             -- (parent, size, justify, color)
@@ -116,7 +254,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:92", 0, function()
+    ns.After("Timer Plugins.lua:257", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -197,7 +335,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:173", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:338", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)
