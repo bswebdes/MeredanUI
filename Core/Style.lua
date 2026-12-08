@@ -440,9 +440,10 @@ end
 ns.BRONZE = { 0.72, 0.59, 0.36 }
 ns.RUNE_BG = { 0.086, 0.075, 0.059 } -- window background, refreshed in ApplySettings (obsidian: black-grey)
 -- Background for the big standalone windows (settings, setup, news): rune brown, or the material's
+-- The theme's window colour (a material with its own background overrides it, see ApplySettings):
+-- mUI's own windows used the brown alone and stayed brown in the "Dark" theme
 function ns.RuneBackground(alpha)
-    local panel = ns.Material().panel
-    local c = panel or { 0.086, 0.075, 0.059 }
+    local c = STYLE.panelColor or { 0.086, 0.075, 0.059 }
     return { c[1], c[2], c[3], ns.PanelAlpha(alpha) }
 end
 ns.SHADOW_TEXTURE = ns.MEDIA .. "Shadow"

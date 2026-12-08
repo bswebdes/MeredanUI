@@ -228,12 +228,17 @@ local function SetupHealthColors(health)
     health.colorHealth = true
     -- "class color" theme: pets wear their owner's class color (oUF colors them by reaction,
     -- pets are no players). Set before ShadeBar, which shades the final color.
-    health.PostUpdateColor = function(element, unit)
-        if not ns.STYLE.classHealth or not unit then return end
-        local owner = PetOwner(unit)
-        local class = owner and ns.Plain(UnitClassBase(owner))
-        local color = class and element.__owner.colors.class[class]
-        if color then element:SetStatusBarColor(color:GetRGB()) end
+    -- CreateBar's theme colouring (ns.ColorBarBackground: dark health, empty colour, lost health)
+    -- runs after it: replacing it left the "Dark" theme green after the first update
+    local themed = health.PostUpdateColor
+    health.PostUpdateColor = function(element, unit, ...)
+        if ns.STYLE.classHealth and unit then
+            local owner = PetOwner(unit)
+            local class = owner and ns.Plain(UnitClassBase(owner))
+            local color = class and element.__owner.colors.class[class]
+            if color then element:SetStatusBarColor(color:GetRGB()) end
+        end
+        if themed then themed(element, unit, ...) end
     end
 end
 
