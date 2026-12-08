@@ -488,7 +488,7 @@ local DEFAULTS = {
     debug = false,
     nameFormat = "first", -- names (Forever: first and last name): "first", "full", "firstInitial", "initialLast", "last"
     screenMargin = "medium", -- distance to the screen edge: "small" 15, "medium" 25, "large" 40 (Core/Style.lua)
-    panelOpacity = "normal", -- opacity of all mUI backgrounds: "solid", "normal", "light", "transparent" (Core/Style.lua)
+    panelOpacity = "normal", -- opacity of all mUI backgrounds: "normal", "light", "transparent" (Core/Style.lua)
     fontSize = "medium", -- font size of all mUI texts: "small", "medium", "large" (Core/Style.lua)
     layout = "melee", -- Core/Layouts.lua; melee DPS is the base
     theme = "class", -- "class", "dark" or "green"
@@ -760,7 +760,9 @@ local function MigrateSettings(db)
         end
         if db.auraTime == "bar" then db.auraTime = "below" end
     end
-    db.settingsVersion = 5
+    -- v6: background opacity "Solid" (100 %) is gone, only 7 % above the theme value
+    if version < 6 and db.panelOpacity == "solid" then db.panelOpacity = "normal" end
+    db.settingsVersion = 6
 end
 
 -- Short realm name: Forever's "CAMWOW EU5 Realm 10 RP" -> short "RP", long "EU5-10 RP".

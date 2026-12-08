@@ -342,7 +342,6 @@ local PAGES = {
             page:AddHeader(L["Colours & material"])
             page:AddDropdown(L["Background opacity"], function()
                 return {
-                    { value = "solid", label = L["Solid"] },
                     { value = "normal", label = L["Standard"] },
                     { value = "light", label = L["See-through"] },
                     { value = "transparent", label = L["Transparent"] },

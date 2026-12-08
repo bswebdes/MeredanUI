@@ -105,12 +105,11 @@ ns.BORDER_COLOR = BORDER_COLOR
 local registry = { texts = {}, bars = {}, panels = {} }
 
 -- Background opacity levels (windows, tooltips, unit frames ...); unlisted = theme value
-local PANEL_OPACITY = { solid = 1, light = 0.75, transparent = 0.4 }
+local PANEL_OPACITY = { light = 0.75, transparent = 0.4 }
 
 -- Window and skin backgrounds keep their own (near solid) value at "normal" and "transparent":
 -- windows are for reading, see-through only makes them busy. "Transparent" is for what lies open
--- on the screen (unit frames, bars, chat, minimap, tracker). "Solid" and "See-through" apply to
--- windows too. Read when they are built (the setting needs a reload).
+-- on the screen (unit frames, bars, chat, minimap, tracker). "See-through" applies to windows too. Read when they are built (the setting needs a reload).
 function ns.WindowAlpha(normal)
     local setting = ns.db and ns.db.panelOpacity
     if not setting or setting == "normal" or setting == "transparent" then return normal end
