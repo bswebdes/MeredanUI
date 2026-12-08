@@ -234,6 +234,113 @@ function API.RefreshBagBadges()
     if ns.RefreshGuildBank then ns.RefreshGuildBank() end
 end
 
+-- Events ------------------------------------------------------------------------------------------
+-- mUI tells plugins when something changes while playing. A profile switch always reloads the UI,
+-- so it needs no event: read your settings in init.
+--   StyleChanged   look, material, colours or font changed (fn())
+--   LayoutChanged  the screen layout or the screen size changed; mUI placed its frames again
+--                  (fn(layoutID)). Out of combat only: in combat it comes once combat ends.
+local EVENTS = { StyleChanged = true, LayoutChanged = true }
+local listeners = {}
+
+-- (API 2) Call fn when something in mUI changes: "StyleChanged" or "LayoutChanged".
+function API.On(event, fn)
+    if not EVENTS[event] then error("MeredanUI_API.On: unknown event " .. tostring(event), 2) end
+    Check(fn, "function", "On: function expected")
+    listeners[event] = listeners[event] or {}
+    table.insert(listeners[event], Safe("event " .. event, fn))
+end
+
+function ns.FirePluginEvent(event, ...)
+    for _, fn in ipairs(listeners[event] or {}) do fn(...) end
+end
+
+-- Commands ----------------------------------------------------------------------------------------
+-- (API 2) Add "/mui name": fn(rest) gets the text after it. help shows in /mui help. Names mUI uses
+-- itself (or another plugin took) are refused with a chat note.
+function API.AddCommand(name, help, fn)
+    Check(name, "string", "AddCommand: name missing")
+    Check(fn, "function", "AddCommand: function expected")
+    name = name:lower()
+    if not name:find("^[%w_-]+$") then error("MeredanUI_API.AddCommand: one word without spaces expected", 2) end
+    if ns.CommandExists(name) then return Report(name, L["this /mui command is already taken."]) end
+    ns.AddCommand(name, help ~= nil and tostring(help) or "", Safe("/mui " .. name, fn))
+end
+
+-- Map pins ----------------------------------------------------------------------------------------
+-- Markers on mUI's map window, on one map each. def = { key, mapID, x, y (0-1), icon, size,
+-- group, tooltip = function(tooltip), onClick = function(pin, mouseButton) }. The same key again
+-- moves or changes the pin. Without onClick a right-click goes up one map, like on mUI's own pins.
+-- Only while mUI's map module runs; addons using HereBeDragons-Pins show on mUI's map as well.
+ns.pluginMapPins = {}
+local function RefreshMapPins() if ns.RefreshPluginMapPins then ns.RefreshPluginMapPins() end end
+
+-- (API 2) Put a pin on mUI's map, or change the pin with this key.
+function API.AddMapPin(def)
+    Check(def, "table", "AddMapPin: table expected")
+    if def.key == nil then error("MeredanUI_API.AddMapPin: key missing", 2) end
+    Check(def.mapID, "number", "AddMapPin: mapID missing")
+    Check(def.x, "number", "AddMapPin: x missing (0-1)")
+    Check(def.y, "number", "AddMapPin: y missing (0-1)")
+    local key = tostring(def.key)
+    ns.pluginMapPins[key] = {
+        key = key, mapID = def.mapID, x = def.x, y = def.y, icon = def.icon or 134400,
+        size = tonumber(def.size) or 20, group = def.group,
+        tooltip = type(def.tooltip) == "function" and Safe("map pin tooltip", def.tooltip) or nil,
+        onClick = type(def.onClick) == "function" and Safe("map pin click", def.onClick) or nil,
+    }
+    RefreshMapPins()
+end
+
+-- (API 2) Take the pin with this key off the map.
+function API.RemoveMapPin(key)
+    if key == nil then return end
+    ns.pluginMapPins[tostring(key)] = nil
+    RefreshMapPins()
+end
+
+-- (API 2) Take all pins of a group off the map (the group you gave in AddMapPin).
+function API.RemoveMapPins(group)
+    if group == nil then return end
+    for key, pin in pairs(ns.pluginMapPins) do
+        if pin.group == group then ns.pluginMapPins[key] = nil end
+    end
+    RefreshMapPins()
+end
+
+-- Nameplate widgets -------------------------------------------------------------------------------
+-- An own display on mUI's enemy and friendly nameplates. def = { key, position = "BELOW" (default),
+-- "LEFT" or "RIGHT", create = function(widget), update = function(widget, unit) }. mUI gives each
+-- plate an empty frame per widget (widget): create builds your parts in it once per plate (plates are
+-- reused), update runs whenever a plate shows up and when you call UpdateNameplateWidgets. Hide the
+-- widget in update where it doesn't fit (friendly units, for example). WoW Forever hides some unit
+-- values from addons: check issecretvalue before you compare or calculate.
+ns.pluginNameplateWidgets = {}
+local NAMEPLATE_POSITIONS = { BELOW = true, LEFT = true, RIGHT = true }
+
+-- (API 2) Add an own display to mUI's nameplates.
+function API.AddNameplateWidget(def)
+    Check(def, "table", "AddNameplateWidget: table expected")
+    Check(def.key, "string", "AddNameplateWidget: key missing")
+    Check(def.update, "function", "AddNameplateWidget: update function missing")
+    local widget = {
+        key = "plugin:" .. def.key,
+        position = NAMEPLATE_POSITIONS[def.position] and def.position or "BELOW",
+        create = type(def.create) == "function" and Safe("nameplate widget " .. def.key, def.create) or nil,
+        update = Safe("nameplate widget " .. def.key, def.update),
+    }
+    for i, old in ipairs(ns.pluginNameplateWidgets) do
+        if old.key == widget.key then table.remove(ns.pluginNameplateWidgets, i) break end
+    end
+    ns.pluginNameplateWidgets[#ns.pluginNameplateWidgets + 1] = widget
+    API.UpdateNameplateWidgets()
+end
+
+-- (API 2) Run every widget's update again on the plates shown now (e.g. after UNIT_TARGET).
+function API.UpdateNameplateWidgets()
+    if ns.UpdateNameplateWidgets then ns.UpdateNameplateWidgets() end
+end
+
 -- The mUI look ------------------------------------------------------------------------------------
 API.UI = {
     Text = function(...) return ns.UI.Text(...) end,             -- (parent, size, justify, color)
@@ -263,7 +370,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:257", 0, function()
+    ns.After("Timer Plugins.lua:373", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -344,7 +451,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:338", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:454", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)

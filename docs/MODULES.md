@@ -185,6 +185,78 @@ end)
 
 Return `nil` for no badge, or `{ text, color, icon, position }` with a text or an icon. `position` is `"TOP"` (the default), `"CENTER"`, `"LEFT"`, `"RIGHT"`, `"BOTTOM"` or a corner. mUI's own marks sit in the corners: the upgrade arrow top left, "BoE" top right, the item level bottom left and the stack count bottom right. Call `api.RefreshBagBadges()` when your badges change. The slot buttons themselves stay mUI's, so a plugin can't break them in combat.
 
+## Events
+
+`api.On(event, fn)` calls `fn` when something in mUI changes while playing. Needs `apiVersion = 2`.
+
+| Event | When | `fn` gets |
+|---|---|---|
+| `"StyleChanged"` | the look, material, colours or font changed | nothing |
+| `"LayoutChanged"` | the screen layout or the screen size changed and mUI placed its frames again (out of combat; in combat it comes once combat ends) | the layout ID |
+
+```lua
+api.On("StyleChanged", function()
+    box.text:SetTextColor(unpack(api.Colors().heading)) -- follow mUI's new colours
+end)
+```
+
+Switching the mUI profile always reloads the UI, so there is no event for it: read your settings in `init`.
+
+## Commands
+
+`api.AddCommand(name, help, fn)` adds `/mui name`. Needs `apiVersion = 2`.
+
+```lua
+api.AddCommand("example", "Show the example box", function(rest)
+    -- rest is the text after the command, e.g. "on" for /mui example on
+    box:Show()
+end)
+```
+
+`help` shows in `/mui help`. The name is one word. Names mUI uses itself, or that another plugin took first, are refused with a note in the chat.
+
+## Map pins
+
+`api.AddMapPin(def)` puts a marker on mUI's map window. Needs `apiVersion = 2`.
+
+```lua
+api.AddMapPin({
+    key = "camp",                  -- your name for this pin; the same key again moves or changes it
+    mapID = 1429,                  -- the map it shows on (C_Map map ID)
+    x = 0.42, y = 0.65,            -- position on that map, 0 to 1
+    icon = 134400,                 -- texture
+    size = 20,                     -- optional, in pixels
+    group = "camps",               -- optional: remove a whole group at once
+    tooltip = function(tooltip) tooltip:AddLine("Camp") end,    -- optional
+    onClick = function(pin, mouseButton) end,                   -- optional
+})
+```
+
+`api.RemoveMapPin(key)` takes one pin away, `api.RemoveMapPins(group)` a whole group. A pin shows on its own map only, not on the zone or continent above it. Without `onClick`, a right-click on the pin goes up one map, like on mUI's own pins. Pins show while mUI's map module runs (`api.IsModuleLoaded("Map")`). Addons that draw through the HereBeDragons-Pins library show on mUI's map too.
+
+## Nameplate widgets
+
+`api.AddNameplateWidget(def)` adds your own display to mUI's nameplates. Needs `apiVersion = 2`.
+
+```lua
+api.AddNameplateWidget({
+    key = "target",
+    position = "BELOW",            -- "BELOW" (under the cast bar, default), "LEFT" or "RIGHT"
+    create = function(widget)      -- once per plate: build your parts in the empty frame
+        widget.text = api.CreateText(widget, 10, "CENTER")
+        widget.text:SetPoint("TOP")
+    end,
+    update = function(widget, unit) -- whenever a plate shows up, and on UpdateNameplateWidgets
+        if not UnitCanAttack("player", unit) then return widget:Hide() end
+        local name = UnitName(unit .. "target")
+        if issecretvalue(name) or name == nil then return widget:Hide() end -- issecretvalue first: even == nil fails on a secret
+        widget.text:SetText(name)
+    end,
+})
+```
+
+mUI gives each plate an empty frame per widget (`widget`). Plates are reused, so `create` runs once per plate and `update` every time the plate shows a new unit. Call `api.UpdateNameplateWidgets()` from your own events (for example `UNIT_TARGET`) to run `update` again on all plates shown now. Hide the widget in `update` where it doesn't fit. WoW Forever hides some unit values from addons: check `issecretvalue(v)` before you compare, calculate or show anything that comes from a unit. Widgets show while mUI's nameplate module runs (`api.IsModuleLoaded("Nameplates")`).
+
 ## Errors in your functions
 
 mUI calls the functions you hand to these helpers on its own (tooltips, slots, info bar). If one of them raises an error, mUI prints it once in the chat and goes on without your part.
