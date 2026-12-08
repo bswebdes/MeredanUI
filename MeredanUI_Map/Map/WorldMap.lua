@@ -311,6 +311,9 @@ local function CreateCanvas(parent)
         if methodName ~= "OnCanvasScaleChanged" then
             return MapCanvasMixin.CallMethodOnPinsAndDataProviders(self, methodName, ...)
         end
+        -- smooth zoom (Map/SmoothZoom.lua) running: pins and layers grow with the canvas, their
+        -- re-scale comes once when it settles
+        if self.muiZoomAnimating then return end
         self:CallMethodOnDataProviders(methodName, ...)
         -- while the zoom eases in (~8 frames per wheel step) the pins grow and shrink with the canvas;
         -- their own re-scale runs once, on the last step (Blizzard sets currentScale = targetScale
@@ -343,6 +346,7 @@ local function CreateCanvas(parent)
     if ns.AttachMapExtras then ns.AttachMapExtras(map, map.areaLabelProvider) end
     if ns.AttachWeaponMasters then ns.AttachWeaponMasters(map) end -- #51, Map/WeaponMasters.lua
     if ns.AttachPluginPins then ns.AttachPluginPins(map) end -- MeredanUI_API.AddMapPin, Map/PluginPins.lua
+    if ns.AttachSmoothZoom then ns.AttachSmoothZoom(map) end -- stepless wheel zoom, Map/SmoothZoom.lua
     return map
 end
 
