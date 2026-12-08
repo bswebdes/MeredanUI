@@ -1347,15 +1347,15 @@ local function CreateList()
         rowButton.text:SetJustifyH("LEFT")
         rowButton.text:SetWordWrap(false)
         rowButton.text:SetShadowOffset(1, -1)
-        ns.SetScript(rowButton, "OnEnter", "OnEnter Widgets.lua:1342", function(self)
+        ns.SetScript(rowButton, "OnEnter", "OnEnter Widgets.lua:1350", function(self)
             hover:SetShown(not self.inert)
             if self.tip then UI.ShowHelp(self, self.tip) end -- short explanation of this one entry
         end)
-        ns.SetScript(rowButton, "OnLeave", "OnLeave Widgets.lua:1346", function(self)
+        ns.SetScript(rowButton, "OnLeave", "OnLeave Widgets.lua:1354", function(self)
             hover:Hide()
             if self.tip then UI.HideHelp() end
         end)
-        ns.SetScript(rowButton, "OnClick", "OnClick Widgets.lua:1350", function(self)
+        ns.SetScript(rowButton, "OnClick", "OnClick Widgets.lua:1358", function(self)
             if self.inert then return end
             list.onSelect(self.value)
             if list.multi then -- checkbox list stays open, re-read entries
@@ -1380,7 +1380,7 @@ local function CreateList()
             action:SetPoint("RIGHT", -6 - (a - 1) * 20, 0)
             action.icon = action:CreateTexture(nil, "OVERLAY")
             action.icon:SetAllPoints()
-            ns.SetScript(action, "OnEnter", "OnEnter Widgets.lua:1375", function(self)
+            ns.SetScript(action, "OnEnter", "OnEnter Widgets.lua:1383", function(self)
                 hover:Show()
                 self.icon:SetVertexColor(unpack(UI.ACCENT))
                 if self.tooltip then
@@ -1389,12 +1389,12 @@ local function CreateList()
                     GameTooltip:Show()
                 end
             end)
-            ns.SetScript(action, "OnLeave", "OnLeave Widgets.lua:1384", function(self)
+            ns.SetScript(action, "OnLeave", "OnLeave Widgets.lua:1392", function(self)
                 hover:Hide()
                 self.icon:SetVertexColor(unpack(UI.MUTED))
                 GameTooltip:Hide()
             end)
-            ns.SetScript(action, "OnClick", "OnClick Widgets.lua:1389", function(self)
+            ns.SetScript(action, "OnClick", "OnClick Widgets.lua:1397", function(self)
                 list:Hide()
                 GameTooltip:Hide()
                 if self.onClick then self.onClick() end
@@ -1473,7 +1473,7 @@ local function CreateList()
         end
     end
 
-    ns.SetScript(list, "OnMouseWheel", "OnMouseWheel Widgets.lua:1467", function(self, delta)
+    ns.SetScript(list, "OnMouseWheel", "OnMouseWheel Widgets.lua:1476", function(self, delta)
         local maxOffset = math.max(#self.items - MAX_ROWS, 0)
         self.offset = math.min(math.max(self.offset - delta * 3, 0), maxOffset)
         self:Render()
@@ -1481,7 +1481,7 @@ local function CreateList()
 
     -- Clicking outside closes the list
     list:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(list, "OnEvent", "OnEvent Widgets.lua:1475", function(self)
+    ns.SetScript(list, "OnEvent", "OnEvent Widgets.lua:1484", function(self)
         if self:IsShown() and not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then
             self:Hide()
         end
@@ -1579,10 +1579,10 @@ function UI.LabelCheck(parent, label, onClick)
     end
     function button:GetChecked() return self.checked end
     button:SetMotionScriptsWhileDisabled(true)
-    ns.Hook("Hook Widgets.lua:1572", button, "SetEnabled", function(self, on)
+    ns.Hook("Hook Widgets.lua:1582", button, "SetEnabled", function(self, on)
         self:SetAlpha(on and 1 or 0.45)
     end)
-    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1575", function(self)
+    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1585", function(self)
         self:SetChecked(not self.checked)
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         if onClick then onClick(self, self.checked) end

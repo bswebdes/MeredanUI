@@ -82,7 +82,7 @@ local function Card(i)
     arrow:SetPoint("CENTER")
     arrow:SetDrawLayer("OVERLAY", 2)
     card.upgrade:Hide()
-    ns.SetScript(card, "OnEnter", "OnEnter Quest.lua:73", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Quest.lua:85", function(self)
         self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetQuestItem(self.kind, self.index)
@@ -91,11 +91,11 @@ local function Card(i)
         GameTooltip:Show()
         self.UpdateTooltip = self:GetScript("OnEnter") -- refresh compare when shift changes while hovering
     end)
-    ns.SetScript(card, "OnLeave", "OnLeave Quest.lua:82", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave Quest.lua:94", function(self)
         self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD))
         GameTooltip:Hide()
     end)
-    ns.SetScript(card, "OnClick", "OnClick Quest.lua:86", function(self)
+    ns.SetScript(card, "OnClick", "OnClick Quest.lua:98", function(self)
         if HandleModifiedItemClick(GetQuestItemLink(self.kind, self.index)) then return end
         if self.kind == "choice" then
             choice = self.index
@@ -347,8 +347,8 @@ local function CreateWindow()
     footerNote = UI.Text(window, 12, "LEFT", UI.MUTED)
     footerNote:SetPoint("BOTTOMLEFT", PAD, 21)
 
-    ns.HookScript(window, "OnShow", "OnShow Quest.lua:334", function() PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end)
-    ns.HookScript(window, "OnHide", "OnHide Quest.lua:335", function()
+    ns.HookScript(window, "OnShow", "OnShow Quest.lua:350", function() PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end)
+    ns.HookScript(window, "OnHide", "OnHide Quest.lua:351", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE)
         GameTooltip:Hide()
         if ns.StillInteracting("QuestGiver", QuestFrame) then CloseQuest() end -- only our own, still running interaction
@@ -356,7 +356,7 @@ local function CreateWindow()
 end
 
 local function ShowMode(newMode)
-    ns.After("Timer Quest.lua:343", 0, function()
+    ns.After("Timer Quest.lua:359", 0, function()
         -- Blizzard decides: only if its parked frame actually opened
         if not QuestFrame:IsShown() then return end
         mode = newMode
@@ -373,7 +373,7 @@ local function ShowMode(newMode)
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Quest.lua:360", function()
+ns:On("PLAYER_LOGIN", "Quest.lua:376", function()
     if not Enabled() or not QuestFrame then return end
     CreateWindow()
     -- Park invisibly: Blizzard only checks IsShown, and OnShow/OnHide do not fire while parked
@@ -392,17 +392,17 @@ ns:On("PLAYER_LOGIN", "Quest.lua:360", function()
             frame:SetParent(hidden)
         end
     end
-    ns:On("QUEST_DETAIL", "Quest.lua:379", function() ShowMode("detail") end)
-    ns:On("QUEST_PROGRESS", "Quest.lua:380", function() ShowMode("progress") end)
-    ns:On("QUEST_COMPLETE", "Quest.lua:381", function() ShowMode("complete") end)
-    ns:On("QUEST_FINISHED", "Quest.lua:382", function() if window:IsShown() then window:Hide() end end)
-    ns:On("QUEST_ITEM_UPDATE", "Quest.lua:383", function() if window:IsShown() then Layout() end end)
+    ns:On("QUEST_DETAIL", "Quest.lua:395", function() ShowMode("detail") end)
+    ns:On("QUEST_PROGRESS", "Quest.lua:396", function() ShowMode("progress") end)
+    ns:On("QUEST_COMPLETE", "Quest.lua:397", function() ShowMode("complete") end)
+    ns:On("QUEST_FINISHED", "Quest.lua:398", function() if window:IsShown() then window:Hide() end end)
+    ns:On("QUEST_ITEM_UPDATE", "Quest.lua:399", function() if window:IsShown() then Layout() end end)
     -- item data comes in bursts: one layout per frame
     local layoutPending
-    ns:On("GET_ITEM_INFO_RECEIVED", "Quest.lua:386", function()
+    ns:On("GET_ITEM_INFO_RECEIVED", "Quest.lua:402", function()
         if layoutPending or not window:IsShown() then return end
         layoutPending = true
-        ns.After("Timer Quest.lua:389", 0, function()
+        ns.After("Timer Quest.lua:405", 0, function()
             layoutPending = nil
             if window:IsShown() then Layout() end
         end)
