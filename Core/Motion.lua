@@ -67,9 +67,13 @@ function Motion.Open(frame)
     group:Play()
 end
 
--- A window of mUI's own: opens with Motion.Open every time it's shown.
+-- A window of mUI's own: opens with Motion.Open every time it's shown. Hooked a frame later: the
+-- code building the window often sets its OnShow script afterwards (bags, bank, settings), and a
+-- SetScript would throw a hook added before it away.
 function Motion.Window(frame)
     if not frame or frame.muiMotion then return end
     frame.muiMotion = true
-    ns.HookScript(frame, "OnShow", "OnShow Motion.lua:window", Motion.Open)
+    ns.After("Timer Motion.lua:window", 0, function()
+        ns.HookScript(frame, "OnShow", "OnShow Motion.lua:window", Motion.Open)
+    end)
 end
