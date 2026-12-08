@@ -177,14 +177,38 @@ local function ShowLinkWindow(url)
 end
 ns.ShowLinkWindow = ShowLinkWindow -- also used by the quest tracker (Wowhead link)
 
--- Copy the history of the given chat frame
+-- Copy the history of the given chat frame. A very tall text block isn't drawn (the copy window
+-- stayed empty at 2500 px with 1000 messages kept), so only the newest messages that fit go in.
+local COPY_MAX_HEIGHT = 1900
+local copyMeasure
+local function FitsCopyWindow(text)
+    if not copyMeasure then
+        copyMeasure = UIParent:CreateFontString(nil, "BACKGROUND")
+        copyMeasure:Hide()
+    end
+    copyMeasure:SetFont(ns.STYLE.font, ns.FontPx(12), "")
+    copyMeasure:SetWidth(620 - 34) -- the copy box's width (ShowCopyWindow)
+    copyMeasure:SetText(text)
+    return copyMeasure:GetStringHeight() <= COPY_MAX_HEIGHT
+end
+
 local function CopyChat(frame)
     local lines = {}
     for i = 1, frame:GetNumMessages() do
         local text = frame:GetMessageInfo(i)
         if text and not issecretvalue(text) then lines[#lines + 1] = PlainText(text) end
     end
-    ShowCopyWindow(L["Chat history"] .. " – " .. (frame.name or ""), table.concat(lines, "\n"))
+    local first = 1
+    if not FitsCopyWindow(table.concat(lines, "\n")) then
+        -- first line to keep: the smallest index whose tail still fits
+        local low, high = 2, #lines
+        while low < high do
+            local mid = math.floor((low + high) / 2)
+            if FitsCopyWindow(table.concat(lines, "\n", mid)) then high = mid else low = mid + 1 end
+        end
+        first = math.min(low, #lines)
+    end
+    ShowCopyWindow(L["Chat history"] .. " – " .. (frame.name or ""), table.concat(lines, "\n", first))
 end
 
 -- Clickable URLs -----------------------------------------------------------------------
