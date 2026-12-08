@@ -1492,7 +1492,7 @@ local PAGES = {
     {
         key = "lootrolls", label = L["Rolls"], module = "Loot",
         build = function(page)
-            page:AddTitle(L["Loot"], L["Loot window, roll windows and automatic rolls."])
+            page:AddTitle(L["Rolls"], L["What mUI rolls on group loot for you, and when."])
             -- left column: when mUI rolls, and what it always leaves to you; right: upgrades, the rest
             page:AddHeader(L["Automatic rolls"]).muiColumn = 1
             page:AddCheckbox(L["Roll automatically"], On("autoRoll"), Setter("autoRoll"),
@@ -2093,16 +2093,14 @@ local AREAS = {
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
-    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
+    -- loot window, roll windows and automatic rolls (#168) belong here: the tile says "Bags, loot, merchants"
+    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags", "loot", "lootrolls" } },
 }
 local EXTENSIONS = {
     { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },
     -- mUI modules with their own settings get a tab here (Benny: not a base area on the start page)
     { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "upgrades", "character", "dungeons", "professions" },
         tabLabels = { modules = L["Overview"], dungeons = L["Combat"] } },
-    -- loot window, roll windows and automatic rolls (#168): an area of its own with two tabs
-    { id = "loot", label = L["Loot"], text = L["Loot window, rolls, fast loot"], tabs = { "loot", "lootrolls" },
-        tabLabels = { loot = L["General"] } },
     { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
     -- only while the module mUI Dev is on: gold, with the number of new errors
     { id = "dev", label = L["Developer tools"], text = L["Error log, stutters, report"], tabs = { "dev" }, dev = true,
