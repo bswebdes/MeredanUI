@@ -1,5 +1,13 @@
 # MeredanUI Changelog
 
+## v0.9.2
+- World map: the mouse wheel zooms smoothly at the cursor, without fixed steps
+- RestedXP: without a chosen guide, the Guide tab in the quest tracker shows a Choose guide button with RestedXP's guide list in mUI's look. RestedXP only picks a guide by itself on level 1 characters
+- Quest window: a green arrow marks rewards that are better than what you wear or fill an empty slot
+- Chat keeps 1000 messages instead of 128, so a message you scrolled up to read no longer disappears in busy channels
+- Fixed: without right action bars the quest tracker sat too close to the screen edge, and after hiding the bars it only moved back after a reload
+- Fixed: "New addons found" and the end of the setup could fail to reload the interface. They now ask in a short dialog
+
 ## v0.9.1
 - Fixed: the "Dark" theme kept green health bars on the player and target frames after the first update, and mUI's own windows stayed brown
 - Fixed: with the Air frame material, windows didn't line up with the micro menu
