@@ -1390,7 +1390,8 @@ end
 -- Position: right edge left of the inner right bar, top edge level with that bar (at most below the buffs)
 local function PlaceAnchorDefault()
     local margin, gap = ns.Snap(ns.SCREEN_MARGIN), ns.Snap(GAP)
-    local right = UIParent:GetRight() - margin
+    -- without right bars: flush with the minimap's map, not its frame (the tracker has no frame)
+    local right = UIParent:GetRight() - margin - ns.MinimapFrameReach()
     -- innermost visible right bar (with bar 6 the tracker moves further left)
     local bar = ns.InnermostRightBar and ns.InnermostRightBar() or (ns.layoutFrames and ns.layoutFrames.bar5)
     if bar and bar:IsVisible() and bar:GetLeft() then right = bar:GetLeft() - ns.Snap(SIDE_GAP) end
