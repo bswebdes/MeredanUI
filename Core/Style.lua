@@ -439,7 +439,7 @@ end
 -- kept in place (tables other files hold on to), refreshed from the material in ApplySettings
 ns.BRONZE = { 0.72, 0.59, 0.36 }
 ns.RUNE_BG = { 0.086, 0.075, 0.059 } -- window background, refreshed in ApplySettings (obsidian: black-grey)
--- Background for the big standalone windows (settings, setup, news): rune brown, or the material's
+-- Background for the big standalone windows (settings, setup, news).
 -- The theme's window colour (a material with its own background overrides it, see ApplySettings):
 -- mUI's own windows used the brown alone and stayed brown in the "Dark" theme
 function ns.RuneBackground(alpha)
