@@ -14,7 +14,7 @@
 local _, ns = ...
 local L = ns.L
 
-local API = { VERSION = 1 }
+local API = { VERSION = 2 } -- 2: SetTalentTooltipHandler
 _G.MeredanUI_API = API
 
 local plugins, order = {}, {}
@@ -58,6 +58,33 @@ function API.AfterCombat(fn)
         local ok, err = pcall(fn)
         if not ok then Report("?", err) end
     end)
+end
+
+-- Talent tooltips ---------------------------------------------------------------------------------
+-- One handler may take over the description in both talent views (class talents, legacy). It gets
+-- the tooltip and { entryID, rank, maxRanks, nextEntryID, nextRank }: rank = learned rank (0 = no point),
+-- nextEntryID/nextRank = what the next rank shows (nil at max rank; legacy can use another entry).
+-- Returning true means the handler added the description itself: mUI then skips its own and the
+-- "Next rank:" block. Set again to replace, nil to remove.
+local talentHandler, talentFailed
+function API.SetTalentTooltipHandler(fn)
+    if fn ~= nil and type(fn) ~= "function" then
+        error("MeredanUI_API.SetTalentTooltipHandler: function or nil expected", 2)
+    end
+    talentHandler, talentFailed = fn, false
+end
+
+-- For the talent views: true when the plugin's handler drew the description. An error falls back to
+-- mUI's own text and is reported once (tooltips redraw on every hover).
+function ns.TalentTooltipHandled(tooltip, talent)
+    if not talentHandler then return false end
+    local ok, result = pcall(talentHandler, tooltip, talent)
+    if ok then return result == true end
+    if not talentFailed then
+        talentFailed = true
+        Report("talent tooltip", result) -- the error names the plugin's file
+    end
+    return false
 end
 
 -- The mUI look ------------------------------------------------------------------------------------
