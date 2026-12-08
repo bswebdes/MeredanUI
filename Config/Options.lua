@@ -2785,10 +2785,13 @@ local function CreateWindow()
     end
 
     -- Pages: plugins (Core/Plugins.lua) into their own area; pages of a module that is off left out
-    EXTENSIONS[3].tabs = {}
+    -- found by its id: a fixed index broke when an area was added before it (Loot got the plugins)
+    local pluginArea
+    for _, area in ipairs(EXTENSIONS) do if area.id == "plugins" then pluginArea = area end end
+    pluginArea.tabs = {}
     for _, entry in ipairs(ns.PluginPages and ns.PluginPages() or {}) do
         PAGES[#PAGES + 1] = entry
-        table.insert(EXTENSIONS[3].tabs, entry.key)
+        table.insert(pluginArea.tabs, entry.key)
     end
     for _, entry in ipairs(PAGES) do
         if PageModuleLoaded(entry) then pageByKey[entry.key] = entry end
