@@ -43,6 +43,8 @@ local ROW_GAP = 12
 
 -- Set by the window: tracks changes that need a reload (bar at the bottom)
 UI.MarkReload = function(_) end
+-- Set by the settings preview: a row's value changed
+UI.SettingChanged = function() end
 
 -- Background with 1 px border and fixed color (independent of the theme).
 -- noBorder: windows in the rune look draw ns.RuneFrame instead of the outline
@@ -784,12 +786,14 @@ function UI.Page(parent)
     end
     function page:Indexed(label, row, opts) Index(self, label, row, Advanced(self, label, opts), opts) return row end
 
-    -- set() with reload badge: records the change for the bar at the bottom
+    -- every set(): a reload badge records the change for the bar at the bottom; the settings
+    -- preview (Config/SettingsPreview.lua) redraws
     local function Wrap(set, label, opts)
-        if not (opts and opts.reload) then return set end
+        local reload = opts and opts.reload
         return function(value)
             set(value)
-            UI.MarkReload(label)
+            if reload then UI.MarkReload(label) end
+            UI.SettingChanged()
         end
     end
 

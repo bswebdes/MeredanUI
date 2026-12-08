@@ -402,6 +402,7 @@ local PAGES = {
         key = "unitframes", label = L["Unit frames"], group = L["Frames"], module = "UnitFrames",
         build = function(page)
             page:AddTitle(L["Unit frames"], L["Player, target, focus and boss frames."])
+            if ns.SettingsPreview then ns.SettingsPreview.Add(page, "unitframes") end
             -- First and last name only exist in Forever; applies to all frames and nameplates
             if ns.IS_FOREVER then
                 page:AddDropdown(L["Names"], function()
@@ -2845,24 +2846,35 @@ local function CreateWindow()
     local noResult = UI.Text(results, 12, "LEFT", UI.MUTED)
     noResult:SetPoint("TOPLEFT", 4, -4)
     noResult:SetText(L["Nothing found."])
-    -- jump to a found row: open its page (switch to All for a rarely used one), scroll it into view, glow
-    local function Jump(hit)
-        if hit.rank and hit.rank > ViewRank() then -- found in a fuller view: switch to it
-            ns.root.settingsView = VIEWS[hit.rank]
-            DropPages()
+    -- open a page, scroll one of its rows into view and let it glow (search hits, clicks in the
+    -- settings preview). label nil: the page only. A row of a fuller view switches to that view.
+    -- Module toggles carry "  <Addon> active" after their label: the start is enough.
+    local function Matches(itemLabel, label)
+        return itemLabel == label or (type(itemLabel) == "string" and itemLabel:sub(1, #label + 2) == label .. "  ")
+    end
+    local function JumpTo(key, label)
+        local area, entry = areaOf[key], pageByKey[key]
+        if not (area and entry) then return end
+        if label then
+            for _, item in ipairs(EnsurePage(entry).index or {}) do
+                if Matches(item.label, label) then
+                    if item.rank and item.rank > ViewRank() then
+                        ns.root.settingsView = VIEWS[item.rank]
+                        DropPages()
+                    end
+                    break
+                end
+            end
         end
-        search:SetText("")
-        search:ClearFocus()
-        local area = areaOf[hit.key]
-        if not area then return end
-        SelectArea(area, hit.key)
-        local page = pageByKey[hit.key].page
+        SelectArea(area, key)
+        local page = entry.page
+        if not (label and page) then return end
         local row
         for _, item in ipairs(page.index or {}) do
-            if item.label == hit.label and item.row then row = item.row break end
+            if Matches(item.label, label) and item.row then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2865", 0, function()
+        ns.After("Timer Options.lua:2876", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2872,8 +2884,15 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2875", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2886", 1.6, function() glow:Hide() end)
         end)
+    end
+    window.JumpTo = JumpTo
+    -- jump to a found row (its page, switched to a fuller view if needed)
+    local function Jump(hit)
+        search:SetText("")
+        search:ClearFocus()
+        JumpTo(hit.key, hit.label)
     end
     local function ResultRow(i)
         if resultRows[i] then return resultRows[i] end
