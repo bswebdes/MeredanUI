@@ -92,19 +92,6 @@ local function ShowCopyWindow(title, text)
         box:SetTextColor(unpack(UI.TEXT))
         box:SetPoint("TOPLEFT")
         ns.SetScript(box, "OnEscapePressed", "OnEscapePressed ChatStyle.lua:94", function() copyWindow:Hide() end)
-        -- the text's height settles over several frames for long texts: follow it, or the end
-        -- can't be scrolled to
-        ns.SetScript(box, "OnSizeChanged", "OnSizeChanged ChatStyle.lua:copy", function(self)
-            scroll:SetContentHeight(self:GetHeight())
-            if copyWindow.toBottom then scroll:ScrollTo(self:GetHeight()) end
-        end)
-        -- keep the cursor in view (arrow keys, Ctrl+End, selecting with the keyboard)
-        ns.SetScript(box, "OnCursorChanged", "OnCursorChanged ChatStyle.lua:copy", function(_, _, y, _, height)
-            local top, view = scroll:GetVerticalScroll(), scroll:GetHeight()
-            if -y < top then scroll:ScrollTo(-y) elseif -y + height > top + view then scroll:ScrollTo(-y + height - view) end
-        end)
-        ns.SetScript(scroll, "OnMouseDown", "OnMouseDown ChatStyle.lua:copy", function() copyWindow.toBottom = nil end)
-        ns.HookScript(scroll, "OnMouseWheel", "OnMouseWheel ChatStyle.lua:copy", function() copyWindow.toBottom = nil end)
         copyWindow.box, copyWindow.scroll = box, scroll
     end
     local window, box = copyWindow, copyWindow.box
@@ -117,13 +104,12 @@ local function ShowCopyWindow(title, text)
     -- Width from the window size (the scroll child is still 0 wide on first open)
     box:SetWidth(window:GetWidth() - 34)
     box:SetMaxLetters(0)
-    window.toBottom = true -- newest lines in view until the player scrolls (OnSizeChanged)
     box:SetText(text)
     box:SetFocus()
     box:HighlightText()
     ns.After("Timer ChatStyle.lua:110", 0, function() -- text height is only known after layout
         window.scroll:SetContentHeight(box:GetHeight())
-        if window.toBottom then window.scroll:ScrollTo(box:GetHeight()) end
+        window.scroll:SetVerticalScroll(math.max(box:GetHeight() - window.scroll:GetHeight(), 0))
     end)
 end
 
@@ -177,33 +163,15 @@ local function ShowLinkWindow(url)
 end
 ns.ShowLinkWindow = ShowLinkWindow -- also used by the quest tracker (Wowhead link)
 
--- Copy the history of the given chat frame. A very tall text block isn't drawn (the copy window
--- stayed empty at 2500 px with 1000 messages kept), so only the newest messages that fit go in.
-local COPY_MAX_HEIGHT = 1900
-local copyMeasure
-local function LineHeight(text)
-    if not copyMeasure then
-        copyMeasure = UIParent:CreateFontString(nil, "BACKGROUND")
-        copyMeasure:Hide()
-    end
-    copyMeasure:SetFont(ns.STYLE.font, ns.FontPx(12), "")
-    copyMeasure:SetWidth(620 - 34) -- the copy box's width (ShowCopyWindow)
-    copyMeasure:SetText(text)
-    return copyMeasure:GetStringHeight()
-end
-
--- newest first, each message measured on its own (wrapped lines add up), until the window is full:
--- measuring the whole text over and over made opening slow
+-- Copy the history of the given chat frame: the newest 128 readable messages (the chat keeps 1000,
+-- but the copy box showed nothing with that much text)
+local COPY_MESSAGES = 128
 local function CopyChat(frame)
-    local picked, height = {}, 0
+    local picked = {}
     for i = frame:GetNumMessages(), 1, -1 do
         local text = frame:GetMessageInfo(i)
-        if text and not issecretvalue(text) then
-            local line = PlainText(text)
-            height = height + LineHeight(line ~= "" and line or " ")
-            if height > COPY_MAX_HEIGHT and #picked > 0 then break end
-            picked[#picked + 1] = line
-        end
+        if text and not issecretvalue(text) then picked[#picked + 1] = PlainText(text) end
+        if #picked >= COPY_MESSAGES then break end
     end
     local lines = {}
     for k = #picked, 1, -1 do lines[#lines + 1] = picked[k] end
@@ -639,8 +607,7 @@ local function StyleChatFrame(frame)
     Kill(frame.ScrollBar)
     StyleTab(_G[name .. "Tab"])
     StyleEditBox(_G[name .. "EditBox"])
-    -- Blizzard keeps 128 messages: in busy channels the line being read scrolled away and Copy
-    -- chat had little to copy
+    -- Blizzard keeps 128 messages: in busy channels the line being read scrolled away
     if frame:GetMaxLines() < CHAT_MAX_LINES then frame:SetMaxLines(CHAT_MAX_LINES) end
     -- MUI font, size from MUI settings, shadow instead of a box
     ApplyChatFont(frame)
