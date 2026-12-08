@@ -2,7 +2,8 @@
 -- quick rather than slow: windows rise a few pixels and fade in as they open, pages and lists
 -- fade in. ns.db.motion = false switches it all off (General > Animations): everything shows at
 -- once. Only mUI's own frames: Blizzard's windows (also the skinned ones) are never animated, and
--- a protected frame isn't touched in combat.
+-- a protected frame isn't touched in combat. Not on windows with a map canvas (world map, flight
+-- map): the move left the canvas mask behind, and the masked map pieces stayed invisible.
 local _, ns = ...
 
 local Motion = {
