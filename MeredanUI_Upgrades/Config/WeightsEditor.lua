@@ -483,6 +483,7 @@ end
 local function CreateWindow()
     local UI = ns.UI
     window = CreateFrame("Frame", "MeredanUIWeightsEditor", UIParent)
+    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetSize(W, H)
     window:SetPoint("CENTER", 0, 40)
     window:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window it is opened from
@@ -491,12 +492,12 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart WeightsEditor.lua:494", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop WeightsEditor.lua:495", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart WeightsEditor.lua:495", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop WeightsEditor.lua:496", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWeightsEditor")
     ns.RuneFrame(window)
-    ns.SetScript(window, "OnHide", "OnHide WeightsEditor.lua:499", function()
+    ns.SetScript(window, "OnHide", "OnHide WeightsEditor.lua:500", function()
         Settle()
         UI.CloseList()
     end)
@@ -538,18 +539,18 @@ local function CreateWindow()
     window.current:SetWordWrap(false)
     local arrow = UI.Icon(pick, "ChevronDown", 16, UI.ACCENT)
     arrow:SetPoint("RIGHT", -6, 0)
-    ns.SetScript(pick, "OnEnter", "OnEnter WeightsEditor.lua:541", function() pickBg:SetColorTexture(unpack(ns.UI.HOVER)) end)
-    ns.SetScript(pick, "OnLeave", "OnLeave WeightsEditor.lua:542", function() pickBg:SetColorTexture(unpack(ns.UI.FIELD)) end)
-    ns.SetScript(pick, "OnClick", "OnClick WeightsEditor.lua:543", OpenProfileList)
+    ns.SetScript(pick, "OnEnter", "OnEnter WeightsEditor.lua:542", function() pickBg:SetColorTexture(unpack(ns.UI.HOVER)) end)
+    ns.SetScript(pick, "OnLeave", "OnLeave WeightsEditor.lua:543", function() pickBg:SetColorTexture(unpack(ns.UI.FIELD)) end)
+    ns.SetScript(pick, "OnClick", "OnClick WeightsEditor.lua:544", OpenProfileList)
     window.pick = pick
 
     local name = UI.EditBox(window, 26)
     name:SetPoint("TOPLEFT", pick, "TOPLEFT")
     name:SetPoint("BOTTOMRIGHT", pick, "BOTTOMRIGHT")
     name:SetMaxLetters(32)
-    ns.SetScript(name, "OnEnterPressed", "OnEnterPressed WeightsEditor.lua:550", ConfirmPrompt)
-    ns.SetScript(name, "OnEscapePressed", "OnEscapePressed WeightsEditor.lua:551", ClosePrompt)
-    ns.HookScript(name, "OnEditFocusLost", "OnEditFocusLost WeightsEditor.lua:552", ClosePrompt)
+    ns.SetScript(name, "OnEnterPressed", "OnEnterPressed WeightsEditor.lua:551", ConfirmPrompt)
+    ns.SetScript(name, "OnEscapePressed", "OnEscapePressed WeightsEditor.lua:552", ClosePrompt)
+    ns.HookScript(name, "OnEditFocusLost", "OnEditFocusLost WeightsEditor.lua:553", ClosePrompt)
     name:Hide()
     window.name = name
 
@@ -563,7 +564,7 @@ local function CreateWindow()
             tab:SetPoint("TOPLEFT", PAD, -TOP_TABS)
             UI.TabBaseline(window, tab, PAD)
         end
-        ns.HookScript(tab, "OnLeave", "OnLeave WeightsEditor.lua:566", TintTab) -- SetActive on leave puts the plain colour back
+        ns.HookScript(tab, "OnLeave", "OnLeave WeightsEditor.lua:567", TintTab) -- SetActive on leave puts the plain colour back
         tabs[key] = tab
         previous = tab
     end
@@ -620,6 +621,6 @@ function ns.ShowWeightsEditor()
 end
 
 -- Changes made elsewhere (the profile choice in the settings) show while the window is open
-ns.Hook("Hook WeightsEditor.lua:623", ns, "WeightsChanged", function()
+ns.Hook("Hook WeightsEditor.lua:624", ns, "WeightsChanged", function()
     if window and window:IsShown() then Refresh() end
 end)

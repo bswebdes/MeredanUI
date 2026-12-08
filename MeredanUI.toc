@@ -39,6 +39,7 @@ Core/Shared.lua
 Core/OtherAddons.lua
 Core/SharedFeatures.lua
 Core/Style.lua
+Core/Motion.lua
 Core/Menus.lua
 Core/Fonts.lua
 

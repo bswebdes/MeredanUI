@@ -153,26 +153,16 @@ local function Relayout()
 end
 ns.RelayoutWindows = Relayout
 
--- Short fade-in for windows (own ticker: Blizzard's UIFrameFadeIn shares a global list with its
--- own frames). Skipped for protected frames in combat.
-local FADE_IN, FADE_STEPS = 0.15, 6
-function ns.FadeIn(frame)
-    if not (frame and frame.SetAlpha) or (InCombatLockdown() and frame:IsProtected()) then return end
-    local step = 0
-    frame:SetAlpha(0)
-    ns.NewTicker("Timer NpcWindow.lua:163", FADE_IN / FADE_STEPS, function()
-        step = step + 1
-        frame:SetAlpha(step / FADE_STEPS)
-    end, FADE_STEPS)
-end
+-- Windows fade in and rise as they open (Core/Motion.lua). The name stays for the callers.
+function ns.FadeIn(frame) ns.Motion.Open(frame) end
 
 function ns.ResetWindowPosition(window, key, opening)
     if not managed[window] then
         managed[window] = key or true
         order[#order + 1] = window
-        ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:173", function(self)
+        ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:163", function(self)
             self.muiFadedIn = nil
-            ns.After("Timer NpcWindow.lua:175", 0, Relayout)
+            ns.After("Timer NpcWindow.lua:165", 0, Relayout)
         end)
     end
     -- every window placed here fades in once per opening (later relayouts while open don't)
@@ -198,7 +188,7 @@ end
 -- open, the game would treat the old interaction as active and not open the new one.
 function ns.WatchBlizzardFrame(window, getFrame)
     local elapsed = 0
-    ns.HookOnUpdate(window, "OnUpdate NpcWindow.lua:201", function(self, delta)
+    ns.HookOnUpdate(window, "OnUpdate NpcWindow.lua:191", function(self, delta)
         elapsed = elapsed + delta
         if elapsed < 0.2 then return end
         elapsed = 0
@@ -225,8 +215,8 @@ function ns.StillInteracting(kind, frame)
 end
 
 -- A Blizzard panel opened: re-place our open (not user-moved) windows
-ns.Hook("Hook NpcWindow.lua:228", "ShowUIPanel", function()
-    ns.After("Timer NpcWindow.lua:229", 0, function()
+ns.Hook("Hook NpcWindow.lua:218", "ShowUIPanel", function()
+    ns.After("Timer NpcWindow.lua:219", 0, function()
         for _, window in ipairs(order) do
             if window:IsShown() and not window.dragged then ns.ResetWindowPosition(window, managed[window] ~= true and managed[window] or nil) end
         end
@@ -349,7 +339,7 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         ns.layoutFrames[key] = window
         ns.ResetWindowPosition(window, key)
     end
-    ns.HookScript(window, "OnShow", "OnShow NpcWindow.lua:352", function(self)
+    ns.HookScript(window, "OnShow", "OnShow NpcWindow.lua:342", function(self)
         -- Own fixed spot (e.g. centered addon list): skip the window row placement
         if self.ownPoint then
             self:ClearAllPoints()
@@ -359,6 +349,6 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         Opened(self)
         ns.ResetWindowPosition(self, self.positionKey, true)
     end)
-    if onClose then ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:362", onClose) end
+    if onClose then ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:352", onClose) end
     return window
 end

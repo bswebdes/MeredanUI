@@ -506,6 +506,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", "MeredanUISetup", UIParent)
+    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetSize(WIDTH, HEIGHT)
     window:SetPoint("CENTER", 0, 40)
     window:SetFrameStrata("DIALOG")
@@ -513,8 +514,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart Setup.lua:516", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop Setup.lua:517", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart Setup.lua:517", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop Setup.lua:518", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUISetup") -- Esc closes (like "Later")
     ns.RuneFrame(window)
@@ -604,8 +605,8 @@ local function CreateWindow()
     page.nick = UI.EditBox(page, 26)
     page.nick:SetWidth(LEFT_W)
     page.nick:SetMaxLetters(24)
-    ns.SetScript(page.nick, "OnTextChanged", "OnTextChanged Setup.lua:607", function(self) st.nick = strtrim(self:GetText() or "") end)
-    ns.SetScript(page.nick, "OnEnterPressed", "OnEnterPressed Setup.lua:608", page.nick.ClearFocus)
+    ns.SetScript(page.nick, "OnTextChanged", "OnTextChanged Setup.lua:608", function(self) st.nick = strtrim(self:GetText() or "") end)
+    ns.SetScript(page.nick, "OnEnterPressed", "OnEnterPressed Setup.lua:609", page.nick.ClearFocus)
     -- Summary (done)
     page.summary = {}
     for i = 1, 10 do
@@ -704,13 +705,13 @@ Render = function()
     if step.id == "intro" then
         window.back.Text:SetText(L["Start without setup"])
         window.back:SetWidth(240)
-        ns.SetScript(window.back, "OnClick", "OnClick Setup.lua:707", function() Finish(true) end)
+        ns.SetScript(window.back, "OnClick", "OnClick Setup.lua:708", function() Finish(true) end)
         window.next:Hide()
         return
     end
     window.back.Text:SetText(L["Back"])
     window.back:SetWidth(110)
-    ns.SetScript(window.back, "OnClick", "OnClick Setup.lua:713", function()
+    ns.SetScript(window.back, "OnClick", "OnClick Setup.lua:714", function()
         stepIndex = math.max(1, stepIndex - 1)
         Render()
     end)
@@ -736,7 +737,7 @@ Render = function()
         button.title:ClearAllPoints()
         if item.desc then button.title:SetPoint("TOPLEFT", 12, -8) else button.title:SetPoint("LEFT", 12, 0) end
         button:SetSelected(st[step.key] == item.value)
-        ns.SetScript(button, "OnClick", "OnClick Setup.lua:739", function()
+        ns.SetScript(button, "OnClick", "OnClick Setup.lua:740", function()
             st[step.key] = item.value
             if step.key == "style" then -- preselect bars and damage meter to match the style
                 st.bars = ns.StyleDefault(item.value, "barVariant")
@@ -790,8 +791,8 @@ Render = function()
             local choice = st.others[id] or "addon"
             row.mui:SetSelected(choice == "mui")
             row.addon:SetSelected(choice == "addon")
-            ns.SetScript(row.mui, "OnClick", "OnClick Setup.lua:793", function() st.others[id] = "mui"; Render() end)
-            ns.SetScript(row.addon, "OnClick", "OnClick Setup.lua:794", function() st.others[id] = "addon"; Render() end)
+            ns.SetScript(row.mui, "OnClick", "OnClick Setup.lua:794", function() st.others[id] = "mui"; Render() end)
+            ns.SetScript(row.addon, "OnClick", "OnClick Setup.lua:795", function() st.others[id] = "addon"; Render() end)
             anchor = row
         end
     end
@@ -849,10 +850,10 @@ Render = function()
 
     if done then
         window.next.Text:SetText(L["Reload and start"])
-        ns.SetScript(window.next, "OnClick", "OnClick Setup.lua:852", function() Finish(false) end)
+        ns.SetScript(window.next, "OnClick", "OnClick Setup.lua:853", function() Finish(false) end)
     else
         window.next.Text:SetText(L["Next"])
-        ns.SetScript(window.next, "OnClick", "OnClick Setup.lua:855", function()
+        ns.SetScript(window.next, "OnClick", "OnClick Setup.lua:856", function()
             stepIndex = stepIndex + 1
             Render()
         end)
@@ -903,10 +904,10 @@ local hooked
 local function ReopenIfClosedByGame()
     if hooked then return end
     hooked = true
-    ns.HookScript(window, "OnHide", "OnHide Setup.lua:906", function(self)
+    ns.HookScript(window, "OnHide", "OnHide Setup.lua:907", function(self)
         -- also fires when UIParent hides; the wizard is then still "shown" and comes back by itself
         if self:IsShown() or ns.char.setupDone then return end
-        ns.After("Timer Setup.lua:909", 0.5, function()
+        ns.After("Timer Setup.lua:910", 0.5, function()
             -- closed by the game (cinematic, loss of control), not by the player
             if Busy() then OpenWhenFree(2) end
         end)
@@ -914,7 +915,7 @@ local function ReopenIfClosedByGame()
 end
 
 function OpenWhenFree(delay)
-    ns.After("Timer Setup.lua:917", delay, function()
+    ns.After("Timer Setup.lua:918", delay, function()
         if ns.char.setupDone or (window and window:IsShown()) then return end
         if Busy() then return OpenWhenFree(2) end
         ns.OpenSetup()
@@ -922,7 +923,7 @@ function OpenWhenFree(delay)
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Setup.lua:925", function()
+ns:On("PLAYER_LOGIN", "Setup.lua:926", function()
     if ns.char.setupDone then return end
     OpenWhenFree(3)
 end)
@@ -935,6 +936,7 @@ local found
 local function FoundWindow()
     if found then return found end
     found = CreateFrame("Frame", "MeredanUIFoundAddons", UIParent)
+    if ns.Motion then ns.Motion.Window(found) end -- opens with a short rise and fade (Core/Motion.lua)
     found:SetWidth(420)
     found:SetPoint("CENTER", 0, 80)
     found:SetFrameStrata("DIALOG")

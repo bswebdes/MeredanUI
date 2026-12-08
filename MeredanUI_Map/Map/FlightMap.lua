@@ -98,6 +98,7 @@ end
 local function CreateWindow()
     local UI = ns.UI
     window = CreateFrame("Frame", "MeredanUIFlightMap", UIParent)
+    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetSize(CANVAS_W + 2 * PAD, CANVAS_H + PAD + 44 + 40)
     window:SetFrameStrata("HIGH")
     window:SetToplevel(true)
@@ -131,7 +132,7 @@ local function CreateWindow()
     hint:SetPoint("BOTTOMRIGHT", -PAD, 14)
     hint:SetText(L["Mouse wheel: zoom · Drag: move"])
 
-    ns.SetScript(window, "OnHide", "OnHide FlightMap.lua:134", function()
+    ns.SetScript(window, "OnHide", "OnHide FlightMap.lua:135", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
         -- closing the window closes the flight master (like Blizzard's TaxiFrame)
         if TaxiFrame:IsShown() then HideUIPanel(TaxiFrame) else CloseTaxiMap() end
@@ -159,7 +160,7 @@ local function Open()
     if FlightMap_FlightPointPinMixin and not FlightMap_FlightPointPinMixin.muiHooked then
         -- flight time in the tooltip of reachable nodes (Minimap/FlightTimer.lua); hook before the first pin
         FlightMap_FlightPointPinMixin.muiHooked = true
-        ns.Hook("Hook FlightMap.lua:162", FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin)
+        ns.Hook("Hook FlightMap.lua:163", FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin)
             local data = pin.taxiNodeData
             if data and data.state == Enum.FlightPathState.Reachable and ns.AddFlightTimeLine then
                 ns.AddFlightTimeLine(GameTooltip, data.slotIndex)
@@ -192,19 +193,19 @@ local function Open()
     return true
 end
 
-ns:On("PLAYER_LOGIN", "FlightMap.lua:195", function()
+ns:On("PLAYER_LOGIN", "FlightMap.lua:196", function()
     if not Enabled() then return end
-    ns.HookScript(TaxiFrame, "OnShow", "OnShow FlightMap.lua:197", function()
+    ns.HookScript(TaxiFrame, "OnShow", "OnShow FlightMap.lua:198", function()
         if not Enabled() then return HideBlizzard(false) end
         -- if our window fails (no map found), Blizzard's window stays visible
         HideBlizzard(Open())
     end)
-    ns.HookScript(TaxiFrame, "OnHide", "OnHide FlightMap.lua:202", function()
+    ns.HookScript(TaxiFrame, "OnHide", "OnHide FlightMap.lua:203", function()
         HideBlizzard(false)
         if window and window:IsShown() then window:Hide() end
     end)
 end)
 
-ns:On("TAXIMAP_CLOSED", "FlightMap.lua:208", function()
+ns:On("TAXIMAP_CLOSED", "FlightMap.lua:209", function()
     if window and window:IsShown() then window:Hide() end
 end)

@@ -348,6 +348,7 @@ end
 local function CreateWindow()
     local UI = ns.UI
     window = CreateFrame("Frame", "MeredanUIBank", UIParent)
+    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetFrameStrata("HIGH") -- above chat and raid frames
     window:SetToplevel(true)
     window:EnableMouse(true)
@@ -392,23 +393,23 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.UI_BAG_SORTING_01 or SOUNDKIT.IG_BACKPACK_OPEN)
     end, 22)
     sort:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    ns.HookScript(sort, "OnEnter", "OnEnter Bank.lua:395", function(self)
+    ns.HookScript(sort, "OnEnter", "OnEnter Bank.lua:396", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(BAG_CLEANUP_BANK or L["Sort bags"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(sort, "OnLeave", "OnLeave Bank.lua:400", function() GameTooltip:Hide() end)
+    ns.HookScript(sort, "OnLeave", "OnLeave Bank.lua:401", function() GameTooltip:Hide() end)
     local deposit = UI.Button(window, "+ " .. L["Reagents"], DepositMaterials, 10)
     deposit:SetHeight(22)
     deposit:SetWidth(deposit.Text:GetUnboundedStringWidth() + 20)
     deposit:SetPoint("RIGHT", sort, "LEFT", -4, 0)
-    ns.HookScript(deposit, "OnEnter", "OnEnter Bank.lua:405", function(self)
+    ns.HookScript(deposit, "OnEnter", "OnEnter Bank.lua:406", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Deposit reagents"], 1, 1, 1)
         GameTooltip:AddLine(L["Puts all trade goods and profession materials from your bags into the bank. Class reagents stay."], nil, nil, nil, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(deposit, "OnLeave", "OnLeave Bank.lua:411", function() GameTooltip:Hide() end)
+    ns.HookScript(deposit, "OnLeave", "OnLeave Bank.lua:412", function() GameTooltip:Hide() end)
     freeText = UI.Text(window, 12, "RIGHT", UI.MUTED)
     freeText:SetPoint("RIGHT", deposit, "LEFT", -8, 0)
 
@@ -419,7 +420,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bank.lua:422", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bank.lua:423", function(self)
         hint:SetShown(self:GetText() == "")
         ApplySearch()
     end)
@@ -465,13 +466,13 @@ local function CreateWindow()
     local buyText = UI.Text(buyButton, 12, "CENTER")
     buyText:SetPoint("CENTER")
     buyText:SetText(BANKSLOTPURCHASE or "Purchase")
-    ns.HookScript(buyButton, "OnEnter", "OnEnter Bank.lua:468", function(self) self.muiBevel("hover") end)
-    ns.HookScript(buyButton, "OnLeave", "OnLeave Bank.lua:469", function(self) self.muiBevel("normal") end)
+    ns.HookScript(buyButton, "OnEnter", "OnEnter Bank.lua:469", function(self) self.muiBevel("hover") end)
+    ns.HookScript(buyButton, "OnLeave", "OnLeave Bank.lua:470", function(self) self.muiBevel("normal") end)
 
     goldText = (ns.GoldDisplay or ns.SimpleGoldDisplay)(window) -- like the info bar (Minimap module), else plain
     goldText:SetPoint("BOTTOMLEFT", PAD, PAD)
 
-    ns.SetScript(window, "OnShow", "OnShow Bank.lua:474", function()
+    ns.SetScript(window, "OnShow", "OnShow Bank.lua:475", function()
         ns.WindowOpened(window)
         ns.ResetWindowPosition(window, "bank", true)
         page = 1
@@ -479,7 +480,7 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
         ns.OpenBagWindow(window) -- like Blizzard's bank: open the bags too
     end)
-    ns.SetScript(window, "OnHide", "OnHide Bank.lua:482", function()
+    ns.SetScript(window, "OnHide", "OnHide Bank.lua:483", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
@@ -495,35 +496,35 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    ns.After("Timer Bank.lua:498", 0.05, function()
+    ns.After("Timer Bank.lua:499", 0.05, function()
         pending = false
         if window:IsShown() then Layout() end
     end)
 end
 ns.RefreshBank = Refresh -- e.g. a plugin's bag badges changed
 
-ns:On("PLAYER_LOGIN", "Bank.lua:505", function()
+ns:On("PLAYER_LOGIN", "Bank.lua:506", function()
     if not Enabled() or C_AddOns.IsAddOnLoaded("BetterBags") then return end
     CreateWindow()
     ns.layoutFrames.bank = window
     -- park Blizzard's bank frame invisibly (don't close it, see above)
     if BankFrame then BankFrame:SetParent(hidden) end
 
-    ns:On("BANKFRAME_OPENED", "Bank.lua:512", function() window:Show() end)
-    ns:On("BANKFRAME_CLOSED", "Bank.lua:513", function() window:Hide() end)
-    ns:On("BAG_UPDATE_DELAYED", "Bank.lua:514", Refresh)
-    ns:On("PLAYERBANKSLOTS_CHANGED", "Bank.lua:515", Refresh)
-    ns:On("BANK_TABS_CHANGED", "Bank.lua:516", Refresh)
-    ns:On("BAG_CONTAINER_UPDATE", "Bank.lua:517", Refresh)
-    ns:On("PLAYER_MONEY", "Bank.lua:518", Refresh)
-    ns:On("ITEM_LOCK_CHANGED", "Bank.lua:519", function(_, bag, slot)
+    ns:On("BANKFRAME_OPENED", "Bank.lua:513", function() window:Show() end)
+    ns:On("BANKFRAME_CLOSED", "Bank.lua:514", function() window:Hide() end)
+    ns:On("BAG_UPDATE_DELAYED", "Bank.lua:515", Refresh)
+    ns:On("PLAYERBANKSLOTS_CHANGED", "Bank.lua:516", Refresh)
+    ns:On("BANK_TABS_CHANGED", "Bank.lua:517", Refresh)
+    ns:On("BAG_CONTAINER_UPDATE", "Bank.lua:518", Refresh)
+    ns:On("PLAYER_MONEY", "Bank.lua:519", Refresh)
+    ns:On("ITEM_LOCK_CHANGED", "Bank.lua:520", function(_, bag, slot)
         local button = bag and slot and buttons[bag] and buttons[bag][slot]
         if button and button:IsShown() then
             local info = C_Container.GetContainerItemInfo(bag, slot)
             SetItemButtonDesaturated(button, info and info.isLocked)
         end
     end)
-    ns:On("BAG_UPDATE_COOLDOWN", "Bank.lua:526", function()
+    ns:On("BAG_UPDATE_COOLDOWN", "Bank.lua:527", function()
         if not window:IsShown() then return end
         for _, list in pairs(buttons) do
             for _, button in pairs(list) do
