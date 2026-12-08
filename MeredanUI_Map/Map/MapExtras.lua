@@ -161,9 +161,13 @@ local function RefreshReveal(canvas)
     local data = mapID and ns.MAP_REVEAL_DATA and ns.MAP_REVEAL_DATA[mapID]
     local layers = data and C_Map.GetMapArtLayers(mapID)
     if not (layers and layers[1]) then return end
+    -- explored pieces Blizzard draws itself; not the ones it only shows under the mouse
+    -- (isShownByMouseOver: Stormwind on Elwynn's map vanished once the city was explored)
     local explored = {}
     for _, info in ipairs(C_MapExplorationInfo.GetExploredMapTextures(mapID) or {}) do
-        for _, id in ipairs(info.fileDataIDs or {}) do explored[id] = true end
+        if not info.isShownByMouseOver then
+            for _, id in ipairs(info.fileDataIDs or {}) do explored[id] = true end
+        end
     end
     local tileW, tileH = layers[1].tileWidth, layers[1].tileHeight
     frame:SetFrameLevel(canvas:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_MAP_EXPLORATION"))
