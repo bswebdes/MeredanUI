@@ -24,4 +24,5 @@ Map/DungeonPanel.lua
 Map/HBDPins.lua
 Map/PluginPins.lua
 Map/WorldMap.lua
+Map/SmoothZoom.lua
 Map/FlightMap.lua
