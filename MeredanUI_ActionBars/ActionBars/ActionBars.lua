@@ -704,7 +704,8 @@ ns.ActionBarMode = BarMode
 function ns.InnermostRightBar()
     for _, key in ipairs({ "bar6", "bar5", "bar4" }) do
         local bar = ns.layoutFrames and ns.layoutFrames[key]
-        if bar and bar:IsVisible() and bar:GetLeft() then return bar end
+        -- (a bar set to hidden fades out first and is still shown while the tracker asks)
+        if bar and BarMode(key) ~= "hidden" and bar:IsVisible() and bar:GetLeft() then return bar end
     end
 end
 
