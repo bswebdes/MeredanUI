@@ -1514,9 +1514,8 @@ local PAGES = {
                 return { { value = "need", label = NEED or "Need" }, { value = "greed", label = GREED or "Greed" },
                     { value = "manual", label = L["Leave to me"] } }
             end, Getter("autoRollUpgrade"), Setter("autoRollUpgrade"), upgradeHelp)
-            page:AddDropdown(L["Counts from"], function()
-                return { { value = 0, label = L["Any gain"] }, { value = 2, label = "+2 %" }, { value = 5, label = "+5 %" } }
-            end, Getter("autoRollUpgradeMin"), Setter("autoRollUpgradeMin"))
+            page:AddSlider(L["Counts from"], 0, 20, 1, Getter("autoRollUpgradeMin"), Setter("autoRollUpgradeMin"),
+                function(value) return ("+%d %%"):format(value) end, 0, Help(L["How much better an item must be to count as an upgrade. 0 % counts every gain."]))
             page:AddCheckbox(L["Empty gear slot counts as upgrade"], On("autoRollEmptySlot"), Setter("autoRollEmptySlot"))
             page:AddHeader(L["Always leave to me"]).muiColumn = 1
             page:AddCheckbox(L["On your wishlist"], On("autoRollWishlist"), Setter("autoRollWishlist"))
