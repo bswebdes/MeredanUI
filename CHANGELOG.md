@@ -1,5 +1,13 @@
 # MeredanUI Changelog
 
+## v0.9.1
+- Fixed: the "Dark" theme kept green health bars on the player and target frames after the first update, and mUI's own windows stayed brown
+- Fixed: with the Air frame material, windows didn't line up with the micro menu
+- Fixed: chat text was indented. It now starts in line with the chat tabs, with or without the chat background
+- Background opacity now applies to every mUI background the same way: windows, unit frames, bars, slots, minimap and meters. Tooltips and menus stay readable. "Solid" is gone, it looked the same as Standard
+- Shared features: addons that share the upgrade rating (Pawn, Forever Leveling BiS, CheapUpgrades) are one row with ticks
+- Plugin API 2 for plugin authors: talent tooltips, toasts, info bar fields (LibDataBroker too), item tooltip lines, bag badges, events, /mui commands, map pins and nameplate widgets. The guide and the example plugin are updated
+
 ## v0.9.0
 - mUI is now a base addon plus modules. It stays one download, and every area (unit frames, bags, map, chat and more) has its own folder with its own checkbox in the addon list. A module you switch off isn't loaded at all. Your settings and profiles stay as they are
 - Support for other addons comes as modules too (Questie, RareScanner, RestedXP, Bagnon, Details, Plater, Immersion, DBM and BigWigs). Each one only loads when its addon is installed, and mUI ticks or unticks it in the addon list by itself
