@@ -486,7 +486,9 @@ end
 local function ApplyContinentIcons()
     local profile = Profile()
     if not profile then return end
+    -- OpenMap inside mUI's map: Questie's icons stay on OpenMap's map (Blizzard's), not on mUI's canvas
     local mapOn = ns.IS_FOREVER and ns.ModuleOn and ns.ModuleOn("mapWindow")
+        and not (ns.MapHostsOpenMap and ns.MapHostsOpenMap())
     local changed = false
     if mapOn and profile.muiContinentIcons == nil then
         if not profile.hideIconsOnContinents then
@@ -519,7 +521,7 @@ local function OnQuestieReady()
     wipe(readyCallbacks)
 end
 
-ns:On("PLAYER_LOGIN", "QuestieBridge.lua:522", function()
+ns:On("PLAYER_LOGIN", "QuestieBridge.lua:524", function()
     if not QuestieLoaded() then return end
     local api = G("Questie").API
     if type(api) == "table" and type(api.RegisterOnReady) == "function" then

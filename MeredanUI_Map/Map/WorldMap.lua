@@ -12,6 +12,9 @@
 -- MapCanvasMixin, forward events. Data providers from Blizzard_SharedMapDataProviders.
 -- WorldMapFrame stays untouched (ContentTracking and QuestMapFrame depend on it). Opened via override
 -- bindings (M, L), the quest log micro button and Blizzard's global opener functions.
+-- OpenMap inside the mUI map (Core/OtherAddons.lua ns.MapHostsOpenMap): no own canvas. The map area is
+-- Blizzard's WorldMapFrame with OpenMap's map, docked under the window; the game's own code opens and
+-- closes it (M, L, Escape) and the window follows (section "OpenMap inside").
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 ns.RegisterModule("Map") -- module MeredanUI_Map
@@ -42,6 +45,17 @@ local pendingLog
 
 local function Enabled()
     return ns.IS_FOREVER and ns.ModuleOn("mapWindow") and MapCanvasMixin and WorldMapFrame
+end
+
+-- OpenMap inside (set at login): canvas stays nil, the map is WorldMapFrame
+local hosted = false
+local function Map() return canvas or WorldMapFrame end
+local function Compact() return ns.db.mapCompact == true and not hosted end -- hosted: large window only
+-- A map change from mUI's code in combat makes Blizzard's pins call protected functions (blocked):
+-- with OpenMap inside, breadcrumbs and the quest log change the map out of combat only.
+local function SetMap(mapID)
+    if canvas then return canvas:SetMapID(mapID) end
+    if not InCombatLockdown() then WorldMapFrame:SetMapID(mapID) end
 end
 
 -- Map canvas ---------------------------------------------------------------------------------------
@@ -182,7 +196,7 @@ local function BuildMapButton(def)
         if def.menu and def.menuHint then GameTooltip:AddLine(def.menuHint, 0.56, 0.8, 0.71) end
         GameTooltip:Show()
     end
-    ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:185", function(self, mouse)
+    ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:199", function(self, mouse)
         if mouse == "RightButton" and def.menu then
             def.menu(self)
         else
@@ -191,9 +205,9 @@ local function BuildMapButton(def)
             Tooltip(self)
         end
     end)
-    ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:194", function(self) self.muiBevel("hover") Tooltip(self) end)
-    ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:195", function(self) self.muiBevel("normal") GameTooltip:Hide() end)
-    ns.SetScript(button, "OnShow", "OnShow WorldMap.lua:196", Update)
+    ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:208", function(self) self.muiBevel("hover") Tooltip(self) end)
+    ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:209", function(self) self.muiBevel("normal") GameTooltip:Hide() end)
+    ns.SetScript(button, "OnShow", "OnShow WorldMap.lua:210", Update)
     Update()
     lastMapButton = button
     return button
@@ -272,7 +286,7 @@ local function CreateCanvas(parent)
     end
     -- one probe per event: the stutter recorder then names the event that made a layer refresh
     local eventProbes = {}
-    ns.SetScript(map, "OnEvent", "OnEvent WorldMap.lua:275", function(self, event, ...)
+    ns.SetScript(map, "OnEvent", "OnEvent WorldMap.lua:289", function(self, event, ...)
         local probe = eventProbes[event]
         if not probe then
             probe = ns.PerfProbe("Map event: " .. event, MapCanvasMixin.OnEvent)
@@ -280,7 +294,7 @@ local function CreateCanvas(parent)
         end
         probe(self, event, ...)
     end)
-    ns.SetOnUpdate(map, "OnUpdate WorldMap.lua:283", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
+    ns.SetOnUpdate(map, "OnUpdate WorldMap.lua:297", ns.PerfProbe("Map: canvas update", function(self, elapsed) MapCanvasMixin.OnUpdate(self, elapsed) end))
     -- zoom runs in the scroll container (interpolates the scale every frame) and in the canvas'
     -- scale handler (all pins and layers): both timed while /mui perf runs (#128)
     -- Blizzard's zoom eases in by 15 % per frame: ~25-30 frames per wheel step, and every one of
@@ -326,18 +340,18 @@ local function CreateCanvas(parent)
             end
         end
     end
-    ns.HookScript(map, "OnHide", "OnHide WorldMap.lua:329", function()
+    ns.HookScript(map, "OnHide", "OnHide WorldMap.lua:343", function()
         if not DevLog then return end
         for name, count in pairs(most) do DevLog("Map pins", name, count) end
     end)
-    ns.SetScript(map, "OnShow", "OnShow WorldMap.lua:333", function(self)
+    ns.SetScript(map, "OnShow", "OnShow WorldMap.lua:347", function(self)
         local wanted = self.wantedMap
         self.wantedMap = nil
         if wanted then self:SetMapID(wanted) end
         if not wanted or self:GetMapID() ~= wanted then self:SetMapID(MapUtil.GetDisplayableMapForPlayer()) end
         MapCanvasMixin.OnShow(self)
     end)
-    ns.SetScript(map, "OnHide", "OnHide WorldMap.lua:340", function(self) MapCanvasMixin.OnHide(self) end)
+    ns.SetScript(map, "OnHide", "OnHide WorldMap.lua:354", function(self) MapCanvasMixin.OnHide(self) end)
     AddProviders(map)
     -- reveal whole map, levels on zone names (Map/MapExtras.lua)
     if ns.AttachMapExtras then ns.AttachMapExtras(map, map.areaLabelProvider) end
@@ -353,7 +367,7 @@ local function Crumbs()
     for _, b in ipairs(crumbs.buttons) do b:Hide() end
     for _, s in pairs(crumbs.seps) do s:Hide() end
     local chain = {}
-    local mapID = canvas:GetMapID()
+    local mapID = Map():GetMapID()
     local info = mapID and C_Map.GetMapInfo(mapID)
     while info do
         if info.name and info.name ~= "" then table.insert(chain, 1, info) end
@@ -370,17 +384,17 @@ local function Crumbs()
             button.text:SetPoint("LEFT")
             button.chevron = UI.Icon(button, "ChevronDown", 10, UI.MUTED)
             button.chevron:SetPoint("LEFT", button.text, "RIGHT", 4, 0)
-            ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:373", function(self)
+            ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:387", function(self)
                 if self.isLast and self.siblings and #self.siblings > 1 then
-                    UI.OpenList(self, self.siblings, canvas:GetMapID(), function(value) canvas:SetMapID(value) end)
+                    UI.OpenList(self, self.siblings, Map():GetMapID(), SetMap)
                 elseif not self.isLast then
-                    canvas:SetMapID(self.mapID)
+                    SetMap(self.mapID)
                 elseif self.siblings then
-                    UI.OpenList(self, self.siblings, canvas:GetMapID(), function(value) canvas:SetMapID(value) end)
+                    UI.OpenList(self, self.siblings, Map():GetMapID(), SetMap)
                 end
             end)
-            ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:382", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
-            ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:383", function(self) self.text:SetTextColor(unpack(self.isLast and UI.ACCENT or UI.MUTED)) end)
+            ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:396", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
+            ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:397", function(self) self.text:SetTextColor(unpack(self.isLast and UI.ACCENT or UI.MUTED)) end)
             crumbs.buttons[i] = button
         end
         button.mapID, button.isLast = entry.mapID, i == #chain
@@ -438,7 +452,7 @@ local function Header(i)
     header.text:SetPoint("LEFT", 8, 0)
     header.sign = UI.Text(header, 14, "RIGHT", UI.MUTED)
     header.sign:SetPoint("RIGHT", -8, 0)
-    ns.SetScript(header, "OnClick", "OnClick WorldMap.lua:441", function(self)
+    ns.SetScript(header, "OnClick", "OnClick WorldMap.lua:455", function(self)
         collapsedZones[self.key] = not collapsedZones[self.key] or nil
         window.RefreshLog()
     end)
@@ -505,7 +519,7 @@ local function RewardCard(i)
     card.name:SetPoint("RIGHT", -6, 0)
     card.name:SetWordWrap(true)
     card.name:SetMaxLines(2)
-    ns.SetScript(card, "OnEnter", "OnEnter WorldMap.lua:508", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter WorldMap.lua:522", function(self)
         self.bg:SetColorTexture(1, 1, 1, 0.08)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetQuestLogItem(self.kind, self.index, self.questID)
@@ -513,11 +527,11 @@ local function RewardCard(i)
         GameTooltip:Show()
         self.UpdateTooltip = self:GetScript("OnEnter") -- refresh while Shift is pressed over the card
     end)
-    ns.SetScript(card, "OnLeave", "OnLeave WorldMap.lua:516", function(self)
+    ns.SetScript(card, "OnLeave", "OnLeave WorldMap.lua:530", function(self)
         self.bg:SetColorTexture(1, 1, 1, 0.04)
         GameTooltip:Hide()
     end)
-    ns.SetScript(card, "OnClick", "OnClick WorldMap.lua:520", function(self)
+    ns.SetScript(card, "OnClick", "OnClick WorldMap.lua:534", function(self)
         local link = GetQuestLogItemLink(self.kind, self.index, self.questID)
         if link then HandleModifiedItemClick(link) end
     end)
@@ -620,15 +634,15 @@ local function ActionButton(parent, icon, color, label, onClick)
     button.icon:SetPoint("CENTER")
     button.color = color
     button:SetMotionScriptsWhileDisabled(true)
-    ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:623", onClick)
-    ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:624", function(self)
+    ns.SetScript(button, "OnClick", "OnClick WorldMap.lua:637", onClick)
+    ns.SetScript(button, "OnEnter", "OnEnter WorldMap.lua:638", function(self)
         self.muiBevel("hover")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(label, self.color[1], self.color[2], self.color[3])
         if not self:IsEnabled() and self.why then GameTooltip:AddLine(self.why, 0.6, 0.6, 0.6, true) end
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:631", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave WorldMap.lua:645", function(self)
         self.muiBevel("normal")
         GameTooltip:Hide()
     end)
@@ -715,12 +729,12 @@ local function Row(i)
     row.track:SetPoint("TOPRIGHT", -6, -8)
     UI.CheckBg(row.track)
     row.tick = UI.CheckFill(row.track) -- filled box when on, like the settings
-    ns.SetScript(row.track, "OnClick", "OnClick WorldMap.lua:718", function()
+    ns.SetScript(row.track, "OnClick", "OnClick WorldMap.lua:732", function()
         if C_QuestLog.GetQuestWatchType(row.questID) then C_QuestLog.RemoveQuestWatch(row.questID) else C_QuestLog.AddQuestWatch(row.questID) end
     end)
-    ns.SetScript(row, "OnEnter", "OnEnter WorldMap.lua:721", function(self) self.hover:Show() end)
-    ns.SetScript(row, "OnLeave", "OnLeave WorldMap.lua:722", function(self) self.hover:SetShown(self.questID == expandedQuest) end) -- expanded quest keeps its gray highlight
-    ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:723", function(self, button)
+    ns.SetScript(row, "OnEnter", "OnEnter WorldMap.lua:735", function(self) self.hover:Show() end)
+    ns.SetScript(row, "OnLeave", "OnLeave WorldMap.lua:736", function(self) self.hover:SetShown(self.questID == expandedQuest) end) -- expanded quest keeps its gray highlight
+    ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:737", function(self, button)
         if IsModifiedClick("CHATLINK") then
             local link = GetQuestLink(self.questID)
             if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
@@ -732,8 +746,9 @@ local function Row(i)
         listTracked = self.questID
         C_SuperTrack.SetSuperTrackedQuestID(self.questID)
         local mapID = GetQuestUiMapID and GetQuestUiMapID(self.questID)
-        if mapID and mapID > 0 then canvas:SetMapID(mapID) end
-        EventRegistry:TriggerEvent("MapCanvas.PingQuestID", self.questID)
+        if mapID and mapID > 0 then SetMap(mapID) end
+        -- the ping adds a pin: on Blizzard's map not in combat (SetMap)
+        if canvas or not InCombatLockdown() then EventRegistry:TriggerEvent("MapCanvas.PingQuestID", self.questID) end
         window.RefreshLog()
     end)
     rows[i] = row
@@ -766,7 +781,7 @@ end
 
 -- is the quest on the shown map (or one of its child maps)?
 local function OnShownMap(questID, zoneName)
-    local shown = canvas:GetMapID()
+    local shown = Map():GetMapID()
     local mapID = GetQuestUiMapID and GetQuestUiMapID(questID)
     if mapID and mapID > 0 then
         for _ = 1, 10 do
@@ -927,7 +942,7 @@ LayoutLog = ns.PerfProbe("Map: quest log layout", LayoutLog) -- named for the st
 local function RefreshLog()
     if pendingLog then return end
     pendingLog = true
-    ns.After("Timer WorldMap.lua:930", 0, function()
+    ns.After("Timer WorldMap.lua:945", 0, function()
         pendingLog = nil
         LayoutLog()
     end)
@@ -946,7 +961,7 @@ OnMapChanged = ns.PerfProbe("Map: map changed", function()
         return
     end
     if Filters().thisMap then RefreshLog() end
-    local mapID = canvas:GetMapID()
+    local mapID = Map():GetMapID()
     local info = C_Map.GetMapInfo(mapID)
     local text = info and info.name or ""
     local low, high
@@ -1023,7 +1038,7 @@ local function CreateOptions()
             return GetCVarBool(entry.cvar)
         end
         row.Update = function() tick:SetShown(IsOn()) end
-        ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1026", function()
+        ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1041", function()
             if entry.db then
                 ns.db[entry.db] = not IsOn()
                 if canvas.RefreshReveal then canvas:RefreshReveal() end
@@ -1037,7 +1052,7 @@ local function CreateOptions()
     end
     options:SetWidth(math.max(160, math.ceil(widest) + 60)) -- never narrower than the text
     options:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(options, "OnEvent", "OnEvent WorldMap.lua:1040", function(self)
+    ns.SetScript(options, "OnEvent", "OnEvent WorldMap.lua:1055", function(self)
         if self:IsShown() and not self:IsMouseOver() and not optionsButton:IsMouseOver() then self:Hide() end
     end)
 end
@@ -1074,7 +1089,7 @@ local function CreateFilterMenu()
         text:SetText(L[entry.label])
         widest = math.max(widest, text:GetUnboundedStringWidth())
         row.Update = function() tick:SetShown(Filters()[entry.key] == true) end
-        ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1077", function()
+        ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1092", function()
             Filters()[entry.key] = not Filters()[entry.key] or nil
             row.Update()
             UpdateFilterButton()
@@ -1084,7 +1099,7 @@ local function CreateFilterMenu()
     end
     filterMenu:SetSize(math.ceil(widest) + 60, #QUEST_FILTERS * 28 + 12)
     filterMenu:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(filterMenu, "OnEvent", "OnEvent WorldMap.lua:1087", function(self)
+    ns.SetScript(filterMenu, "OnEvent", "OnEvent WorldMap.lua:1102", function(self)
         if self:IsShown() and not self:IsMouseOver() and not filterButton:IsMouseOver() then self:Hide() end
     end)
 end
@@ -1128,7 +1143,7 @@ local function AbandonQueue(ids)
             C_QuestLog.SetAbandonQuest()
             C_QuestLog.AbandonQuest()
         end
-        ns.After("Timer WorldMap.lua:1131", 0.25, Next)
+        ns.After("Timer WorldMap.lua:1146", 0.25, Next)
     end
     Next()
 end
@@ -1165,7 +1180,7 @@ local function FillCleanPanel()
             row.text:SetPoint("LEFT", row.box, "RIGHT", 10, 0)
             row.text:SetPoint("RIGHT", -8, 0)
             row.text:SetWordWrap(false)
-            ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1168", function(self)
+            ns.SetScript(row, "OnClick", "OnClick WorldMap.lua:1183", function(self)
                 p.checked[self.questID] = not p.checked[self.questID]
                 self.tick:SetShown(p.checked[self.questID])
                 p.Update()
@@ -1227,14 +1242,341 @@ local function CreateCleanPanel()
         p.abandon:SetShown(#(p.quests or {}) > 0)
     end
     p:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(p, "OnEvent", "OnEvent WorldMap.lua:1230", function(self)
+    ns.SetScript(p, "OnEvent", "OnEvent WorldMap.lua:1245", function(self)
         if self:IsShown() and not self:IsMouseOver() and not cleanButton:IsMouseOver() then self:Hide() end
     end)
 end
 
+-- OpenMap inside -----------------------------------------------------------------------------------
+-- Blizzard's WorldMapFrame (OpenMap's map in it) fills the map area. The window is its child, drawn over
+-- Blizzard's frame around the map (title bar, buttons) and anchored to the map's canvas, so it goes
+-- wherever the map goes. mUI places the map where its own map area sits, as OpenMap places it itself
+-- (OpenMapAPI.HoldWindow: OpenMap then leaves place and size alone). Not in combat, not in a
+-- battleground or arena (Blizzard lays the map out there: OpenMap found Report AFK blocked otherwise,
+-- its #472), not full screen (mUI's window stays hidden then).
+local strips -- the window's background around the map area; the area itself stays see-through
+
+local function InPvP()
+    local inside, kind = IsInInstance()
+    return inside and (kind == "pvp" or kind == "arena")
+end
+
+local function Maximized() return WorldMapFrame.IsMaximized and WorldMapFrame:IsMaximized() end
+
+-- above Blizzard's frame around the map (its art at frame level 500, title and buttons at 510) and its
+-- quest log
+local function HostedLevel()
+    local map = WorldMapFrame
+    local top = map:GetFrameLevel()
+    local function Up(f) if f and f.GetFrameLevel then top = math.max(top, f:GetFrameLevel()) end end
+    Up(map.NavBar)
+    Up(map.QuestLog)
+    local border = map.BorderFrame
+    if border then
+        Up(border)
+        for _, key in ipairs({ "NineSlice", "TitleContainer", "MaximizeMinimizeFrame", "CloseButton" }) do Up(border[key]) end
+    end
+    return math.min(top + 10, 9000)
+end
+
+-- In the strata of Blizzard's frame around the map, not the map's own: Blizzard puts that frame (title
+-- bar, buttons) and its quest log in HIGH, over the map's strata, so at any level they covered mUI's
+-- header and quest log. The map area stays see-through and takes no clicks: the map's pins below
+-- show and take clicks as before. Fixed: Blizzard sets the map's strata again as it opens.
+local function Lift()
+    local border = WorldMapFrame.BorderFrame
+    local strata = border and border:GetFrameStrata() or "HIGH"
+    if window:GetFrameStrata() ~= strata then window:SetFrameStrata(strata) end
+    if window.SetFixedFrameStrata then window:SetFixedFrameStrata(true) end
+    local level = HostedLevel()
+    if window:GetFrameLevel() ~= level then window:SetFrameLevel(level) end
+end
+
+-- Only the map area of Blizzard's map shows. Its frame around it (title bar, buttons, breadcrumbs,
+-- quest log) and what other addons put there (OpenMap's title search and corner grips, coordinates in
+-- the title bar ...) lie under mUI's window, whose background is see-through, and showed through it:
+-- they go see-through too. What sits on the map area stays (pins, OpenMap's buttons on the map), and
+-- so does whatever is drawn over mUI's window (OpenMap's menu, its dialogs). Only the alpha changes,
+-- out of combat; each one's own comes back at full screen, where mUI's window hides.
+local bare = {} -- frame or texture -> its own alpha
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+
+local function Bare(on)
+    if not on then
+        for f, alpha in pairs(bare) do f:SetAlpha(alpha) end
+        wipe(bare)
+        return
+    end
+    local map = WorldMapFrame
+    local cc = map:GetCanvasContainer()
+    local k = cc:GetEffectiveScale()
+    local cl, cr, ct, cb = cc:GetLeft(), cc:GetRight(), cc:GetTop(), cc:GetBottom()
+    if InCombatLockdown() or not cl then return end
+    cl, cr, ct, cb = cl * k - 2, cr * k + 2, ct * k + 2, cb * k - 2
+    local mine = STRATA[window:GetFrameStrata()] or 4
+    local function Fade(f, always)
+        if not f or f == cc or f == window then return end
+        if bare[f] then -- (given its alpha back by its own code: see-through again)
+            if f:GetAlpha() > 0 then f:SetAlpha(0) end
+            return
+        end
+        if not always then
+            -- (hidden or not placed yet: looked at again on the next opening)
+            if not f:IsShown() or (f.GetFrameStrata and (STRATA[f:GetFrameStrata()] or 0) > mine) then return end
+            local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+            if not l then return end
+            local s = f.GetEffectiveScale and f:GetEffectiveScale() or map:GetEffectiveScale()
+            if l * s >= cl and r * s <= cr and t * s <= ct and b * s >= cb then return end
+        end
+        bare[f] = f:GetAlpha()
+        f:SetAlpha(0)
+    end
+    Fade(map.BorderFrame, true)
+    Fade(map.NavBar, true)
+    Fade(map.QuestLog, true)
+    for _, f in ipairs({ map:GetChildren() }) do Fade(f) end
+    for _, f in ipairs({ map:GetRegions() }) do Fade(f) end
+end
+
+-- the new window over Blizzard's frame, its background in four strips around the map area
+local function DressHosted()
+    Lift()
+    strips = {}
+    for _, key in ipairs({ "top", "bottom", "left", "right" }) do
+        local strip = CreateFrame("Frame", nil, window)
+        strip:SetFrameLevel(window:GetFrameLevel())
+        strip:EnableMouse(true) -- clicks stay off Blizzard's title bar and buttons below
+        ns.UI.Box(strip, ns.STYLE.panelColor, true)
+        strips[key] = strip
+    end
+end
+
+-- Blizzard's frame around the canvas (title bar, edges, its quest log), in the map's own units
+local function Insets()
+    local map = WorldMapFrame
+    local cc = map:GetCanvasContainer()
+    local l, r, t, b = map:GetLeft(), map:GetRight(), map:GetTop(), map:GetBottom()
+    local cl, cr, ct, cb = cc:GetLeft(), cc:GetRight(), cc:GetTop(), cc:GetBottom()
+    if not (l and cl) then return end
+    local k = cc:GetEffectiveScale() / map:GetEffectiveScale()
+    return cl * k - l, r - cr * k, t - ct * k, cb * k - b
+end
+
+-- How far Blizzard's frame reaches beyond the canvas, in the map's units, its title bar and
+-- breadcrumbs included: the window covers all of it, so none of it takes the mouse unseen (Bare; the
+-- search box in the title bar would take the keyboard)
+local function Outer()
+    local l, r, t, b = Insets()
+    if not l then return end
+    local map = WorldMapFrame
+    local cc = map:GetCanvasContainer()
+    local k = cc:GetEffectiveScale()
+    local cl, cr, ct, cb = cc:GetLeft() * k, cc:GetRight() * k, cc:GetTop() * k, cc:GetBottom() * k
+    local ms = map:GetEffectiveScale()
+    local border = map.BorderFrame
+    for _, f in ipairs({ border or false, map.NavBar or false, border and border.TitleContainer or false }) do
+        local fl, fr, ft, fb
+        if f then fl, fr, ft, fb = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom() end
+        if fl and f:IsShown() then
+            local s = f:GetEffectiveScale()
+            l = math.max(l, (cl - fl * s) / ms)
+            r = math.max(r, (fr * s - cr) / ms)
+            t = math.max(t, (ft * s - ct) / ms)
+            b = math.max(b, (cb - fb * s) / ms)
+        end
+    end
+    return l, r, t, b
+end
+
+-- the window's margins around the canvas: mUI's, wider where Blizzard's frame reaches further
+local function Margins()
+    local l, r, t, b = Outer()
+    return math.max(PAD, l or 0), math.max(PAD + LOG_W + 14, r or 0), math.max(PAD + 44, t or 0), math.max(40, b or 0)
+end
+
+-- The window's size and how far its centre sits above the screen's middle: the large window (as in
+-- ApplyMode), or the whole screen, edge to edge (ns.db.mapOpenMapFull, the button in the header).
+-- mUI's full screen: Blizzard's map stays windowed, only bigger, so OpenMap draws in it as in the
+-- large window.
+local function HostedSize()
+    if not ns.db.mapOpenMapFull then return WIDTH, HEIGHT, 30 end
+    return UIParent:GetWidth(), UIParent:GetHeight(), 0
+end
+
+-- the window around the canvas
+local function AnchorHosted()
+    local left, right, top, bottom = Margins()
+    holder:ClearAllPoints()
+    holder:SetAllPoints(WorldMapFrame:GetCanvasContainer())
+    window:ClearAllPoints()
+    window:SetPoint("TOPLEFT", holder, "TOPLEFT", -left, top)
+    window:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", right, -bottom)
+    for _, strip in pairs(strips) do strip:ClearAllPoints() end
+    strips.top:SetPoint("TOPLEFT")
+    strips.top:SetPoint("BOTTOMRIGHT", window, "TOPRIGHT", 0, -top)
+    strips.bottom:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 0, bottom)
+    strips.bottom:SetPoint("BOTTOMRIGHT")
+    strips.left:SetPoint("TOPLEFT", 0, -top)
+    strips.left:SetPoint("BOTTOMRIGHT", holder, "BOTTOMLEFT")
+    strips.right:SetPoint("TOPLEFT", holder, "TOPRIGHT")
+    strips.right:SetPoint("BOTTOMRIGHT", 0, bottom)
+end
+
+-- Blizzard's map placed and sized so its canvas covers the window's map area (HostedSize: the window
+-- less its margins around the canvas). In combat too, unless the map holds a protected pin then (the
+-- group members' pin): the game refuses placing it, so that waits for the end of combat (Follow)
+local refitQueued
+local function Dock()
+    local map = WorldMapFrame
+    if not hosted or not map:IsShown() or Maximized() or InPvP() then return end
+    if InCombatLockdown() and map:IsProtected() then return end
+    local l, r, t, b = Insets()
+    if not l then return end
+    if math.abs(map:GetScale() - 1) > 0.001 then map:SetScale(1) end
+    local width, height, above = HostedSize()
+    local left, right, top, bottom = Margins()
+    local x, y = -width / 2 + left - l, height / 2 + above - top + t
+    if not ns.IsAnchored(map, "TOPLEFT", UIParent, "CENTER", x, y) then
+        map:ClearAllPoints()
+        map:SetPoint("TOPLEFT", UIParent, "CENTER", x, y)
+    end
+    local w, h = width - left - right + l + r, height - top - bottom + t + b
+    if math.abs(map:GetWidth() - w) < 0.5 and math.abs(map:GetHeight() - h) < 0.5 then return end
+    map:SetSize(w, h)
+    -- Blizzard's map art is laid out for the new size a frame later, as OpenMap does after sizing the
+    -- map (OpenMap's own stitched map follows the canvas size by itself)
+    if refitQueued then return end
+    refitQueued = true
+    ns.After("Timer WorldMap.lua:1450", 0, function()
+        refitQueued = false
+        if not map:IsShown() or Maximized() or (InCombatLockdown() and map:IsProtected()) then return end
+        if map.UpdateSpacerFrameAnchoring then map:UpdateSpacerFrameAnchoring() end
+        local sc = map.ScrollContainer
+        if sc and sc.OnCanvasSizeChanged then sc:OnCanvasSizeChanged() end
+    end)
+end
+
+-- At login: OpenMap stops placing the map, Blizzard's map opens windowed without its quest log beside
+-- it, and mUI's window comes and goes with it. M, Escape and Blizzard's openers stay the game's own,
+-- and L runs the game's own map key (they work in combat, where the map can be protected).
+local function HostOpenMap()
+    local map = WorldMapFrame
+    OpenMapAPI.HoldWindow("MeredanUI", true)
+    pcall(SetCVar, "questLogOpen", "0")
+    -- Blizzard opens its map full screen while miniWorldMap is "0", and other addons write that (Pretty
+    -- Wide Quest Log's "Open the Zone Map Full Size", at login and as the map closes): the map opened as
+    -- Blizzard's full screen, without mUI's window. Full screen is mUI's here, so the CVar goes back to
+    -- "1" a frame after anyone changes it and after the map closes (after their code), out of combat.
+    local function Windowed()
+        if InCombatLockdown() then return ns.AfterCombat(Windowed) end
+        local ok, now = pcall(GetCVar, "miniWorldMap")
+        if ok and now ~= nil and now ~= "1" then pcall(SetCVar, "miniWorldMap", "1") end
+    end
+    Windowed()
+    ns.After("Timer WorldMap.lua:1476", 0, Windowed)
+    ns:On("CVAR_UPDATE", "WorldMap.lua:1477", function(_, name)
+        if type(name) == "string" and name:lower() == "miniworldmap" then ns.After("Timer WorldMap.lua:1478", 0, Windowed) end
+    end)
+    -- mUI's quest log is the quest log here. Blizzard's log beside the map lies under mUI's window (Lift):
+    -- opened, it only widens Blizzard's frame under mUI's. L opens the map as M does, as in mUI's own
+    -- map, through an override binding to the game's own command: no mUI code runs on the key.
+    -- Blizzard's log button on the map is hidden, and the CVar goes back to "no log" as the map closes (a
+    -- tracker click still opens the log, under mUI's window). Closing the log from mUI's code would lay
+    -- Blizzard's window out from addon code (OpenMap's #426, #472).
+    local function BindKeys()
+        if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
+        ClearOverrideBindings(window)
+        for _, key in ipairs({ GetBindingKey("TOGGLEQUESTLOG") }) do SetOverrideBinding(window, false, key, "TOGGLEWORLDMAP") end
+    end
+    BindKeys()
+    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1492", BindKeys)
+    local toggle = map.SidePanelToggle
+    if toggle then
+        ns.HookScript(toggle, "OnShow", "OnShow WorldMap.lua:1495", function(self) if not Maximized() then self:Hide() end end)
+        if not Maximized() then toggle:Hide() end
+    end
+    -- mUI's full screen (HostedSize), in the small map's place in the header: Blizzard's map only grows.
+    -- In combat too, unless the map is protected then (Dock)
+    local full = ns.UI.IconButton(head, "Square", function(self)
+        if InCombatLockdown() and map:IsProtected() then
+            UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+            return
+        end
+        ns.db.mapOpenMapFull = not ns.db.mapOpenMapFull or nil
+        ns.SetIcon(self.icon, ns.db.mapOpenMapFull and "Minus" or "Square")
+        GameTooltip:Hide()
+        Dock()
+    end, 26)
+    full:SetPoint("RIGHT", compactButton, "RIGHT")
+    ns.SetIcon(full.icon, ns.db.mapOpenMapFull and "Minus" or "Square")
+    ns.HookScript(full, "OnEnter", "OnEnter WorldMap.lua:1512", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(ns.db.mapOpenMapFull and L["Large map"] or L["Full screen"])
+        GameTooltip:Show()
+    end)
+    ns.HookScript(full, "OnLeave", "OnLeave WorldMap.lua:1517", function() GameTooltip:Hide() end)
+    -- (the full screen's size follows the screen's)
+    for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+        ns:On(event, "WorldMap.lua:1520", function() if map:IsShown() then Dock() end end)
+    end
+    -- plugins' pins (MeredanUI_API.AddMapPin, Map/PluginPins.lua) go onto Blizzard's map, from the first
+    -- open with a pin: without one, no mUI code runs in Blizzard's map code
+    local pinsAttached = false
+    local function AttachPins()
+        if pinsAttached or not ns.AttachPluginPins or not next(ns.pluginMapPins or {}) then return end
+        pinsAttached = true
+        ns.AttachPluginPins(map)
+        ns.RefreshPluginMapPins() -- the map has refreshed its layers on this open already
+    end
+    local function Follow()
+        if map:IsShown() then AttachPins() end
+        if map:IsShown() and not Maximized() then
+            Lift()
+            Bare(true)
+            AnchorHosted()
+            window:Show()
+            -- (again a frame later: OpenMap and others show some of theirs as the map opens, after this,
+            -- and the map may not have its place yet on the first opening)
+            ns.After("Timer WorldMap.lua:1540", 0, function()
+                if not window:IsShown() then return end
+                Bare(true)
+                AnchorHosted()
+            end)
+        else
+            Bare(false)
+            window:Hide()
+        end
+        Dock()
+    end
+    ns.HookScript(map, "OnShow", "OnShow WorldMap.lua:1551", Follow)
+    ns.HookScript(map, "OnHide", "OnHide WorldMap.lua:1552", function()
+        window:Hide()
+        pcall(SetCVar, "questLogOpen", "0")
+        ns.After("Timer WorldMap.lua:1555", 0, Windowed)
+    end)
+    ns.HookScript(map, "OnSizeChanged", "OnSizeChanged WorldMap.lua:1557", function() if window:IsShown() then AnchorHosted() end end)
+    for _, method in ipairs({ "Maximize", "Minimize" }) do
+        if map[method] then ns.Hook("Hook WorldMap.lua:1559", map, method, Follow) end
+    end
+    ns.Hook("Hook WorldMap.lua:1561", map, "OnMapChanged", function() OnMapChanged() end)
+    -- Blizzard places its map on every open and every panel change: put back right after
+    if ShowUIPanel then ns.Hook("Hook WorldMap.lua:1563", "ShowUIPanel", function(frame) if frame == map then Dock() end end) end
+    if UpdateUIPanelPositions then ns.Hook("Hook WorldMap.lua:1564", "UpdateUIPanelPositions", function() if map:IsShown() then Dock() end end) end
+    ns:On("PLAYER_REGEN_ENABLED", "WorldMap.lua:1565", function() if map:IsShown() then Follow() end end)
+    -- a quest opened from chat or the tracker: expanded in mUI's quest log too
+    if QuestMapFrame_OpenToQuestDetails then
+        ns.Hook("Hook WorldMap.lua:1568", "QuestMapFrame_OpenToQuestDetails", function(questID)
+            if not questID then return end
+            expandedQuest, scrollToQuest = questID, questID
+            if logSearch and logSearch:GetText() ~= "" then logSearch:SetText("") end -- the search would hide it
+            RefreshLog()
+        end)
+    end
+end
+
 -- Large window (map + quest log, centred) or small map (map art only, left above the chat)
 function ApplyMode()
-    local compact = ns.db.mapCompact == true
+    local compact = Compact()
     head:SetShown(not compact)
     logPane:SetShown(not compact)
     windowRune:SetShown(not compact)
@@ -1249,7 +1591,9 @@ function ApplyMode()
     -- no outer frame on the small map: clamp to the map itself (RuneFrame widened it by the frame reach)
     local reach = compact and 0 or ns.WindowFrameReach()
     window:SetClampRectInsets(-reach, reach, reach, -reach)
-    if compact then
+    if hosted then
+        AnchorHosted()
+    elseif compact then
         window:SetSize(CompactSize())
         holder:SetAllPoints(window)
         -- same bottom line as the windows above the chat; no outer frame, so flush with the chat's edge
@@ -1262,14 +1606,15 @@ function ApplyMode()
     end
     if not window:IsShown() then return end
     if not compact then LayoutLog() end
-    -- new size: rebuild zoom levels next frame (after layout) and show the whole map
-    ns.After("Timer WorldMap.lua:1266", 0, function()
-        if window:IsShown() and canvas:GetMapID() then
+    -- new size: rebuild zoom levels next frame (after layout) and show the whole map (OpenMap inside:
+    -- OpenMap's own zoom)
+    ns.After("Timer WorldMap.lua:1611", 0, function()
+        if canvas and window:IsShown() and canvas:GetMapID() then
             canvas.ScrollContainer:CreateZoomLevels()
             canvas:ResetZoom()
         end
     end)
-    if ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1272", 0, ns.RelayoutWindows) end
+    if ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1617", 0, ns.RelayoutWindows) end
 end
 
 function SetCompact(on)
@@ -1278,19 +1623,28 @@ function SetCompact(on)
     ApplyMode()
 end
 
-local function CreateWindow()
+-- hosted (OpenMap inside) comes as a parameter: Lua 5.1 allows a function 60 upvalues and this one is
+-- close to that
+local function CreateWindow(hosted)
     local UI = ns.UI
-    window = CreateFrame("Frame", "MeredanUIWorldMap", UIParent)
+    window = CreateFrame("Frame", "MeredanUIWorldMap", hosted and WorldMapFrame or UIParent)
     window:SetSize(WIDTH, HEIGHT)
-    window:SetFrameStrata("HIGH")
-    window:SetToplevel(true)
-    window:EnableMouse(true)
-    window:SetClampedToScreen(true)
+    if hosted then
+        DressHosted()
+    else
+        window:SetFrameStrata("HIGH")
+        window:SetToplevel(true)
+    end
+    -- OpenMap inside: the map area takes the mouse, the strips around it the rest
+    window:EnableMouse(not hosted)
+    window:SetClampedToScreen(not hosted)
     window:SetPoint("CENTER", 0, 30)
     window:Hide()
-    UI.Box(window, ns.STYLE.panelColor, true)
+    if not hosted then UI.Box(window, ns.STYLE.panelColor, true) end
     windowRune = ns.RuneFrame(window)
-    tinsert(UISpecialFrames, "MeredanUIWorldMap")
+    -- hosted: the frame's shadow is filled in the middle and darkened OpenMap's map in the see-through area
+    if hosted then windowRune.shell.shadow:Hide() end
+    if not hosted then tinsert(UISpecialFrames, "MeredanUIWorldMap") end -- hosted: Escape closes Blizzard's map
     window.RefreshLog = RefreshLog
     ns.layoutFrames.worldmap = window
 
@@ -1299,7 +1653,7 @@ local function CreateWindow()
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(PAD + 30)
-    ns.MakeWindowDraggable(window, head)
+    if not hosted then ns.MakeWindowDraggable(window, head) end -- hosted: placed with Blizzard's map
     local titleText = UI.Text(head, 16, "LEFT")
     titleText:SetPoint("TOPLEFT", PAD, -PAD - 4)
     titleText:SetText(WORLD_MAP or L["Map"])
@@ -1307,7 +1661,15 @@ local function CreateWindow()
     crumbs:SetPoint("LEFT", titleText, "RIGHT", 22, 0)
     crumbs:SetSize(600, 22)
     crumbs.buttons, crumbs.seps = {}, {}
-    local close = UI.IconButton(head, "Close", function() window:Hide() end, 26)
+    local close = UI.IconButton(head, "Close", function()
+        if not hosted then return window:Hide() end
+        -- Blizzard's map closes through the game's panel code; in combat it can be protected
+        if InCombatLockdown() and WorldMapFrame:IsProtected() then
+            UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+        else
+            HideUIPanel(WorldMapFrame)
+        end
+    end, 26)
     close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
     -- Map pin mode: on = clicking the map places the pin (otherwise Ctrl+click).
     -- The button sits on the map, top left; CreateWindow sets position and level after the map holder.
@@ -1318,21 +1680,21 @@ local function CreateWindow()
     pinIcon:SetSize(18, 18)
     pinIcon:SetPoint("CENTER")
     pinIcon:SetAtlas("Waypoint-MapPin-Untracked")
-    ns.SetScript(pinButton, "OnClick", "OnClick WorldMap.lua:1321", function() SetPinMode(not pinMode) end)
-    ns.SetScript(pinButton, "OnEnter", "OnEnter WorldMap.lua:1322", function(self) self.muiBevel("hover") end)
-    ns.SetScript(pinButton, "OnLeave", "OnLeave WorldMap.lua:1323", function(self) self.muiBevel("normal") end)
+    ns.SetScript(pinButton, "OnClick", "OnClick WorldMap.lua:1683", function() SetPinMode(not pinMode) end)
+    ns.SetScript(pinButton, "OnEnter", "OnEnter WorldMap.lua:1684", function(self) self.muiBevel("hover") end)
+    ns.SetScript(pinButton, "OnLeave", "OnLeave WorldMap.lua:1685", function(self) self.muiBevel("normal") end)
     pinButton.active = ns.AddBorder(pinButton, true, 2)
     for _, e in ipairs(pinButton.active) do
         e:SetVertexColor(unpack(UI.ACCENT))
         e:Hide()
     end
-    ns.HookScript(pinButton, "OnEnter", "OnEnter WorldMap.lua:1329", function(self)
+    ns.HookScript(pinButton, "OnEnter", "OnEnter WorldMap.lua:1691", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(MAP_PIN or L["Map pin"], 1, 1, 1)
         GameTooltip:AddLine(L["Click the map to place a pin (or Ctrl+click anytime). Click the pin again to remove it."], nil, nil, nil, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(pinButton, "OnLeave", "OnLeave WorldMap.lua:1335", function() GameTooltip:Hide() end)
+    ns.HookScript(pinButton, "OnLeave", "OnLeave WorldMap.lua:1697", function() GameTooltip:Hide() end)
     optionsButton = UI.Button(head, L["Display"], function()
         options:SetShown(not options:IsShown())
         for _, row in ipairs(options) do row.Update() end
@@ -1340,12 +1702,12 @@ local function CreateWindow()
     optionsButton:SetHeight(26)
     compactButton = UI.IconButton(head, "Minus", function() SetCompact(true) end, 26)
     compactButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
-    ns.HookScript(compactButton, "OnEnter", "OnEnter WorldMap.lua:1343", function(self)
+    ns.HookScript(compactButton, "OnEnter", "OnEnter WorldMap.lua:1705", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Small map"])
         GameTooltip:Show()
     end)
-    ns.HookScript(compactButton, "OnLeave", "OnLeave WorldMap.lua:1348", function() GameTooltip:Hide() end)
+    ns.HookScript(compactButton, "OnLeave", "OnLeave WorldMap.lua:1710", function() GameTooltip:Hide() end)
     optionsButton:SetPoint("RIGHT", compactButton, "LEFT", -6, 0)
     local chevron = UI.Icon(optionsButton, "ChevronDown", 12, UI.MUTED)
     chevron:SetPoint("RIGHT", -8, 0)
@@ -1356,7 +1718,7 @@ local function CreateWindow()
     holder = CreateFrame("Frame", nil, window)
     UI.Inset(holder, { 0, 0, 0, 0 })
     holder:SetClipsChildren(true)
-    canvas = CreateCanvas(holder)
+    if not hosted then canvas = CreateCanvas(holder) end
     pinButton:SetParent(holder)
     pinButton:ClearAllPoints()
     pinButton:SetPoint("TOPLEFT", 12, -12)
@@ -1366,7 +1728,7 @@ local function CreateWindow()
     -- change while nobody saw them.
     local layersAttached = false
     function window.AttachLayers()
-        if layersAttached then return end
+        if layersAttached or hosted then return end -- hosted: the addons draw on OpenMap's map themselves
         layersAttached = true
         mapHolder, lastMapButton = holder, pinButton
         -- other addons' HereBeDragons icons (RestedXP …) onto our map (Map/HBDPins.lua)
@@ -1383,7 +1745,8 @@ local function CreateWindow()
         for _, def in ipairs(pendingMapButtons) do BuildMapButton(def) end
         wipe(pendingMapButtons)
     end
-    if ns.DungeonMapView then ns.DungeonMapView.Attach(holder, function() OnMapChanged() end) end
+    -- hosted: OpenMap shows dungeons on its own map
+    if ns.DungeonMapView and not hosted then ns.DungeonMapView.Attach(holder, function() OnMapChanged() end) end
     coords = CreateFrame("Frame", nil, holder)
     coords:SetHeight(22)
     coords:SetPoint("BOTTOMLEFT", 12, 12)
@@ -1392,7 +1755,7 @@ local function CreateWindow()
     coords.text = UI.Text(coords, 12, "LEFT")
     coords.text:SetPoint("LEFT", 10, 0)
     local tick = 0
-    ns.SetOnUpdate(coords, "OnUpdate WorldMap.lua:1395", ns.PerfProbe("Map: coords", function(_, elapsed)
+    ns.SetOnUpdate(coords, "OnUpdate WorldMap.lua:1758", ns.PerfProbe("Map: coords", function(_, elapsed)
         tick = tick + elapsed
         if tick < 0.1 then return end
         tick = 0
@@ -1410,12 +1773,12 @@ local function CreateWindow()
     compactClose:SetPoint("RIGHT", -2, 0)
     local enlarge = UI.IconButton(compactBar, "Square", function() SetCompact(false) end, 26)
     enlarge:SetPoint("RIGHT", compactClose, "LEFT", -4, 0)
-    ns.HookScript(enlarge, "OnEnter", "OnEnter WorldMap.lua:1413", function(self)
+    ns.HookScript(enlarge, "OnEnter", "OnEnter WorldMap.lua:1776", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Large map"])
         GameTooltip:Show()
     end)
-    ns.HookScript(enlarge, "OnLeave", "OnLeave WorldMap.lua:1418", function() GameTooltip:Hide() end)
+    ns.HookScript(enlarge, "OnLeave", "OnLeave WorldMap.lua:1781", function() GameTooltip:Hide() end)
     -- small map: grip bottom right to resize (width follows the cursor, height keeps 3:2; the map
     -- stays anchored above the chat). Zoom levels are rebuilt when the drag ends (ApplyMode).
     compactGrip = CreateFrame("Button", nil, holder)
@@ -1425,8 +1788,8 @@ local function CreateWindow()
     compactGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     compactGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     compactGrip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    ns.SetScript(compactGrip, "OnMouseDown", "OnMouseDown WorldMap.lua:1428", function(self)
-        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1429", function()
+    ns.SetScript(compactGrip, "OnMouseDown", "OnMouseDown WorldMap.lua:1791", function(self)
+        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1792", function()
             local x = GetCursorPosition() / UIParent:GetEffectiveScale()
             local left = window:GetLeft()
             if not left then return end
@@ -1434,17 +1797,17 @@ local function CreateWindow()
             window:SetSize(w, math.floor(w * COMPACT_H / COMPACT_W + 0.5))
         end)
     end)
-    ns.SetScript(compactGrip, "OnMouseUp", "OnMouseUp WorldMap.lua:1437", function(self)
-        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1438", nil)
+    ns.SetScript(compactGrip, "OnMouseUp", "OnMouseUp WorldMap.lua:1800", function(self)
+        ns.SetOnUpdate(self, "OnUpdate WorldMap.lua:1801", nil)
         ns.db.mapCompactWidth = math.floor(window:GetWidth() + 0.5)
         ApplyMode()
     end)
-    ns.HookScript(compactGrip, "OnEnter", "OnEnter WorldMap.lua:1442", function(self)
+    ns.HookScript(compactGrip, "OnEnter", "OnEnter WorldMap.lua:1805", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Drag to resize"])
         GameTooltip:Show()
     end)
-    ns.HookScript(compactGrip, "OnLeave", "OnLeave WorldMap.lua:1447", function() GameTooltip:Hide() end)
+    ns.HookScript(compactGrip, "OnLeave", "OnLeave WorldMap.lua:1810", function() GameTooltip:Hide() end)
     compactGrip:Hide()
 
     -- other windows (quest, merchant ...) open right of the small map instead of under it: a
@@ -1470,7 +1833,7 @@ local function CreateWindow()
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search quest log"])
-    ns.HookScript(logSearch, "OnTextChanged", "OnTextChanged WorldMap.lua:1473", function(self)
+    ns.HookScript(logSearch, "OnTextChanged", "OnTextChanged WorldMap.lua:1836", function(self)
         hint:SetShown(self:GetText() == "")
         RefreshLog()
     end)
@@ -1483,7 +1846,7 @@ local function CreateWindow()
     end, 30)
     filterButton.icon:SetSize(16, 16)
     filterButton:SetPoint("LEFT", logSearch, "RIGHT", 6, 0)
-    ns.HookScript(filterButton, "OnEnter", "OnEnter WorldMap.lua:1486", function(self)
+    ns.HookScript(filterButton, "OnEnter", "OnEnter WorldMap.lua:1849", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Filter"])
         for _, entry in ipairs(QUEST_FILTERS) do
@@ -1491,7 +1854,7 @@ local function CreateWindow()
         end
         GameTooltip:Show()
     end)
-    ns.HookScript(filterButton, "OnLeave", "OnLeave WorldMap.lua:1494", function()
+    ns.HookScript(filterButton, "OnLeave", "OnLeave WorldMap.lua:1857", function()
         GameTooltip:Hide()
         UpdateFilterButton()
     end)
@@ -1504,14 +1867,14 @@ local function CreateWindow()
     end, 30)
     cleanButton.icon:SetSize(16, 16)
     cleanButton:SetPoint("LEFT", filterButton, "RIGHT", 2, 0)
-    ns.HookScript(cleanButton, "OnEnter", "OnEnter WorldMap.lua:1507", function(self)
+    ns.HookScript(cleanButton, "OnEnter", "OnEnter WorldMap.lua:1870", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Clean up quest log"])
         local n = #GrayQuests()
         GameTooltip:AddLine(n > 0 and L["%d gray quests"]:format(n) or L["No gray quests in your log."], 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
-    ns.HookScript(cleanButton, "OnLeave", "OnLeave WorldMap.lua:1514", function() GameTooltip:Hide() end)
+    ns.HookScript(cleanButton, "OnLeave", "OnLeave WorldMap.lua:1877", function() GameTooltip:Hide() end)
     logCount = UI.Text(logPane, 12, "RIGHT", UI.MUTED)
     -- one checkbox for all (visible) quests, aligned above the rows' track checkboxes
     trackAll = CreateFrame("Button", nil, logPane)
@@ -1528,55 +1891,61 @@ local function CreateWindow()
         return true
     end
     trackAll.Update = function() allTick:SetShown(AllTracked()) end
-    ns.SetScript(trackAll, "OnClick", "OnClick WorldMap.lua:1531", function()
+    ns.SetScript(trackAll, "OnClick", "OnClick WorldMap.lua:1894", function()
         local on = not AllTracked()
         for _, id in ipairs(visibleQuests) do
             if on then C_QuestLog.AddQuestWatch(id) else C_QuestLog.RemoveQuestWatch(id) end
         end
         RefreshLog()
     end)
-    ns.SetScript(trackAll, "OnEnter", "OnEnter WorldMap.lua:1538", function(self)
+    ns.SetScript(trackAll, "OnEnter", "OnEnter WorldMap.lua:1901", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(AllTracked() and L["Untrack all"] or L["Track all"])
         GameTooltip:Show()
     end)
-    ns.SetScript(trackAll, "OnLeave", "OnLeave WorldMap.lua:1543", function() GameTooltip:Hide() end)
+    ns.SetScript(trackAll, "OnLeave", "OnLeave WorldMap.lua:1906", function() GameTooltip:Hide() end)
     logCount:SetPoint("LEFT", cleanButton, "RIGHT", 8, 0)
     logCount:SetPoint("RIGHT", trackAll, "LEFT", -10, 0)
     logList = UI.ScrollArea(logPane)
     logList:SetPoint("TOPLEFT", logSearch, "BOTTOMLEFT", 0, -10)
     logList:SetPoint("BOTTOMRIGHT", -PAD - 8, 40)
     logList.child:SetWidth(LOG_W - 8)
-    if ns.DungeonPanel then ns.DungeonPanel.Attach(logPane, logSearch, logList, { logSearch, filterButton, cleanButton, logCount, trackAll, logList }) end
+    if ns.DungeonPanel and not hosted then ns.DungeonPanel.Attach(logPane, logSearch, logList, { logSearch, filterButton, cleanButton, logCount, trackAll, logList }) end
 
     footer = UI.Text(logPane, 12, "LEFT", UI.MUTED)
     footer:SetPoint("BOTTOMLEFT", PAD, 14)
     local footerHint = UI.Text(logPane, 12, "RIGHT", UI.MUTED)
     footerHint:SetPoint("BOTTOMRIGHT", -PAD, 14)
     footerHint:SetText(L["Ctrl+click: map pin · Right-click: up one level · Mouse wheel: zoom"])
+    -- hosted: OpenMap has its own pin, coordinates, zoom and display menu; no small map
+    if hosted then
+        for _, region in ipairs({ pinButton, coords, optionsButton, compactButton, footerHint }) do region:Hide() end
+    end
     CreateOptions()
     ApplyMode()
 
-    -- fade while moving; mouse over the map shows it fully
-    ns.HookOnUpdate(window, "OnUpdate WorldMap.lua:1561", ns.PerfProbe("Map: fade", function(self, elapsed)
-        local target = 1
-        if ns.db.mapFadeMoving ~= false and IsPlayerMoving() and not self:IsMouseOver() then target = FADE_ALPHA end
-        local alpha = self:GetAlpha()
-        if alpha ~= target then
-            local step = elapsed * FADE_SPEED
-            self:SetAlpha(alpha < target and math.min(target, alpha + step) or math.max(target, alpha - step))
-        end
-    end))
+    -- fade while moving; mouse over the map shows it fully (hosted: only mUI's frame would fade)
+    if not hosted then
+        ns.HookOnUpdate(window, "OnUpdate WorldMap.lua:1929", ns.PerfProbe("Map: fade", function(self, elapsed)
+            local target = 1
+            if ns.db.mapFadeMoving ~= false and IsPlayerMoving() and not self:IsMouseOver() then target = FADE_ALPHA end
+            local alpha = self:GetAlpha()
+            if alpha ~= target then
+                local step = elapsed * FADE_SPEED
+                self:SetAlpha(alpha < target and math.min(target, alpha + step) or math.max(target, alpha - step))
+            end
+        end))
+    end
 
-    ns.HookScript(window, "OnShow", "OnShow WorldMap.lua:1571", function()
-        PlaySound(SOUNDKIT.IG_QUEST_LOG_OPEN)
+    ns.HookScript(window, "OnShow", "OnShow WorldMap.lua:1940", function()
+        if not hosted then PlaySound(SOUNDKIT.IG_QUEST_LOG_OPEN) end -- hosted: Blizzard's map has its own
         -- dungeon map: the clicked swirl, else the instance you are in. Next frame, after the canvas
         -- has set its zone (a map change closes the dungeon view).
         local view = ns.DungeonMapView
-        if view then
+        if view and not hosted then
             local wanted = view.wanted
             view.wanted = nil
-            ns.After("Timer WorldMap.lua:1579", 0, function()
+            ns.After("Timer WorldMap.lua:1948", 0, function()
                 if not window:IsShown() then return end
                 local inInstance, kind = IsInInstance()
                 local instance = inInstance and (kind == "party" or kind == "raid") and select(8, GetInstanceInfo())
@@ -1584,29 +1953,30 @@ local function CreateWindow()
             end)
         end
         OnMapChanged()
-        if not ns.db.mapCompact then LayoutLog() end
-        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1588", 0, ns.RelayoutWindows) end
+        local compact = ns.db.mapCompact and not hosted
+        if not compact then LayoutLog() end
+        if compact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1958", 0, ns.RelayoutWindows) end
         -- On first open Blizzard computes the zoom before layout (map too big, bottom cut off):
         -- after layout, rebuild zoom levels and show the whole map
-        ns.After("Timer WorldMap.lua:1591", 0, function()
-            if window:IsShown() and canvas:GetMapID() then
+        ns.After("Timer WorldMap.lua:1961", 0, function()
+            if canvas and window:IsShown() and canvas:GetMapID() then
                 canvas.ScrollContainer:CreateZoomLevels()
                 canvas:ResetZoom()
             end
         end)
     end)
-    ns.HookScript(window, "OnHide", "OnHide WorldMap.lua:1598", function()
-        PlaySound(SOUNDKIT.IG_QUEST_LOG_CLOSE)
+    ns.HookScript(window, "OnHide", "OnHide WorldMap.lua:1968", function()
+        if not hosted then PlaySound(SOUNDKIT.IG_QUEST_LOG_CLOSE) end
         options:Hide()
         if pinMode then SetPinMode(false) end
         window:SetAlpha(1)
-        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1603", 0, ns.RelayoutWindows) end
+        if ns.db.mapCompact and not hosted and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1973", 0, ns.RelayoutWindows) end
     end)
 end
 
 -- Opening -----------------------------------------------------------------------------------------
 
-local BuildWindow = ns.PerfProbe("Map open: build window", function() CreateWindow() end)
+local BuildWindow = ns.PerfProbe("Map open: build window", function() CreateWindow(hosted) end)
 local ShowWindow = ns.PerfProbe("Map open: show", function() window:Show() end)
 local function Open(mapID)
     if not window then BuildWindow() end
@@ -1622,7 +1992,7 @@ end
 -- Dungeon swirl click (Map/MapExtras.lua): show that dungeon's map
 function ns.OpenDungeonMap(instance)
     local view = ns.DungeonMapView
-    if not (view and view.Has(instance)) then return false end
+    if hosted or not (view and view.Has(instance)) then return false end -- hosted: OpenMap's dungeon maps
     if window and window:IsShown() then return view.Show(instance) end
     view.wanted = instance
     Open()
@@ -1630,19 +2000,17 @@ function ns.OpenDungeonMap(instance)
 end
 
 local function Toggle()
+    if hosted then return ToggleWorldMap() end -- Blizzard's: mUI's window follows its map
     if window and window:IsShown() then window:Hide() else Open() end
 end
 ns.ToggleWorldMap = Toggle
 -- open on a given map (tracker: Questie target zone)
 function ns.OpenWorldMap(mapID)
-    if Enabled() then Open(mapID) elseif OpenWorldMap then OpenWorldMap(mapID) end
+    if Enabled() and not hosted then Open(mapID) elseif OpenWorldMap then OpenWorldMap(mapID) end
 end
 
-ns:On("PLAYER_LOGIN", "WorldMap.lua:1641", function()
-    if not Enabled() then return end
-    -- the window is built here, behind the loading screen (~235 ms on the first open, measured
-    -- 07.12.2026); other addons' pin layers join on the first open (window.AttachLayers)
-    if not window then BuildWindow() end
+-- mUI's map instead of Blizzard's: M, L, the micro button and Blizzard's openers lead to the window
+local function ReplaceBlizzardMap()
     -- Quest pins on our canvas fire MapCanvas.QuestPin.OnEnter/OnLeave (also when the map closes under
     -- the cursor). Blizzard's hidden quest log reacts with QuestLogQuests_Update, which sets secure
     -- gamepad attributes - from our tainted call that is blocked in combat ("Interface action failed").
@@ -1653,7 +2021,7 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1641", function()
     end
     -- M and L open our window directly (override bindings; Blizzard's bindings stay untouched)
     local toggle = CreateFrame("Button", "MeredanUIWorldMapToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:1656", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:2024", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1664,8 +2032,8 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1641", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1667", BindKeys)
-    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:1668", Toggle) end
+    ns:On("UPDATE_BINDINGS", "WorldMap.lua:2035", BindKeys)
+    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:2036", Toggle) end
     -- Redirect Blizzard's global openers (chat quest/waypoint links, dialogs ...) to our window. Only
     -- these global names, no methods on Blizzard frames. Deliberately NOT hooks like the other
     -- windows (Inspect, Collections, Friends): WorldMapFrame can't be parked (quest log and content
@@ -1688,14 +2056,23 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1641", function()
         local point = C_Map.GetUserWaypoint()
         Open(point and point.uiMapID)
     end
+end
+
+ns:On("PLAYER_LOGIN", "WorldMap.lua:2061", function()
+    if not Enabled() then return end
+    hosted = ns.MapHostsOpenMap and ns.MapHostsOpenMap() or false
+    -- the window is built here, behind the loading screen (~235 ms on the first open, measured
+    -- 07.12.2026); other addons' pin layers join on the first open (window.AttachLayers)
+    if not window then BuildWindow() end
+    if hosted then HostOpenMap() else ReplaceBlizzardMap() end
 
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
         "QUEST_TURNED_IN", "SUPER_TRACKING_CHANGED", "UNIT_QUEST_LOG_CHANGED" }) do
-        ns:On(event, "WorldMap.lua:1694", function() if window and window:IsShown() then RefreshLog() end end)
+        ns:On(event, "WorldMap.lua:2071", function() if window and window:IsShown() then RefreshLog() end end)
     end
     -- Focus changed elsewhere (tracker, map pin ...) while the map is open: collapse old quest, expand
     -- new one, scroll the list to it, show its zone. Nothing happens while the map is closed.
-    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:1698", function()
+    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:2075", function()
         if not (window and window:IsShown()) then return end
         local questID = C_SuperTrack.GetSuperTrackedQuestID()
         if listTracked then
@@ -1706,17 +2083,17 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1641", function()
         if not questID or questID == 0 or questID == expandedQuest then return end
         expandedQuest, scrollToQuest = questID, questID
         local mapID = GetQuestUiMapID and GetQuestUiMapID(questID)
-        if mapID and mapID > 0 and canvas:GetMapID() ~= mapID then canvas:SetMapID(mapID) end
+        if mapID and mapID > 0 and Map():GetMapID() ~= mapID then SetMap(mapID) end
         RefreshLog()
     end)
-    -- map follows the player on zone change (only while it shows the player's map)
+    -- map follows the player on zone change (only while it shows the player's map; hosted: OpenMap's)
     local playerMap = MapUtil.GetDisplayableMapForPlayer()
     for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "NEW_WMO_CHUNK" }) do
-        ns:On(event, "WorldMap.lua:1715", function()
+        ns:On(event, "WorldMap.lua:2092", function()
             local now = MapUtil.GetDisplayableMapForPlayer()
-            if window and window:IsShown() and canvas:GetMapID() == playerMap and now ~= playerMap then canvas:SetMapID(now) end
+            if canvas and window:IsShown() and canvas:GetMapID() == playerMap and now ~= playerMap then canvas:SetMapID(now) end
             playerMap = now
         end)
     end
-    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:1721", function() if pinMode then SetPinMode(false) end end)
+    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:2098", function() if pinMode then SetPinMode(false) end end)
 end)

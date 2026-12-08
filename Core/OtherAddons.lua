@@ -5,7 +5,7 @@
 --   bossmods    -> mUI boss timers     (ns.db.bossMods)
 --   meter       -> mUI damage meter    (ns.db.damageMeter)
 --   actionbars  -> mUI action bars + micro menu (ns.db.actionBarModule)
---   map         -> mUI world map      (ns.db.mapWindow)
+--   map         -> mUI world map      (ns.db.mapWindow; with OpenMap also both: ns.db.mapOpenMap)
 --   professions -> mUI profession window (ns.db.professionWindow)
 -- Picking mUI disables the other addon for this character and reloads; picking the addon just
 -- remembers the answer (the mUI module is already off). Asked in the setup (step "Other addons") or
@@ -77,11 +77,26 @@ function ns.OtherAddonFor(areaOrKey)
     return nil
 end
 
+-- OpenMap inside mUI's map (ns.db.mapOpenMap): mUI's map window stays, OpenMap's map (Blizzard's
+-- WorldMapFrame) fills its map area (MeredanUI_Map/Map/WorldMap.lua). Possible while OpenMap is the only
+-- active map addon and lets other addons place its window (OpenMapAPI version 6: HoldWindow).
+function ns.CanHostOpenMap()
+    for _, name in ipairs(AREA_BY_KEY.mapWindow.addons) do
+        if name ~= "OpenMap" and Active(name) then return false end
+    end
+    return Active("OpenMap") and type(OpenMapAPI) == "table" and type(OpenMapAPI.HoldWindow) == "function"
+end
+
+function ns.MapHostsOpenMap()
+    return ns.db ~= nil and ns.db.mapOpenMap == true and ns.CanHostOpenMap()
+end
+
 -- mUI module for key on? Own switch on, its module addon loaded and no other addon for the job.
 function ns.ModuleOn(key)
     if not ns.db or ns.db[key] == false then return false end
     local area = AREA_BY_KEY[key]
     if area and area.module and not ns.ModuleLoaded(area.module) then return false end
+    if key == "mapWindow" and ns.MapHostsOpenMap() then return true end
     return area == nil or ns.OtherAddonFor(key) == nil
 end
 
@@ -118,16 +133,27 @@ function ns.ChooseOtherAddon(areaID, choice)
                 end
             end
             if choice == "mui" and ns.db[area.key] == false then ns.db[area.key] = nil end
+            if area.id == "map" then ns.db.mapOpenMap = nil end
             return changed
         end
     end
     return false
 end
 
+-- Map area, third choice: OpenMap inside mUI's map (on) or back to OpenMap alone (off). Reload needed.
+-- Remembered as "addon" for OpenMap: OpenMap stays on, so the login dialog doesn't ask again.
+function ns.SetMapHostsOpenMap(on)
+    ns.db.mapOpenMap = on and true or nil
+    if on then
+        if ns.db.mapWindow == false then ns.db.mapWindow = nil end
+        Remember("OpenMap", "addon")
+    end
+end
+
 -- At login: integration modules follow their addons, then everything new goes into one window
 -- ("New addons found", Config/Setup.lua). After the setup only: before it, its step asks.
-ns:On("PLAYER_LOGIN", "OtherAddons.lua:129", function()
-    ns.After("Timer OtherAddons.lua:130", 4, function()
+ns:On("PLAYER_LOGIN", "OtherAddons.lua:155", function()
+    ns.After("Timer OtherAddons.lua:156", 4, function()
         local modules = ns.SyncIntegrationModules and ns.SyncIntegrationModules() or {}
         if not ns.char or not ns.char.setupDone then return end
         local asked = ns.char.otherAddons or {}
