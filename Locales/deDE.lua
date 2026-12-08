@@ -2332,6 +2332,7 @@ L["Disenchant in %d s · click to change"] = "Entzaubern in %d s · klicken zum 
 L["Pass in %d s · click to change"] = "Passen in %d s · klicken zum Ändern"
 L["Rolls"] = "Würfeln"
 L["What mUI rolls on group loot for you, and when."] = "Was mUI bei Gruppenbeute für dich würfelt, und wann."
+L["Loot window, rolls, fast loot"] = "Beutefenster, Würfeln, schnelles Plündern"
 L["Automatic rolls"] = "Automatische Würfe"
 L["Roll automatically"] = "Automatisch würfeln"
 L["Rolls on group loot by the rules on this page. A countdown in the roll window lets you choose yourself."] = "Würfelt bei Gruppenbeute nach den Regeln dieser Seite. Ein Countdown im Würfelfenster lässt dich selbst wählen."

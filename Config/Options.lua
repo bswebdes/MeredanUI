@@ -2093,8 +2093,10 @@ local AREAS = {
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
-    -- loot window, roll windows and automatic rolls (#168) belong here: the tile says "Bags, loot, merchants"
-    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags", "loot", "lootrolls" } },
+    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
+    -- loot window, roll windows and automatic rolls (#168): a tile of its own next to Bags (Benny)
+    { id = "loot", label = L["Loot"], text = L["Loot window, rolls, fast loot"], tabs = { "loot", "lootrolls" },
+        tabLabels = { loot = L["General"] } },
 }
 local EXTENSIONS = {
     { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },

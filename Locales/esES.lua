@@ -2333,6 +2333,7 @@ L["Disenchant in %d s · click to change"] = "Desencantar en %d s · haz clic pa
 L["Pass in %d s · click to change"] = "Pasar en %d s · haz clic para cambiar"
 L["Rolls"] = "Tiradas"
 L["What mUI rolls on group loot for you, and when."] = "Qué tira mUI por ti en el botín de grupo, y cuándo."
+L["Loot window, rolls, fast loot"] = "Ventana de botín, tiradas, botín rápido"
 L["Automatic rolls"] = "Tiradas automáticas"
 L["Roll automatically"] = "Tirar automáticamente"
 L["Rolls on group loot by the rules on this page. A countdown in the roll window lets you choose yourself."] = "Tira en el botín de grupo según las reglas de esta página. Una cuenta atrás en la ventana de tirada te deja elegir tú."

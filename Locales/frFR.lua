@@ -2274,6 +2274,7 @@ L["Disenchant in %d s · click to change"] = "Désenchanter dans %d s · cliquez
 L["Pass in %d s · click to change"] = "Passer dans %d s · cliquez pour changer"
 L["Rolls"] = "Jets"
 L["What mUI rolls on group loot for you, and when."] = "Ce que mUI lance pour vous sur le butin de groupe, et quand."
+L["Loot window, rolls, fast loot"] = "Fenêtre de butin, jets, butin rapide"
 L["Automatic rolls"] = "Jets automatiques"
 L["Roll automatically"] = "Lancer automatiquement"
 L["Rolls on group loot by the rules on this page. A countdown in the roll window lets you choose yourself."] = "Lance sur le butin de groupe selon les règles de cette page. Un compte à rebours dans la fenêtre de jet vous laisse choisir vous-même."
