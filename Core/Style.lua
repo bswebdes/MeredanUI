@@ -533,8 +533,11 @@ end
 -- opts.small: menus, tooltips, dialogs (narrower band and rim). opts.target: visible area.
 -- How far the window frame reaches beyond the window (band, lines, rim): things docked outside a
 -- window (side tabs, detail panes) keep clear of it
+-- Air draws only its fine line (AddDeepShell), so the reach is that line's: windows then put the line
+-- itself on the screen margin, in line with the micro menu (#167). The metal shell reaches out to its rim.
 function ns.WindowFrameReach()
     local px = ns.PixelSize()
+    if ns.IsAirFrame() then return 2 * px + ns.Snap(2) end -- outer edge of the line
     return 4 * px + ns.Snap(2) + ns.Snap(4)
 end
 -- Thin deep shell for slim bars (XP, reputation, threat ...): 1 unit band, no rim
@@ -542,7 +545,10 @@ function ns.AddThinShell(region) return ns.AddDeepShell(region, ns.Snap(1), { sh
 function ns.ThinShellReach() return 3 * ns.PixelSize() + ns.Snap(1) end
 -- reach of a deep shell with band pad (outline = 3 lines + band), and of the small window frame
 function ns.ShellReach(pad) return 3 * ns.PixelSize() + ns.Snap(pad) end
-function ns.SmallFrameReach() return 4 * ns.PixelSize() + ns.Snap(1) + ns.Snap(3) end
+function ns.SmallFrameReach()
+    if ns.IsAirFrame() then return 2 * ns.PixelSize() + ns.Snap(1) end
+    return 4 * ns.PixelSize() + ns.Snap(1) + ns.Snap(3)
+end
 
 -- Minimap frame: the deep shell without the translucent rim (Benny); its outer edge keeps the
 -- 25 px screen margin, so the map itself sits that much further in
