@@ -29,8 +29,16 @@ local function Enabled() return ns.db.rxpTracker ~= false end -- Settings > Ques
 -- RestedXP ready with a guide and the data we read?
 local function Ready()
     local addon = RXP()
-    return addon and addon.currentGuide and addon.RXPFrame and type(addon.RXPFrame.activeSteps) == "table"
-        and type(addon.SetStep) == "function" and true or false
+    return addon and addon.currentGuide and not addon.currentGuide.empty and addon.RXPFrame
+        and type(addon.RXPFrame.activeSteps) == "table" and type(addon.SetStep) == "function" and true or false
+end
+
+-- No guide yet: RestedXP picks one by itself only at level 1 (SelectDefaultGuide), later the
+-- player has to right-click its window. The tab then offers its guide list instead.
+local function NeedsPick()
+    local addon = RXP()
+    return addon and addon.RXPFrame and type(addon.RXPFrame.DropDownMenu) == "function"
+        and (not addon.currentGuide or addon.currentGuide.empty) and true or false
 end
 
 -- RestedXP's window: shown (its logic needs that) but invisible while the tab is on -------------
@@ -384,10 +392,13 @@ local function BuildButtons(parent)
 end
 
 -- Lay the guide out in the tracker's content from y on; returns the height used
+local LayoutPick -- the tab without a guide (below)
 local function Layout(parent, y, width)
     local UI = ns.UI
     local addon = RXP()
     if not addon then return 0 end
+    if not Ready() and NeedsPick() then return LayoutPick(parent, y, width) end
+    if view.pick then view.pick:Hide() end
     view.top = view.top or BuildTop(parent)
     view.buttons = view.buttons or BuildButtons(parent)
     local start = y
@@ -498,7 +509,44 @@ local function Layout(parent, y, width)
     return y - start
 end
 
+-- no guide yet: a line and RestedXP's own guide list behind a button
+LayoutPick = function(parent, y, width)
+    if not view.pick then
+        local UI = ns.UI
+        local pick = CreateFrame("Frame", nil, parent)
+        pick.text = UI.Text(pick, 12, "LEFT", UI.MUTED)
+        pick.text:SetPoint("TOPLEFT", 4, 0)
+        pick.text:SetText(L["No guide chosen"])
+        local button = FlatButton(pick, 140, function()
+            local addon = RXP()
+            if addon and addon.RXPFrame and type(addon.RXPFrame.DropDownMenu) == "function" then
+                addon.RXPFrame.DropDownMenu() -- its own list at the cursor, as a right-click on its window
+            end
+        end, true)
+        button.text = UI.Text(button, 12, "CENTER")
+        button.text:SetPoint("CENTER", 0, -1)
+        button.text:SetText(L["Choose guide"])
+        button:SetFontString(button.text)
+        button:SetPoint("TOPLEFT", pick.text, "BOTTOMLEFT", -4, -8)
+        pick:SetHeight(16 + 8 + 24)
+        view.pick = pick
+    end
+    -- (the guide's own parts from an earlier guide)
+    if view.top then view.top:Hide() end
+    if view.buttons then view.buttons:Hide() end
+    if view.distance then view.distance:Hide() end
+    for _, row in ipairs(timerRows) do row:Hide() end
+    for _, head in ipairs(stepHeads) do head:Hide() end
+    for _, row in ipairs(elementRows) do row:Hide() end
+    view.pick:ClearAllPoints()
+    view.pick:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(y + 4))
+    view.pick:SetWidth(width)
+    view.pick:Show()
+    return 4 + view.pick:GetHeight() + 6
+end
+
 local function HideView()
+    if view.pick then view.pick:Hide() end
     if guideVisible then guideVisible = false if DockLater then DockLater() end end
     if view.top then view.top:Hide() end
     if view.buttons then view.buttons:Hide() end
@@ -510,8 +558,8 @@ end
 
 -- API for mUI's tracker (Quests/Tracker.lua) ---------------------------------------------------
 ns.TrackerGuide = {
-    -- tab offered: setting on and RestedXP ready with a guide
-    Available = function() return Enabled() and Ready() end,
+    -- tab offered: setting on and RestedXP ready with a guide, or waiting for one to be picked
+    Available = function() return Enabled() and (Ready() or NeedsPick()) end,
     Layout = function(parent, y, width)
         local ok, height = pcall(Layout, parent, y, width)
         if not ok then
@@ -820,7 +868,7 @@ end
 
 -- Keep RestedXP's window invisible while the tab exists; refresh the tracker on RestedXP's changes
 local function Apply()
-    HideWindow(Enabled() and Ready())
+    HideWindow(Enabled() and (Ready() or NeedsPick())) -- (no guide: its list is behind the tab's button)
     if ns.RefreshTracker then ns.RefreshTracker() end
     pcall(SetupDock)
     pcall(SetupRoute) -- the map canvas exists once mUI's map was opened
@@ -883,6 +931,9 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:864", function()
         -- slow check for the window switch
         GuardSettings()
         if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:885", addon, "UpdateArrowData", GuardSettings) end
+        if addon and type(addon.LoadGuideTable) == "function" then
+            ns.Hook("Hook RestedXP.lua:LoadGuideTable", addon, "LoadGuideTable", function() ns.After("Timer RestedXP.lua:LoadGuideTable", 0, Apply) end)
+        end
         if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:886", addon, "UpdateItemFrame", GuardSettings) end
         ns.NewTicker("Timer RestedXP.lua:887", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
