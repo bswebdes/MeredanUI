@@ -56,17 +56,16 @@ local function ButtonLeave(button)
     GameTooltip:Hide()
 end
 
-local Restack, ShowCountdown, HideCountdown
+local Restack
 local function ButtonClick(button)
     local frame = button:GetParent()
     if frame.demo then -- preview: any choice closes the sample roll
         frame:Hide()
-        frame.demo, frame.demoAuto = nil, nil
+        frame.demo = nil
         Restack()
         return
     end
     if not frame.rollID then return end
-    if ns.AutoRollCancel then ns.AutoRollCancel(frame.rollID) end -- the player takes over
     RollOnLoot(frame.rollID, button.kind.id)
 end
 
@@ -76,9 +75,9 @@ local function CreateButton(frame, kind)
     button.kind = kind
     button.icon = ns.UI.Icon(button, kind.icon, BUTTON - 4, ns.UI.TEXT)
     button.icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnEnter", "OnEnter LootRoll.lua:79", ButtonEnter)
-    ns.SetScript(button, "OnLeave", "OnLeave LootRoll.lua:80", ButtonLeave)
-    ns.SetScript(button, "OnClick", "OnClick LootRoll.lua:81", ButtonClick)
+    ns.SetScript(button, "OnEnter", "OnEnter LootRoll.lua:78", ButtonEnter)
+    ns.SetScript(button, "OnLeave", "OnLeave LootRoll.lua:79", ButtonLeave)
+    ns.SetScript(button, "OnClick", "OnClick LootRoll.lua:80", ButtonClick)
     return button
 end
 
@@ -103,36 +102,6 @@ local function IconEnter(iconFrame)
     iconFrame.UpdateTooltip = IconEnter -- refresh when Shift changes while hovering
 end
 
--- Countdown of an automatic roll: the bar in the accent colour runs down, the second line says what
--- comes, the button of that roll lights up. A click on any button takes over.
-local COUNTDOWN_TEXT = {
-    need = "Need in %d s · click to change", greed = "Greed in %d s · click to change",
-    disenchant = "Disenchant in %d s · click to change", pass = "Pass in %d s · click to change",
-}
-function ShowCountdown(frame, kind, left, total)
-    if frame.countdown ~= kind then
-        frame.countdown = kind
-        frame.timer:SetStatusBarColor(unpack(ns.UI.ACCENT))
-        frame.info:SetTextColor(unpack(ns.UI.ACCENT))
-        for key, button in pairs(frame.buttons) do
-            button.icon:SetVertexColor(unpack(key == kind and ns.UI.ACCENT or ns.UI.TEXT))
-        end
-    end
-    frame.timer:SetMinMaxValues(0, total > 0 and total or 1)
-    frame.timer:SetValue(left)
-    frame.info:SetText(L[COUNTDOWN_TEXT[kind]]:format(math.ceil(left)))
-end
-
-function HideCountdown(frame)
-    frame.countdown = nil
-    local r, g, b = QualityColor(frame.quality)
-    frame.timer:SetStatusBarColor(r, g, b)
-    frame.timer:SetMinMaxValues(0, frame.duration or 60000)
-    frame.info:SetTextColor(unpack(ns.UI.MUTED))
-    frame.info:SetText(frame.infoText or "")
-    for _, button in pairs(frame.buttons) do button.icon:SetVertexColor(unpack(ns.UI.TEXT)) end
-end
-
 local function CreateFrameRow(index)
     local frame = CreateFrame("Frame", nil, holder)
     frame:SetSize(ns.Snap(WIDTH), ns.Snap(HEIGHT))
@@ -151,9 +120,9 @@ local function CreateFrameRow(index)
     frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     frame.count = ns.CreateText(frame.iconFrame, 12, "RIGHT", "OUTLINE")
     frame.count:SetPoint("BOTTOMRIGHT", -1, 2)
-    ns.SetScript(frame.iconFrame, "OnEnter", "OnEnter LootRoll.lua:154", IconEnter)
-    ns.SetScript(frame.iconFrame, "OnLeave", "OnLeave LootRoll.lua:155", function() GameTooltip:Hide() end)
-    ns.SetScript(frame.iconFrame, "OnClick", "OnClick LootRoll.lua:156", function()
+    ns.SetScript(frame.iconFrame, "OnEnter", "OnEnter LootRoll.lua:123", IconEnter)
+    ns.SetScript(frame.iconFrame, "OnLeave", "OnLeave LootRoll.lua:124", function() GameTooltip:Hide() end)
+    ns.SetScript(frame.iconFrame, "OnClick", "OnClick LootRoll.lua:125", function()
         local link = frame.demo and select(2, C_Item.GetItemInfo(frame.demo)) or (frame.rollID and GetLootRollItemLink(frame.rollID))
         if link and IsModifiedClick() then HandleModifiedItemClick(link) end
     end)
@@ -176,21 +145,7 @@ local function CreateFrameRow(index)
     frame.timer:SetPoint("BOTTOMRIGHT", -1, 1)
     frame.timer:SetHeight(ns.Snap(3))
     frame.timer:SetStatusBarTexture(ns.MEDIA .. "BarShade")
-    ns.SetOnUpdate(frame.timer, "OnUpdate LootRoll.lua:179", function(bar, elapsed)
-        -- automatic roll (AutoRoll.lua): the bar and the second line show its countdown instead
-        local kind, left, total
-        if frame.demo and frame.demoAuto then
-            frame.demoAutoLeft = (frame.demoAutoLeft or 5) - elapsed
-            if frame.demoAutoLeft <= 0 then frame.demoAutoLeft = 5 end -- the preview loops
-            kind, left, total = frame.demoAuto, frame.demoAutoLeft, 5
-        elseif frame.rollID and ns.AutoRollPending then
-            kind, left, total = ns.AutoRollPending(frame.rollID)
-        end
-        if kind then
-            ShowCountdown(frame, kind, left, total)
-            return
-        end
-        if frame.countdown then HideCountdown(frame) end
+    ns.SetOnUpdate(frame.timer, "OnUpdate LootRoll.lua:148", function(bar, elapsed)
         if frame.demo then
             frame.demoLeft = math.max((frame.demoLeft or 0) - elapsed, 0)
             bar:SetValue(frame.demoLeft)
@@ -234,11 +189,8 @@ local function Fill(frame, data)
     for _, e in ipairs(frame.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
     frame.timer:SetStatusBarColor(r, g, b)
     frame.timer:SetMinMaxValues(0, data.duration or 60000)
-    frame.quality, frame.duration = data.quality, data.duration or 60000
     frame.count:SetText(data.count and data.count > 1 and data.count or "")
-    frame.infoText = data.bindOnPickUp and (ITEM_BIND_ON_PICKUP or "Binds when picked up") or ""
-    if frame.countdown then HideCountdown(frame) end
-    frame.info:SetText(frame.infoText)
+    frame.info:SetText(data.bindOnPickUp and (ITEM_BIND_ON_PICKUP or "Binds when picked up") or "")
 
     SetButtonEnabled(frame.buttons.need, data.canNeed, data.reasonNeed)
     frame.buttons.transmog:SetShown(data.canTransmog and true or false)
@@ -299,7 +251,6 @@ local function AddRoll(rollID, duration)
     })
     frame:Show()
     Restack()
-    if ns.AutoRollBegin then ns.AutoRollBegin(rollID) end -- automatic roll: countdown in this row
 end
 
 local function RemoveRoll(rollID)
@@ -332,8 +283,6 @@ end
 local DEMO = {
     { item = 19019, quality = Enum.ItemQuality.Legendary, canNeed = true, canGreed = true, bindOnPickUp = true },
     { item = 16795, quality = Enum.ItemQuality.Epic, canNeed = false, canGreed = true, canDisenchant = true, reasonNeed = 1 },
-    -- automatic roll with its countdown (Settings > Loot > Rolls)
-    { item = 15210, quality = Enum.ItemQuality.Uncommon, canNeed = true, canGreed = true, auto = "greed" },
 }
 
 function ns.LootRollTestStart()
@@ -342,7 +291,6 @@ function ns.LootRollTestStart()
         local frame = FreeFrame()
         if not frame then break end
         frame.rollID, frame.demo, frame.demoLeft = nil, demo.item, 60
-        frame.demoAuto, frame.demoAutoLeft = demo.auto, 5
         Fill(frame, {
             texture = C_Item.GetItemIconByID(demo.item), name = C_Item.GetItemNameByID(demo.item) or L["Example item"],
             quality = demo.quality, count = 1, bindOnPickUp = demo.bindOnPickUp, canNeed = demo.canNeed,
@@ -355,7 +303,7 @@ end
 
 function ns.LootRollTestStop()
     for _, frame in ipairs(frames) do
-        if frame.demo then frame:Hide(); frame.demo, frame.demoAuto = nil, nil end
+        if frame.demo then frame:Hide(); frame.demo = nil end
     end
     Restack()
 end
@@ -368,7 +316,7 @@ local function PlaceDefault()
     ns.PlaceFromCenter(holder, "TOP", 0, cy * 0.55)
 end
 
-ns:On("PLAYER_LOGIN", "LootRoll.lua:371", function()
+ns:On("PLAYER_LOGIN", "LootRoll.lua:319", function()
     if not Enabled() then return end
     holder = CreateFrame("Frame", "MeredanUILootRolls", UIParent)
     holder:SetSize(ns.Snap(WIDTH), ns.Snap(HEIGHT))
@@ -379,9 +327,9 @@ ns:On("PLAYER_LOGIN", "LootRoll.lua:371", function()
     HideBlizzard()
     for _, demo in ipairs(DEMO) do C_Item.RequestLoadItemDataByID(demo.item) end -- preload names for the demo
 
-    ns:On("START_LOOT_ROLL", "LootRoll.lua:382", function(_, rollID, duration) AddRoll(rollID, duration) end)
-    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:383", function(_, rollID) RemoveRoll(rollID) end)
-    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:384", RemoveAll)
+    ns:On("START_LOOT_ROLL", "LootRoll.lua:330", function(_, rollID, duration) AddRoll(rollID, duration) end)
+    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:331", function(_, rollID) RemoveRoll(rollID) end)
+    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:332", RemoveAll)
     -- rolls already in progress (e.g. after /reload)
     for _, rollID in ipairs(GetActiveLootRollIDs and GetActiveLootRollIDs() or {}) do
         AddRoll(rollID, C_Loot.GetLootRollDuration(rollID))

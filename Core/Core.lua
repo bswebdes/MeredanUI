@@ -556,18 +556,6 @@ local DEFAULTS = {
     trainerAdvice = true,        -- Forever: leveling advice per spell rank (trainer, spellbook, level-up)
     lootRolls = true,            -- custom loot roll frames (Loot/LootRoll.lua)
     lootWindow = true,           -- custom loot window (Loot/LootWindow.lua)
-    -- Automatic rolls (#168, Loot/AutoRoll.lua): Comfort, never on by itself (Core/Presets.lua)
-    autoRoll = false,
-    autoRollDelay = 3,           -- seconds of countdown in the roll window (0 = at once)
-    autoRollDungeons = true, autoRollRaids = true, autoRollWorld = false,
-    autoRollChat = true,         -- a chat line for each automatic roll
-    autoRollUpgrade = "manual",  -- upgrade for you: "need", "greed" or "manual" (left to you)
-    autoRollUpgradeMin = 0,      -- counts as upgrade from: any gain (0), +2 %, +5 %
-    autoRollEmptySlot = true,    -- an item for an empty gear slot counts as upgrade
-    autoRollWishlist = true, autoRollCollect = true, autoRollRecipes = true, autoRollQuest = true, -- left to you
-    autoRollUncommon = "greed", autoRollRare = "manual", autoRollEpic = "manual", -- greed/disenchant/pass/manual
-    autoRollDisenchant = true,   -- greed becomes disenchant where possible
-    autoRollBoP = false,         -- also bind on pickup (mUI confirms Blizzard's question)
     fastLoot = true,             -- loot instantly with auto-loot (Loot/FastLoot.lua)
     fishingBag = true,           -- Forever: fishing bag + logbook, opens with a fishing pole (Loot/Fishing.lua)
     fishingDoubleClick = false,  -- Forever: double right-click casts Fishing (Comfort)
@@ -861,7 +849,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:864", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:852", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1006,7 +994,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1009", function()
+ns:On("PLAYER_LOGIN", "Core.lua:997", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1106,7 +1094,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1109", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1097", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1139,8 +1127,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1142", function()
-    ns.After("Timer Core.lua:1143", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1130", function()
+    ns.After("Timer Core.lua:1131", 5, function()
         CheckModuleVersions()
     end)
 end)

@@ -315,10 +315,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:318", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", "UnitFrames.lua:319", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:320", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:321", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:313", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:314", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:315", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:316", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -501,8 +501,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:504", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:505", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:499", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:500", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -1204,7 +1204,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1207", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1202", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1346,8 +1346,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1349", function()
-    ns.After("Timer UnitFrames.lua:1350", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1344", function()
+    ns.After("Timer UnitFrames.lua:1345", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1356,7 +1356,7 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1349", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1359", ns.PlacePlayerCastbar)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1360", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1354", ns.PlacePlayerCastbar)
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1355", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
