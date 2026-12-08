@@ -1013,6 +1013,7 @@ local commands = {}
 function ns.AddCommand(name, help, fn, dev)
     commands[name] = { help = help, fn = fn, dev = dev }
 end
+function ns.CommandExists(name) return commands[name] ~= nil end
 
 -- Only player commands are listed; aliases, "help" and developer commands work but never show
 local function ShowHelp()
@@ -1091,7 +1092,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1094", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1095", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1124,8 +1125,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1127", function()
-    ns.After("Timer Core.lua:1128", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1128", function()
+    ns.After("Timer Core.lua:1129", 5, function()
         CheckModuleVersions()
     end)
 end)

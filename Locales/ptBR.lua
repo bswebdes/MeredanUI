@@ -2097,6 +2097,7 @@ L["Advanced: score, gain and rank"] = "Avançada: pontuação, ganho e posição
 L["Plugins"] = "Plugins"
 L["Plugin %s: %s"] = "Plugin %s: %s"
 L["needs a newer mUI, please update mUI."] = "precisa de uma versão mais recente do mUI, atualize o mUI."
+L["this /mui command is already taken."] = "este comando /mui já está em uso."
 L["registered twice, the second one is ignored."] = "registrado duas vezes, o segundo é ignorado."
 L["Buff size"] = "Tamanho dos bônus"
 L["Debuff size"] = "Tamanho das penalidades"
