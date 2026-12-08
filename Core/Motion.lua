@@ -1,9 +1,7 @@
--- Soft motion for mUI's own frames: one rhythm everywhere. Short and easing out, so windows feel
--- quick rather than slow: windows rise a few pixels and fade in as they open, pages and lists
--- fade in. ns.db.motion = false switches it all off (General > Animations): everything shows at
--- once. Only mUI's own frames: Blizzard's windows (also the skinned ones) are never animated, and
--- a protected frame isn't touched in combat. Not on windows with a map canvas (world map, flight
--- map): the move left the canvas mask behind, and the masked map pieces stayed invisible.
+-- Soft motion, for the settings window only (Benny 09.12.2026: no animations elsewhere): the window
+-- rises a few pixels and fades in as it opens, pages, the start page and search results fade in.
+-- Short and easing out, so it feels quick. Never on Blizzard's frames, nor on a window with a map
+-- canvas (the move left the canvas mask behind and the masked map pieces stayed invisible).
 local _, ns = ...
 
 local Motion = {
@@ -13,7 +11,7 @@ local Motion = {
 }
 ns.Motion = Motion
 
-function Motion.On() return not (ns.db and ns.db.motion == false) end
+function Motion.On() return true end
 
 local function Blocked(frame) return InCombatLockdown() and frame.IsProtected and frame:IsProtected() end
 

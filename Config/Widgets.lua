@@ -1553,7 +1553,6 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
         or "FULLSCREEN_DIALOG")
     list:Show()
     list:Raise()
-    ns.Motion.FadeIn(list)
 end
 
 function UI.CloseList()
@@ -1580,10 +1579,10 @@ function UI.LabelCheck(parent, label, onClick)
     end
     function button:GetChecked() return self.checked end
     button:SetMotionScriptsWhileDisabled(true)
-    ns.Hook("Hook Widgets.lua:1583", button, "SetEnabled", function(self, on)
+    ns.Hook("Hook Widgets.lua:1582", button, "SetEnabled", function(self, on)
         self:SetAlpha(on and 1 or 0.45)
     end)
-    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1586", function(self)
+    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1585", function(self)
         self:SetChecked(not self.checked)
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         if onClick then onClick(self, self.checked) end

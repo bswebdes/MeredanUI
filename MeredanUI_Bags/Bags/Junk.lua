@@ -224,7 +224,6 @@ end
 local function Create()
     local UI = ns.UI
     dialog = CreateFrame("Frame", "MeredanUIJunkDelete", UIParent)
-    if ns.Motion then ns.Motion.Window(dialog) end -- opens with a short rise and fade (Core/Motion.lua)
     dialog:SetSize(340, 400)
     dialog:SetFrameStrata("DIALOG")
     dialog:SetToplevel(true)
@@ -255,13 +254,13 @@ local function Create()
     dialog.delete:SetHeight(30)
     dialog.delete:SetPoint("BOTTOMRIGHT", -16, 16)
     dialog.delete.Text:SetTextColor(1, 0.45, 0.38) -- deleting is final: warm red, not the accent
-    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:258", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
+    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:257", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
     local cancel = UI.Button(dialog, CANCEL or L["Cancel"], function() dialog:Hide() end, 110)
     cancel:SetHeight(30)
     cancel:SetPoint("RIGHT", dialog.delete, "LEFT", -8, 0)
-    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:262", Refresh)
-    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:263", Refresh)
-    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:264", function() dialog:Hide() end)
+    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:261", Refresh)
+    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:262", Refresh)
+    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:263", function() dialog:Hide() end)
 end
 
 -- next to the bag window (left of it), else in the middle of the screen

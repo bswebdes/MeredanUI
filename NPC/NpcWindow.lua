@@ -153,8 +153,8 @@ local function Relayout()
 end
 ns.RelayoutWindows = Relayout
 
--- Windows fade in and rise as they open (Core/Motion.lua). The name stays for the callers.
-function ns.FadeIn(frame) ns.Motion.Open(frame) end
+-- Windows open at once (Benny 09.12.2026: motion only in the settings window). Kept for the callers.
+function ns.FadeIn() end
 
 function ns.ResetWindowPosition(window, key, opening)
     if not managed[window] then

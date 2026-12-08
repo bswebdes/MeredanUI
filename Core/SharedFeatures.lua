@@ -744,7 +744,6 @@ end
 local function CreateWindow()
     local UI = ns.UI
     window = CreateFrame("Frame", "MeredanUISharedFeatures", UIParent)
-    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetWidth(W)
     window:SetPoint("CENTER", 0, 60)
     window:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window it can be opened from
@@ -753,8 +752,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:756", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:757", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart SharedFeatures.lua:755", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop SharedFeatures.lua:756", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUISharedFeatures")
     ns.RuneFrame(window)
@@ -832,11 +831,11 @@ local function AtLogin()
     if not (ns.char and ns.char.setupDone) then return end
     if Busy() then
         tries = tries + 1
-        if tries < TRIES then ns.After("Timer SharedFeatures.lua:835", WAIT, AtLogin) end
+        if tries < TRIES then ns.After("Timer SharedFeatures.lua:834", WAIT, AtLogin) end
         return
     end
     local open = Open()
     if #open > 0 then Show(open, false) end
 end
 
-ns:On("PLAYER_LOGIN", "SharedFeatures.lua:842", function() ns.After("Timer SharedFeatures.lua:842", 6, AtLogin) end)
+ns:On("PLAYER_LOGIN", "SharedFeatures.lua:841", function() ns.After("Timer SharedFeatures.lua:841", 6, AtLogin) end)

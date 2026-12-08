@@ -277,7 +277,6 @@ local function CreateWindow()
     local UI = ns.UI
     local map = _G["MeredanUIWorldMap"]
     win = CreateFrame("Frame", "MeredanUIWishlist", map or UIParent)
-    if ns.Motion then ns.Motion.Window(win) end -- opens with a short rise and fade (Core/Motion.lua)
     win:SetSize(WIN_W, map and map:GetHeight() or 600)
     win:SetPoint("TOPLEFT", map or UIParent, map and "TOPRIGHT" or "CENTER", map and (12 + 2 * ns.WindowFrameReach()) or 0, 0) -- 12 between the two window frames
     win:SetFrameStrata("HIGH")
@@ -319,10 +318,10 @@ local function CreateWindow()
         win.sub:SetText(L["%d items · all dungeons"]:format(W.Count()))
         Populate(view, view.filter)
     end
-    ns.SetScript(win, "OnShow", "OnShow Wishlist.lua:322", view.Refresh)
+    ns.SetScript(win, "OnShow", "OnShow Wishlist.lua:321", view.Refresh)
     win:RegisterEvent("BAG_UPDATE_DELAYED")
     win:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    ns.SetScript(win, "OnEvent", "OnEvent Wishlist.lua:325", function(self) if self:IsShown() then view.Refresh() end end)
+    ns.SetScript(win, "OnEvent", "OnEvent Wishlist.lua:324", function(self) if self:IsShown() then view.Refresh() end end)
     W.AddListener(function() if win:IsShown() then view.Refresh() end end)
 end
 
@@ -358,9 +357,9 @@ if Char then Char.AddTab({
         model:SetUnit("player", false)
         model:EnableMouse(true)
         -- drag to turn
-        ns.SetScript(model, "OnMouseDown", "OnMouseDown Wishlist.lua:361", function(self) self.dragX = GetCursorPosition() end)
-        ns.SetScript(model, "OnMouseUp", "OnMouseUp Wishlist.lua:362", function(self) self.dragX = nil end)
-        ns.SetOnUpdate(model, "OnUpdate Wishlist.lua:363", function(self)
+        ns.SetScript(model, "OnMouseDown", "OnMouseDown Wishlist.lua:360", function(self) self.dragX = GetCursorPosition() end)
+        ns.SetScript(model, "OnMouseUp", "OnMouseUp Wishlist.lua:361", function(self) self.dragX = nil end)
+        ns.SetOnUpdate(model, "OnUpdate Wishlist.lua:362", function(self)
             if not self.dragX then return end
             local x = GetCursorPosition()
             self:SetFacing((self:GetFacing() or 0) + (x - self.dragX) * 0.02)
@@ -393,7 +392,7 @@ if Char then Char.AddTab({
             view.scroll.child:SetWidth(w - math.floor(w * 0.38) - 22)
         end
         Size(view:GetWidth() > 0 and view:GetWidth() or 900)
-        ns.SetScript(view, "OnSizeChanged", "OnSizeChanged Wishlist.lua:396", function(_, w) Size(w) end)
+        ns.SetScript(view, "OnSizeChanged", "OnSizeChanged Wishlist.lua:395", function(_, w) Size(w) end)
         view.empty = UI.Text(view, 13, "CENTER", UI.MUTED)
         view.empty:SetPoint("CENTER", view.scroll, "CENTER")
         view.OnSelect = function(id)

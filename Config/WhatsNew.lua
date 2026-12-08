@@ -128,7 +128,6 @@ local function Close() window:Hide() end -- OnHide marks the pages as seen
 local function CreateWindow()
     local UI = ns.UI
     window = CreateFrame("Frame", "MeredanUIWhatsNew", UIParent)
-    if ns.Motion then ns.Motion.Window(window) end -- opens with a short rise and fade (Core/Motion.lua)
     window:SetSize(W, H)
     window:SetPoint("CENTER", 0, 60)
     window:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window it can be opened from
@@ -137,11 +136,11 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:140", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:141", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:139", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:140", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWhatsNew")
-    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:144", function()
+    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:143", function()
         for _, e in ipairs(pages or {}) do if not e.draft then Seen()[e.id] = true end end
     end)
     ns.RuneFrame(window)
@@ -233,8 +232,8 @@ end
 ns.AddCommand("news", L["What's new in mUI"], function() ns.ShowWhatsNew() end)
 
 -- After login: unseen entries, unless the setup wizard is up (fresh character) - then later
-ns:On("PLAYER_LOGIN", "WhatsNew.lua:236", function()
-    ns.After("Timer WhatsNew.lua:237", 4, function()
+ns:On("PLAYER_LOGIN", "WhatsNew.lua:235", function()
+    ns.After("Timer WhatsNew.lua:236", 4, function()
         local seen = Seen()
         local known = false
         for _, data in pairs(MeredanUIDB.chars or {}) do if data.setupDone then known = true end end

@@ -130,7 +130,6 @@ local Stop
 local function CreatePanel()
     local UI = ns.UI
     panel = CreateFrame("Frame", "MeredanUIKeyBindPanel", UIParent)
-    if ns.Motion then ns.Motion.Window(panel) end -- opens with a short rise and fade (Core/Motion.lua)
     panel:SetSize(ns.Snap(280), ns.Snap(142))
     panel:SetPoint("TOP", UIParent, "TOP", 0, -ns.Snap(120))
     panel:SetFrameStrata("DIALOG")
@@ -138,8 +137,8 @@ local function CreatePanel()
     panel:SetMovable(true)
     panel:SetClampedToScreen(true)
     panel:RegisterForDrag("LeftButton")
-    ns.SetScript(panel, "OnDragStart", "OnDragStart KeyBind.lua:141", panel.StartMoving)
-    ns.SetScript(panel, "OnDragStop", "OnDragStop KeyBind.lua:142", panel.StopMovingOrSizing)
+    ns.SetScript(panel, "OnDragStart", "OnDragStart KeyBind.lua:140", panel.StartMoving)
+    ns.SetScript(panel, "OnDragStop", "OnDragStop KeyBind.lua:141", panel.StopMovingOrSizing)
     UI.Box(panel, ns.STYLE.panelColor, true)
     ns.RuneFrame(panel, { small = true })
 
@@ -192,7 +191,7 @@ end
 ns.ToggleKeyBind = Start
 
 -- Combat starts: end the mode, keep changes made so far (saved)
-ns:On("PLAYER_REGEN_DISABLED", "KeyBind.lua:195", function() if active then Stop(true) end end)
+ns:On("PLAYER_REGEN_DISABLED", "KeyBind.lua:194", function() if active then Stop(true) end end)
 
 ns.AddCommand("kb", L["Key bindings: hover a button, press a key"], Start)
 SLASH_MEREDANUIKB1 = "/kb"
