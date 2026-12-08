@@ -96,9 +96,9 @@ local function Build(page, key, def, box)
         hit:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -pad)
         hit:SetFrameLevel(hits:GetFrameLevel() + #preview.parts + 1)
         hit.preview, hit.region, hit.name, hit.label, hit.pageKey = preview, region, name, label, pageKey or key
-        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:98", PartEnter)
-        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:99", PartLeave)
-        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:100", PartClick)
+        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:99", PartEnter)
+        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:100", PartLeave)
+        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:101", PartClick)
         preview.parts[#preview.parts + 1] = hit
         return hit
     end
@@ -151,10 +151,10 @@ function Preview.Add(page, key)
         end
         preview.Update()
     end
-    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:146", Draw)
-    -- page:Refresh (page shown again, profile switched)
+    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:154", Draw)
+    -- page:Refresh (page shown again, profile switched); builds too, should OnShow not have fired
     function row:Refresh()
-        if preview and self:IsVisible() then preview.Update() end
+        if self:IsVisible() then Draw() end
     end
     return row
 end
@@ -509,7 +509,9 @@ local function UpdateUnitSample(u, width, height)
 
     -- aura rows: count from the Auras tab (or what fits), icons flush with the frame
     local key = u.mirrored and "Target" or "Player"
-    local auto = select(2, ns.AuraRowInfo and ns.AuraRowInfo(key)) or 7
+    local auto
+    if ns.AuraRowInfo then auto = select(2, ns.AuraRowInfo(key)) end
+    auto = auto or 7
     local count = ns.db["auraCount" .. key]
     count = (type(count) == "number" and count >= 1) and math.floor(count) or auto
     local auraSize, inset = FitIcons(count, width)
@@ -758,6 +760,256 @@ BUILDERS.nameplates = {
             local size = NP_NAME_SIZE[ns.db.npNameSize or "medium"] or 14
             UpdateFriendly(pet, size, ns.db.npPetOwner ~= false and PetTitle(PlayerName():match("^%S+") or PlayerName()) or nil, mui, 20)
             UpdateFriendly(npc, size, ns.db.npNpcTitle ~= false and L["Innkeeper"] or nil, mui, -22)
+        end
+    end,
+}
+
+-- Tooltip -------------------------------------------------------------------------------
+-- Mirrors the unit tooltip of MeredanUI_Tooltip/Tooltip/Tooltip.lua (Skin, AddUnitLines,
+-- FinishUnitLines) in own frames, never in GameTooltip: your character with class icon, guild,
+-- level line, item level, Mythic+ (Retail) and target, then an enemy NPC with elite dragon, target
+-- and IDs. Dark box in a thin deep shell, divider with a gem, health bar in a groove.
+local TIP = { pad = 12, icon = 32, indent = 42, bar = 8, nameSize = 15, textSize = 12, gap = 18 }
+local TIP_MUTED = { 0.6, 0.59, 0.56 }
+local TIP_FACTION = { Horde = { 0.9, 0.18, 0.18 }, Alliance = { 0.25, 0.55, 1 } }
+local SAMPLE_NPC_ID = 589
+
+local function Hex(r, g, b, text) return ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, text) end
+
+local function TipBox(stage)
+    local tip = { items = {} }
+    local box = CreateFrame("Frame", nil, stage)
+    local bg = box:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetAllPoints()
+    bg:SetColorTexture(ns.OverlayColor())
+    ns.AddDeepShell(box, ns.Snap(1), { shadow = 10 })
+    for _, edge in ipairs(ns.AddBorder(box, true)) do edge:SetVertexColor(0, 0, 0, 1) end
+    tip.box = box
+    return tip
+end
+
+-- Lines, gaps, divider and bar stack top to bottom in the order they were added
+local function TipLine(tip, size, role, indent)
+    local line = CreateFrame("Frame", nil, tip.box)
+    line.left = ns.CreateText(line, size, "LEFT", nil, role)
+    line.left:SetPoint("LEFT")
+    line.right = ns.CreateText(line, size, "RIGHT", nil, role)
+    line.right:SetPoint("RIGHT")
+    line.tipHeight = function() return ns.FontPx(size) + 3 end
+    line.tipIndent = indent or 0
+    tip.items[#tip.items + 1] = line
+    return line
+end
+local function TipSpace(tip, height)
+    local space = CreateFrame("Frame", nil, tip.box)
+    space.tipHeight = function() return height end
+    tip.items[#tip.items + 1] = space
+    return space
+end
+local function TipDivider(tip)
+    local divider = TipSpace(tip, 14)
+    local m = ns.Material()
+    local faded, full = CreateColor(m.item[1], m.item[2], m.item[3], 0), CreateColor(m.lit[1], m.lit[2], m.lit[3], 1)
+    for i = 1, 2 do
+        local t = divider:CreateTexture(nil, "ARTWORK")
+        t:SetTexture("Interface\\Buttons\\WHITE8X8")
+        t:SetHeight(ns.PixelSize())
+        if i == 1 then
+            t:SetGradient("HORIZONTAL", faded, full)
+            t:SetPoint("LEFT")
+            t:SetPoint("RIGHT", divider, "CENTER", -ns.Snap(9), 0)
+        else
+            t:SetGradient("HORIZONTAL", full, faded)
+            t:SetPoint("LEFT", divider, "CENTER", ns.Snap(9), 0)
+            t:SetPoint("RIGHT")
+        end
+    end
+    UI.Diamond(divider, 5):SetPoint("CENTER")
+    return divider
+end
+local function TipBar(tip)
+    local holder = TipSpace(tip, TIP.bar + 4)
+    local bar = CreateFrame("StatusBar", nil, holder)
+    bar:SetPoint("BOTTOMLEFT")
+    bar:SetPoint("BOTTOMRIGHT")
+    bar:SetHeight(ns.Snap(TIP.bar))
+    bar:SetStatusBarTexture(ns.MEDIA .. "BarShade")
+    bar:SetMinMaxValues(0, 1)
+    UI.Groove(bar)
+    holder.bar = bar
+    return holder
+end
+
+-- Places the shown items and sizes the box around the widest line
+local function TipLayout(tip)
+    local y, width = TIP.pad, 0
+    for _, item in ipairs(tip.items) do
+        if item:IsShown() then
+            local indent = item.tipIndent or 0
+            local height = item.tipHeight()
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", tip.box, "TOPLEFT", TIP.pad + indent, -y)
+            item:SetPoint("TOPRIGHT", tip.box, "TOPRIGHT", -TIP.pad, -y)
+            item:SetHeight(height)
+            if item.left then
+                local right = item.right:IsShown() and (item.right:GetText() or "") ~= "" and (item.right:GetUnboundedStringWidth() + 16) or 0
+                width = math.max(width, indent + item.left:GetUnboundedStringWidth() + right)
+            end
+            y = y + height
+        end
+    end
+    tip.box:SetSize(math.floor(math.max(width, 150) + 2 * TIP.pad + 0.5), math.floor(y + TIP.pad + 0.5))
+end
+
+local function Row(tip, label)
+    local line = TipLine(tip, TIP.textSize, "text")
+    line.left:SetText(label)
+    line.left:SetTextColor(TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
+    line.right:SetTextColor(1, 1, 1)
+    return line
+end
+
+local function PlayerTip(stage)
+    local tip = TipBox(stage)
+    local class = PlayerClass()
+    local color = C_ClassColor and C_ClassColor.GetClassColor and C_ClassColor.GetClassColor(class)
+    local cr, cg, cb = 1, 1, 1
+    if color then cr, cg, cb = color.r, color.g, color.b end
+    tip.name = TipLine(tip, TIP.nameSize, "display", TIP.indent)
+    tip.name.left:SetTextColor(cr, cg, cb)
+    tip.guild = TipLine(tip, TIP.textSize, "text", TIP.indent)
+    tip.iconGap = TipSpace(tip, 6)
+    tip.level = TipLine(tip, TIP.textSize, "text")
+    tip.level.left:SetTextColor(1, 1, 1)
+    local race = UnitRace("player")
+    local className = UnitClass("player")
+    tip.level.left:SetText(("%s %d %s %s"):format(LEVEL or "Level", PlayerLevel(), ns.Readable(race) and race or "",
+        Hex(cr, cg, cb, ns.Readable(className) and className or "")))
+    local faction, factionName = UnitFactionGroup("player")
+    local fc = ns.Readable(faction) and TIP_FACTION[faction]
+    if fc and ns.Readable(factionName) and factionName then
+        tip.level.right:SetText(factionName)
+        tip.level.right:SetTextColor(fc[1], fc[2], fc[3])
+    end
+    tip.divider = TipDivider(tip)
+    tip.ilvl = Row(tip, L["iLvl"])
+    local equipped
+    if GetAverageItemLevel then equipped = select(2, GetAverageItemLevel()) end
+    tip.ilvl.right:SetText(tostring(ns.Readable(equipped) and equipped and equipped > 0 and math.floor(equipped) or 60))
+    tip.mythic = Row(tip, L["M+"])
+    local score = 2450
+    local scoreColor = C_ChallengeMode and C_ChallengeMode.GetDungeonScoreRarityColor and C_ChallengeMode.GetDungeonScoreRarityColor(score)
+    tip.mythic.right:SetText(scoreColor and scoreColor.WrapTextInColorCode and scoreColor:WrapTextInColorCode(tostring(score)) or tostring(score))
+    tip.target = Row(tip, L["Target"])
+    local hr, hg, hb = ns.RepColor(2)
+    tip.target.right:SetText(Hex(hr, hg, hb, L["Defias Pillager"]))
+    tip.bar = TipBar(tip)
+    tip.bar.bar:SetStatusBarColor(cr, cg, cb)
+    tip.bar.bar:SetValue(1)
+
+    -- class icon in an item frame left of name and guild
+    local icon = CreateFrame("Frame", nil, tip.box)
+    icon:SetSize(TIP.icon, TIP.icon)
+    icon:SetPoint("TOPLEFT", tip.box, "TOPLEFT", TIP.pad, -TIP.pad + 1)
+    ns.AddSlotBackground(icon)
+    local edges = ns.AddItemFrame(icon, nil, 2)
+    local item = ns.Material().item
+    for _, edge in ipairs(edges) do edge:SetVertexColor(item[1], item[2], item[3], 1) end
+    icon.tex = icon:CreateTexture(nil, "ARTWORK")
+    ns.InsetItemIcon(icon, icon.tex, nil, 2)
+    local atlas = "classicon-" .. class:lower()
+    if not (C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)) then atlas = "groupfinder-icon-class-" .. class:lower() end
+    icon.tex:SetAtlas(atlas)
+    tip.icon = icon
+    return tip
+end
+
+local function UpdatePlayerTip(tip)
+    local on = function(key) return ns.db[key] ~= false end
+    local withIcon = on("tooltipClassIcon")
+    tip.icon:SetShown(withIcon)
+    tip.name.tipIndent = withIcon and TIP.indent or 0
+    tip.guild.tipIndent = tip.name.tipIndent
+    tip.iconGap:SetShown(withIcon)
+    local first = UnitName("player") -- Blizzard's line, not mUI's name format
+    tip.name.left:SetText(ns.Readable(first) and first or PlayerName())
+    -- guild + rank in the accent colour; without a guild "No guild" only next to the icon
+    local guild, rank = GetGuildInfo("player")
+    if ns.Readable(guild) and guild and ns.Readable(rank) then
+        tip.guild.left:SetText(("<%s> %s"):format(guild, rank or ""))
+        tip.guild.left:SetTextColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3])
+        tip.guild:Show()
+    else
+        tip.guild.left:SetText(L["No guild"])
+        tip.guild.left:SetTextColor(TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
+        tip.guild:SetShown(withIcon)
+    end
+    tip.ilvl:SetShown(on("tooltipItemLevel"))
+    tip.mythic:SetShown(not ns.IS_FOREVER and on("tooltipMythic"))
+    tip.target:SetShown(on("tooltipTarget"))
+    tip.divider:SetShown(tip.ilvl:IsShown() or tip.mythic:IsShown() or tip.target:IsShown())
+    TipLayout(tip)
+end
+
+local function NpcTip(stage)
+    local tip = TipBox(stage)
+    local hr, hg, hb = ns.RepColor(2)
+    tip.name = TipLine(tip, TIP.nameSize, "display")
+    tip.name.left:SetText(L["Defias Pillager"])
+    tip.name.left:SetTextColor(hr, hg, hb)
+    tip.name.right:SetText(CreateAtlasMarkup and CreateAtlasMarkup(ELITE_ATLAS, 20, 20, 0, 2) or "")
+    tip.level = TipLine(tip, TIP.textSize, "text")
+    tip.level.left:SetTextColor(1, 1, 1)
+    tip.level.left:SetText(("%s %s"):format(LEVEL or "Level", LevelColored(EnemyLevel())))
+    tip.divider = TipDivider(tip)
+    tip.target = Row(tip, L["Target"])
+    tip.target.right:SetText("|cffff4040" .. L["You"] .. "|r")
+    tip.bar = TipBar(tip)
+    tip.bar.bar:SetStatusBarColor(hr, hg, hb)
+    tip.bar.bar:SetValue(0.72)
+    -- IDs after mUI's lines: a blank line, then label and number
+    tip.idGap = TipSpace(tip, 10)
+    tip.id = TipLine(tip, TIP.textSize, "text")
+    tip.id.left:SetText(L["NPC ID"])
+    tip.id.left:SetTextColor(0.6, 0.6, 0.6)
+    tip.id.right:SetText(tostring(SAMPLE_NPC_ID))
+    tip.id.right:SetTextColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3])
+    return tip
+end
+
+local function UpdateNpcTip(tip)
+    tip.name.right:SetShown(ns.db.tooltipClassification ~= false)
+    tip.target:SetShown(ns.db.tooltipTarget ~= false)
+    tip.divider:SetShown(tip.target:IsShown())
+    local ids = ns.db.tooltipIDs ~= false
+    tip.idGap:SetShown(ids)
+    tip.id:SetShown(ids)
+    TipLayout(tip)
+end
+
+BUILDERS.tooltip = {
+    module = "Tooltip", height = 196,
+    build = function(stage, Part, boxHeight)
+        local player, npc = PlayerTip(stage), NpcTip(stage)
+        Part(player.box, L["Tooltip"], L["Position"])
+        Part(npc.box, L["Tooltip"], L["Position"])
+        Part(player.icon, L["Class icon"], L["Class icon"])
+        Part(player.ilvl, L["Item level"], L["Item level"])
+        Part(player.mythic, L["Mythic+ rating"], L["Mythic+ rating"])
+        Part(player.target, L["Target"], L["Target"])
+        Part(npc.name.right, L["Rare and elite behind NPC names"], L["Rare and elite behind NPC names"])
+        Part(npc.target, L["Target"], L["Target"])
+        Part(npc.id, L["Show IDs"], L["Show IDs"])
+        return function()
+            UpdatePlayerTip(player)
+            UpdateNpcTip(npc)
+            -- side by side, centred, tops in line
+            local total = player.box:GetWidth() + TIP.gap * 2 + npc.box:GetWidth()
+            local top = math.floor((boxHeight - math.max(player.box:GetHeight(), npc.box:GetHeight())) / 2 + 0.5)
+            player.box:ClearAllPoints()
+            player.box:SetPoint("TOPLEFT", stage, "TOP", -math.floor(total / 2 + 0.5), -top)
+            npc.box:ClearAllPoints()
+            npc.box:SetPoint("TOPLEFT", player.box, "TOPRIGHT", TIP.gap * 2, 0)
         end
     end,
 }

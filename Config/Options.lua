@@ -929,6 +929,7 @@ local PAGES = {
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshTooltipDemo) end
             page:AddTitle(L["Tooltip"], L["What tooltips show and where they appear."])
+            if ns.SettingsPreview then ns.SettingsPreview.Add(page, "tooltip") end
             page:AddDropdown(L["Position"], TooltipAnchorItems, Getter("tooltipAnchor"), Live("tooltipAnchor"))
             page:AddCheckbox(L["Hide in combat"], Getter("tooltipHideInCombat"), Live("tooltipHideInCombat"),
                 Help(L["Hold Shift to show it anyway."]))
@@ -2875,7 +2876,7 @@ local function CreateWindow()
             if Matches(item.label, label) and item.row then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2876", 0, function()
+        ns.After("Timer Options.lua:2879", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2885,7 +2886,7 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2886", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2889", 1.6, function() glow:Hide() end)
         end)
     end
     window.JumpTo = JumpTo
