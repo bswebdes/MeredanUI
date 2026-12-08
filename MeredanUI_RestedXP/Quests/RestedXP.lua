@@ -509,6 +509,71 @@ local function Layout(parent, y, width)
     return y - start
 end
 
+-- RestedXP's guide menu (its EasyMenu table: titles, entries with func/arg1/arg2, sub-menus in
+-- menuList) in mUI's list: one level at a time, an entry with a sub-menu opens it in place with a
+-- Back row on top. Blizzard's shared DropDownList frames are never touched (taint).
+local function TextOf(entry)
+    local text = entry.text
+    if type(text) == "function" then text = text() end
+    return type(text) == "string" and text or nil
+end
+local function ShowGuideMenu(owner)
+    local addon = RXP()
+    local frame = addon and addon.RXPFrame
+    if not (frame and type(frame.GenerateMenuTable) == "function") then
+        if frame and type(frame.DropDownMenu) == "function" then frame.DropDownMenu() end
+        return
+    end
+    local ok, root = pcall(frame.GenerateMenuTable)
+    if not (ok and type(root) == "table") then root = frame.menuList end
+    if type(root) ~= "table" then return end
+    local UI = ns.UI
+    local stack = {} -- the menus above the one shown
+    local function Open(menu, title)
+        local items = {}
+        if #stack > 0 then items[1] = { value = "back", label = "< " .. L["Back"], color = UI.MUTED } end
+        for index, entry in ipairs(menu) do
+            local text = TextOf(entry)
+            if text and text:gsub("%s", "") ~= "" then
+                text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                if entry.isTitle then
+                    items[#items + 1] = { value = "title" .. index, inert = true, title = true, label = text, color = UI.ACCENT }
+                else
+                    local checked = entry.checked
+                    if type(checked) == "function" then checked = checked(entry) end
+                    items[#items + 1] = {
+                        value = index, label = text,
+                        submenu = (entry.hasArrow and type(entry.menuList) == "table") and true or nil,
+                        inert = entry.disabled and true or nil, color = entry.disabled and UI.MUTED or nil,
+                        icon = (checked and not entry.notCheckable) and "Check" or nil, iconColor = UI.ACCENT,
+                    }
+                end
+            end
+        end
+        UI.CloseList()
+        UI.OpenList(owner, items, nil, function(value)
+            if value == "back" then
+                local prev = table.remove(stack)
+                -- (the list hides itself right after this call: open the next one a frame later)
+                ns.After("Timer RestedXP.lua:menu", 0, function() Open(prev.menu, prev.title) end)
+                return
+            end
+            local entry = menu[value]
+            if not entry then return end
+            if entry.hasArrow and type(entry.menuList) == "table" then
+                stack[#stack + 1] = { menu = menu, title = title }
+                ns.After("Timer RestedXP.lua:menu", 0, function() Open(entry.menuList, TextOf(entry)) end)
+            elseif type(entry.func) == "function" then
+                -- as EasyMenu calls it: (button, arg1, arg2, checked)
+                local okClick, err = pcall(entry.func, { value = entry.value, arg1 = entry.arg1, arg2 = entry.arg2 },
+                    entry.arg1, entry.arg2, entry.checked)
+                if not okClick and DevLog then DevLog("MeredanUI", "RestedXP menu: " .. tostring(err)) end
+            end
+        end, { title = title, indent = true }) -- (below the button: a sub-list opens in the same place)
+    end
+    Open(root, L["Choose guide"])
+end
+
 -- no guide yet: a line and RestedXP's own guide list behind a button
 LayoutPick = function(parent, y, width)
     if not view.pick then
@@ -517,12 +582,8 @@ LayoutPick = function(parent, y, width)
         pick.text = UI.Text(pick, 12, "LEFT", UI.MUTED)
         pick.text:SetPoint("TOPLEFT", 4, 0)
         pick.text:SetText(L["No guide chosen"])
-        local button = FlatButton(pick, 140, function()
-            local addon = RXP()
-            if addon and addon.RXPFrame and type(addon.RXPFrame.DropDownMenu) == "function" then
-                addon.RXPFrame.DropDownMenu() -- its own list at the cursor, as a right-click on its window
-            end
-        end, true)
+        local button
+        button = FlatButton(pick, 140, function() ShowGuideMenu(button) end, true)
         button.text = UI.Text(button, 12, "CENTER")
         button.text:SetPoint("CENTER", 0, -1)
         button.text:SetText(L["Choose guide"])

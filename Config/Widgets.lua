@@ -1333,6 +1333,14 @@ local function CreateList()
         rowButton.icon:SetSize(14, 14)
         rowButton.icon:SetPoint("LEFT", 8, 0)
         rowButton.icon:Hide()
+        -- chevron on the right for an entry that opens a sub-list (item.submenu)
+        rowButton.more = rowButton:CreateTexture(nil, "OVERLAY")
+        rowButton.more:SetSize(12, 12)
+        rowButton.more:SetPoint("RIGHT", -8, 0)
+        ns.SetIcon(rowButton.more, "ChevronDown")
+        rowButton.more:SetRotation(math.pi / 2)
+        rowButton.more:SetVertexColor(unpack(UI.MUTED))
+        rowButton.more:Hide()
         rowButton.text = rowButton:CreateFontString(nil, "OVERLAY")
         rowButton.text:SetPoint("LEFT", 8, 0)
         rowButton.text:SetPoint("RIGHT", -8, 0)
@@ -1459,7 +1467,8 @@ local function CreateList()
                         action.tooltip, action.onClick = info.tooltip, info.onClick
                     end
                 end
-                rowButton.text:SetPoint("RIGHT", -8 - (item.actions and #item.actions * 20 or 0), 0)
+                rowButton.more:SetShown(item.submenu and true or false)
+                rowButton.text:SetPoint("RIGHT", -8 - (item.actions and #item.actions * 20 or 0) - (item.submenu and 16 or 0), 0)
             end
         end
     end
@@ -1518,6 +1527,7 @@ function UI.OpenList(owner, items, selected, onSelect, opts)
         list.measure:SetText(item.label or "")
         -- margin: 1 px border + 8 px text inset per side + rounding buffer (else names get truncated)
         local needed = list.measure:GetUnboundedStringWidth() + 28 + (item.actions and #item.actions * 20 or 0)
+            + (item.submenu and 16 or 0)
             + ((item.icon or (opts and (opts.multi or opts.indent))) and 22 or 0)
             + (#items > MAX_ROWS and 6 or 0)
         if needed > width then width = needed end
