@@ -67,6 +67,7 @@ end
 -- Returning true means the handler added the description itself: mUI then skips its own and the
 -- "Next rank:" block. Set again to replace, nil to remove.
 local talentHandler, talentFailed
+-- (API 2) Let fn write the description in mUI's talent tooltips; nil removes it. fn(tooltip, talent) returns true when it added the description.
 function API.SetTalentTooltipHandler(fn)
     if fn ~= nil and type(fn) ~= "function" then
         error("MeredanUI_API.SetTalentTooltipHandler: function or nil expected", 2)
@@ -116,6 +117,7 @@ local function ToastMerge(old, new)
     old.tooltip, old.onClick = new.tooltip, new.onClick
 end
 
+-- (API 2) Show a toast in mUI's look; false while mUI's toasts are off.
 function API.ShowToast(def)
     Check(def, "table", "ShowToast: table expected")
     if not ns.AddToast then return false end
@@ -135,10 +137,12 @@ function API.ShowToast(def)
     return ns.AddToast(data)
 end
 
+-- (API 2) Take your toast with this key away.
 function API.HideToast(key)
     if ns.RemoveToast and key ~= nil then ns.RemoveToast(ToastKey(key)) end
 end
 
+-- (API 2) Is your toast with this key on screen or waiting?
 function API.IsToastShown(key)
     return key ~= nil and ns.ToastShown and ns.ToastShown(ToastKey(key)) or false
 end
@@ -149,6 +153,7 @@ end
 -- switches it on in the settings (enabled = true: on until they switch it off). live: the text is
 -- read every second; otherwise call UpdateInfoBar when it changes.
 ns.pluginInfoFields = {}
+-- (API 2) Add a field to mUI's info bar; the player switches it on in the settings.
 function API.AddInfoBarField(def)
     Check(def, "table", "AddInfoBarField: table expected")
     Check(def.key, "string", "AddInfoBarField: key missing")
@@ -172,6 +177,7 @@ function API.AddInfoBarField(def)
     if ns.AddInfoBarField then ns.AddInfoBarField(field) end
 end
 
+-- (API 2) Redraw the info bar after your field's text changed.
 function API.UpdateInfoBar()
     if ns.RefreshInfoBar then ns.RefreshInfoBar() end
 end
@@ -191,6 +197,7 @@ local tipLines = {
         end
     end,
 }
+-- (API 2) Add lines to mUI's block on item tooltips. fn(lines, item) with lines:AddLine/AddDoubleLine and item = { itemID, link }.
 function API.AddItemTooltipLines(fn)
     Check(fn, "function", "AddItemTooltipLines: function expected")
     local safe = Safe("item tooltip", fn)
@@ -213,12 +220,14 @@ end
 -- "BOTTOM" or a corner; mUI's own marks sit in the corners. The slot buttons stay mUI's: the badge
 -- is drawn on a layer of its own.
 ns.bagBadgeHandlers = {}
+-- (API 2) Put a badge on the slots of mUI's bag, bank and guild bank windows. fn(item) returns nil or { text, color, icon, position }.
 function API.AddBagBadge(fn)
     Check(fn, "function", "AddBagBadge: function expected")
     ns.bagBadgeHandlers[#ns.bagBadgeHandlers + 1] = Safe("bag badge", fn)
     API.RefreshBagBadges()
 end
 
+-- (API 2) Redraw the bag badges after your data changed.
 function API.RefreshBagBadges()
     if ns.RefreshBags then ns.RefreshBags() end
     if ns.RefreshBank then ns.RefreshBank() end
