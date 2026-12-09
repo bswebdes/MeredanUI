@@ -2,6 +2,13 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.3", items = {
+        "Professions: the recipe has its own Queue line below Create, with \"Add\" for the amount you picked and \"Add all\". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors",
+        "Talents: while you have a free point, the advisor's next talent glows softly around its frame",
+        "World map: the full map also shows places the game only draws under the mouse, like Stormwind on the Elwynn Forest map",
+        "Fixed: role checks caused an \"action blocked\" error. The automatic role confirmation is gone, the game's role check window already picks your current role",
+        "Fixed: raid markers didn't show on friendly nameplates (NPCs and players you can't attack). They now sit above the name",
+    } },
     { version = "v0.9.2", items = {
         "World map: the mouse wheel zooms smoothly at the cursor, without fixed steps",
         "RestedXP: without a chosen guide, the Guide tab in the quest tracker shows a Choose guide button with RestedXP's guide list in mUI's look. RestedXP only picks a guide by itself on level 1 characters",
@@ -52,12 +59,5 @@ ns.CHANGELOG = {
     { version = "v0.8.2", items = {
         "Fixed: sharing a quest from the quest tracker or world map during combat caused an error. You now get \"You can't do that while in combat\", and sharing works normally after combat",
         "Fixed: the \"Windows\" heading showed twice in the settings (bags and professions)",
-    } },
-    { version = "v0.8.1", items = {
-        "World map: zooming is smooth again and the continent and Azeroth maps open quickly with Questie installed. mUI turns on Questie's \"Hide Icons on Continent Map\" once while mUI's map is on",
-        "Quest tracker: no more small hitches when quests update",
-        "Settings: mUI's own windows (map, merchant, mailbox, auction house, spellbook and more) moved from Skins to Modules. Skins now only holds looks for Blizzard's windows",
-        "Fixed: gold showed \"k\" for copper on English clients",
-        "Fixed: when the auction house doesn't answer a full scan, mUI now says why and the button waits out the 15 minutes",
     } },
 }
