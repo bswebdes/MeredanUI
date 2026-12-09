@@ -48,15 +48,15 @@ local function PlaceHolder()
     holder:ClearAllPoints()
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     -- mUI meter (DamageMeter/DamageMeter.lua), else Details' first window, else Blizzard's
-    local meter, meterTop = ns.layoutFrames.damagemeter, nil
-    if not (meter and meter:IsVisible()) and ns.DetailsMeterFrame then meter, meterTop = ns.DetailsMeterFrame() end
+    local meter, meterTop, meterRight = ns.layoutFrames.damagemeter, nil, nil
+    if not (meter and meter:IsVisible()) and ns.DetailsMeterFrame then meter, meterTop, meterRight = ns.DetailsMeterFrame() end
     meter = meter or DamageMeterSessionWindow1
     -- only next to a visible meter; top edge keeps the screen margin
     -- the toast's small window frame counts: its outer edge lines up with the meter's / the margin
     local reach = ns.SmallFrameReach()
     if meter and meter:IsVisible() and meter:GetLeft() and meter:GetTop() then
         local top = math.min(meterTop or meter:GetTop(), UIParent:GetTop() - margin)
-        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", meter:GetRight() + ns.Snap(10) + reach, top - reach)
+        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (meterRight or meter:GetRight()) + ns.Snap(10) + reach, top - reach)
     else
         holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + reach, -margin - reach)
     end
