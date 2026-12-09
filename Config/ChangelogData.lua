@@ -2,6 +2,17 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.7", items = {
+        "mUI has a Discord server now. The settings window has a Discord button at the bottom right of the start page, a click shows the invite link ready to copy",
+        "Auction house: shift-click an item in your bags, a chat link or the professions window to search for it, like in Blizzard's auction house",
+        "Professions: the recipe icon shows how many items one craft makes, like \"3\" or \"2-4\"",
+        "Professions: at the top of your rank (e.g. 150/150), \"Sort: Skill-up\" groups recipes by their colour again and a hint says to learn the next rank at a trainer. The filter \"Only with skill point\" is gone, the sort covers it",
+        "Professions: skill bars show a bonus from gear or buffs in green, like \"132 (+2) / 150\"",
+        "Tooltip: new optional setting \"Compared item on the tooltip's spot\". When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off by default",
+        "Settings: Tooltip has its own tile in the settings window",
+        "Toasts line up with the damage meter frame again, both with mUI's meter and with Details",
+        "Minimap: its frame sits exactly on the screen margin now, in line with the tooltip, the damage meter and the toasts",
+    } },
     { version = "v0.9.6", items = {
         "Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login",
     } },
@@ -26,13 +37,5 @@ ns.CHANGELOG = {
         "Chat keeps 1000 messages instead of 128, so a message you scrolled up to read no longer disappears in busy channels",
         "Fixed: without right action bars the quest tracker sat too close to the screen edge, and after hiding the bars it only moved back after a reload",
         "Fixed: \"New addons found\" and the end of the setup could fail to reload the interface. They now ask in a short dialog",
-    } },
-    { version = "v0.9.1", items = {
-        "Fixed: the \"Dark\" theme kept green health bars on the player and target frames after the first update, and mUI's own windows stayed brown",
-        "Fixed: with the Air frame material, windows didn't line up with the micro menu",
-        "Fixed: chat text was indented. It now starts in line with the chat tabs, with or without the chat background",
-        "Background opacity now applies to every mUI background the same way: windows, unit frames, bars, slots, minimap and meters. Tooltips and menus stay readable. \"Solid\" is gone, it looked the same as Standard",
-        "Shared features: addons that share the upgrade rating (Pawn, Forever Leveling BiS, CheapUpgrades) are one row with ticks",
-        "Plugin API 2 for plugin authors: talent tooltips, toasts, info bar fields (LibDataBroker too), item tooltip lines, bag badges, events, /mui commands, map pins and nameplate widgets. The guide and the example plugin are updated",
     } },
 }
