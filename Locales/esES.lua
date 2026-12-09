@@ -2374,3 +2374,5 @@ L["Ctrl+C to copy, then paste it in your browser"] = "Ctrl+C para copiar, luego 
 L["Skill capped – learn the next rank at a trainer"] = "Habilidad al máximo – aprende el siguiente rango con un instructor"
 L["Compared item on the tooltip's spot"] = "Objeto comparado en el sitio del tooltip"
 L["When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off: like Blizzard."] = "Al comparar, el objeto que miras se aparta y tu objeto equipado ocupa el sitio del tooltip. Desactivado: como Blizzard."
+L["Chat and notifications"] = "Chat y notificaciones"
+L["Position, item details, comparing"] = "Posición, detalles de objetos, comparación"
