@@ -50,7 +50,7 @@ local STYLE_VALUES = {
         bagsAutoJunk = false, bagsDeleteJunk = false, bagsBoE = false, fastLoot = false, autoRoll = false,
         damageMeter = false,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = false,
-        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
+        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipCompareSwap = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
     },
     comfort = {
         theme = "class", afkScreen = true, auraTime = "inside",
@@ -66,7 +66,7 @@ local STYLE_VALUES = {
         bagsAutoJunk = true, bagsDeleteJunk = true, bagsBoE = true, fastLoot = true, autoRoll = true,
         damageMeter = true,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = true, -- auto quests: opt-in only
-        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
+        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipCompareSwap = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
     },
 }
 
@@ -91,7 +91,7 @@ local TIER_OF = {
 -- never on by themselves, in no tier (offered in the setup's extras step)
 local OPTIONAL = {
     afkScreen = true, mapReveal = true, mouseoverHeal = true, chatEmoji = true, professionQueue = true,
-    questAutoAccept = true, questAutoTurnIn = true, autoRoll = true,
+    questAutoAccept = true, questAutoTurnIn = true, autoRoll = true, tooltipCompareSwap = true,
 }
 -- looks that keep the vanilla style in Essentials although the setting shows there
 local ESSENTIALS_LOOK = { theme = "green", barVariant = "stacked" }

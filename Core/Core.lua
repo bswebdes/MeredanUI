@@ -529,6 +529,7 @@ local DEFAULTS = {
     -- Tooltip: position "corner" (bottom right) or "cursor"; player lines individually
     tooltipAnchor = "corner",
     tooltipHideInCombat = false, -- hide in combat (Shift still shows it)
+    tooltipCompareSwap = false, -- comparing: looked-at item beside, equipped one on the tooltip's spot (#179)
     tooltipItemLevel = true, tooltipMythic = true, tooltipTarget = true,
     tooltipClassIcon = true,     -- class icon in front of the level line
     tooltipClassification = true, -- "Rare" / "Elite" behind NPC names
@@ -860,7 +861,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:863", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:864", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1005,7 +1006,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1008", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1009", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1105,7 +1106,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1108", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1109", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1138,8 +1139,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1141", function()
-    ns.After("Timer Core.lua:1142", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1142", function()
+    ns.After("Timer Core.lua:1143", 5, function()
         CheckModuleVersions()
     end)
 end)

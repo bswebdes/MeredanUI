@@ -553,7 +553,7 @@ end
 
 -- Minimap frame: the deep shell without the translucent rim (Benny); its outer edge keeps the
 -- 25 px screen margin, so the map itself sits that much further in
-function ns.MinimapFrameReach() return 4 * ns.PixelSize() + ns.Snap(2) end
+function ns.MinimapFrameReach() return ns.ShellReach(2) end -- its deep shell, band 2 (was 1 px too much)
 
 -- x offset for side tabs right of a window
 function ns.SideTabX() return ns.WindowFrameReach() + ns.Snap(4) end
