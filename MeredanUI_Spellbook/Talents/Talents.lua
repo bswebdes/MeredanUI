@@ -721,7 +721,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    ns.After("Timer Talents.lua:714", 0, function()
+    ns.After("Timer Talents.lua:724", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -744,7 +744,7 @@ local function Apply()
     if C_ClassTalents.CommitConfig() then
         committing = true
         if SOUNDKIT.UI_CLASS_TALENT_APPLY_CHANGES then PlaySound(SOUNDKIT.UI_CLASS_TALENT_APPLY_CHANGES) end
-        ns.After("Timer Talents.lua:737", 8, function() if committing then committing = nil; Refresh() end end)
+        ns.After("Timer Talents.lua:747", 8, function() if committing then committing = nil; Refresh() end end)
     end
     Refresh()
 end
@@ -793,7 +793,7 @@ local function CreateOptions()
         text:SetPoint("LEFT", box, "RIGHT", 10, 0)
         text:SetText(entry.label)
         row.Update = function() tick:SetShown(Settings()[entry.key] and true or false) end
-        ns.SetScript(row, "OnClick", "OnClick Talents.lua:786", function()
+        ns.SetScript(row, "OnClick", "OnClick Talents.lua:796", function()
             local view = Settings()
             view[entry.key] = not view[entry.key]
             row.Update()
@@ -803,7 +803,7 @@ local function CreateOptions()
         options[i] = row
     end
     options:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(options, "OnEvent", "OnEvent Talents.lua:796", function(self)
+    ns.SetScript(options, "OnEvent", "OnEvent Talents.lua:806", function(self)
         if self:IsShown() and not self:IsMouseOver() and not optionsButton:IsMouseOver() then self:Hide() end
     end)
 end
@@ -812,7 +812,7 @@ local function CreateWindow()
     local UI = ns.UI
     window = ns.CreateNpcWindow("MeredanUITalents", WIDTH, HEIGHT, "talents")
     window.Refresh = Refresh
-    ns.HookScript(window, "OnShow", "OnShow Talents.lua:805", function(self)
+    ns.HookScript(window, "OnShow", "OnShow Talents.lua:815", function(self)
         -- centered instead of above the chat (the window is large)
         self:ClearAllPoints()
         self:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
@@ -828,7 +828,7 @@ local function CreateWindow()
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search talents"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Talents.lua:821", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Talents.lua:831", function(self)
         hint:SetShown(self:GetText() == "")
         Refresh()
     end)
@@ -857,7 +857,7 @@ local function CreateWindow()
         tab.note:SetPoint("LEFT", tab.text, "RIGHT", 6, 0)
         tab.line = UI.Diamond(tab, 6) -- rune look: accent diamond marks the active tab
         tab.line:SetPoint("LEFT", 2, 0)
-        ns.SetScript(tab, "OnClick", "OnClick Talents.lua:850", function()
+        ns.SetScript(tab, "OnClick", "OnClick Talents.lua:860", function()
             viewTab = i
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Refresh()
@@ -884,13 +884,13 @@ local function CreateWindow()
     adviceTake = UI.Button(window, L["Take advice"], TakeAdvice, 110)
     adviceTake:SetHeight(26)
     adviceTake:SetPoint("RIGHT", unspentLabel, "LEFT", -28, 0)
-    ns.HookScript(adviceTake, "OnEnter", "OnEnter Talents.lua:877", function(self)
+    ns.HookScript(adviceTake, "OnEnter", "OnEnter Talents.lua:887", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["Take advice"], 1, 1, 1)
         GameTooltip:AddLine(L["Puts the recommended points up to your level – then apply the changes."], nil, nil, nil, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(adviceTake, "OnLeave", "OnLeave Talents.lua:883", function() GameTooltip:Hide() end)
+    ns.HookScript(adviceTake, "OnLeave", "OnLeave Talents.lua:893", function() GameTooltip:Hide() end)
     adviceButton = UI.Button(window, "", function(self)
         GameTooltip:Hide()
         -- by category: Leveling / PvE / PvP / Own, each listing only the tree name
@@ -948,7 +948,7 @@ local function CreateWindow()
     adviceButton.Text:SetJustifyH("LEFT")
     local adviceChevron = UI.Icon(adviceButton, "ChevronDown", 12, UI.MUTED)
     adviceChevron:SetPoint("RIGHT", -8, 0)
-    ns.HookScript(adviceButton, "OnEnter", "OnEnter Talents.lua:941", function(self)
+    ns.HookScript(adviceButton, "OnEnter", "OnEnter Talents.lua:951", function(self)
         -- anchored on top so the opened list stays clear
         local build = CurrentBuild()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -967,7 +967,7 @@ local function CreateWindow()
         end
         GameTooltip:Show()
     end)
-    ns.HookScript(adviceButton, "OnLeave", "OnLeave Talents.lua:960", function() GameTooltip:Hide() end)
+    ns.HookScript(adviceButton, "OnLeave", "OnLeave Talents.lua:970", function() GameTooltip:Hide() end)
     local adviceLabel = UI.Text(window, 12, "RIGHT", UI.MUTED)
     adviceLabel:SetPoint("RIGHT", adviceButton, "LEFT", -10, 0)
     adviceLabel:SetText(L["Advisor"])
@@ -1038,7 +1038,7 @@ local function CreateWindow()
     clickHint:SetPoint("RIGHT", resetButton, "LEFT", -12, 0)
     clickHint:SetText(L["Click: add point · Right-click: undo"])
 
-    ns.HookScript(window, "OnShow", "OnShow Talents.lua:1031", function()
+    ns.HookScript(window, "OnShow", "OnShow Talents.lua:1041", function()
         viewTab = ActiveTab()
         searchBox:SetText("")
         options:Hide()
@@ -1050,7 +1050,7 @@ local function CreateWindow()
             .. "  ·  " .. L["Level %d"]:format(UnitLevel("player")), icon)
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Talents.lua:1043", function()
+    ns.HookScript(window, "OnHide", "OnHide Talents.lua:1053", function()
         options:Hide()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
     end)
@@ -1085,13 +1085,13 @@ ns.AddCommand("legacy", L["Legacy window (preview, even while locked)"], functio
     if LegacySystemFrame then ShowUIPanel(LegacySystemFrame) end
 end, true)
 
-ns:On("PLAYER_LOGIN", "Talents.lua:1078", function()
+ns:On("PLAYER_LOGIN", "Talents.lua:1088", function()
     ns.root.talentLog = nil
     if not Enabled() then return end
     -- N and the talent button open this window directly. Blizzard's frame stays closed: closing it
     -- via HideUIPanel taints the UI panel manager (Settings then raise ADDON_ACTION_FORBIDDEN).
     local toggle = CreateFrame("Button", "MeredanUITalentsToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1084", function() Toggle() end)
+    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1094", function() Toggle() end)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1100,21 +1100,21 @@ ns:On("PLAYER_LOGIN", "Talents.lua:1078", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Talents.lua:1093", BindKeys)
+    ns:On("UPDATE_BINDINGS", "Talents.lua:1103", BindKeys)
     if TalentMicroButton then
         -- only the click is replaced; tooltip and look stay Blizzard's
-        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1096", function() Toggle() end)
+        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1106", function() Toggle() end)
     end
     for _, event in ipairs({ "TRAIT_NODE_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_LIST_UPDATED",
         "ACTIVE_COMBAT_CONFIG_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
-        ns:On(event, "Talents.lua:1101", function() if window and window:IsShown() then Refresh() end end)
+        ns:On(event, "Talents.lua:1111", function() if window and window:IsShown() then Refresh() end end)
     end
-    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1103", function()
+    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1113", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)
-    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1107", function()
+    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1117", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)
