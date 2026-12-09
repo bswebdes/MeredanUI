@@ -484,10 +484,16 @@ local function DoSend()
 end
 
 -- Address book: own characters, recent, friends, guild - filtered by the typed prefix
+-- Forever names have a last name, and mail needs both
+local function MyFullName()
+    local first, last = UnitName("player")
+    return (last and last ~= "") and (first .. " " .. last) or first
+end
+
 local function Contacts(prefix)
     prefix = (prefix or ""):lower()
     local chars, recent = Store()
-    local me = UnitName("player")
+    local me = MyFullName()
     local seen, out = {}, {}
     local function Add(group, name, class)
         if not name or name == "" or name == me or seen[name] then return end
@@ -542,7 +548,7 @@ local function ShowContacts()
             local hover = line:CreateTexture(nil, "HIGHLIGHT")
             hover:SetAllPoints()
             hover:SetColorTexture(1, 1, 1, 0.08)
-            ns.SetScript(line, "OnClick", "OnClick Mail.lua:545", function(self)
+            ns.SetScript(line, "OnClick", "OnClick Mail.lua:551", function(self)
                 send.to:SetText(self.name)
                 box:Hide()
                 send.subject:SetFocus()
@@ -586,7 +592,7 @@ local function QuickAttach(sub)
         if not (item and free and view == "send") or CursorHasItem() then return end
         C_Container.PickupContainerItem(item[1], item[2])
         ClickSendMailItemButton(free)
-        ns.After("Timer Mail.lua:589", 0.25, Next)
+        ns.After("Timer Mail.lua:595", 0.25, Next)
     end
     Next()
 end
@@ -689,7 +695,7 @@ local function CreateWindow()
             if not InboxItemCanDelete(i) then list[#list + 1] = i end -- system/AH mail cannot be returned
         end
         table.sort(list, function(a, b) return a > b end) -- back to front, indices shift otherwise
-        for n, i in ipairs(list) do ns.After("Timer Mail.lua:692", (n - 1) * 0.4, function() ReturnInboxItem(i) end) end
+        for n, i in ipairs(list) do ns.After("Timer Mail.lua:698", (n - 1) * 0.4, function() ReturnInboxItem(i) end) end
         wipe(selected)
     end, 120)
     inbox.returnSelected:SetHeight(30)
@@ -769,17 +775,17 @@ local function CreateWindow()
     local subjectHint = UI.Text(send.subject, 13, "LEFT", UI.MUTED)
     subjectHint:SetPoint("LEFT", 10, 0)
     subjectHint:SetText(L["Subject"])
-    ns.HookScript(send.to, "OnTextChanged", "OnTextChanged Mail.lua:772", function(self)
+    ns.HookScript(send.to, "OnTextChanged", "OnTextChanged Mail.lua:778", function(self)
         toHint:SetShown(self:GetText() == "")
         ShowContacts()
     end)
-    ns.HookScript(send.to, "OnEditFocusGained", "OnEditFocusGained Mail.lua:776", ShowContacts)
-    ns.HookScript(send.to, "OnEditFocusLost", "OnEditFocusLost Mail.lua:777", function() ns.After("Timer Mail.lua:777", 0.2, function() send.book:Hide() end) end)
-    ns.SetScript(send.to, "OnTabPressed", "OnTabPressed Mail.lua:778", function() send.subject:SetFocus() end)
-    ns.SetScript(send.to, "OnEnterPressed", "OnEnterPressed Mail.lua:779", function() send.subject:SetFocus() end)
-    ns.HookScript(send.subject, "OnTextChanged", "OnTextChanged Mail.lua:780", function(self) subjectHint:SetShown(self:GetText() == "") end)
-    ns.SetScript(send.subject, "OnTabPressed", "OnTabPressed Mail.lua:781", function() send.body:SetFocus() end)
-    ns.SetScript(send.subject, "OnEnterPressed", "OnEnterPressed Mail.lua:782", function() send.body:SetFocus() end)
+    ns.HookScript(send.to, "OnEditFocusGained", "OnEditFocusGained Mail.lua:782", ShowContacts)
+    ns.HookScript(send.to, "OnEditFocusLost", "OnEditFocusLost Mail.lua:783", function() ns.After("Timer Mail.lua:783", 0.2, function() send.book:Hide() end) end)
+    ns.SetScript(send.to, "OnTabPressed", "OnTabPressed Mail.lua:784", function() send.subject:SetFocus() end)
+    ns.SetScript(send.to, "OnEnterPressed", "OnEnterPressed Mail.lua:785", function() send.subject:SetFocus() end)
+    ns.HookScript(send.subject, "OnTextChanged", "OnTextChanged Mail.lua:786", function(self) subjectHint:SetShown(self:GetText() == "") end)
+    ns.SetScript(send.subject, "OnTabPressed", "OnTabPressed Mail.lua:787", function() send.body:SetFocus() end)
+    ns.SetScript(send.subject, "OnEnterPressed", "OnEnterPressed Mail.lua:788", function() send.body:SetFocus() end)
     send.book = CreateFrame("Frame", nil, send.frame)
     send.book:SetPoint("TOPLEFT", send.to, "BOTTOMLEFT", 0, -2)
     send.book:SetPoint("TOPRIGHT", send.to, "BOTTOMRIGHT", 0, -2)
@@ -801,9 +807,9 @@ local function CreateWindow()
     send.body:SetMaxLetters(500)
     send.body:SetFont(ns.STYLE.font, ns.FontPx(14), "")
     send.body:SetTextColor(unpack(ns.PARCHMENT_TEXT))
-    ns.SetScript(send.body, "OnEscapePressed", "OnEscapePressed Mail.lua:804", send.body.ClearFocus)
+    ns.SetScript(send.body, "OnEscapePressed", "OnEscapePressed Mail.lua:810", send.body.ClearFocus)
     paper:EnableMouse(true)
-    ns.SetScript(paper, "OnMouseDown", "OnMouseDown Mail.lua:806", function() send.body:SetFocus() end)
+    ns.SetScript(paper, "OnMouseDown", "OnMouseDown Mail.lua:812", function() send.body:SetFocus() end)
 
     local attachLabel = UI.Heading(send.frame, 12, "LEFT")
     attachLabel:SetPoint("TOPLEFT", paper, "BOTTOMLEFT", 0, -12)
@@ -865,7 +871,7 @@ local function CreateWindow()
     send.gold = UI.Text(send.frame, 12, "RIGHT", UI.MUTED)
     send.gold:SetPoint("RIGHT", sendButton, "LEFT", -12, 0)
 
-    ns.HookScript(window, "OnShow", "OnShow Mail.lua:868", function()
+    ns.HookScript(window, "OnShow", "OnShow Mail.lua:874", function()
         view = "inbox"
         wipe(selected)
         ResetSend()
@@ -874,7 +880,7 @@ local function CreateWindow()
         inbox.list:ScrollToTop()
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Mail.lua:877", function()
+    ns.HookScript(window, "OnHide", "OnHide Mail.lua:883", function()
         StopOpening()
         send.book:Hide()
         SetSendMailShowing(false)
@@ -904,29 +910,31 @@ StaticPopupDialogs["MEREDANUI_MAIL_COD"] = {
     timeout = 0, hideOnEscape = 1,
 }
 
-ns:On("PLAYER_LOGIN", "Mail.lua:907", function()
+ns:On("PLAYER_LOGIN", "Mail.lua:913", function()
     -- Record own characters for the address book (even with the window disabled)
     local chars = Store()
     local _, class = UnitClass("player")
-    chars[UnitName("player")] = class
+    local first, full = UnitName("player"), MyFullName()
+    if full ~= first then chars[first] = nil end -- older entry: first name only
+    chars[full] = class
     if not Enabled() then return end
     EventUtil.ContinueOnAddOnLoaded("Blizzard_MailFrame", function()
         if window or not MailFrame then return end
         CreateWindow()
         MailFrame:SetParent(hidden) -- park invisibly (Blizzard only checks IsShown)
-        ns:On("MAIL_SHOW", "Mail.lua:917", function()
-            ns.After("Timer Mail.lua:918", 0, function()
+        ns:On("MAIL_SHOW", "Mail.lua:925", function()
+            ns.After("Timer Mail.lua:926", 0, function()
                 if MailFrame:IsShown() then
                     window:SetNpc(nil, L["Mailbox"], INBOX, MAIL_ICON)
                     window:Show()
                 end
             end)
         end)
-        ns:On("MAIL_CLOSED", "Mail.lua:925", function() window:Hide() end)
+        ns:On("MAIL_CLOSED", "Mail.lua:933", function() window:Hide() end)
         for _, event in ipairs({ "MAIL_INBOX_UPDATE", "MAIL_SEND_INFO_UPDATE", "PLAYER_MONEY" }) do
-            ns:On(event, "Mail.lua:927", function() if window:IsShown() then Layout() end end)
+            ns:On(event, "Mail.lua:935", function() if window:IsShown() then Layout() end end)
         end
-        ns:On("MAIL_SEND_SUCCESS", "Mail.lua:929", function()
+        ns:On("MAIL_SEND_SUCCESS", "Mail.lua:937", function()
             -- Remember recipient (recent list, max 10)
             local _, recent = Store()
             local to = send.pendingTo
@@ -938,8 +946,8 @@ ns:On("PLAYER_LOGIN", "Mail.lua:907", function()
             ResetSend()
             if window:IsShown() then Layout() end
         end)
-        ns:On("MAIL_FAILED", "Mail.lua:941", SkipMail)
-        ns:On("UI_ERROR_MESSAGE", "Mail.lua:942", function(_, _, message)
+        ns:On("MAIL_FAILED", "Mail.lua:949", SkipMail)
+        ns:On("UI_ERROR_MESSAGE", "Mail.lua:950", function(_, _, message)
             if not opening then return end
             if message == ERR_INV_FULL then
                 StopOpening(L["Bags are full – stopped opening mail."])
