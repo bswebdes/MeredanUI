@@ -1,5 +1,12 @@
 # MeredanUI Changelog
 
+## v0.9.3
+- Professions: the recipe has its own Queue line below Create, with "Add" for the amount you picked and "Add all". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors
+- Talents: while you have a free point, the advisor's next talent glows softly around its frame
+- World map: the full map also shows places the game only draws under the mouse, like Stormwind on the Elwynn Forest map
+- Fixed: role checks caused an "action blocked" error. The automatic role confirmation is gone, the game's role check window already picks your current role
+- Fixed: raid markers didn't show on friendly nameplates (NPCs and players you can't attack). They now sit above the name
+
 ## v0.9.2
 - World map: the mouse wheel zooms smoothly at the cursor, without fixed steps
 - RestedXP: without a chosen guide, the Guide tab in the quest tracker shows a Choose guide button with RestedXP's guide list in mUI's look. RestedXP only picks a guide by itself on level 1 characters
