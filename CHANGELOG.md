@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.5
+- Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list
+
 ## v0.9.4
 - Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls
 - Settings: features that are still being tested carry a BETA label
