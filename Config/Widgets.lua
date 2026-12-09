@@ -455,8 +455,8 @@ end
 -- after a text so the word itself sits 6 px behind it.
 function UI.BetaBadge(parent, scale)
     local b = CreateFrame("Frame", nil, parent, "NewFeatureLabelTemplate")
-    b.Label:SetTextToFit(L["BETA"])
-    b.BGLabel:SetTextToFit(L["BETA"])
+    b.Label:SetTextToFit(ns.L["BETA"])
+    b.BGLabel:SetTextToFit(ns.L["BETA"])
     b:MarkDirty()
     b:SetScale(scale or 1)
     b:Show()
