@@ -9,7 +9,7 @@ Main category: HUDs
 > 💬 **Discord:** [join the mUI server](https://discord.gg/BPCQ7KKdjH) – help, ideas and news
 >
 > 🛠 **Early Access** – mUI is actively developed by a single person. Things may break, and some features are still rough around the edges.
-> Your feedback is incredibly valuable, every bug report and idea directly shapes the addon. Found something? Open an issue on [GitHub](https://github.com/bswebdes/MeredanUI/issues) – a screenshot helps a lot.
+> Your feedback is incredibly valuable, every bug report and idea directly shapes the addon. Found something? Post it in #bug-reports on [Discord](https://discord.gg/BPCQ7KKdjH), or open an issue on [GitHub](https://github.com/bswebdes/MeredanUI/issues) if you prefer – a screenshot helps a lot.
 
 **MeredanUI** is an all-in-one interface for **WoW Forever** with a look of its own. Deep frames, warm colours and small gem accents, in cool iron or warm bronze.
 One download, one look, one settings window (`/mui`). Every part is its own module, so you can switch off what you don't need.
@@ -114,7 +114,7 @@ The full list with license texts is in `CREDITS.txt` in the addon folder.
 ---
 
 > 🛠 **Early Access** – mUI wird von einer einzelnen Person aktiv entwickelt. Es kann noch Fehler geben, manches ist noch nicht ganz rund.
-> Dein Feedback ist Gold wert. Jede Fehlermeldung und jede Idee formt das Addon direkt mit. Etwas gefunden? Melde es auf [GitHub](https://github.com/bswebdes/MeredanUI/issues) – ein Screenshot hilft sehr.
+> Dein Feedback ist Gold wert. Jede Fehlermeldung und jede Idee formt das Addon direkt mit. Etwas gefunden? Poste es im [Discord](https://discord.gg/BPCQ7KKdjH) unter #bug-reports oder melde es auf [GitHub](https://github.com/bswebdes/MeredanUI/issues) – ein Screenshot hilft sehr.
 
 **MeredanUI** ist ein Komplett-Interface für **WoW Forever** mit eigenem Look. Tiefe Rahmen, warme Farben und kleine Edelstein-Akzente, in kühlem Eisen oder warmer Bronze.
 Ein Download, ein Look, ein Einstellungsfenster (`/mui`). Jeder Teil ist ein eigenes Modul, das du abschalten kannst. Komplett auf Deutsch verfügbar.
