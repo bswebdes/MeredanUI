@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.4", items = {
+        "Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls",
+        "Settings: features that are still being tested carry a BETA label",
+    } },
     { version = "v0.9.3", items = {
         "Professions: the recipe has its own Queue line below Create, with \"Add\" for the amount you picked and \"Add all\". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors",
         "Talents: while you have a free point, the advisor's next talent glows softly around its frame",
@@ -55,9 +59,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.8.3", items = {
         "Fixed: the upgrade rating showed fishing poles as a huge upgrade. \"Increased Fishing\" no longer counts as weapon skill",
-    } },
-    { version = "v0.8.2", items = {
-        "Fixed: sharing a quest from the quest tracker or world map during combat caused an error. You now get \"You can't do that while in combat\", and sharing works normally after combat",
-        "Fixed: the \"Windows\" heading showed twice in the settings (bags and professions)",
     } },
 }
