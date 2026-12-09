@@ -2304,6 +2304,7 @@ L["Steps, intermediates and what is still missing."] = "Passi, componenti interm
 L["Auction value, costs and profit of the selected recipe."] = "Valore d'asta, costi e profitto della ricetta scelta."
 L["Creating %d of %d"] = "Creazione %d di %d"
 L["All (%d)"] = "Tutti (%d)"
+L["BETA"] = "BETA"
 L["Queue all you can make (%d)"] = "Metti tutto in coda (%d)"
 L["Add %d"] = "Aggiungi %d"
 L["Add all (%d)"] = "Aggiungi tutti (%d)"
