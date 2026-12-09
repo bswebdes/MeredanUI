@@ -1,5 +1,9 @@
 # MeredanUI Changelog
 
+## v0.9.4
+- Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls
+- Settings: features that are still being tested carry a BETA label
+
 ## v0.9.3
 - Professions: the recipe has its own Queue line below Create, with "Add" for the amount you picked and "Add all". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors
 - Talents: while you have a free point, the advisor's next talent glows softly around its frame
