@@ -917,24 +917,38 @@ ns:On("PLAYER_LOGIN", "Mail.lua:913", function()
     local first, full = UnitName("player"), MyFullName()
     if full ~= first then chars[first] = nil end -- older entry: first name only
     chars[full] = class
+    -- Older entries of other characters: take the full name from mUI's character list,
+    -- but only when the first name is unique on this realm
+    local realm, found = GetRealmName(), {}
+    for key in pairs(ns.root.chars or {}) do
+        local name, r = key:match("^(.-) %- (.+)$")
+        local short = name and r == realm and name:match("^(%S+) ")
+        if short and chars[short] then found[short] = found[short] == nil and name or false end
+    end
+    for short, name in pairs(found) do
+        if name then
+            chars[name] = chars[name] or chars[short]
+            chars[short] = nil
+        end
+    end
     if not Enabled() then return end
     EventUtil.ContinueOnAddOnLoaded("Blizzard_MailFrame", function()
         if window or not MailFrame then return end
         CreateWindow()
         MailFrame:SetParent(hidden) -- park invisibly (Blizzard only checks IsShown)
-        ns:On("MAIL_SHOW", "Mail.lua:925", function()
-            ns.After("Timer Mail.lua:926", 0, function()
+        ns:On("MAIL_SHOW", "Mail.lua:939", function()
+            ns.After("Timer Mail.lua:940", 0, function()
                 if MailFrame:IsShown() then
                     window:SetNpc(nil, L["Mailbox"], INBOX, MAIL_ICON)
                     window:Show()
                 end
             end)
         end)
-        ns:On("MAIL_CLOSED", "Mail.lua:933", function() window:Hide() end)
+        ns:On("MAIL_CLOSED", "Mail.lua:947", function() window:Hide() end)
         for _, event in ipairs({ "MAIL_INBOX_UPDATE", "MAIL_SEND_INFO_UPDATE", "PLAYER_MONEY" }) do
-            ns:On(event, "Mail.lua:935", function() if window:IsShown() then Layout() end end)
+            ns:On(event, "Mail.lua:949", function() if window:IsShown() then Layout() end end)
         end
-        ns:On("MAIL_SEND_SUCCESS", "Mail.lua:937", function()
+        ns:On("MAIL_SEND_SUCCESS", "Mail.lua:951", function()
             -- Remember recipient (recent list, max 10)
             local _, recent = Store()
             local to = send.pendingTo
@@ -946,8 +960,8 @@ ns:On("PLAYER_LOGIN", "Mail.lua:913", function()
             ResetSend()
             if window:IsShown() then Layout() end
         end)
-        ns:On("MAIL_FAILED", "Mail.lua:949", SkipMail)
-        ns:On("UI_ERROR_MESSAGE", "Mail.lua:950", function(_, _, message)
+        ns:On("MAIL_FAILED", "Mail.lua:963", SkipMail)
+        ns:On("UI_ERROR_MESSAGE", "Mail.lua:964", function(_, _, message)
             if not opening then return end
             if message == ERR_INV_FULL then
                 StopOpening(L["Bags are full – stopped opening mail."])
