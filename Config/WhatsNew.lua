@@ -87,7 +87,7 @@ ns.WHATS_NEW = {
     { id = "protect-junk", image = "ProtectJunk", title = "Protect and clear out",
       text = "Alt + right-click an item to protect it or mark it as junk. Grey junk waits in a list you clear one click at a time, and BoE shows on gear that isn't bound yet." },
     -- beta = true: BETA label after the title (feature still in testing)
-    { id = "auto-roll", image = "AutoRoll", title = "Automatic rolls", setting = "autoRoll", beta = true, draft = true,
+    { id = "auto-roll", image = "AutoRoll", title = "Automatic rolls", setting = "autoRoll", beta = true,
       text = "mUI rolls on group loot for you: greed, disenchant or pass, by quality. Upgrades and wishlist items stay yours, and the roll window counts down first. Settings > Loot > Rolls." },
 }
 
