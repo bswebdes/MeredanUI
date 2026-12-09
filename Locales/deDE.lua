@@ -2371,3 +2371,5 @@ L["Also rolls on items that bind when picked up and confirms the game's question
 L["Join the mUI Discord"] = "Zum mUI-Discord"
 L["Ctrl+C to copy, then paste it in your browser"] = "Strg+C zum Kopieren, dann im Browser einfügen"
 L["Skill capped – learn the next rank at a trainer"] = "Skill am Limit – lerne den nächsten Rang beim Lehrer"
+L["Compared item on the tooltip's spot"] = "Vergleichs-Item am Tooltip-Platz"
+L["When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off: like Blizzard."] = "Beim Vergleichen rückt das angesehene Item zur Seite, dein angelegtes nimmt den Platz des Tooltips ein. Aus: wie bei Blizzard."
