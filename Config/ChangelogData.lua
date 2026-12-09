@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.5", items = {
+        "Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list",
+    } },
     { version = "v0.9.4", items = {
         "Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls",
         "Settings: features that are still being tested carry a BETA label",
@@ -56,8 +59,5 @@ ns.CHANGELOG = {
         "Fixed: RestedXP's target and item windows showed up in the middle of the screen, and a target button kept the cooldown of the item before",
         "Fixed: the aura duration sat slightly off centre",
         "Fixed: the \"No offers\" hint in the auction house ran past the sell form",
-    } },
-    { version = "v0.8.3", items = {
-        "Fixed: the upgrade rating showed fishing poles as a huge upgrade. \"Increased Fishing\" no longer counts as weapon skill",
     } },
 }
