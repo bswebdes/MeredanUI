@@ -920,6 +920,18 @@ local function ApplyFriendly(frame, unit)
     for _, row in ipairs(frame.AuraRows) do row:SetShown(not friendly) end
     frame.NameText:ClearAllPoints()
     frame.NameText:SetParent(friendly and frame or frame.Health)
+    -- raid marker: lives on the health bar, which is invisible on friendly plates -> above the name
+    local raid = frame.RaidTargetIndicator
+    raid:SetParent(friendly and frame or frame.Health)
+    raid:SetDrawLayer("OVERLAY", 7)
+    raid:ClearAllPoints()
+    if friendly then
+        raid:SetSize(20, 20)
+        raid:SetPoint("BOTTOM", frame.NameText, "TOP", 0, 2)
+    else
+        raid:SetSize(22, 22)
+        raid:SetPoint("RIGHT", frame.Health, "LEFT", -HEALTH - 10, 0)
+    end
     local controlled = friendly and UnitPlayerControlled(unit)
     if issecretvalue and issecretvalue(controlled) then controlled = false end -- may be secret in instances
     local isPlayer = UnitIsPlayer(unit)
@@ -1033,7 +1045,7 @@ oUF:Factory(function(self)
     -- Blizzard resets the plate size to its own on every options/window change (also on login),
     -- after which plates stack too tightly. Re-apply our size right away.
     if NamePlateDriverFrame and NamePlateDriverFrame.UpdateNamePlateSize then
-        ns.Hook("Hook NamePlates.lua:1036", NamePlateDriverFrame, "UpdateNamePlateSize", function()
+        ns.Hook("Hook NamePlates.lua:1048", NamePlateDriverFrame, "UpdateNamePlateSize", function()
             ns.AfterCombat(function() C_NamePlate.SetNamePlateSize(PLATE_W, PLATE_H) end)
         end)
     end
@@ -1054,7 +1066,7 @@ oUF:Factory(function(self)
         alpha(frame)
         UpdateWidgets(frame, unit)
         -- Questie adds its icon on the same event (only with Questie: no timer per plate otherwise)
-        if questie then ns.After("Timer NamePlates.lua:1057", 0, function() PlaceQuestieIcon(frame) end) end
+        if questie then ns.After("Timer NamePlates.lua:1069", 0, function() PlaceQuestieIcon(frame) end) end
     end)
     driver:SetTargetCallback(function() end)
     driver:SetRemovedCallback(function(frame) HideWidgets(frame) end)
@@ -1067,7 +1079,7 @@ oUF:Factory(function(self)
         end)
     end
     ResetInsets()
-    ns.After("Timer NamePlates.lua:1070", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
+    ns.After("Timer NamePlates.lua:1082", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
     -- Stack enemy plates instead of overlapping (Blizzard option, set once; your later choice wins)
     if not ns.db.nameplatesStackSet and C_CVar.GetCVar("nameplateStackingTypes") then
         ns.AfterCombat(function()
@@ -1127,7 +1139,7 @@ function ns.SetMuiNames(useMui)
         ns.LookCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", useMui and "1" or nil)
     end)
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1130", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1142", function()
     if ns.db and ns.db.npMuiNames ~= false and ns.ModuleOn("nameplates") then ns.SetMuiNames(true) end
 end)
 
@@ -1142,7 +1154,7 @@ function ns.RefreshNamePlates()
     end
 end
 
-ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1145", function()
+ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1157", function()
     for frame in pairs(plates) do UpdateAlpha(frame) end
 end)
 -- Quest progress changed: update all plates once, batched (events arrive in bursts)
@@ -1150,23 +1162,23 @@ local questPending = false
 local function QueueQuestUpdate()
     if questPending then return end
     questPending = true
-    ns.After("Timer NamePlates.lua:1153", 0.2, function()
+    ns.After("Timer NamePlates.lua:1165", 0.2, function()
         questPending = false
         wipe(progressCache) -- progress changed: scan again
         for frame in pairs(plates) do if UnitOf(frame) then UpdateNamePrefix(frame) end end
     end)
 end
-ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1159", QueueQuestUpdate)
-ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1160", QueueQuestUpdate)
+ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1171", QueueQuestUpdate)
+ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1172", QueueQuestUpdate)
 -- level up of a mob (rare, but e.g. scaling): refresh its level text
-ns:On("UNIT_LEVEL", "NamePlates.lua:1162", function(_, unit)
+ns:On("UNIT_LEVEL", "NamePlates.lua:1174", function(_, unit)
     if type(unit) ~= "string" or not unit:find("^nameplate") then return end
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateNamePrefix(plate.unitFrame) end
 end)
-ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1167", QueueQuestUpdate)
-ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1168", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
-ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1169", function()
+ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1179", QueueQuestUpdate)
+ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1180", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
+ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1181", function()
     for frame in pairs(plates) do if UnitOf(frame) then UpdateForces(frame) end end
 end)
 local function RecolorAll()
@@ -1174,13 +1186,13 @@ local function RecolorAll()
         if UnitOf(frame) and not frame.isFriendly then UpdateHealthColor(frame) end
     end
 end
-ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1177", RecolorAll)
-ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1178", RecolorAll)
+ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1189", RecolorAll)
+ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1190", RecolorAll)
 -- Threat changes come per mob: recolor only that plate. Other tokens (target, boss1 ...) or
 -- events without unit: one batched pass over all plates (threat events are unreliable in
 -- Forever, so nothing is dropped).
 local recolorPending = false
-ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1183", function(_, unit)
+ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1195", function(_, unit)
     if unit and not issecretvalue(unit) then
         -- tokens like "target" or "boss1" never equal a plate's "nameplateN": ask the client for the plate
         -- some tokens are refused by the call (target-of-target and alike): then the batched pass below
@@ -1194,7 +1206,7 @@ ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1183", function(_, unit)
     end
     if recolorPending then return end
     recolorPending = true
-    ns.After("Timer NamePlates.lua:1197", 0.2, function()
+    ns.After("Timer NamePlates.lua:1209", 0.2, function()
         recolorPending = false
         RecolorAll()
     end)
@@ -1222,7 +1234,7 @@ local function UpdateHover()
         hoverTicker = nil
     end
 end
-ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1225", function()
+ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1237", function()
     UpdateHover()
-    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1227", 0.1, UpdateHover) end
+    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1239", 0.1, UpdateHover) end
 end)
