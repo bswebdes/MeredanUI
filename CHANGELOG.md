@@ -1,5 +1,16 @@
 # MeredanUI Changelog
 
+## v0.9.7
+- mUI has a Discord server now. The settings window has a Discord button at the bottom right of the start page, a click shows the invite link ready to copy
+- Auction house: shift-click an item in your bags, a chat link or the professions window to search for it, like in Blizzard's auction house
+- Professions: the recipe icon shows how many items one craft makes, like "3" or "2-4"
+- Professions: at the top of your rank (e.g. 150/150), "Sort: Skill-up" groups recipes by their colour again and a hint says to learn the next rank at a trainer. The filter "Only with skill point" is gone, the sort covers it
+- Professions: skill bars show a bonus from gear or buffs in green, like "132 (+2) / 150"
+- Tooltip: new optional setting "Compared item on the tooltip's spot". When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off by default
+- Settings: Tooltip has its own tile in the settings window
+- Toasts line up with the damage meter frame again, both with mUI's meter and with Details
+- Minimap: its frame sits exactly on the screen margin now, in line with the tooltip, the damage meter and the toasts
+
 ## v0.9.6
 - Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login
 
