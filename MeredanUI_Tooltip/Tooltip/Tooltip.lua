@@ -61,6 +61,20 @@ local function HealthBar() return _G["GameTooltipStatusBar"] end
 
 -- Position -------------------------------------------------------------------------------
 
+-- Where PlaceCorner puts the tooltip's anchor point (the comparison swap moves the tooltip from here)
+local compareHome = CreateFrame("Frame", nil, UIParent)
+compareHome:SetSize(1, 1)
+local function MirrorHome(tooltip)
+    local point, relativeTo, relativePoint, x, y = tooltip:GetPoint(1)
+    if not point then return end
+    compareHome:SetScale(tooltip:GetScale())
+    compareHome:ClearAllPoints()
+    compareHome:SetPoint(point, relativeTo, relativePoint, x, y)
+    compareHome.point = point
+    tooltip.muiCompare = nil -- new spot: a comparison is laid out fresh (ApplyCompare)
+    tooltip.muiOnCorner = true
+end
+
 -- Bottom right above micro menu/bag bar, or above the open bag window
 local function PlaceCorner(tooltip)
     local margin = ns.Snap(ns.SCREEN_MARGIN)
@@ -84,12 +98,13 @@ local function PlaceCorner(tooltip)
             tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin - side, y + below)
         end
     end
+    MirrorHome(tooltip)
 end
 
 -- Default anchor (world, unit frames, buttons without own position) - like ElvUI: hide in
 -- combat (unless Shift), otherwise at the cursor or bottom right
 local function PlaceDefault(tooltip, parent)
-    tooltip.muiCompare = nil -- new spot: a comparison is laid out fresh (ApplyCompare)
+    tooltip.muiOnCorner = nil -- PlaceCorner sets it again when it places the tooltip
     if ns.db.tooltipHideInCombat and InCombatLockdown() and not IsShiftKeyDown() then
         tooltip:Hide()
         return
@@ -118,7 +133,6 @@ local function PlaceItemTooltip(button, tooltip)
     -- Blizzard also sets an anchor type (left/right of item) that the game reapplies on show -
     -- clearing it leaves only our points
     tooltip:SetAnchorType("ANCHOR_NONE")
-    tooltip.muiCompare = nil
     PlaceCorner(tooltip)
 end
 
@@ -127,13 +141,26 @@ end
 -- the comparison was, the equipped one(s) take the tooltip's spot. Not with the tooltip at the cursor
 -- (there the looked-at item is already at the mouse). The layout is worked out once per spot from
 -- the tooltip's own position, so Blizzard re-anchoring on every refresh doesn't move it further.
-local compareHome = CreateFrame("Frame", nil, UIParent)
-compareHome:SetSize(1, 1)
 local applying = false
-local function SwapActive(tip)
-    return tip == GameTooltip and tip:IsShown() and ns.db.tooltipCompareSwap ~= false and ns.db.tooltipAnchor ~= "cursor"
+-- Temporary trace for #179 (private DevLog addon only, nothing for users)
+local traced = 0
+local function Trace(...)
+    if not _G.DevLog or traced > 120 then return end
+    traced = traced + 1
+    _G.DevLog("cmp", ...)
 end
--- Lay out tooltip + comparison from the remembered spot (deterministic, safe to repeat)
+local function Box(f)
+    if not f then return "nil" end
+    local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+    return string.format("%s[%s,%s %sx%s]", f:GetName() or "?", l and math.floor(l) or "nil", b and math.floor(b) or "nil",
+        math.floor(w or 0), math.floor(h or 0))
+end
+local function SwapActive(tip)
+    return tip == GameTooltip and tip.muiOnCorner and tip:IsShown() and ns.db.tooltipCompareSwap ~= false
+        and ns.db.tooltipAnchor ~= "cursor"
+end
+-- Lay out tooltip + comparison: first the equipped one(s) next to the tooltip (relative, so their real
+-- width is readable again), then the tooltip moves away from its spot by exactly that width
 local function ApplyCompare(tip)
     local state = tip.muiCompare
     if not state then return end
@@ -142,12 +169,7 @@ local function ApplyCompare(tip)
         if shop:IsShown() then shown[#shown + 1] = shop end
     end
     if #shown == 0 then return end
-    local width = 0
-    for _, shop in ipairs(shown) do width = width + shop:GetWidth() end
     applying = true
-    -- the looked-at item moves by the comparison's width, the equipped one(s) line up next to it
-    tip:ClearAllPoints()
-    tip:SetPoint("BOTTOMLEFT", compareHome, "BOTTOMLEFT", state.left and -width or width, 0)
     local previous = tip
     for _, shop in ipairs(shown) do
         shop:ClearAllPoints()
@@ -158,26 +180,29 @@ local function ApplyCompare(tip)
         end
         previous = shop
     end
+    local width = 0
+    for _, shop in ipairs(shown) do width = width + shop:GetWidth() end
+    -- comparison on the left: the tooltip moves left and the equipped one(s) take its spot; and vice versa
+    local point = compareHome.point or "BOTTOMRIGHT"
+    tip:ClearAllPoints()
+    tip:SetPoint(point, compareHome, point, state.left and -width or width, 0)
     applying = false
+    Trace("apply left=", tostring(state.left), "width=", math.floor(width), Box(tip), Box(shown[1]), Box(shown[2]))
 end
--- The game anchors the comparison (Blizzard's TooltipComparisonManager, called from native code,
--- again on every refresh). Following each of its SetPoint calls keeps mUI's layout in the same
--- frame - no flicker. Blizzard's own side anchor tells which side it chose.
-local function OnShoppingSetPoint(shop, point, relativeTo, relativePoint)
+-- The game anchors the comparison (Blizzard's TooltipComparisonManager, from native code, again on
+-- every refresh: "TOP", then the side). Following each SetPoint keeps mUI's layout in the same frame.
+-- Blizzard's side anchor tells which side it chose.
+local function OnShoppingSetPoint(shop, point, relativeTo, relativePoint, x, y)
     if applying then return end
     local tip = shop.GetOwner and shop:GetOwner()
     if not (tip and SwapActive(tip)) then return end
+    Trace("setpoint", shop:GetName(), point, relativeTo and (relativeTo.GetName and relativeTo:GetName() or "?") or "nil",
+        tostring(relativePoint), "state=", tip.muiCompare and tostring(tip.muiCompare.left) or "none")
     if not tip.muiCompare then
         if relativeTo ~= tip then return end -- wait for the side anchor
-        local left
-        if point == "RIGHT" and relativePoint == "LEFT" then left = true
-        elseif point == "LEFT" and relativePoint == "RIGHT" then left = false
+        if point == "RIGHT" and relativePoint == "LEFT" then tip.muiCompare = { left = true }
+        elseif point == "LEFT" and relativePoint == "RIGHT" then tip.muiCompare = { left = false }
         else return end
-        if not tip:GetLeft() then return end
-        compareHome:SetScale(tip:GetEffectiveScale() / UIParent:GetEffectiveScale())
-        compareHome:ClearAllPoints()
-        compareHome:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", tip:GetLeft(), tip:GetBottom())
-        tip.muiCompare = { left = left }
     end
     ApplyCompare(tip)
 end
@@ -294,7 +319,7 @@ local function Skin(tooltip)
     if tooltip.muiSkinned then return end
     tooltip.muiSkinned = true
     if tooltip:GetObjectType() == "GameTooltip" then
-        ns.HookScript(tooltip, "OnShow", "OnShow Tooltip.lua:297", ApplyPadding)
+        ns.HookScript(tooltip, "OnShow", "OnShow Tooltip.lua:322", ApplyPadding)
         ApplyPadding(tooltip)
     end
     -- Own border holder offset by PAD from the tooltip edge (negative = inset)
@@ -356,7 +381,7 @@ local function StyleHealthBar()
     bar:SetStatusBarTexture(ns.MEDIA .. "BarShade")
     ns.UI.Groove(bar)
     -- Blizzard colors green->red by health percent; reapply our color
-    ns.HookScript(bar, "OnValueChanged", "OnValueChanged Tooltip.lua:359", function(self)
+    ns.HookScript(bar, "OnValueChanged", "OnValueChanged Tooltip.lua:384", function(self)
         if self.muiColor then self:SetStatusBarColor(unpack(self.muiColor)) end
     end)
 end
@@ -1104,7 +1129,7 @@ local function OnAnyTooltip(tooltip, data)
 end
 
 -- Inspect done: cache it and rebuild the tooltip if the same unit is still under the mouse
-ns:On("INSPECT_READY", "Tooltip.lua:1107", function(_, guid)
+ns:On("INSPECT_READY", "Tooltip.lua:1132", function(_, guid)
     if not Readable(guid) or guid ~= pendingGUID then return end
     pendingGUID = nil
     local mouseGUID = ns.Plain(UnitExists("mouseover")) and ns.Plain(UnitGUID("mouseover"))
@@ -1130,7 +1155,7 @@ ns:On("INSPECT_READY", "Tooltip.lua:1107", function(_, guid)
 end)
 
 -- Drop the pending request if no answer comes (otherwise inspecting waits forever)
-ns.HookScript(GameTooltip, "OnHide", "OnHide Tooltip.lua:1133", function(self) pendingGUID = nil self.muiCompare = nil end)
+ns.HookScript(GameTooltip, "OnHide", "OnHide Tooltip.lua:1158", function(self) pendingGUID = nil self.muiCompare, self.muiOnCorner = nil, nil end)
 -- New content: border back to black, forget grouping
 local function ResetBorder(self)
     SetBorderColor(self)
@@ -1197,11 +1222,11 @@ local function StyleItemRef()
     local bg = UI.Box(close)
     local icon = UI.Icon(close, "Close", 10)
     icon:SetPoint("CENTER")
-    ns.HookScript(close, "OnEnter", "OnEnter Tooltip.lua:1200", function()
+    ns.HookScript(close, "OnEnter", "OnEnter Tooltip.lua:1225", function()
         bg:SetColorTexture(unpack(UI.HOVER))
         icon:SetVertexColor(unpack(UI.ACCENT))
     end)
-    ns.HookScript(close, "OnLeave", "OnLeave Tooltip.lua:1204", function()
+    ns.HookScript(close, "OnLeave", "OnLeave Tooltip.lua:1229", function()
         bg:SetColorTexture(unpack(UI.FIELD))
         icon:SetVertexColor(unpack(UI.TEXT))
     end)
@@ -1216,13 +1241,13 @@ local function SoftTargetTooltipsOff()
     ns.LookCVar("SoftTargetTooltipFriend", "0")
 end
 
-ns:On("PLAYER_LOGIN", "Tooltip.lua:1219", function()
+ns:On("PLAYER_LOGIN", "Tooltip.lua:1244", function()
     SoftTargetTooltipsOff()
     StyleItemRef()
     StyleFonts()
     StyleHealthBar()
     StyleAuraTooltip()
-    ns.Hook("Hook Tooltip.lua:1225", "SharedTooltip_SetBackdropStyle", Skin)
+    ns.Hook("Hook Tooltip.lua:1250", "SharedTooltip_SetBackdropStyle", Skin)
     -- More Blizzard tooltips in MUI style (most already go through SharedTooltip_SetBackdropStyle)
     ns.SkinExtraTooltips = function()
         for _, path in ipairs(EXTRA_TOOLTIPS) do
@@ -1234,28 +1259,28 @@ ns:On("PLAYER_LOGIN", "Tooltip.lua:1219", function()
     ns.SkinExtraTooltips()
     for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do
         Skin(tooltip)
-        ns.HookScript(tooltip, "OnTooltipCleared", "OnTooltipCleared Tooltip.lua:1237", ResetBorder)
+        ns.HookScript(tooltip, "OnTooltipCleared", "OnTooltipCleared Tooltip.lua:1262", ResetBorder)
     end
     for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
-        ns.Hook("Hook Tooltip.lua:1240", tooltip, "AddLine", AfterOwnLines)
-        ns.Hook("Hook Tooltip.lua:1241", tooltip, "AddDoubleLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1265", tooltip, "AddLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1266", tooltip, "AddDoubleLine", AfterOwnLines)
     end
     -- SetText without a color = Blizzard's yellow default (calendar hints, many UI buttons): our text
     -- color instead. Explicit colors (item quality, titles) stay untouched.
-    ns.Hook("Hook Tooltip.lua:1245", GameTooltip, "SetText", function(self, _, r)
+    ns.Hook("Hook Tooltip.lua:1270", GameTooltip, "SetText", function(self, _, r)
         if issecretvalue and issecretvalue(r) then return end -- check first: even r == nil errors on a secret
         if r ~= nil then return end
         local line = _G[self:GetName() .. "TextLeft1"]
         if line then line:SetTextColor(unpack(ns.UI.TEXT)) end
     end)
-    ns.Hook("Hook Tooltip.lua:1251", "GameTooltip_SetDefaultAnchor", PlaceDefault)
-    ns.Hook("Hook Tooltip.lua:1252", "ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
+    ns.Hook("Hook Tooltip.lua:1276", "GameTooltip_SetDefaultAnchor", PlaceDefault)
+    ns.Hook("Hook Tooltip.lua:1277", "ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
     for _, shop in ipairs(GameTooltip.shoppingTooltips or { ShoppingTooltip1, ShoppingTooltip2 }) do
-        ns.Hook("Hook Tooltip.lua:1254", shop, "SetPoint", OnShoppingSetPoint)
+        ns.Hook("Hook Tooltip.lua:1279", shop, "SetPoint", OnShoppingSetPoint)
     end
     -- Blizzard recalculates its padding on show and for embedded item tooltips
-    ns.Hook("Hook Tooltip.lua:1257", "GameTooltip_CalculatePadding", ApplyPadding)
-    if ItemRefTooltip.ItemRefSetHyperlink then ns.Hook("Hook Tooltip.lua:1258", ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
+    ns.Hook("Hook Tooltip.lua:1282", "GameTooltip_CalculatePadding", ApplyPadding)
+    if ItemRefTooltip.ItemRefSetHyperlink then ns.Hook("Hook Tooltip.lua:1283", ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
     SkinCompareHeader(ShoppingTooltip1)
     SkinCompareHeader(ShoppingTooltip2)
     ns.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
@@ -1269,6 +1294,6 @@ ns:On("PLAYER_LOGIN", "Tooltip.lua:1219", function()
 end)
 
 -- Also catch tooltips from load-on-demand Blizzard addons (collections, garrison ...)
-ns:On("ADDON_LOADED", "Tooltip.lua:1272", function(_, name)
+ns:On("ADDON_LOADED", "Tooltip.lua:1297", function(_, name)
     if ns.SkinExtraTooltips and name:find("^Blizzard_") then ns.SkinExtraTooltips() end
 end)
