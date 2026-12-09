@@ -2370,4 +2370,4 @@ L["Where an item can be disenchanted, mUI rolls disenchant instead of greed."] =
 L["Also bind on pickup"] = "También ligado al recogerlo"
 L["Also rolls on items that bind when picked up and confirms the game's question."] = "Tira también en objetos que se ligan al recogerlos y confirma la pregunta del juego."
 L["Join the mUI Discord"] = "Únete al Discord de mUI"
-L["Ctrl+C to copy"] = "Ctrl+C para copiar"
+L["Ctrl+C to copy, then paste it in your browser"] = "Ctrl+C para copiar, luego pégalo en tu navegador"
