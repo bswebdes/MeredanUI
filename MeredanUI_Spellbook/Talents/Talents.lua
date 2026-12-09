@@ -435,19 +435,35 @@ local function AdviceMark(button)
     ns.AddBorder(box)
     mark.number = ns.UI.Text(box, 10, "CENTER", { 0, 0, 0 })
     mark.number:SetPoint("CENTER", 0, 0)
-    -- soft halo behind the icon (the button's own layer, so the icon covers its middle); a second
-    -- edge alone got lost among the gold/orange borders of learnable and learned talents
-    mark.glow = button:CreateTexture(nil, "BACKGROUND", nil, -8)
-    mark.glow:SetTexture(ns.MEDIA .. "SoftGlow")
-    mark.glow:SetBlendMode("ADD")
-    mark.glow:SetVertexColor(ADVICE[1], ADVICE[2], ADVICE[3], 1)
-    mark.glow:Hide()
-    mark.pulse = mark.glow:CreateAnimationGroup()
+    -- square glow hugging the edge: EdgeGlow.tga cut into corners + edges, so the fade keeps its
+    -- width and the corners stay round and soft (tools/build_edge_glow.py)
+    local o, g, m = 2 * ns.PixelSize(), 7, 24 / 64
+    local function Halo(p1, x1, y1, p2, x2, y2, l, r, t, b)
+        local tex = mark:CreateTexture(nil, "BACKGROUND")
+        tex:SetTexture(ns.MEDIA .. "EdgeGlow", "CLAMP", "CLAMP", "TRILINEAR")
+        tex:SetTexCoord(l, r, t, b)
+        tex:SetVertexColor(ADVICE[1], ADVICE[2], ADVICE[3], 0.7)
+        tex:SetBlendMode("ADD")
+        tex:SetPoint("TOPLEFT", mark, p1, x1, y1)
+        tex:SetPoint("BOTTOMRIGHT", mark, p2, x2, y2)
+        return tex
+    end
+    mark.halo = {
+        Halo("TOPLEFT", -o - g, o + g, "TOPLEFT", -o, o, 0, m, 0, m),
+        Halo("TOPRIGHT", o, o + g, "TOPRIGHT", o + g, o, 1 - m, 1, 0, m),
+        Halo("BOTTOMLEFT", -o - g, -o, "BOTTOMLEFT", -o, -o - g, 0, m, 1 - m, 1),
+        Halo("BOTTOMRIGHT", o, -o, "BOTTOMRIGHT", o + g, -o - g, 1 - m, 1, 1 - m, 1),
+        Halo("TOPLEFT", -o, o + g, "TOPRIGHT", o, o, m, 1 - m, 0, m),
+        Halo("BOTTOMLEFT", -o, -o, "BOTTOMRIGHT", o, -o - g, m, 1 - m, 1 - m, 1),
+        Halo("TOPLEFT", -o - g, o, "BOTTOMLEFT", -o, -o, 0, m, m, 1 - m),
+        Halo("TOPRIGHT", o, o, "BOTTOMRIGHT", o + g, -o, 1 - m, 1, m, 1 - m),
+    }
+    mark.pulse = mark:CreateAnimationGroup()
     mark.pulse:SetLooping("BOUNCE")
     local fade = mark.pulse:CreateAnimation("Alpha")
     fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.25)
-    fade:SetDuration(1.2)
+    fade:SetToAlpha(0.6)
+    fade:SetDuration(1.4)
     fade:SetSmoothing("IN_OUT")
     button.advice = mark
     return mark
@@ -610,7 +626,6 @@ local function Layout()
         if node.button.advice then
             node.button.advice:Hide()
             node.button.advice.pulse:Stop()
-            node.button.advice.glow:Hide()
         end
         node.adviceNext = nil
     end
@@ -640,13 +655,8 @@ local function Layout()
             for _, e in ipairs(mark.edges) do e:SetVertexColor(ADVICE[1], ADVICE[2], ADVICE[3], alpha) end
             mark.number:GetParent():Hide() -- no number: there is only one marker
             mark:Show()
-            if free then
-                local spread = step.node.button:GetWidth() * 0.45
-                mark.glow:SetPoint("TOPLEFT", -spread, spread)
-                mark.glow:SetPoint("BOTTOMRIGHT", spread, -spread)
-                mark.glow:Show()
-                mark.pulse:Play()
-            end
+            for _, t in ipairs(mark.halo) do t:SetShown(free) end
+            if free then mark.pulse:Play() end
             step.node.adviceNext = true
         end
     end
