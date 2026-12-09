@@ -529,7 +529,7 @@ local DEFAULTS = {
     -- Tooltip: position "corner" (bottom right) or "cursor"; player lines individually
     tooltipAnchor = "corner",
     tooltipHideInCombat = false, -- hide in combat (Shift still shows it)
-    tooltipCompareSwap = true, -- comparing: looked-at item beside, equipped one on the tooltip's spot (#179)
+    tooltipCompareSwap = false, -- comparing: looked-at item beside, equipped one on the tooltip's spot (#179)
     tooltipItemLevel = true, tooltipMythic = true, tooltipTarget = true,
     tooltipClassIcon = true,     -- class icon in front of the level line
     tooltipClassification = true, -- "Rare" / "Elite" behind NPC names
