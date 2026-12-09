@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.6", items = {
+        "Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login",
+    } },
     { version = "v0.9.5", items = {
         "Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list",
     } },
@@ -31,33 +34,5 @@ ns.CHANGELOG = {
         "Background opacity now applies to every mUI background the same way: windows, unit frames, bars, slots, minimap and meters. Tooltips and menus stay readable. \"Solid\" is gone, it looked the same as Standard",
         "Shared features: addons that share the upgrade rating (Pawn, Forever Leveling BiS, CheapUpgrades) are one row with ticks",
         "Plugin API 2 for plugin authors: talent tooltips, toasts, info bar fields (LibDataBroker too), item tooltip lines, bag badges, events, /mui commands, map pins and nameplate widgets. The guide and the example plugin are updated",
-    } },
-    { version = "v0.9.0", items = {
-        "mUI is now a base addon plus modules. It stays one download, and every area (unit frames, bags, map, chat and more) has its own folder with its own checkbox in the addon list. A module you switch off isn't loaded at all. Your settings and profiles stay as they are",
-        "Support for other addons comes as modules too (Questie, RareScanner, RestedXP, Bagnon, Details, Plater, Immersion, DBM and BigWigs). Each one only loads when its addon is installed, and mUI ticks or unticks it in the addon list by itself",
-        "New addons found: one window lists every newly installed addon that does a job mUI also does. Pick mUI or the addon per area, with one reload at the end",
-        "Plugins: other authors can write their own mUI modules, with their own page under Plugins in the settings. A guide and an example are on GitHub",
-        "New settings window with a start page and search, areas with tabs, profile and layout at the top, a preview on every page and a bar that counts the changes waiting for a reload",
-        "Essentials, Comfort and Complete replace Classic/Comfort and Simple/All. The setup asks for your tier and has a new step for optional extras. The switch in the settings window only changes what you see, never what is on",
-        "Themes and frame materials are their own module",
-        "Upgrade rating shows Simple (arrows and percent) or Advanced (score, gain and BiS rank)",
-        "Unit frames have a new Auras tab with auras per row, only your own debuffs per frame and a live preview",
-        "Buffs and debuffs get their own size steps. The time bar is gone, the time sits inside or below the icon. Spells you never want to see can be hidden",
-        "Target and focus frames show every buff of an enemy target, removable ones first",
-        "New screen margin setting (Narrow, Standard, Wide)",
-        "RestedXP Guides: the guide as a second tab in the quest tracker, mUI's arrow, its items and targets in the quest item bar, step pins on the map and minimap and route lines on mUI's map",
-        "RareScanner: rares, treasures and events on mUI's world map, alerts, loot and tooltips in mUI's look",
-        "Details fades out of combat like mUI's own meter, and its tooltip opens next to the window",
-        "Bags: protect items with Alt+right-click, delete grey junk from a list, mark items as junk to sell them, and see BoE on items that aren't bound yet. Favorites and marks are saved per character",
-        "Professions: the list is sorted by what you can make right now, profit and queue open as docked windows, and the queue shows a chain with a button per step. The crafting queue is now part of the professions window",
-        "Trainer: recommended spells per talent spec with the spec icons. After a level-up a toast lists the spells still open for your spec",
-        "The level-up display shows what grew and the new talent point",
-        "Check boxes in every mUI window and menu are filled boxes instead of ticks",
-        "Faster: the world map opens and zooms more smoothly, and the quest tracker, bags, chat and nameplates do less work. The settings search no longer stalls on the first letter",
-        "Fixed: \"Open all\" in the mailbox stopped before the last mail",
-        "Fixed: Blizzard's Press and Hold Casting didn't work on mUI's action bars",
-        "Fixed: RestedXP's target and item windows showed up in the middle of the screen, and a target button kept the cooldown of the item before",
-        "Fixed: the aura duration sat slightly off centre",
-        "Fixed: the \"No offers\" hint in the auction house ran past the sell form",
     } },
 }
