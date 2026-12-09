@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: 💬 Question or help
+    url: https://discord.gg/BPCQ7KKdjH
+    about: Ask on the mUI Discord, the help forum is the fastest way to an answer.
   - name: 💡 Idea or feature request
     url: https://github.com/bswebdes/MeredanUI/discussions/new?category=ideas
     about: Post new ideas in Discussions, everyone can upvote them there.

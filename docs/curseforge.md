@@ -6,6 +6,8 @@ Main category: HUDs
 
 > 🌐 **Website:** [meredanui.com](https://meredanui.com) – screenshots, install guide and FAQ
 >
+> 💬 **Discord:** [join the mUI server](https://discord.gg/BPCQ7KKdjH) – help, ideas and news
+>
 > 🛠 **Early Access** – mUI is actively developed by a single person. Things may break, and some features are still rough around the edges.
 > Your feedback is incredibly valuable, every bug report and idea directly shapes the addon. Found something? Open an issue on [GitHub](https://github.com/bswebdes/MeredanUI/issues) – a screenshot helps a lot.
 
