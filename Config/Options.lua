@@ -3075,18 +3075,51 @@ local function CreateWindow()
         end
         prev = link
     end
+    -- Discord invite, bottom right: WoW can't open links, so a click shows the address ready to copy
+    local DISCORD = "https://discord.gg/BPCQ7KKdjH"
+    local discord = CreateFrame("Button", nil, start)
+    discord:SetSize(10, 20)
+    discord.text = UI.Text(discord, 12, "RIGHT", UI.MUTED)
+    discord.text:SetPoint("RIGHT")
+    discord.text:SetText(L["Join the mUI Discord"])
+    discord:SetWidth(discord.text:GetUnboundedStringWidth() + 4)
+    discord:SetPoint("BOTTOMRIGHT", 0, 4)
+    local copy = UI.EditBox(start, 22)
+    copy:SetWidth(230)
+    copy:SetPoint("BOTTOMRIGHT", 0, 3)
+    copy:Hide()
+    local copyHint = UI.Text(copy, 11, "RIGHT", UI.MUTED)
+    copyHint:SetPoint("RIGHT", copy, "LEFT", -8, 0)
+    copyHint:SetText(L["Ctrl+C to copy"])
+    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3094", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3095", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3096", function()
+        discord:Hide()
+        copy:Show()
+        copy:SetText(DISCORD)
+        copy:SetFocus()
+        copy:HighlightText()
+    end)
+    -- typing can't change the address; leaving the box brings the link back
+    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3104", function(self, user)
+        if user then self:SetText(DISCORD) self:HighlightText() end
+    end)
+    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3107", function()
+        copy:Hide()
+        discord:Show()
+    end)
     -- the window fits the start page (areas scroll their content)
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:3082", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3115", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3089", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3122", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3095,12 +3128,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3098", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3131", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3103", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3136", function() menuWasShown = nil end)
     window:Hide()
 end
 
