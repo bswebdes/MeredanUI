@@ -1,6 +1,5 @@
 -- Small group helpers:
 --   - Auto-accept invites from friends (incl. Battle.net) and guild members (default off).
---   - Role poll: auto-confirm your current spec role.
 --   - Ready check: toast when food, flask or augment rune is missing (Forever: food, elixir or flask).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -14,29 +13,11 @@ local function Trusted(guid)
         or (IsInGuild() and IsGuildMember(guid))
 end
 
-ns:On("PARTY_INVITE_REQUEST", "GroupHelpers.lua:17", function(_, name, _, _, _, _, _, guid, questSessionActive)
+ns:On("PARTY_INVITE_REQUEST", "GroupHelpers.lua:16", function(_, name, _, _, _, _, _, guid, questSessionActive)
     if ns.db.autoInvite ~= true or questSessionActive or not Trusted(guid) then return end
     AcceptGroup()
-    ns.After("Timer GroupHelpers.lua:20", 0, function() StaticPopup_Hide("PARTY_INVITE") end)
+    ns.After("Timer GroupHelpers.lua:19", 0, function() StaticPopup_Hide("PARTY_INVITE") end)
     if not issecretvalue(name) and name then ns.Print(L["Accepted group invite from %s."]:format(name)) end
-end)
-
--- Role poll ----------------------------------------------------------------------------------
-
-ns:On("ROLE_POLL_BEGIN", "GroupHelpers.lua:26", function()
-    if ns.db.autoRole == false then return end
-    local spec = C_SpecializationInfo.GetSpecialization()
-    local role = spec and GetSpecializationRoleEnum(spec)
-    if not role then return end
-    local canTank, canHeal, canDamage = UnitGetAvailableRoles("player")
-    local allowed = (role == Enum.LFGRole.Tank and canTank) or (role == Enum.LFGRole.Healer and canHeal)
-        or (role == Enum.LFGRole.Damage and canDamage)
-    if not allowed then return end
-    UnitSetRoleEnum("player", role)
-    -- Blizzard shows its popup in the same event - close it afterwards
-    ns.After("Timer GroupHelpers.lua:37", 0, function()
-        if RolePollPopup and RolePollPopup:IsShown() then StaticPopupSpecial_Hide(RolePollPopup) end
-    end)
 end)
 
 -- Ready check ----------------------------------------------------------------------------------
@@ -77,7 +58,7 @@ local function MissingConsumables()
     return missing
 end
 
-ns:On("READY_CHECK", "GroupHelpers.lua:80", function()
+ns:On("READY_CHECK", "GroupHelpers.lua:61", function()
     if ns.db.readyCheckReminder == false or InCombatLockdown() then return end
     local missing = MissingConsumables()
     if #missing == 0 then return end
