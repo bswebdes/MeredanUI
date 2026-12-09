@@ -153,3 +153,6 @@ Own icons (drawn for MeredanUI)
 
 Own drawings (MeredanUI), 128x128 white TGA:
   Combat.tga      crossed broadswords
+
+Simple Icons – CC0 1.0 (https://simpleicons.org)
+  Discord.tga     Discord logo (link to the mUI Discord server)

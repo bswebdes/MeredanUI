@@ -3075,18 +3075,80 @@ local function CreateWindow()
         end
         prev = link
     end
+    -- Discord invite, bottom right: a small card button; WoW can't open links, so a click opens a
+    -- little panel above it with the address selected for Ctrl+C
+    local DISCORD = "https://discord.gg/BPCQ7KKdjH"
+    local discord = CreateFrame("Button", nil, start)
+    discord:SetHeight(28)
+    discord:SetPoint("BOTTOMRIGHT", 0, 0)
+    UI.Card(discord)
+    local lit = discord:CreateTexture(nil, "BACKGROUND", nil, 2)
+    lit:SetAllPoints()
+    lit:SetColorTexture(unpack(UI.HOVER))
+    lit:Hide()
+    local ring = ns.AddBorder(discord, true)
+    for _, edge in ipairs(ring) do edge:SetVertexColor(unpack(UI.ACCENT)) edge:Hide() end
+    local logo = UI.Icon(discord, "Discord", 15, UI.HEADING, true)
+    logo:SetPoint("LEFT", 12, 0)
+    local label = UI.Heading(discord, 12, "LEFT")
+    label:SetPoint("LEFT", logo, "RIGHT", 7, 0)
+    label:SetText("Discord")
+    discord:SetWidth(12 + 15 + 7 + math.ceil(label:GetUnboundedStringWidth()) + 12)
+    local function Hover(on)
+        lit:SetShown(on)
+        for _, edge in ipairs(ring) do edge:SetShown(on) end
+        local color = on and UI.TEXT or UI.HEADING
+        label:SetTextColor(unpack(color))
+        logo:SetVertexColor(unpack(color))
+    end
+
+    local pop = CreateFrame("Frame", nil, start)
+    pop:SetSize(300, 86)
+    pop:SetPoint("BOTTOMRIGHT", discord, "TOPRIGHT", 0, 6)
+    pop:SetFrameLevel(start:GetFrameLevel() + 40)
+    UI.Card(pop)
+    pop:Hide()
+    local popTitle = UI.Text(pop, 12, "LEFT", UI.TEXT)
+    popTitle:SetPoint("TOPLEFT", 12, -10)
+    popTitle:SetText(L["Join the mUI Discord"])
+    local copy = UI.EditBox(pop, 24)
+    copy:SetPoint("TOPLEFT", 10, -30)
+    copy:SetPoint("RIGHT", -10, 0)
+    local copyHint = UI.Text(pop, 11, "LEFT", UI.MUTED)
+    copyHint:SetPoint("TOPLEFT", copy, "BOTTOMLEFT", 2, -6)
+    copyHint:SetText(L["Ctrl+C to copy, then paste it in your browser"])
+    local popClose = UI.IconButton(pop, "Close", function() pop:Hide() end, 16)
+    popClose:SetPoint("TOPRIGHT", -8, -8)
+    local function Open()
+        pop:Show()
+        copy:SetText(DISCORD)
+        copy:SetCursorPosition(0)
+        copy:SetFocus()
+        copy:HighlightText()
+    end
+    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3129", function() Hover(true) end)
+    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3130", function() Hover(false) end)
+    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3131", function() if pop:IsShown() then pop:Hide() else Open() end end)
+    -- typing can't change the address; Esc or a click elsewhere closes the panel
+    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3133", function(self, user)
+        if user then self:SetText(DISCORD) self:HighlightText() end
+    end)
+    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3136", function()
+        if not (popClose:IsMouseOver() or discord:IsMouseOver()) then pop:Hide() end
+    end)
+    ns.HookScript(start, "OnHide", "OnHide Options.lua:3139", function() pop:Hide() end)
     -- the window fits the start page (areas scroll their content)
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:3082", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3144", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3089", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3151", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3095,12 +3157,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3098", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3160", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3103", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3165", function() menuWasShown = nil end)
     window:Hide()
 end
 
