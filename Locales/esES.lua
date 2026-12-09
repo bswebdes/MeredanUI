@@ -2306,6 +2306,11 @@ L["Steps, intermediates and what is still missing."] = "Pasos, componentes inter
 L["Auction value, costs and profit of the selected recipe."] = "Valor en subasta, costes y beneficio de la receta elegida."
 L["Creating %d of %d"] = "Fabricando %d de %d"
 L["All (%d)"] = "Todo (%d)"
+L["Queue all you can make (%d)"] = "Añadir todo a la cola (%d)"
+L["Add %d"] = "Añadir %d"
+L["Add all (%d)"] = "Añadir todo (%d)"
+L["Counts your bags and bank. Missing intermediates are queued too."] = "Cuenta tus bolsas y tu banco. Los componentes intermedios que faltan también se añaden."
+L["Includes reagents you can buy from vendors."] = "Incluye componentes que puedes comprar a vendedores."
 L["Show profit"] = "Mostrar beneficio"
 
 -- Junk in the bags (protect, delete)
