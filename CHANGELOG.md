@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.6
+- Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login
+
 ## v0.9.5
 - Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list
 
