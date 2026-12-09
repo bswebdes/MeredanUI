@@ -1489,6 +1489,58 @@ local PAGES = {
         end,
     },
     {
+        key = "lootrolls", label = L["Rolls"], module = "Loot",
+        build = function(page)
+            page:AddTitle(L["Rolls"], L["What mUI rolls on group loot for you, and when."])
+            -- left column: when mUI rolls, and what it always leaves to you; right: upgrades, the rest
+            page:AddHeader(L["Automatic rolls"]).muiColumn = 1
+            page:AddCheckbox(L["Roll automatically"], On("autoRoll"), Setter("autoRoll"),
+                Help(L["Rolls on group loot by the rules on this page. A countdown in the roll window lets you choose yourself."]))
+            page:AddDropdown(L["Roll after"], function()
+                return { { value = 0, label = L["Immediately"] }, { value = 3, label = L["%d seconds"]:format(3) },
+                    { value = 5, label = L["%d seconds"]:format(5) } }
+            end, Getter("autoRollDelay"), Setter("autoRollDelay"))
+            page:AddChecksRow(L["Where"], {
+                { label = L["Dungeons"], get = On("autoRollDungeons"), set = Setter("autoRollDungeons") },
+                { label = L["Raids"], get = On("autoRollRaids"), set = Setter("autoRollRaids") },
+                { label = L["Outdoors"], get = On("autoRollWorld"), set = Setter("autoRollWorld") },
+            })
+            page:AddCheckbox(L["Chat line for each automatic roll"], On("autoRollChat"), Setter("autoRollChat"))
+            page:AddHeader(L["Upgrades"]).muiColumn = 2
+            local upgradeHelp = Help(L["mUI's upgrade rating decides what is an upgrade for you."])
+            upgradeHelp.tier = "comfort" -- the label carries the arrow, so TIERS can't match it
+            page:AddDropdown(UI.IconMarkup("Upgrade", 12, ns.UPGRADE_COLOR or UI.ACCENT, 1) .. " " .. L["Upgrade for you"], function()
+                return { { value = "need", label = NEED or "Need" }, { value = "greed", label = GREED or "Greed" },
+                    { value = "manual", label = L["Leave to me"] } }
+            end, Getter("autoRollUpgrade"), Setter("autoRollUpgrade"), upgradeHelp)
+            page:AddSlider(L["Counts from"], 0, 20, 1, Getter("autoRollUpgradeMin"), Setter("autoRollUpgradeMin"),
+                function(value) return ("+%d %%"):format(value) end, 0, Help(L["How much better an item must be to count as an upgrade. 0 % counts every gain."]))
+            page:AddCheckbox(L["Empty gear slot counts as upgrade"], On("autoRollEmptySlot"), Setter("autoRollEmptySlot"))
+            page:AddHeader(L["Always leave to me"]).muiColumn = 1
+            page:AddCheckbox(L["On your wishlist"], On("autoRollWishlist"), Setter("autoRollWishlist"))
+            page:AddCheckbox(L["Not collected yet"], On("autoRollCollect"), Setter("autoRollCollect"),
+                Help(L["Mounts, pets and toys you don't have yet."]))
+            page:AddCheckbox(L["Recipes you can learn"], On("autoRollRecipes"), Setter("autoRollRecipes"))
+            page:AddCheckbox(L["Quest items"], On("autoRollQuest"), Setter("autoRollQuest"))
+            page:AddHeader(L["Everything else"]).muiColumn = 2
+            local function Actions()
+                return { { value = "greed", label = GREED or "Greed" }, { value = "disenchant", label = ROLL_DISENCHANT or "Disenchant" },
+                    { value = "pass", label = PASS or "Pass" }, { value = "manual", label = L["Leave to me"] } }
+            end
+            for _, quality in ipairs({ { Enum.ItemQuality.Uncommon, "autoRollUncommon" }, { Enum.ItemQuality.Rare, "autoRollRare" },
+                { Enum.ItemQuality.Epic, "autoRollEpic" } }) do
+                local color = ITEM_QUALITY_COLORS[quality[1]]
+                local name = _G["ITEM_QUALITY" .. quality[1] .. "_DESC"] or tostring(quality[1])
+                page:AddDropdown(color and (color.hex .. name .. "|r") or name, Actions, Getter(quality[2]), Setter(quality[2]),
+                    { tier = "comfort" }) -- coloured labels: tier given here, not in TIERS
+            end
+            page:AddCheckbox(L["Disenchant instead of greed"], On("autoRollDisenchant"), Setter("autoRollDisenchant"),
+                Help(L["Where an item can be disenchanted, mUI rolls disenchant instead of greed."]))
+            page:AddCheckbox(L["Also bind on pickup"], On("autoRollBoP"), Setter("autoRollBoP"),
+                Help(L["Also rolls on items that bind when picked up and confirms the game's question."]))
+        end,
+    },
+    {
         key = "professions", label = L["Professions"], module = "Professions",
         build = function(page)
             page:AddTitle(L["Professions"], L["The mUI profession window."])
@@ -1635,7 +1687,7 @@ local PAGES = {
                     box:SetSize(w, TILE_H)
                 end
             end
-            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1638", LayoutTiles)
+            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1690", LayoutTiles)
             if tiles:GetWidth() > 0 then LayoutTiles(tiles, tiles:GetWidth()) end
             -- left column: mUI's modules, below them the integrations
             local ownHeader = page:AddHeader(L["From mUI"])
@@ -1673,7 +1725,7 @@ local PAGES = {
                         cell:SetWordWrap(false)
                         cells[i] = cell
                     end
-                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1676", function(_, width)
+                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1728", function(_, width)
                         for i, cell in ipairs(cells) do
                             cell:ClearAllPoints()
                             cell:SetPoint("LEFT", row, "LEFT", 8 + (width - 16) * COLUMNS[i], 0)
@@ -2039,12 +2091,15 @@ local AREAS = {
     { id = "minimap", label = L["Minimap & info bar"], text = L["Minimap, info bar, XP bar"], tabs = { "minimap" } },
     { id = "quests", label = L["Quests"], text = L["Quest tracker and helpers"], tabs = { "quests" } },
     { id = "chat", label = L["Chat & alerts"], text = L["Chat, notifications, tooltip"], tabs = { "chat", "alerts", "tooltip" } },
-    { id = "bags", label = L["Bags"], text = L["Bags, loot, merchants"], tabs = { "bags" } },
+    { id = "bags", label = L["Bags"], text = L["Bags, merchants"], tabs = { "bags" } },
+    -- loot window, roll windows and automatic rolls (#168): a tile of its own next to Bags (Benny)
+    { id = "loot", label = L["Loot"], text = L["Loot window, rolls, fast loot"], tabs = { "loot", "lootrolls" },
+        tabLabels = { loot = L["General"] } },
 }
 local EXTENSIONS = {
     { id = "skins", label = L["Skins"], text = L["Blizzard windows and addons in the mUI look"], tabs = { "skins" } },
     -- mUI modules with their own settings get a tab here (Benny: not a base area on the start page)
-    { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "upgrades", "character", "loot", "dungeons", "professions" },
+    { id = "modules", label = L["Modules"], text = L["mUI's modules and their settings"], tabs = { "modules", "upgrades", "character", "dungeons", "professions" },
         tabLabels = { modules = L["Overview"], dungeons = L["Combat"] } },
     { id = "plugins", label = L["Plugins"], text = L["Pages of other addons for mUI"], tabs = {} }, -- filled below
     -- only while the module mUI Dev is on: gold, with the number of new errors
@@ -2063,6 +2118,10 @@ local DEV_GOLD = { 0.94, 0.78, 0.45 } -- module mUI Dev: tile and "DEV ON" in th
 -- Which view shows a row (Benny 06.12.2026, draft "mUI Stufen"): page key -> comfort / complete -> labels.
 -- Everything not listed shows already in Essentials. Grids and custom blocks pass their tier directly.
 local TIERS = {
+    lootrolls = { comfort = { "Roll automatically", "Roll after", "Where", "Dungeons", "Raids", "Outdoors",
+        "Chat line for each automatic roll", "Upgrade for you", "Counts from", "Empty gear slot counts as upgrade",
+        "On your wishlist", "Not collected yet", "Recipes you can learn", "Quest items", "Disenchant instead of greed",
+        "Also bind on pickup" } },
     appearance = { comfort = { "Background opacity", "Frame material", "Action bar end caps", "Cinema screen while AFK" },
         complete = { "Heading font", "Use the mUI font in Blizzard windows too", "Screen margin", "Icons", "Accent colour",
             "Hardcore mode (just for fun)" } },
@@ -2279,12 +2338,12 @@ local function Tile(parent, area, onClick)
                 title:SetPoint("RIGHT", -10, 0)
             end
         end
-        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2282", Update)
-        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2283", Update)
+        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2341", Update)
+        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2342", Update)
     end
-    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2285", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2286", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
-    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2287", onClick)
+    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2344", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2345", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
+    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2346", onClick)
     return tile
 end
 
@@ -2319,13 +2378,13 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
     current:SetWordWrap(false)
     local arrow = UI.Icon(holder, "ChevronDown", 14, UI.ACCENT)
     arrow:SetPoint("RIGHT", -5, 0)
-    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2322", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2381", function(self)
         bg:SetColorTexture(unpack(UI.HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(caption, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2328", function()
+    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2387", function()
         bg:SetColorTexture(unpack(UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -2336,7 +2395,7 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
             if item.value == value then current:SetText(item.label) end
         end
     end
-    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2339", function()
+    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2398", function()
         GameTooltip:Hide()
         UI.OpenList(holder, items(), get(), function(value)
             set(value)
@@ -2356,8 +2415,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2359", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2360", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2418", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2419", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIOptions") -- Esc closes
@@ -2398,9 +2457,9 @@ local function CreateWindow()
     back.text = UI.Text(back, 12, "LEFT", UI.ACCENT)
     back.text:SetPoint("LEFT")
     back.text:SetText("← " .. L["Start"])
-    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2401", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
-    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2402", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(back, "OnClick", "OnClick Options.lua:2403", ShowStart)
+    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2460", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
+    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2461", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(back, "OnClick", "OnClick Options.lua:2462", ShowStart)
     local slash = UI.Text(window.areaHeader, 12, "LEFT", UI.MUTED)
     slash:SetPoint("LEFT", back, "RIGHT", 2, 0)
     slash:SetText("/")
@@ -2430,11 +2489,11 @@ local function CreateWindow()
                 end
             end
             window:SetHeight(COLLAPSED_HEIGHT)
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2433", function(self)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2492", function(self)
                 self:SetAlpha(self:IsMouseOver() and 1 or COLLAPSED_ALPHA)
             end)
         else
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2437", nil)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2496", nil)
             window:SetAlpha(1)
             if fullHeight then window:SetHeight(fullHeight) end
             for _, child in ipairs(hiddenChildren) do child:Show() end
@@ -2445,12 +2504,12 @@ local function CreateWindow()
     window.SetCollapsed = SetCollapsed
     window.IsCollapsed = function() return collapsed end
     collapse = UI.IconButton(window, "Minus", function() SetCollapsed(not collapsed) end, 24)
-    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2448", function(self)
+    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2507", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(collapsed and L["Expand"] or L["Collapse"])
         GameTooltip:Show()
     end)
-    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2453", function() GameTooltip:Hide() end)
+    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2512", function() GameTooltip:Hide() end)
     collapse:Hide()
 
     -- one preview for everything for now (Core/Preview.lua); collapsing only while it runs
@@ -2549,7 +2608,7 @@ local function CreateWindow()
         b.text = UI.Text(b, 11, "CENTER")
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(size[2])
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2552", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2611", function()
             ns.Preview.SetGroupKind(size[1])
             window.UpdatePreviewPanel()
         end)
@@ -2572,7 +2631,7 @@ local function CreateWindow()
         b:SetWidth(16 + 7 + text:GetUnboundedStringWidth() + 4)
         b:SetPoint("TOPLEFT", sizeButtons[1], "BOTTOMLEFT", x, -12)
         x = x + b:GetWidth() + 16
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2575", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2634", function()
             local options = ns.Preview.Options()
             ns.Preview.SetOption(option[1], not options[option[1]])
             window.UpdatePreviewPanel()
@@ -2596,7 +2655,7 @@ local function CreateWindow()
         runButton.Text:SetText(ns.Preview.IsActive() and L["Stop preview"] or L["Start preview"])
     end
     window.previewPanel, window.previewChevron = panel, chevron
-    ns.HookScript(window, "OnHide", "OnHide Options.lua:2599", function() panel:Hide() end)
+    ns.HookScript(window, "OnHide", "OnHide Options.lua:2658", function() panel:Hide() end)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -2724,10 +2783,13 @@ local function CreateWindow()
     end
 
     -- Pages: plugins (Core/Plugins.lua) into their own area; pages of a module that is off left out
-    EXTENSIONS[3].tabs = {}
+    -- found by its id: a fixed index broke when an area was added before it (Loot got the plugins)
+    local pluginArea
+    for _, area in ipairs(EXTENSIONS) do if area.id == "plugins" then pluginArea = area end end
+    pluginArea.tabs = {}
     for _, entry in ipairs(ns.PluginPages and ns.PluginPages() or {}) do
         PAGES[#PAGES + 1] = entry
-        table.insert(EXTENSIONS[3].tabs, entry.key)
+        table.insert(pluginArea.tabs, entry.key)
     end
     for _, entry in ipairs(PAGES) do
         if PageModuleLoaded(entry) then pageByKey[entry.key] = entry end
@@ -2793,7 +2855,7 @@ local function CreateWindow()
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(L[view == "essentials" and "Essentials" or view == "comfort" and "Comfort" or "Complete"])
         b:SetPoint("LEFT", (i - 1) * 82, 0)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2796", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2858", function()
             if ViewRank() == i then return end
             ns.root.settingsView = view
             ns.root.settingsAll = nil
@@ -2861,7 +2923,7 @@ local function CreateWindow()
             if item.label == hit.label and item.row then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2864", 0, function()
+        ns.After("Timer Options.lua:2926", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2871,7 +2933,7 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2874", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2936", 1.6, function() glow:Hide() end)
         end)
     end
     local function ResultRow(i)
@@ -2887,9 +2949,9 @@ local function CreateWindow()
         b.name:SetPoint("LEFT", 10, 0)
         b.name:SetPoint("RIGHT", b.place, "LEFT", -12, 0)
         b.name:SetWordWrap(false)
-        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2890", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
-        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2891", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2892", function(self) if self.hit then Jump(self.hit) end end)
+        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2952", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
+        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2953", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2954", function(self) if self.hit then Jump(self.hit) end end)
         resultRows[i] = b
         return b
     end
@@ -2927,7 +2989,7 @@ local function CreateWindow()
         for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
         noResult:SetShown(#hits == 0)
     end
-    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2930", RunSearch) -- Hook: the clear X listens to the same script
+    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2992", RunSearch) -- Hook: the clear X listens to the same script
     -- The search needs every page built (their rows are the index): built all at once on the first
     -- letter it cost ~290 ms (measured 07.12.2026). After the window opens they are built in the
     -- background instead, one page per frame.
@@ -2950,7 +3012,7 @@ local function CreateWindow()
     end)
     window.WarmPages = function() warmQueue = nil warm:Show() end
     ns.HookScript(warm, "OnHide", "OnHide Options.lua:warm", function() warmQueue = nil end)
-    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2953", function(self) self:SetText("") self:ClearFocus() end)
+    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:3015", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
@@ -2970,9 +3032,9 @@ local function CreateWindow()
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
         -- at the very bottom of the window (Benny), above the reload bar's place
         if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
-        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2973", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2974", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
-        ns.SetScript(link, "OnClick", "OnClick Options.lua:2975", function()
+        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:3035", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:3036", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(link, "OnClick", "OnClick Options.lua:3037", function()
             if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
@@ -2986,8 +3048,8 @@ local function CreateWindow()
                 link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:2989", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:2990", function() ns.After("Timer Options.lua:2990", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:3051", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:3052", function() ns.After("Timer Options.lua:3052", 0, Update) end)
         end
         prev = link
     end
@@ -2995,14 +3057,14 @@ local function CreateWindow()
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:2998", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3060", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3005", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3067", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3011,12 +3073,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3014", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3076", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3019", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3081", function() menuWasShown = nil end)
     window:Hide()
 end
 
