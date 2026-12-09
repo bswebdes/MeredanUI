@@ -86,6 +86,9 @@ ns.WHATS_NEW = {
       text = "Questie, RestedXP and RareScanner show up on mUI's map and tracker, Details and Bagnon in mUI's look. New addons are found at login and you pick who does the job." },
     { id = "protect-junk", image = "ProtectJunk", title = "Protect and clear out",
       text = "Alt + right-click an item to protect it or mark it as junk. Grey junk waits in a list you clear one click at a time, and BoE shows on gear that isn't bound yet." },
+    -- beta = true: BETA label after the title (feature still in testing)
+    { id = "auto-roll", image = "AutoRoll", title = "Automatic rolls", setting = "autoRoll", beta = true,
+      text = "mUI rolls on group loot for you: greed, disenchant or pass, by quality. Upgrades and wishlist items stay yours, and the roll window counts down first. Settings > Loot > Rolls." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256
@@ -110,6 +113,7 @@ local function Render()
     local entry = pages[index]
     window.picture:SetTexture(ns.MEDIA .. "WhatsNew\\" .. entry.image)
     window.title:SetText(L[entry.title])
+    window.beta:SetShown(entry.beta and true or false)
     window.text:SetText(L[entry.text])
     for i, dot in ipairs(window.dots) do
         dot:SetShown(i <= #pages and #pages > 1)
@@ -136,11 +140,11 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:139", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:140", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:143", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:144", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWhatsNew")
-    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:143", function()
+    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:147", function()
         for _, e in ipairs(pages or {}) do if not e.draft then Seen()[e.id] = true end end
     end)
     ns.RuneFrame(window)
@@ -173,6 +177,8 @@ local function CreateWindow()
     window.title:SetFont(ns.DISPLAY_FONT, 20, "")
     window.title:SetTextColor(unpack(UI.TEXT))
     window.title:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -16)
+    window.beta = UI.BetaBadge(window)
+    window.beta:SetPoint("LEFT", window.title, "RIGHT", UI.BetaGap(), 0)
     window.text = UI.Text(window, 13, "LEFT", UI.MUTED)
     window.text:SetPoint("TOPLEFT", window.title, "BOTTOMLEFT", 0, -8)
     window.text:SetWidth(PIC_W)
@@ -232,8 +238,8 @@ end
 ns.AddCommand("news", L["What's new in mUI"], function() ns.ShowWhatsNew() end)
 
 -- After login: unseen entries, unless the setup wizard is up (fresh character) - then later
-ns:On("PLAYER_LOGIN", "WhatsNew.lua:235", function()
-    ns.After("Timer WhatsNew.lua:236", 4, function()
+ns:On("PLAYER_LOGIN", "WhatsNew.lua:241", function()
+    ns.After("Timer WhatsNew.lua:242", 4, function()
         local seen = Seen()
         local known = false
         for _, data in pairs(MeredanUIDB.chars or {}) do if data.setupDone then known = true end end
