@@ -1355,8 +1355,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1349", function()
-    ns.After("Timer UnitFrames.lua:1350", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1358", function()
+    ns.After("Timer UnitFrames.lua:1359", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1365,11 +1365,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1349", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1359", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1368", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1361", function()
-            ns.After("Timer UnitFrames.lua:1362", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1370", function()
+            ns.After("Timer UnitFrames.lua:1371", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1360", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1373", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
