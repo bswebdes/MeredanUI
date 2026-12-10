@@ -75,6 +75,7 @@ hidden:Hide()
 -- stance bar; a missing name gives "Couldn't find region" warnings on every layout update.
 local petHolder = CreateFrame("Frame", "MeredanUIPetBar", UIParent, "SecureHandlerStateTemplate")
 local stanceHolder = CreateFrame("Frame", "MeredanUIStanceBar", UIParent, "SecureHandlerStateTemplate")
+local totemHolder = CreateFrame("Frame", "MeredanUITotemBar", UIParent, "SecureHandlerStateTemplate")
 local bars = {}
 ns.actionBars = bars -- for keybind mode (KeyBind.lua)
 
@@ -694,6 +695,7 @@ local VISIBILITY = {
 -- Read a bar's setting: like everywhere else, but "combat" really exists only here
 -- (hidden out of combat, visible on mouseover)
 local function BarMode(key)
+    if key == "totembar" then key = "stancebar" end -- the totem bar sits in the stance bar's spot, same setting
     local raw = ns.db.actionBars[key]
     if raw == "combat" then return "combat" end
     return ns.VisibilityMode(raw)
@@ -722,7 +724,7 @@ local function VisibilityRule(key, mode)
     if key == "bar1" and mode ~= "hidden" then rule = "[vehicleui][overridebar][possessbar] show; " .. rule end
     -- buttons sit in our holders, not in Blizzard's bars, so these follow Blizzard's own hiding
     if key == "petbar" and mode ~= "hidden" then rule = "[nopet] hide; " .. rule end
-    if key == "stancebar" and mode ~= "hidden" then rule = "[vehicleui][overridebar][possessbar] hide; " .. rule end
+    if (key == "stancebar" or key == "totembar") and mode ~= "hidden" then rule = "[vehicleui][overridebar][possessbar] hide; " .. rule end
     return "[petbattle] hide; " .. rule
 end
 
@@ -809,13 +811,18 @@ function ns.ApplyActionBarVisibility()
 end
 
 -- An open flyout is parented to its bar's button and sits beside it: mouse over it counts as over the bar
+-- (LAB's flyout, and the totem bar's flyout and its open arrow above the buttons)
 local function MouseOverFlyout(frame)
-    local flyout = LAB:GetSpellFlyoutFrame()
-    if not (flyout and flyout:IsVisible() and flyout:IsMouseOver(4, -4, -4, 4)) then return false end
-    local parent = flyout:GetParent()
-    while parent do
-        if parent == frame then return true end
-        parent = parent:GetParent()
+    local flyouts = { LAB:GetSpellFlyoutFrame(), MultiCastFlyoutFrame, MultiCastFlyoutFrameOpenButton }
+    for i = 1, 3 do -- any of them may be nil, so no ipairs
+        local flyout = flyouts[i]
+        if flyout and flyout:IsVisible() and flyout:IsMouseOver(4, -4, -4, 4) then
+            local parent = flyout:GetParent()
+            while parent do
+                if parent == frame then return true end
+                parent = parent:GetParent()
+            end
+        end
     end
     return false
 end
@@ -1017,6 +1024,7 @@ local function Setup()
             for i, button in ipairs(adopted.stancebar or {}) do
                 if i > count and button:IsShown() then button:Hide() end
             end
+            if ns.PlaceTotemBar then ns.PlaceTotemBar(count) end
         end
         local function QueueStances() ns.After("Timer ActionBars.lua:1021", 0, HideUnusedStances) end -- after Blizzard's handler
         for _, event in ipairs({ "UPDATE_SHAPESHIFT_FORMS", "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR",
@@ -1024,6 +1032,44 @@ local function Setup()
             ns:On(event, "ActionBars.lua:1024", QueueStances)
         end
         HideUnusedStances()
+    end
+
+    -- Totem bar (shaman): Blizzard's whole block (call spell, 4 slots, recall, flyout) moves into our
+    -- holder at the stance bar's spot and follows the stance bar setting. Blizzard re-anchors its parts
+    -- to GetParent(), so its own layout keeps working in the holder. The bar itself is an Edit Mode
+    -- system (see pet/stance above): it stays in place, invisible and click-through.
+    local totemBar = MultiCastActionBarFrame
+    if totemBar and MultiCastSummonSpellButton then
+        local width, height = totemBar:GetSize()
+        totemHolder:SetSize(width, height)
+        local parts = { MultiCastSummonSpellButton, MultiCastRecallSpellButton, MultiCastFlyoutFrame }
+        for i = 1, 4 do parts[#parts + 1] = _G["MultiCastSlotButton" .. i] end
+        for i = 1, 3 do parts[#parts + 1] = _G["MultiCastActionPage" .. i] end
+        for _, part in ipairs(parts) do part:SetParent(totemHolder) end
+        -- XML anchors still point at Blizzard's bar: same offsets, now on the holder
+        -- (as MultiCastSummonSpellButton_Update does; the recall button follows the slots)
+        MultiCastSummonSpellButton:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", 3, 3)
+        local x = MultiCastSummonSpellButton:IsShown() and MultiCastSummonSpellButton:GetWidth() + 8 + 3 or 3
+        for i = 1, 3 do _G["MultiCastActionPage" .. i]:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", x, 3) end
+        MultiCastSlotButton1:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", x, 3)
+        MultiCastFlyoutFrame:SetPoint("BOTTOM", totemHolder, "BOTTOM", 0, 0)
+        totemBar:SetAlpha(0)
+        totemBar:EnableMouse(false)
+        -- Blizzard's buttons sit 3 units in from the bar's edge: pull the holder out by that, so
+        -- the first button starts where the first stance button does. Classes with forms: right of them.
+        function ns.PlaceTotemBar(forms)
+            if InCombatLockdown() then return ns.AfterCombat(function() ns.PlaceTotemBar(forms) end) end
+            totemHolder:ClearAllPoints()
+            if healer then
+                totemHolder:SetPoint("BOTTOMRIGHT", main, "BOTTOMLEFT", -ns.Snap(12), -3)
+            else
+                local offset = (forms or 0) > 0 and forms * (ns.Snap(SMALL_SIZE) + gap) + ns.Snap(12) or 0
+                totemHolder:SetPoint("BOTTOMLEFT", stanceHolder, "BOTTOMLEFT", offset - 3, -3)
+            end
+        end
+        ns.PlaceTotemBar(StanceBar and StanceBar:IsShown() and GetNumShapeshiftForms() or 0)
+        ns.layoutFrames.totembar = totemHolder
+        framesByKey.totembar = totemHolder
     end
 
     -- Leave vehicle / land early: own button right of the main bar. Blizzard's button is an Edit Mode

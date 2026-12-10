@@ -1307,12 +1307,21 @@ function ns.PlacePlayerCastbar()
         -- stance bar shows on top of it
         local forms = GetNumShapeshiftForms()
         local mode = ns.ActionBarMode and ns.ActionBarMode("stancebar")
-        local stanceRoom = stance and ns.Readable(forms) and forms > 0 and mode ~= "hidden" and mode ~= "mouseover"
-        if stance and not InCombatLockdown() then -- secure holder: strata/level only out of combat
-            stance:SetFrameStrata(castbar:GetFrameStrata())
-            stance:SetFrameLevel(castbar:GetFrameLevel() + 10)
+        local visible = mode ~= "hidden" and mode ~= "mouseover"
+        local stanceRoom = stance and ns.Readable(forms) and forms > 0 and visible
+        -- shaman totem bar: same spot and setting; its buttons sit 3 units in from the holder's edges
+        local totems = ns.layoutFrames.totembar
+        local totemRoom = totems and visible and HasMultiCastActionBar and HasMultiCastActionBar()
+        if not InCombatLockdown() then -- secure holders: strata/level only out of combat
+            for _, bar in ipairs({ stance or false, totems or false }) do
+                if bar then
+                    bar:SetFrameStrata(castbar:GetFrameStrata())
+                    bar:SetFrameLevel(castbar:GetFrameLevel() + 10)
+                end
+            end
         end
-        local above = (healer and gap or (stanceRoom and stance:GetHeight() + 2 * gap or gap)) + reach
+        local room = (totemRoom and totems:GetHeight() - 3) or (stanceRoom and stance:GetHeight())
+        local above = (healer and gap or (room and room + 2 * gap or gap)) + reach
         local iconSpace = reach + height + 2 * reach + gap
         castbar:SetHeight(height)
         castbar:SetPoint("BOTTOMLEFT", alt, "TOPLEFT", iconSpace, above)
@@ -1357,6 +1366,10 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1349", function()
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
         ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1359", ns.PlacePlayerCastbar)
+        -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1361", function()
+            ns.After("Timer UnitFrames.lua:1362", 0, ns.PlacePlayerCastbar)
+        end)
         if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1360", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
