@@ -1,5 +1,13 @@
 # MeredanUI Changelog
 
+## v0.9.10
+- Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more
+- Bags: items that start a quest show only the "!" on mUI's gold border, without a second yellow frame
+- Fonts: the heading font has Cyrillic letters, so Russian names no longer show as boxes
+- Dungeon maps: Excavation Site: Wetlands has a soft outline and boss pins with portraits for Saltspine, Shadetooth and the Relic Guardian. Highland Horror is no longer listed, he stands outside in the zone
+- Chat: spells with a rank (e.g. Thunder Clap) shift-clicked into chat arrive as links again. The game sent them with the rank in the name, which the server turned into plain text
+- Fixed: a stance or form on an action bar started auto attack
+
 ## v0.9.9
 - Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen
 
