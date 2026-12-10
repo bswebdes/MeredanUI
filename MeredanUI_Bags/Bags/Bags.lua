@@ -640,7 +640,15 @@ UpdateButton = function(button, info, showLevel)
     local quest = C_Container.GetContainerItemQuestInfo(bag, slot)
     local starter = quest.questID and not quest.isActive
     button.muiQuest = (quest.questID or quest.isQuestItem) and true or false
-    if starter then button.IconQuestTexture:SetTexture(TEXTURE_ITEM_QUEST_BANG) end
+    if starter then
+        -- only the "!" of Blizzard's badge, at its usual spot: its soft frame doubled our gold border
+        local bang, w, h = button.IconQuestTexture, button:GetWidth(), button:GetHeight()
+        bang:SetTexture(TEXTURE_ITEM_QUEST_BANG)
+        bang:SetTexCoord(9 / 64, 23 / 64, 14 / 64, 57 / 64)
+        bang:ClearAllPoints()
+        bang:SetPoint("TOPLEFT", button, "TOPLEFT", w * 9 / 64, -h * 14 / 64)
+        bang:SetSize(w * 14 / 64, h * 43 / 64)
+    end
     button.IconQuestTexture:SetShown(starter and true or false)
     -- new item glow (Blizzard's textures and pulse, recolored by SquareNewItemGlow)
     local isNew = texture and C_NewItems.IsNewItem(bag, slot) or false
