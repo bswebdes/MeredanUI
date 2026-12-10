@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.8
+- Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden
+
 ## v0.9.7
 - mUI has a Discord server now. The settings window has a Discord button at the bottom right of the start page, a click shows the invite link ready to copy
 - Auction house: shift-click an item in your bags, a chat link or the professions window to search for it, like in Blizzard's auction house
