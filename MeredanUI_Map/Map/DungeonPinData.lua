@@ -321,10 +321,10 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 1119, floor = 6, x = 0.5618, y = 0.6747, display = 16033 },
         { kind = "boss", id = 1114, floor = 6, x = 0.3766, y = 0.1604, display = 15945 },
     },
-    [2998] = { -- Saltspine, Shadetooth, Relic Guardian registered from a boss-location guide map (2026-12-10)
+    [2998] = { -- Saltspine, Shadetooth, Relic Guardian registered from a boss-location guide map (2026-12-10).
+        -- Highland Horror (3644, display 9010) is optional and stands outside, at the Dragonmaw camp in the Wetlands: no pin
         { kind = "boss", id = 3480, floor = 1, x = 0.5671, y = 0.4182, display = 144209 }, -- Saltspine
         { kind = "boss", id = 3481, floor = 1, x = 0.3739, y = 0.4988, display = 144209 }, -- Shadetooth
-        { kind = "boss", id = 3644, floor = 1, x = 0.8225, y = 0.4351, display = 9010 }, -- Highland Horror
         { kind = "boss", id = 3482, floor = 1, x = 0.4277, y = 0.6525, display = 144224 }, -- Relic Guardian
     },
     [2999] = { -- placed from a boss-location guide map, registered onto the surface map (2026-11-28)
