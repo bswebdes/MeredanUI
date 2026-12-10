@@ -26,12 +26,16 @@ RENAMED = {
     3451: ("Overlord Mugg", "Oberanführer Mugg"),           # Krol'dok, npc=258968
     3355: ("The Baron", "Der Baron"),                       # Ruins of Lordaeron, npc=250660 (table: The Butcher)
 }
+# Encounters in the table whose boss stands outside the instance: not in its boss list
+OUTSIDE = {
+    3644,  # Highland Horror (Excavation Site: Wetlands): optional, at the Dragonmaw camp in the Wetlands zone
+}
 for eid, (n_en, n_de) in RENAMED.items():
     en[eid] = dict(en[eid], Name_lang=n_en)
     de[eid] = dict(de.get(eid, en[eid]), Name_lang=n_de)
 maps = {}
 for eid, r in en.items():
-    if r["DifficultyID"] not in ("0", "1"):
+    if r["DifficultyID"] not in ("0", "1") or eid in OUTSIDE:
         continue
     maps.setdefault(int(r["MapID"]), []).append((int(r["OrderIndex"]), eid, r["Name_lang"], de.get(eid, r)["Name_lang"]))
 
@@ -50,5 +54,5 @@ for mid in sorted(maps):
         rows.append("{ %d, %s, %s }" % (eid, lua(n_en), lua(n_de)))
     out.append("    [%d] = { %s }," % (mid, ", ".join(rows)))
 out.append("}")
-(root / "Quests" / "DungeonBosses.lua").write_text("\n".join(out) + "\n", encoding="utf-8")
+(root / "MeredanUI_Quests" / "Quests" / "DungeonBosses.lua").write_text("\n".join(out) + "\n", encoding="utf-8")
 print("Instanzen:", len(maps))
