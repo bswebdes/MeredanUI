@@ -305,24 +305,24 @@ local function BuildLootPanel()
     line:SetPoint("TOPLEFT", ns.Snap(LOOT_PAD), 0)
     line:SetPoint("TOPRIGHT", -ns.Snap(LOOT_PAD), 0)
     lootPanel:Hide()
-    ns.HookScript(bar, "OnShow", "OnShow RareScanner.lua:311", function() UpdateLootPanel(); UpdateReserve() end)
-    ns.HookScript(bar, "OnHide", "OnHide RareScanner.lua:312", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.HookScript(bar, "OnShow", "OnShow RareScanner.lua:308", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.HookScript(bar, "OnHide", "OnHide RareScanner.lua:309", function() UpdateLootPanel(); UpdateReserve() end)
 end
 
 local function SkinLootBar()
     local pool = button.LootBar and button.LootBar.itemFramesPool
     if not (pool and pool.Acquire) then return end
     -- RareScanner calls AddItem right after Acquire: the frame has our size by then
-    ns.Hook("Hook RareScanner.lua:319", pool, "Acquire", function(p)
+    ns.Hook("Hook RareScanner.lua:316", pool, "Acquire", function(p)
         for frame in p:EnumerateActive() do
             if not frame.muiLoot and frame.AddItem then
                 frame.muiLoot = true
-                ns.Hook("Hook RareScanner.lua:323", frame, "AddItem", function(...) pcall(AfterAddItem, ...) end)
+                ns.Hook("Hook RareScanner.lua:320", frame, "AddItem", function(...) pcall(AfterAddItem, ...) end)
             end
             pcall(SizeLootItem, frame)
         end
     end)
-    ns.Hook("Hook RareScanner.lua:328", pool, "ReleaseAll", function() UpdateLootPanel(); UpdateReserve() end)
+    ns.Hook("Hook RareScanner.lua:325", pool, "ReleaseAll", function() UpdateLootPanel(); UpdateReserve() end)
     BuildLootPanel()
 end
 
@@ -333,22 +333,22 @@ local function Setup()
     button.muiToast = true
     Style()
     pcall(SkinLootBar)
-    ns.HookScript(button, "OnShow", "OnShow RareScanner.lua:339", function()
+    ns.HookScript(button, "OnShow", "OnShow RareScanner.lua:336", function()
         UpdateIcon()
         Place() -- RareScanner may have set its own place again (out of combat only)
         UpdateReserve()
     end)
-    ns.HookScript(button, "OnHide", "OnHide RareScanner.lua:344", UpdateReserve)
+    ns.HookScript(button, "OnHide", "OnHide RareScanner.lua:341", UpdateReserve)
     -- RareScanner restores its saved place at PLAYER_LOGIN; ours comes after it
-    ns.After("Timer RareScanner.lua:346", 1, Place)
+    ns.After("Timer RareScanner.lua:343", 1, Place)
     if ns.OnToastReserve then ns.OnToastReserve(Place) end
-    if ns.ToastHolder then ns.Hook("Hook RareScanner.lua:348", ns.ToastHolder, "SetPoint", Place) end
-    ns:On("PLAYER_REGEN_ENABLED", "RareScanner.lua:349", Place)
-    ns:On("UI_SCALE_CHANGED", "RareScanner.lua:350", function() ns.After("Timer RareScanner.lua:350", 0, Place) end)
+    if ns.ToastHolder then ns.Hook("Hook RareScanner.lua:345", ns.ToastHolder, "SetPoint", Place) end
+    ns:On("PLAYER_REGEN_ENABLED", "RareScanner.lua:346", Place)
+    ns:On("UI_SCALE_CHANGED", "RareScanner.lua:347", function() ns.After("Timer RareScanner.lua:347", 0, Place) end)
     UpdateReserve()
 end
 
-ns:On("PLAYER_LOGIN", "RareScanner.lua:354", function()
+ns:On("PLAYER_LOGIN", "RareScanner.lua:351", function()
     if not Enabled() then return end
     if C_AddOns.IsAddOnLoaded("RareScanner") then
         Setup()

@@ -304,13 +304,13 @@ local function QueueItem(i)
     item.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     item.name:SetPoint("RIGHT", item.price, "LEFT", -6, 0)
     item.name:SetWordWrap(false)
-    ns.SetScript(item, "OnEnter", "OnEnter Merchant.lua:308", function(self)
+    ns.SetScript(item, "OnEnter", "OnEnter Merchant.lua:307", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    ns.SetScript(item, "OnLeave", "OnLeave Merchant.lua:314", function() GameTooltip:Hide() end)
+    ns.SetScript(item, "OnLeave", "OnLeave Merchant.lua:313", function() GameTooltip:Hide() end)
     queueBox.items[i] = item
     return item
 end
@@ -385,7 +385,7 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    ns.After("Timer Merchant.lua:389", 0.05, function()
+    ns.After("Timer Merchant.lua:388", 0.05, function()
         pending = false
         Layout()
     end)
@@ -407,13 +407,13 @@ local function FooterButton(icon, label, onClick)
     button.label:SetText(label)
     button.extra = UI.Text(button, 12, "LEFT", UI.MUTED)
     button.extra:SetPoint("LEFT", button.label, "RIGHT", 8, 0)
-    ns.SetScript(button, "OnEnter", "OnEnter Merchant.lua:411", function(self) self.muiBevel("hover") end)
-    ns.SetScript(button, "OnLeave", "OnLeave Merchant.lua:412", function(self) self.muiBevel("normal") end)
-    ns.SetScript(button, "OnClick", "OnClick Merchant.lua:413", onClick)
+    ns.SetScript(button, "OnEnter", "OnEnter Merchant.lua:410", function(self) self.muiBevel("hover") end)
+    ns.SetScript(button, "OnLeave", "OnLeave Merchant.lua:411", function(self) self.muiBevel("normal") end)
+    ns.SetScript(button, "OnClick", "OnClick Merchant.lua:412", onClick)
     function button:Fit()
         self:SetWidth(6 + 18 + 8 + self.label:GetUnboundedStringWidth() + 8 + self.extra:GetUnboundedStringWidth() + 12)
     end
-    ns.Hook("Hook Merchant.lua:417", button.extra, "SetText", function() button:Fit() end)
+    ns.Hook("Hook Merchant.lua:416", button.extra, "SetText", function() button:Fit() end)
     button:Fit()
     return button
 end
@@ -424,8 +424,8 @@ local function CreateWindow()
     window = ns.CreateNpcWindow("MeredanUIMerchant", WIDTH, ns.NPC_HEIGHT, "merchant")
     ns.WatchBlizzardFrame(window, function() return MerchantFrame end)
     -- Dropping an item on the window sells it (like Blizzard)
-    ns.SetScript(window, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:428", SellCursorItem)
-    ns.SetScript(window, "OnMouseUp", "OnMouseUp Merchant.lua:429", SellCursorItem)
+    ns.SetScript(window, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:427", SellCursorItem)
+    ns.SetScript(window, "OnMouseUp", "OnMouseUp Merchant.lua:428", SellCursorItem)
 
     -- Tabs below the header
     local previous
@@ -455,7 +455,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Merchant.lua:459", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Merchant.lua:458", function(self)
         hint:SetShown(self:GetText() == "")
         Layout()
     end)
@@ -505,14 +505,14 @@ local function CreateWindow()
     gold = UI.Text(window, 13, "RIGHT")
     gold:SetPoint("BOTTOMRIGHT", -PAD, 22)
 
-    ns.HookScript(window, "OnShow", "OnShow Merchant.lua:509", function()
+    ns.HookScript(window, "OnShow", "OnShow Merchant.lua:508", function()
         view = "shop"
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         list:ScrollToTop()
         Layout()
         if ns.OpenBagWindow then ns.OpenBagWindow(window) end -- bags open along, like Blizzard
     end)
-    ns.HookScript(window, "OnHide", "OnHide Merchant.lua:516", function()
+    ns.HookScript(window, "OnHide", "OnHide Merchant.lua:515", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         -- Only close a split frame we opened: its OnHide would otherwise run in our (tainted) code and
@@ -527,19 +527,19 @@ local function CreateWindow()
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Merchant.lua:531", function()
+ns:On("PLAYER_LOGIN", "Merchant.lua:530", function()
     if not Enabled() or not MerchantFrame then return end
     CreateWindow()
     -- Park Blizzard's frame invisibly (IsShown must stay true or Blizzard closes the merchant)
     MerchantFrame:SetParent(hidden)
 
-    ns:On("MERCHANT_SHOW", "Merchant.lua:537", function()
+    ns:On("MERCHANT_SHOW", "Merchant.lua:536", function()
         window:SetNpc("npc")
         window:Show()
     end)
-    ns:On("MERCHANT_CLOSED", "Merchant.lua:541", function() window:Hide() end)
+    ns:On("MERCHANT_CLOSED", "Merchant.lua:540", function() window:Hide() end)
     for _, event in ipairs({ "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "GET_ITEM_INFO_RECEIVED", "PLAYER_MONEY",
         "UPDATE_INVENTORY_DURABILITY", "BAG_UPDATE_DELAYED", "CURRENCY_DISPLAY_UPDATE" }) do
-        ns:On(event, "Merchant.lua:544", Refresh)
+        ns:On(event, "Merchant.lua:543", Refresh)
     end
 end)

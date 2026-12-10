@@ -644,7 +644,7 @@ local PAGES = {
             local m = ns.Material()
             sliderFill:SetGradient("VERTICAL", CreateColor(unpack(m.dark)), CreateColor(unpack(m.lit)))
             local updating = false
-            ns.SetScript(slider, "OnValueChanged", "OnValueChanged Options.lua:649", function(_, value)
+            ns.SetScript(slider, "OnValueChanged", "OnValueChanged Options.lua:647", function(_, value)
                 if updating then return end
                 value = math.floor(value + 0.5)
                 local key = selected.key
@@ -892,7 +892,7 @@ local PAGES = {
                         line.icon:SetTexture(C_Spell.GetSpellTexture(id) or 134400)
                         line.name:SetText(C_Spell.GetSpellName(id) or ("#" .. id))
                         line.id:SetText(id)
-                        ns.SetScript(line.remove, "OnClick", "OnClick Options.lua:897", function()
+                        ns.SetScript(line.remove, "OnClick", "OnClick Options.lua:895", function()
                             if ns.db.auraHidden then ns.db.auraHidden[id] = nil end
                             ns.ApplyHiddenAuras()
                             list:Refresh()
@@ -1430,26 +1430,26 @@ local PAGES = {
                     if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads later
                 end, 24)
                 edit:SetPoint("RIGHT")
-                ns.HookScript(edit, "OnEnter", "OnEnter Options.lua:1435", function(self)
+                ns.HookScript(edit, "OnEnter", "OnEnter Options.lua:1433", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:SetText(L["Edit weights"], 1, 1, 1)
                     GameTooltip:Show()
                 end)
-                ns.HookScript(edit, "OnLeave", "OnLeave Options.lua:1440", GameTooltip_Hide)
-                ns.Hook("Hook Options.lua:1441", profileRow, "Refresh", function(self)
+                ns.HookScript(edit, "OnLeave", "OnLeave Options.lua:1438", GameTooltip_Hide)
+                ns.Hook("Hook Options.lua:1439", profileRow, "Refresh", function(self)
                     local flbis = Source() == "flbis"
                     self.dropdown:SetAlpha(flbis and 0.35 or 1)
                     edit:SetShown(Source() == "mui")
                 end)
                 -- Source, scale and profile also change in the weights window (both can be open) and
                 -- through Pawn or FLBiS; the source row names the profile in use while it falls back
-                ns.Hook("Hook Options.lua:1448", ns, "WeightsChanged", function()
+                ns.Hook("Hook Options.lua:1446", ns, "WeightsChanged", function()
                     if page:IsVisible() then page:Refresh() end
                 end)
             end
             -- rating off: the rows below it don't apply, so they grey out
             for _, row in ipairs(ratingRows) do
-                ns.Hook("Hook Options.lua:1454", row, "Refresh", function(self)
+                ns.Hook("Hook Options.lua:1452", row, "Refresh", function(self)
                     local off = ns.UpgradeMode() == "off" or (self == ratingRows.rank and ns.UpgradeSimple())
                     self:SetAlpha(off and 0.35 or 1)
                 end)
@@ -1687,7 +1687,7 @@ local PAGES = {
                     box:SetSize(w, TILE_H)
                 end
             end
-            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1692", LayoutTiles)
+            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1690", LayoutTiles)
             if tiles:GetWidth() > 0 then LayoutTiles(tiles, tiles:GetWidth()) end
             -- left column: mUI's modules, below them the integrations
             local ownHeader = page:AddHeader(L["From mUI"])
@@ -1725,7 +1725,7 @@ local PAGES = {
                         cell:SetWordWrap(false)
                         cells[i] = cell
                     end
-                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1730", function(_, width)
+                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1728", function(_, width)
                         for i, cell in ipairs(cells) do
                             cell:ClearAllPoints()
                             cell:SetPoint("LEFT", row, "LEFT", 8 + (width - 16) * COLUMNS[i], 0)
@@ -2355,12 +2355,12 @@ local function Tile(parent, area, onClick)
                 title:SetPoint("RIGHT", -10, 0)
             end
         end
-        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2360", Update)
-        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2361", Update)
+        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2358", Update)
+        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2359", Update)
     end
-    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2363", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2364", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
-    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2365", onClick)
+    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2361", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2362", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
+    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2363", onClick)
     return tile
 end
 
@@ -2395,13 +2395,13 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
     current:SetWordWrap(false)
     local arrow = UI.Icon(holder, "ChevronDown", 14, UI.ACCENT)
     arrow:SetPoint("RIGHT", -5, 0)
-    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2400", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2398", function(self)
         bg:SetColorTexture(unpack(UI.HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(caption, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2406", function()
+    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2404", function()
         bg:SetColorTexture(unpack(UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -2412,7 +2412,7 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
             if item.value == value then current:SetText(item.label) end
         end
     end
-    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2417", function()
+    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2415", function()
         GameTooltip:Hide()
         UI.OpenList(holder, items(), get(), function(value)
             set(value)
@@ -2432,8 +2432,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2437", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2438", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2435", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2436", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIOptions") -- Esc closes
@@ -2474,9 +2474,9 @@ local function CreateWindow()
     back.text = UI.Text(back, 12, "LEFT", UI.ACCENT)
     back.text:SetPoint("LEFT")
     back.text:SetText("← " .. L["Start"])
-    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2479", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
-    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2480", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(back, "OnClick", "OnClick Options.lua:2481", ShowStart)
+    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2477", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
+    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2478", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(back, "OnClick", "OnClick Options.lua:2479", ShowStart)
     local slash = UI.Text(window.areaHeader, 12, "LEFT", UI.MUTED)
     slash:SetPoint("LEFT", back, "RIGHT", 2, 0)
     slash:SetText("/")
@@ -2506,11 +2506,11 @@ local function CreateWindow()
                 end
             end
             window:SetHeight(COLLAPSED_HEIGHT)
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2511", function(self)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2509", function(self)
                 self:SetAlpha(self:IsMouseOver() and 1 or COLLAPSED_ALPHA)
             end)
         else
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2515", nil)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2513", nil)
             window:SetAlpha(1)
             if fullHeight then window:SetHeight(fullHeight) end
             for _, child in ipairs(hiddenChildren) do child:Show() end
@@ -2521,12 +2521,12 @@ local function CreateWindow()
     window.SetCollapsed = SetCollapsed
     window.IsCollapsed = function() return collapsed end
     collapse = UI.IconButton(window, "Minus", function() SetCollapsed(not collapsed) end, 24)
-    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2526", function(self)
+    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2524", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(collapsed and L["Expand"] or L["Collapse"])
         GameTooltip:Show()
     end)
-    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2531", function() GameTooltip:Hide() end)
+    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2529", function() GameTooltip:Hide() end)
     collapse:Hide()
 
     -- one preview for everything for now (Core/Preview.lua); collapsing only while it runs
@@ -2625,7 +2625,7 @@ local function CreateWindow()
         b.text = UI.Text(b, 11, "CENTER")
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(size[2])
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2630", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2628", function()
             ns.Preview.SetGroupKind(size[1])
             window.UpdatePreviewPanel()
         end)
@@ -2648,7 +2648,7 @@ local function CreateWindow()
         b:SetWidth(16 + 7 + text:GetUnboundedStringWidth() + 4)
         b:SetPoint("TOPLEFT", sizeButtons[1], "BOTTOMLEFT", x, -12)
         x = x + b:GetWidth() + 16
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2653", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2651", function()
             local options = ns.Preview.Options()
             ns.Preview.SetOption(option[1], not options[option[1]])
             window.UpdatePreviewPanel()
@@ -2672,7 +2672,7 @@ local function CreateWindow()
         runButton.Text:SetText(ns.Preview.IsActive() and L["Stop preview"] or L["Start preview"])
     end
     window.previewPanel, window.previewChevron = panel, chevron
-    ns.HookScript(window, "OnHide", "OnHide Options.lua:2677", function() panel:Hide() end)
+    ns.HookScript(window, "OnHide", "OnHide Options.lua:2675", function() panel:Hide() end)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -2878,7 +2878,7 @@ local function CreateWindow()
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(L[view == "essentials" and "Essentials" or view == "comfort" and "Comfort" or "Complete"])
         b:SetPoint("LEFT", (i - 1) * 82, 0)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2883", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2881", function()
             if ViewRank() == i then return end
             ns.root.settingsView = view
             ns.root.settingsAll = nil
@@ -2946,7 +2946,7 @@ local function CreateWindow()
             if item.label == hit.label and item.row then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2951", 0, function()
+        ns.After("Timer Options.lua:2949", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2956,7 +2956,7 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2961", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2959", 1.6, function() glow:Hide() end)
         end)
     end
     local function ResultRow(i)
@@ -2972,9 +2972,9 @@ local function CreateWindow()
         b.name:SetPoint("LEFT", 10, 0)
         b.name:SetPoint("RIGHT", b.place, "LEFT", -12, 0)
         b.name:SetWordWrap(false)
-        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2977", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
-        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2978", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2979", function(self) if self.hit then Jump(self.hit) end end)
+        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2975", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
+        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2976", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2977", function(self) if self.hit then Jump(self.hit) end end)
         resultRows[i] = b
         return b
     end
@@ -3012,7 +3012,7 @@ local function CreateWindow()
         for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
         noResult:SetShown(#hits == 0)
     end
-    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:3017", RunSearch) -- Hook: the clear X listens to the same script
+    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:3015", RunSearch) -- Hook: the clear X listens to the same script
     -- The search needs every page built (their rows are the index): built all at once on the first
     -- letter it cost ~290 ms (measured 07.12.2026). After the window opens they are built in the
     -- background instead, one page per frame.
@@ -3035,7 +3035,7 @@ local function CreateWindow()
     end)
     window.WarmPages = function() warmQueue = nil warm:Show() end
     ns.HookScript(warm, "OnHide", "OnHide Options.lua:warm", function() warmQueue = nil end)
-    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:3040", function(self) self:SetText("") self:ClearFocus() end)
+    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:3038", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
@@ -3055,9 +3055,9 @@ local function CreateWindow()
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
         -- at the very bottom of the window (Benny), above the reload bar's place
         if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
-        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:3060", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:3061", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
-        ns.SetScript(link, "OnClick", "OnClick Options.lua:3062", function()
+        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:3058", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:3059", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(link, "OnClick", "OnClick Options.lua:3060", function()
             if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
@@ -3071,8 +3071,8 @@ local function CreateWindow()
                 link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:3076", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:3077", function() ns.After("Timer Options.lua:3077", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:3074", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:3075", function() ns.After("Timer Options.lua:3075", 0, Update) end)
         end
         prev = link
     end
@@ -3127,29 +3127,29 @@ local function CreateWindow()
         copy:SetFocus()
         copy:HighlightText()
     end
-    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3132", function() Hover(true) end)
-    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3133", function() Hover(false) end)
-    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3134", function() if pop:IsShown() then pop:Hide() else Open() end end)
+    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3130", function() Hover(true) end)
+    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3131", function() Hover(false) end)
+    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3132", function() if pop:IsShown() then pop:Hide() else Open() end end)
     -- typing can't change the address; Esc or a click elsewhere closes the panel
-    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3136", function(self, user)
+    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3134", function(self, user)
         if user then self:SetText(DISCORD) self:HighlightText() end
     end)
-    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3139", function()
+    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3137", function()
         if not (popClose:IsMouseOver() or discord:IsMouseOver()) then pop:Hide() end
     end)
-    ns.HookScript(start, "OnHide", "OnHide Options.lua:3142", function() pop:Hide() end)
+    ns.HookScript(start, "OnHide", "OnHide Options.lua:3140", function() pop:Hide() end)
     -- the window fits the start page (areas scroll their content)
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:3147", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3145", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3154", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3152", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3158,12 +3158,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3163", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3161", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3168", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3166", function() menuWasShown = nil end)
     window:Hide()
 end
 

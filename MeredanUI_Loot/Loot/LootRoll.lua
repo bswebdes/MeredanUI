@@ -367,7 +367,7 @@ local function PlaceDefault()
     ns.PlaceFromCenter(holder, "TOP", 0, cy * 0.55)
 end
 
-ns:On("PLAYER_LOGIN", "LootRoll.lua:371", function()
+ns:On("PLAYER_LOGIN", "LootRoll.lua:370", function()
     if not Enabled() then return end
     holder = CreateFrame("Frame", "MeredanUILootRolls", UIParent)
     holder:SetSize(ns.Snap(WIDTH), ns.Snap(HEIGHT))
@@ -378,9 +378,9 @@ ns:On("PLAYER_LOGIN", "LootRoll.lua:371", function()
     HideBlizzard()
     for _, demo in ipairs(DEMO) do C_Item.RequestLoadItemDataByID(demo.item) end -- preload names for the demo
 
-    ns:On("START_LOOT_ROLL", "LootRoll.lua:382", function(_, rollID, duration) AddRoll(rollID, duration) end)
-    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:383", function(_, rollID) RemoveRoll(rollID) end)
-    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:384", RemoveAll)
+    ns:On("START_LOOT_ROLL", "LootRoll.lua:381", function(_, rollID, duration) AddRoll(rollID, duration) end)
+    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:382", function(_, rollID) RemoveRoll(rollID) end)
+    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:383", RemoveAll)
     -- rolls already in progress (e.g. after /reload)
     for _, rollID in ipairs(GetActiveLootRollIDs and GetActiveLootRollIDs() or {}) do
         AddRoll(rollID, C_Loot.GetLootRollDuration(rollID))

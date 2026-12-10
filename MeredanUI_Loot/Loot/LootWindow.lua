@@ -147,7 +147,7 @@ local function CreateWindow()
     local close = ns.UI.IconButton(window, "Close", function() window:Hide() end, 20)
     close:SetPoint("TOPRIGHT", -5, -4)
     -- closing ends looting (as Blizzard does)
-    ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:152", function()
+    ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:150", function()
         StaticPopup_Hide("CONFIRM_LOOT_DISTRIBUTION")
         CloseLoot()
     end)
@@ -195,7 +195,7 @@ end
 
 -- Loot events ------------------------------------------------------------------------------
 
-ns:On("PLAYER_LOGIN", "LootWindow.lua:200", function()
+ns:On("PLAYER_LOGIN", "LootWindow.lua:198", function()
     if not Enabled() then return end
     CreateWindow()
     -- keep Blizzard's frame from receiving loot events
@@ -204,24 +204,24 @@ ns:On("PLAYER_LOGIN", "LootWindow.lua:200", function()
         LootFrame:UnregisterEvent("LOOT_CLOSED")
     end
 
-    ns:On("LOOT_OPENED", "LootWindow.lua:209", function(_, autoLoot)
+    ns:On("LOOT_OPENED", "LootWindow.lua:207", function(_, autoLoot)
         if autoLoot then
             -- auto loot takes everything: only show what is left afterwards
-            ns.After("Timer LootWindow.lua:212", 0.3, function()
+            ns.After("Timer LootWindow.lua:210", 0.3, function()
                 if GetNumLootItems() > 0 then Open(true) end
             end)
         else
             Open(false)
         end
     end)
-    ns:On("LOOT_SLOT_CLEARED", "LootWindow.lua:219", function()
+    ns:On("LOOT_SLOT_CLEARED", "LootWindow.lua:217", function()
         if window:IsShown() and Layout() == 0 then window:Hide() end
     end)
-    ns:On("LOOT_SLOT_CHANGED", "LootWindow.lua:222", function() if window:IsShown() then Layout() end end)
-    ns:On("LOOT_CLOSED", "LootWindow.lua:223", function()
-        ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:224", nil) -- loot already closed: avoid a second CloseLoot
+    ns:On("LOOT_SLOT_CHANGED", "LootWindow.lua:220", function() if window:IsShown() then Layout() end end)
+    ns:On("LOOT_CLOSED", "LootWindow.lua:221", function()
+        ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:222", nil) -- loot already closed: avoid a second CloseLoot
         window:Hide()
-        ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:226", function()
+        ns.SetScript(window, "OnHide", "OnHide LootWindow.lua:224", function()
             StaticPopup_Hide("CONFIRM_LOOT_DISTRIBUTION")
             CloseLoot()
         end)

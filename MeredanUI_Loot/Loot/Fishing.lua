@@ -313,7 +313,7 @@ local function Chip(parent, label, onClick)
     local hover = c:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.05)
-    ns.SetScript(c, "OnClick", "OnClick Fishing.lua:318", function()
+    ns.SetScript(c, "OnClick", "OnClick Fishing.lua:316", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         onClick()
     end)
@@ -591,13 +591,13 @@ local function CreateWindow()
     pages.log = CreateFrame("Frame", nil, window)
     pages.log:SetAllPoints()
     CreateLog(pages.log)
-    ns.HookScript(window, "OnShow", "OnShow Fishing.lua:596", function(self)
+    ns.HookScript(window, "OnShow", "OnShow Fishing.lua:594", function(self)
         ns.ResetWindowPosition(self, "fishing", true)
         Select(tab)
     end)
-    ns.HookScript(window, "OnHide", "OnHide Fishing.lua:600", function() SyncOverlays() end)
+    ns.HookScript(window, "OnHide", "OnHide Fishing.lua:598", function() SyncOverlays() end)
     -- overlays sit at fixed coordinates: follow when the window was dragged
-    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:602", function(self)
+    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:600", function(self)
         local x, y = self:GetLeft(), self:GetTop()
         if x and (x ~= self.muiLastX or y ~= self.muiLastY) then
             self.muiLastX, self.muiLastY = x, y
@@ -606,7 +606,7 @@ local function CreateWindow()
     end)
     -- lure timer and per-hour rate tick while open
     local elapsed = 0
-    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:611", function(_, delta)
+    ns.HookOnUpdate(window, "OnUpdate Fishing.lua:609", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 1 then return end
         elapsed = 0
@@ -621,7 +621,7 @@ function F.Refresh()
     local zone = demo and "Westfall" or MapName(MapID())
     window.npcTitle:SetText(s.catches > 0 and (zone .. "  ·  " .. L["%d catches"]:format(s.catches)) or zone)
     if tab == "bag" then RefreshBag(pages.bag) else RefreshLog(pages.log) end
-    ns.After("Timer Fishing.lua:626", 0, SyncOverlays) -- after layout, so visibility is known
+    ns.After("Timer Fishing.lua:624", 0, SyncOverlays) -- after layout, so visibility is known
 end
 
 function F.Show()
@@ -646,10 +646,10 @@ local function CheckPole()
     elseif not has and hadPole and window then window:Hide() end
     hadPole = has
 end
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Fishing.lua:651", function(_, slot) if slot == POLE_SLOT then CheckPole() end end)
-ns:On("PLAYER_ENTERING_WORLD", "Fishing.lua:652", function() ns.After("Timer Fishing.lua:652", 1, CheckPole) end)
-ns:On("BAG_UPDATE_DELAYED", "Fishing.lua:653", function() if window and window:IsShown() then F.Refresh() end end)
-ns:On("UNIT_INVENTORY_CHANGED", "Fishing.lua:654", function(_, unit) if unit == "player" and window and window:IsShown() then F.Refresh() end end)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Fishing.lua:649", function(_, slot) if slot == POLE_SLOT then CheckPole() end end)
+ns:On("PLAYER_ENTERING_WORLD", "Fishing.lua:650", function() ns.After("Timer Fishing.lua:650", 1, CheckPole) end)
+ns:On("BAG_UPDATE_DELAYED", "Fishing.lua:651", function() if window and window:IsShown() then F.Refresh() end end)
+ns:On("UNIT_INVENTORY_CHANGED", "Fishing.lua:652", function(_, unit) if unit == "player" and window and window:IsShown() then F.Refresh() end end)
 
 -- Double right-click casts Fishing (Comfort) ------------------------------------------------------
 -- Like NaowhForever/EllesmereUI: the second right press on the open world binds BUTTON2 to a secure
@@ -677,7 +677,7 @@ local function Caster()
     caster:RegisterForClicks("AnyUp")
     caster:SetAttribute("useOnKeyDown", false)
     caster:SetAttribute("type", "spell")
-    ns.SetScript(caster, "PostClick", "PostClick Fishing.lua:682", function() ns.After("Timer Fishing.lua:682", 0, Disarm) end)
+    ns.SetScript(caster, "PostClick", "PostClick Fishing.lua:680", function() ns.After("Timer Fishing.lua:680", 0, Disarm) end)
     return caster
 end
 
@@ -716,11 +716,11 @@ local function OnRightDown()
     armRun = armRun + 1
     local run = armRun
     SetOverrideBindingClick(clickOwner, true, "BUTTON2", "MeredanUIFishingCast")
-    ns.After("Timer Fishing.lua:721", HOLD, function() if run == armRun then Disarm() end end)
+    ns.After("Timer Fishing.lua:719", HOLD, function() if run == armRun then Disarm() end end)
 end
 
-ns:On("GLOBAL_MOUSE_DOWN", "Fishing.lua:724", function(_, button) if button == "RightButton" then OnRightDown() end end)
-ns:On("PLAYER_REGEN_DISABLED", "Fishing.lua:725", function() if clickOwner then ClearOverrideBindings(clickOwner) end end)
+ns:On("GLOBAL_MOUSE_DOWN", "Fishing.lua:722", function(_, button) if button == "RightButton" then OnRightDown() end end)
+ns:On("PLAYER_REGEN_DISABLED", "Fishing.lua:723", function() if clickOwner then ClearOverrideBindings(clickOwner) end end)
 
 -- Fishing key (#40): one key bound in Blizzard's key bindings ("Fishing: cast / reel in") casts
 -- Fishing; while the line is out the same key is overridden with Blizzard's own "Interact with
@@ -758,15 +758,15 @@ local function SoftInteract(on)
     ns.LookCVar("softTargetInteract", on and "3" or nil)
     ns.LookCVar("SoftTargetInteractRange", on and "30" or nil)
 end
-ns:On("PLAYER_LOGIN", "Fishing.lua:763", UpdateFishingKey)
-ns:On("SPELLS_CHANGED", "Fishing.lua:764", UpdateFishingKey)
-ns:On("UNIT_SPELLCAST_CHANNEL_START", "Fishing.lua:765", function(_, unit, _, spellID)
+ns:On("PLAYER_LOGIN", "Fishing.lua:761", UpdateFishingKey)
+ns:On("SPELLS_CHANGED", "Fishing.lua:762", UpdateFishingKey)
+ns:On("UNIT_SPELLCAST_CHANNEL_START", "Fishing.lua:763", function(_, unit, _, spellID)
     if unit == "player" and IsFishingCast(spellID) then ReelKeys(true) end
 end)
-ns:On("UNIT_SPELLCAST_CHANNEL_STOP", "Fishing.lua:768", function(_, unit, _, spellID)
+ns:On("UNIT_SPELLCAST_CHANNEL_STOP", "Fishing.lua:766", function(_, unit, _, spellID)
     if unit == "player" and IsFishingCast(spellID) then ReelKeys(false) end
 end)
-ns:On("PLAYER_REGEN_DISABLED", "Fishing.lua:771", function() if keyOwner then ClearOverrideBindings(keyOwner) end end)
+ns:On("PLAYER_REGEN_DISABLED", "Fishing.lua:769", function() if keyOwner then ClearOverrideBindings(keyOwner) end end)
 local poleSoft
 local function UpdateSoftInteract()
     if not ns.IS_FOREVER then return end
@@ -775,9 +775,9 @@ local function UpdateSoftInteract()
     poleSoft = want
     ns.AfterCombat(function() SoftInteract(want) end)
 end
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Fishing.lua:780", function(_, slot) if slot == POLE_SLOT then UpdateSoftInteract() end end)
-ns:On("PLAYER_ENTERING_WORLD", "Fishing.lua:781", function() ns.After("Timer Fishing.lua:781", 1, UpdateSoftInteract) end)
-ns:On("UPDATE_BINDINGS", "Fishing.lua:782", UpdateSoftInteract)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Fishing.lua:778", function(_, slot) if slot == POLE_SLOT then UpdateSoftInteract() end end)
+ns:On("PLAYER_ENTERING_WORLD", "Fishing.lua:779", function() ns.After("Timer Fishing.lua:779", 1, UpdateSoftInteract) end)
+ns:On("UPDATE_BINDINGS", "Fishing.lua:780", UpdateSoftInteract)
 
 -- Preview (/mui t) ------------------------------------------------------------------------------
 

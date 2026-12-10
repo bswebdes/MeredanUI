@@ -60,7 +60,7 @@ local function OnHistory(editBox, key)
     if key ~= "UP" and key ~= "DOWN" then return end
     local prefix = Prefix()
     if not prefix or Locked() then return end
-    ns.After("Timer Chat.lua:52", 0, function()
+    ns.After("Timer Chat.lua:63", 0, function()
         local text = editBox:GetText() or ""
         if StartsWith(text, prefix) then editBox:SetText(text:sub(#prefix + 1)) end
     end)
@@ -212,7 +212,7 @@ local function RestoreChat()
 end
 
 for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA" }) do
-    ns:On(event, "Chat.lua:204", function() if pendingRestore then RestoreChat() end end)
+    ns:On(event, "Chat.lua:215", function() if pendingRestore then RestoreChat() end end)
 end
 
 -- Incoming "(Name): text" -> tint Name in the sender's class color.
@@ -264,20 +264,20 @@ local function LocalizeTabNames()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Chat.lua:256", function()
+ns:On("PLAYER_LOGIN", "Chat.lua:267", function()
     LocalizeTabNames()
     local count = Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows or NUM_CHAT_WINDOWS
     for i = 1, count do
         local editBox = _G["ChatFrame" .. i .. "EditBox"]
         if editBox then
-            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:262", FixSpellLinks)
-            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:262", RecordSent) -- before OnKeyDown adds the nickname
-            ns.HookScript(editBox, "OnArrowPressed", "OnArrowPressed Chat.lua:263", OnArrow)
-            ns.HookScript(editBox, "OnHide", "OnHide Chat.lua:264", ResetHistoryPos)
-            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:265", OnKeyDown)
-            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:266", OnHistory)
-            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:267", RememberChat)
-            if editBox.UpdateHeader then ns.Hook("Hook Chat.lua:268", editBox, "UpdateHeader", ShortHeader) end
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:273", FixSpellLinks)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:274", RecordSent) -- before OnKeyDown adds the nickname
+            ns.HookScript(editBox, "OnArrowPressed", "OnArrowPressed Chat.lua:275", OnArrow)
+            ns.HookScript(editBox, "OnHide", "OnHide Chat.lua:276", ResetHistoryPos)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:277", OnKeyDown)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:278", OnHistory)
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:279", RememberChat)
+            if editBox.UpdateHeader then ns.Hook("Hook Chat.lua:280", editBox, "UpdateHeader", ShortHeader) end
         end
     end
     local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
@@ -295,5 +295,5 @@ ns:On("PLAYER_LOGIN", "Chat.lua:256", function()
         end
         return true
     end)
-    ns.After("Timer Chat.lua:286", 2, RestoreChat) -- after Blizzard's own chat setup
+    ns.After("Timer Chat.lua:298", 2, RestoreChat) -- after Blizzard's own chat setup
 end)

@@ -169,8 +169,8 @@ local function TargetButton(button)
     local glow = overlay:CreateTexture(nil, "OVERLAY")
     glow:SetAllPoints()
     glow:SetColorTexture(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.18)
-    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:173", function() SlotTooltip(button) end)
-    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:174", function() GameTooltip:Hide() end)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:172", function() SlotTooltip(button) end)
+    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:173", function() GameTooltip:Hide() end)
     overlay:Hide()
     targets[button] = overlay
     return overlay
@@ -212,7 +212,7 @@ local function CreateFlyout()
     ns.RuneFrame(flyout, { small = true })
     flyout.buttons = {}
     flyout:EnableMouse(true)
-    ns.SetOnUpdate(flyout, "OnUpdate Doll.lua:216", function(self)
+    ns.SetOnUpdate(flyout, "OnUpdate Doll.lua:215", function(self)
         if not self:IsMouseOver(8, -8, -8, 8) and not (self.owner and self.owner:IsMouseOver())
             and not (self.owner and self.owner.arrow and self.owner.arrow:IsMouseOver()) then
             self:Hide()
@@ -248,13 +248,13 @@ local function FlyoutButton(i)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.15)
-    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:252", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:251", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.setTooltip then self.setTooltip() else GameTooltip:SetText(self.label or "", 1, 1, 1) end
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:257", function() GameTooltip:Hide() end)
-    ns.SetScript(button, "OnClick", "OnClick Doll.lua:258", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:256", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnClick", "OnClick Doll.lua:257", function(self)
         if InCombatLockdown() and not (INVSLOTS_EQUIPABLE_IN_COMBAT and INVSLOTS_EQUIPABLE_IN_COMBAT[flyout.owner.slot]) then
             UIErrorsFrame:AddMessage(ERR_CLIENT_LOCKED_OUT, 1, 0.1, 0.1)
             return
@@ -342,20 +342,20 @@ local function CreateModel(parent)
     model.zoom = 1
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
-    ns.SetScript(model, "OnMouseDown", "OnMouseDown Doll.lua:347", function(self) self.dragX = GetCursorPosition() end)
-    ns.SetScript(model, "OnMouseUp", "OnMouseUp Doll.lua:348", function(self) self.dragX = nil end)
-    ns.SetOnUpdate(model, "OnUpdate Doll.lua:349", function(self)
+    ns.SetScript(model, "OnMouseDown", "OnMouseDown Doll.lua:345", function(self) self.dragX = GetCursorPosition() end)
+    ns.SetScript(model, "OnMouseUp", "OnMouseUp Doll.lua:346", function(self) self.dragX = nil end)
+    ns.SetOnUpdate(model, "OnUpdate Doll.lua:347", function(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self:SetFacing(self:GetFacing() + (x - self.dragX) * 0.012)
         self.dragX = x
     end)
-    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Doll.lua:355", function(self, delta)
+    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Doll.lua:353", function(self, delta)
         self.zoom = math.min(math.max(self.zoom - delta * 0.1, 0.5), 1.4)
         self:SetCamDistanceScale(self.zoom)
     end)
     -- Dropping an item on the model equips it
-    ns.SetScript(model, "OnReceiveDrag", "OnReceiveDrag Doll.lua:360", function()
+    ns.SetScript(model, "OnReceiveDrag", "OnReceiveDrag Doll.lua:358", function()
         if C_PaperDollInfo.CanAutoEquipCursorItem() then AutoEquipCursorItem() end
     end)
     return model
@@ -389,16 +389,16 @@ local function CreateStats(parent)
         chip.color:SetPoint("LEFT", 7, 0)
         chip.text = UI.Text(chip, 12, "LEFT")
         chip.text:SetPoint("LEFT", chip.color, "RIGHT", 6, 0)
-        ns.SetScript(chip, "OnEnter", "OnEnter Doll.lua:394", function(self)
+        ns.SetScript(chip, "OnEnter", "OnEnter Doll.lua:392", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.name or "", 1, 1, 1)
             if self.tip then GameTooltip:AddLine(self.tip, 0.8, 0.8, 0.8, true) end
             GameTooltip:Show()
         end)
-        ns.SetScript(chip, "OnLeave", "OnLeave Doll.lua:400", function() GameTooltip:Hide() end)
+        ns.SetScript(chip, "OnLeave", "OnLeave Doll.lua:398", function() GameTooltip:Hide() end)
         frame.resist[i] = chip
     end
-    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged Doll.lua:403", function(self, width)
+    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged Doll.lua:401", function(self, width)
         local w = (width - 4 * 6) / 5
         for i, chip in ipairs(self.resist) do
             chip:ClearAllPoints()
@@ -422,13 +422,13 @@ local function StatRow(frame, i)
     row.label = UI.Text(row, 13, "LEFT")
     row.value = UI.Text(row, 13, "RIGHT")
     row.value:SetPoint("RIGHT", -STAT_INSET, 0)
-    ns.SetScript(row, "OnEnter", "OnEnter Doll.lua:427", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Doll.lua:425", function(self)
         if not self.tip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         self.tip()
         GameTooltip:Show()
     end)
-    ns.SetScript(row, "OnLeave", "OnLeave Doll.lua:433", function()
+    ns.SetScript(row, "OnLeave", "OnLeave Doll.lua:431", function()
         GameTooltip:SetMinimumWidth(0) -- long explanations set one (Stats.lua Tip)
         GameTooltip:Hide()
     end)
@@ -575,12 +575,12 @@ local function CreateSets(parent)
     local function Button(icon, tip, onClick, color)
         local b = UI.IconButton(frame, icon, onClick, 30)
         if color then b.icon:SetVertexColor(unpack(color)) end
-        ns.HookScript(b, "OnEnter", "OnEnter Doll.lua:580", function(self)
+        ns.HookScript(b, "OnEnter", "OnEnter Doll.lua:578", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(tip, 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.HookScript(b, "OnLeave", "OnLeave Doll.lua:585", function(self)
+        ns.HookScript(b, "OnLeave", "OnLeave Doll.lua:583", function(self)
             GameTooltip:Hide()
             if color then self.icon:SetVertexColor(unpack(color)) end
         end)
@@ -917,7 +917,7 @@ local function Create(frame)
     petInfo.happy:SetPoint("TOPLEFT")
     local happyHit = CreateFrame("Frame", nil, petInfo)
     happyHit:SetAllPoints(petInfo.happy)
-    ns.SetScript(happyHit, "OnEnter", "OnEnter Doll.lua:922", function(self)
+    ns.SetScript(happyHit, "OnEnter", "OnEnter Doll.lua:920", function(self)
         local level, damage, loyaltyRate = C_PetInfo.GetPetHappiness()
         if not level or issecretvalue(level) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -932,7 +932,7 @@ local function Create(frame)
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(happyHit, "OnLeave", "OnLeave Doll.lua:937", function() GameTooltip:Hide() end)
+    ns.SetScript(happyHit, "OnLeave", "OnLeave Doll.lua:935", function() GameTooltip:Hide() end)
     petInfo.line = UI.Text(petInfo, 13, "LEFT")
     petInfo.line:SetPoint("LEFT", petInfo.happy, "RIGHT", 8, 0)
     petInfo.loyalty = UI.Text(petInfo, 12, "RIGHT", UI.MUTED)
@@ -970,14 +970,14 @@ local function Create(frame)
         button.active = ns.AddBorder(button, true, 2)
         for _, edge in ipairs(button.active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
         button.def = def
-        ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:975", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:973", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(def.tip(), 1, 1, 1)
             if not SubAvailable(def.key) then GameTooltip:AddLine(Char.G("ERR_NO_PET", "No pet"), 1, 0.3, 0.3) end
             GameTooltip:Show()
         end)
-        ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:981", function() GameTooltip:Hide() end)
-        ns.SetScript(button, "OnClick", "OnClick Doll.lua:982", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:979", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Doll.lua:980", function()
             if not SubAvailable(def.key) then return end
             sub = def.key
             Char.Refresh()
@@ -997,13 +997,13 @@ local function Create(frame)
     }
     -- Poll for targeting spells while the tab is open (every 0.1 s, a single call)
     local elapsed = 0
-    ns.HookOnUpdate(frame, "OnUpdate Doll.lua:1002", function(_, delta)
+    ns.HookOnUpdate(frame, "OnUpdate Doll.lua:1000", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.1 then return end
         elapsed = 0
         UpdateTargets()
     end)
-    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1008", HideTargets)
+    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1006", HideTargets)
 end
 
 Char.AddTab({
@@ -1026,9 +1026,9 @@ Char.AddTab({
 })
 
 -- Entering combat: hide secure overlays while still allowed (fires before lockdown)
-ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1031", HideTargets)
+ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1029", HideTargets)
 
 -- Reload the model when appearance changes (shapeshift, gear)
-ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1034", function(_, unit)
+ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1032", function(_, unit)
     if view and view:IsVisible() and (unit == "player" or unit == "pet") and view.model.unit == unit then ShowUnit(unit) end
 end)
