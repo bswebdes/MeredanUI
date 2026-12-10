@@ -44,6 +44,17 @@ local function OnKeyDown(editBox, key)
     editBox:SetText((prefix .. text):sub(1, MAX_LENGTH))
 end
 
+-- Forever names ranked spell links "[Thunder Clap (Rank 3)]", but the server only accepts the plain
+-- name and sends the link as bare text. Drop the rank from spell links on Enter; the tooltip still
+-- shows it.
+local function FixSpellLinks(editBox, key)
+    if key ~= "ENTER" and key ~= "NUMPADENTER" then return end
+    local text = editBox:GetText() or ""
+    if text:sub(1, 1) == "/" or not text:find("|Hspell:", 1, true) then return end
+    local fixed = text:gsub("(|Hspell:[^|]*|h%[[^%]]-) %([^%(%)]-%d+%)(%]|h)", "%1%2")
+    if fixed ~= text then editBox:SetText(fixed) end
+end
+
 -- Strip the nickname from messages recalled via history (up/down arrow).
 local function OnHistory(editBox, key)
     if key ~= "UP" and key ~= "DOWN" then return end
@@ -259,6 +270,7 @@ ns:On("PLAYER_LOGIN", "Chat.lua:256", function()
     for i = 1, count do
         local editBox = _G["ChatFrame" .. i .. "EditBox"]
         if editBox then
+            ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:262", FixSpellLinks)
             ns.HookScript(editBox, "OnKeyDown", "OnKeyDown Chat.lua:262", RecordSent) -- before OnKeyDown adds the nickname
             ns.HookScript(editBox, "OnArrowPressed", "OnArrowPressed Chat.lua:263", OnArrow)
             ns.HookScript(editBox, "OnHide", "OnHide Chat.lua:264", ResetHistoryPos)
