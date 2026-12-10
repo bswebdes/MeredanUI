@@ -1123,7 +1123,7 @@ local function Setup()
         land:SetShown(show)
         icon:SetVertexColor(unpack(pending and ns.UI.ACCENT or ns.UI.TEXT))
     end
-    ns.SetScript(land, "OnClick", "OnClick ActionBars.lua:1114", function()
+    ns.SetScript(land, "OnClick", "OnClick ActionBars.lua:1126", function()
         if pending then return end
         if UnitOnTaxi("player") then
             TaxiRequestEarlyLanding()
@@ -1133,7 +1133,7 @@ local function Setup()
             VehicleExit()
         end
     end)
-    ns.SetScript(land, "OnEnter", "OnEnter ActionBars.lua:1124", function(self)
+    ns.SetScript(land, "OnEnter", "OnEnter ActionBars.lua:1136", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if UnitOnTaxi("player") then
             GameTooltip_SetTitle(GameTooltip, TAXI_CANCEL)
@@ -1143,13 +1143,13 @@ local function Setup()
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(land, "OnLeave", "OnLeave ActionBars.lua:1134", GameTooltip_Hide)
+    ns.SetScript(land, "OnLeave", "OnLeave ActionBars.lua:1146", GameTooltip_Hide)
     -- Blizzard's events for its button, plus taxi start/end; state settles after the event
-    local function QueueLand() ns.After("Timer ActionBars.lua:1136", 0, UpdateLand) end
+    local function QueueLand() ns.After("Timer ActionBars.lua:1148", 0, UpdateLand) end
     for _, event in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_MULTI_CAST_ACTIONBAR", "UNIT_ENTERED_VEHICLE",
         "UNIT_EXITED_VEHICLE", "VEHICLE_UPDATE", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED",
         "UPDATE_OVERRIDE_ACTIONBAR", "PLAYER_ENTERING_WORLD" }) do
-        ns:On(event, "ActionBars.lua:1140", QueueLand)
+        ns:On(event, "ActionBars.lua:1152", QueueLand)
     end
     UpdateLand()
 
@@ -1159,15 +1159,15 @@ local function Setup()
     SkinExtraButtons()
 end
 
-ns:On("UPDATE_BINDINGS", "ActionBars.lua:1150", UpdateBindings)
-ns:On("CVAR_UPDATE", "ActionBars.lua:1151", function(_, name) if name == "ActionButtonUseKeyHeldSpell" then UpdateBindings() end end)
+ns:On("UPDATE_BINDINGS", "ActionBars.lua:1162", UpdateBindings)
+ns:On("CVAR_UPDATE", "ActionBars.lua:1163", function(_, name) if name == "ActionButtonUseKeyHeldSpell" then UpdateBindings() end end)
 -- Mouseover healing: Blizzard's toggle (Options > Combat) follows the mUI setting
 function ns.ApplyMouseoverCast()
     if GetCVar("enableMouseoverCast") == nil then return end
     SetCVar("enableMouseoverCast", ns.db.mouseoverHeal and "1" or "0")
 end
 
-ns:On("PLAYER_LOGIN", "ActionBars.lua:1158", function()
+ns:On("PLAYER_LOGIN", "ActionBars.lua:1170", function()
     if ns.db.mouseoverHeal then ns.ApplyMouseoverCast() end -- off: don't override Blizzard's own choice
     -- Cooldown numbers are part of the mUI look: keep Blizzard's toggle on.
     ns.LookCVar("countdownForCooldowns", "1")
