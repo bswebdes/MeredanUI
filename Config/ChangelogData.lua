@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.9", items = {
+        "Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen",
+    } },
     { version = "v0.9.8", items = {
         "Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden",
     } },
@@ -25,12 +28,5 @@ ns.CHANGELOG = {
     { version = "v0.9.4", items = {
         "Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls",
         "Settings: features that are still being tested carry a BETA label",
-    } },
-    { version = "v0.9.3", items = {
-        "Professions: the recipe has its own Queue line below Create, with \"Add\" for the amount you picked and \"Add all\". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors",
-        "Talents: while you have a free point, the advisor's next talent glows softly around its frame",
-        "World map: the full map also shows places the game only draws under the mouse, like Stormwind on the Elwynn Forest map",
-        "Fixed: role checks caused an \"action blocked\" error. The automatic role confirmation is gone, the game's role check window already picks your current role",
-        "Fixed: raid markers didn't show on friendly nameplates (NPCs and players you can't attack). They now sit above the name",
     } },
 }

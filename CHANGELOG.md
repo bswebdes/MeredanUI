@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.9
+- Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen
+
 ## v0.9.8
 - Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden
 
