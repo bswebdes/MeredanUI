@@ -2,6 +2,14 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.10", items = {
+        "Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more",
+        "Bags: items that start a quest show only the \"!\" on mUI's gold border, without a second yellow frame",
+        "Fonts: the heading font has Cyrillic letters, so Russian names no longer show as boxes",
+        "Dungeon maps: Excavation Site: Wetlands has a soft outline and boss pins with portraits for Saltspine, Shadetooth and the Relic Guardian. Highland Horror is no longer listed, he stands outside in the zone",
+        "Chat: spells with a rank (e.g. Thunder Clap) shift-clicked into chat arrive as links again. The game sent them with the rank in the name, which the server turned into plain text",
+        "Fixed: a stance or form on an action bar started auto attack",
+    } },
     { version = "v0.9.9", items = {
         "Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen",
     } },
@@ -24,9 +32,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.9.5", items = {
         "Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list",
-    } },
-    { version = "v0.9.4", items = {
-        "Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls",
-        "Settings: features that are still being tested carry a BETA label",
     } },
 }
