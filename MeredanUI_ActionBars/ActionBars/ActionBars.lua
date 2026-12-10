@@ -1045,14 +1045,26 @@ local function Setup()
         local parts = { MultiCastSummonSpellButton, MultiCastRecallSpellButton, MultiCastFlyoutFrame }
         for i = 1, 4 do parts[#parts + 1] = _G["MultiCastSlotButton" .. i] end
         for i = 1, 3 do parts[#parts + 1] = _G["MultiCastActionPage" .. i] end
-        for _, part in ipairs(parts) do part:SetParent(totemHolder) end
+        -- Blizzard only hides the bar itself (no totems known, other classes), its buttons stay shown:
+        -- they sit in an inner frame that is shown exactly when Blizzard's bar is
+        local inner = CreateFrame("Frame", nil, totemHolder)
+        inner:SetAllPoints()
+        local function SyncShown()
+            if InCombatLockdown() then return ns.AfterCombat(SyncShown) end
+            inner:SetShown(totemBar:IsShown())
+        end
+        hooksecurefunc(totemBar, "SetShown", SyncShown)
+        hooksecurefunc(totemBar, "Show", SyncShown)
+        hooksecurefunc(totemBar, "Hide", SyncShown)
+        SyncShown()
+        for _, part in ipairs(parts) do part:SetParent(inner) end
         -- XML anchors still point at Blizzard's bar: same offsets, now on the holder
         -- (as MultiCastSummonSpellButton_Update does; the recall button follows the slots)
-        MultiCastSummonSpellButton:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", 3, 3)
+        MultiCastSummonSpellButton:SetPoint("BOTTOMLEFT", inner, "BOTTOMLEFT", 3, 3)
         local x = MultiCastSummonSpellButton:IsShown() and MultiCastSummonSpellButton:GetWidth() + 8 + 3 or 3
-        for i = 1, 3 do _G["MultiCastActionPage" .. i]:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", x, 3) end
-        MultiCastSlotButton1:SetPoint("BOTTOMLEFT", totemHolder, "BOTTOMLEFT", x, 3)
-        MultiCastFlyoutFrame:SetPoint("BOTTOM", totemHolder, "BOTTOM", 0, 0)
+        for i = 1, 3 do _G["MultiCastActionPage" .. i]:SetPoint("BOTTOMLEFT", inner, "BOTTOMLEFT", x, 3) end
+        MultiCastSlotButton1:SetPoint("BOTTOMLEFT", inner, "BOTTOMLEFT", x, 3)
+        MultiCastFlyoutFrame:SetPoint("BOTTOM", inner, "BOTTOM", 0, 0)
         totemBar:SetAlpha(0)
         totemBar:EnableMouse(false)
         -- Blizzard's buttons sit 3 units in from the bar's edge: pull the holder out by that, so
