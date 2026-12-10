@@ -1,0 +1,524 @@
+# forever 1.60.1.70862; era 1.15.9.71313; retail 12.1.7.71401
+# flags: RANGED_SLOT=Attributes_0&0x00000002, NEXT_SWING_ND=Attributes_0&0x00000004, NEXT_SWING=Attributes_0&0x00000400, STOP_ATTACK=Attributes_0&0x00100000, DEBUFF=Attributes_0&0x04000000, STARTS_ATTACK=Attributes_1&0x00000200, NO_THREAT=Attributes_1&0x00000400, AUTO_REPEAT=Attributes_2&0x00000020, NO_SWING_RESET=Attributes_2&0x00020000, STARTS_ATTACK_POST=Attributes_2&0x00100000, NO_INITIAL_THREAT=Attributes_2&0x00400000, RANGED_ATTACK=Attributes_3&0x00008000, AUTO_RANGED=Attributes_4&0x01000000
+# *_diff: +X = flag set there but not in Forever, -X = set in Forever only
+class,spell,rank1_id,ranks,harmful,flags,mechanic,breaks_on_damage,era_diff,retail_diff,suggested
+General,Attack,6603,1,no,,,,same,same,not harmful
+General,Shoot,5019,1,yes,RANGED_SLOT AUTO_REPEAT RANGED_ATTACK,,,+AUTO_RANGED,+AUTO_RANGED,never (auto attack toggle)
+General,Shoot Bow,2480,1,yes,RANGED_SLOT RANGED_ATTACK,,,same,missing,never (auto attack toggle)
+General,Shoot Crossbow,7919,1,yes,RANGED_SLOT RANGED_ATTACK,,,same,missing,never (auto attack toggle)
+General,Shoot Gun,7918,1,yes,RANGED_SLOT RANGED_ATTACK,,,same,missing,never (auto attack toggle)
+General,Throw,2764,1,yes,RANGED_SLOT RANGED_ATTACK,,,same,+STARTS_ATTACK +STARTS_ATTACK_POST,never (auto attack toggle)
+Warrior,Battle Shout,6673,7,no,,,,same,+NO_THREAT,not harmful
+Warrior,Battle Stance,2457,1,no,,,,same,missing,not harmful
+Warrior,Berserker Rage,18499,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Berserker Stance,2458,1,no,,,,same,missing,not harmful
+Warrior,Bloodrage,2687,1,no,,,,same,missing,not harmful
+Warrior,Bloodthirst,23881,4,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Challenging Shout,1161,1,yes,,,,same,same,no flag (hand decision)
+Warrior,Charge,100,3,yes,NO_THREAT,,,same,same,start-melee (charge)
+Warrior,Cleave,845,5,yes,NEXT_SWING_ND STARTS_ATTACK,,,same,-NEXT_SWING_ND,start-melee
+Warrior,Concussion Blow,12809,1,yes,STARTS_ATTACK,stun,,same,missing,start-melee
+Warrior,Death Wish,12328,1,no,DEBUFF,,,same,missing,not harmful
+Warrior,Defensive Stance,71,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Demoralizing Shout,1160,5,yes,,,,same,same,no flag (hand decision)
+Warrior,Disarm,676,1,yes,STARTS_ATTACK,disarm,,same,missing,start-melee
+Warrior,Execute,5308,5,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Hamstring,1715,3,yes,STARTS_ATTACK,snare,,same,same,start-melee
+Warrior,Heroic Strike,78,9,yes,NEXT_SWING_ND,,,same,missing,start-melee
+Warrior,Intercept,20252,3,yes,NO_THREAT,,,same,missing,start-melee (charge)
+Warrior,Intimidating Shout,5246,1,yes,,fear,,same,same,never (breakable cc)
+Warrior,Last Stand,12975,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Long Daze,12705,1,yes,,snare,,same,missing,no flag (hand decision)
+Warrior,Mocking Blow,694,5,yes,STARTS_ATTACK,,,same,missing,start-melee
+Warrior,Mortal Strike,12294,4,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Overpower,7384,4,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Piercing Howl,12323,1,yes,,snare,,same,same,no flag (hand decision)
+Warrior,Pummel,6552,2,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Reckless Swings,1329555,1,no,DEBUFF,,,missing,missing,not harmful
+Warrior,Recklessness,1719,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Rend,772,7,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Retaliation,20230,1,no,,,,same,missing,not harmful
+Warrior,Revenge,6572,6,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Shield Bash,72,3,yes,STARTS_ATTACK,,,same,missing,start-melee
+Warrior,Shield Block,2565,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Shield Slam,23922,4,yes,STARTS_ATTACK,,,same,same,start-melee
+Warrior,Shield Wall,871,1,no,,,,same,+NO_THREAT,not harmful
+Warrior,Slam,1240193,5,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Warrior,Spearing Strike,1310222,1,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Warrior,Sunder Armor,7386,5,yes,STARTS_ATTACK,,,same,missing,start-melee
+Warrior,Sweeping Strikes,12292,1,no,,,,same,missing,not harmful
+Warrior,Taunt,355,1,yes,,,,same,same,no flag (hand decision)
+Warrior,Thunder Clap,6343,6,yes,,,,same,+STARTS_ATTACK,no flag (hand decision)
+Warrior,Unbridled Wrath,12964,1,no,,,,same,missing,not harmful
+Warrior,Victory Rush,402927,1,yes,STARTS_ATTACK,,,same,missing,start-melee
+Warrior,Weaponmaster,12281,3,no,,,,same,missing,not harmful
+Warrior,Whirlwind,1680,1,yes,,,,same,+STARTS_ATTACK,no flag (hand decision)
+Paladin,Blessing of Freedom,1044,1,no,,,,same,same,not harmful
+Paladin,Blessing of Kings,20217,1,no,,,,same,missing,not harmful
+Paladin,Blessing of Might,19740,7,no,,,,same,missing,not harmful
+Paladin,Blessing of Protection,1022,3,no,,,,same,same,not harmful
+Paladin,Blessing of Sacrifice,6940,2,no,,,,same,same,not harmful
+Paladin,Blessing of Wisdom,19742,6,no,NO_THREAT,,,same,missing,not harmful
+Paladin,Cleanse,4987,1,no,,,,same,same,not harmful
+Paladin,Concentration Aura,19746,1,no,,,,same,missing,not harmful
+Paladin,Consecration,20116,5,yes,,,,same,missing,no flag (hand decision)
+Paladin,Devotion Aura,465,7,no,,,,same,same,not harmful
+Paladin,Divine Favor,20216,1,no,,,,same,missing,not harmful
+Paladin,Divine Intervention,19752,1,no,,,,same,missing,not harmful
+Paladin,Divine Protection,498,2,no,,,,same,+NO_THREAT,not harmful
+Paladin,Divine Shield,642,2,no,,,,same,+NO_THREAT,not harmful
+Paladin,Exorcism,879,6,yes,,,,same,missing,no flag (hand decision)
+Paladin,Fire Resistance Aura,19891,3,no,,,,same,missing,not harmful
+Paladin,Flash of Light,19750,6,no,,,,same,same,not harmful
+Paladin,Frost Resistance Aura,19888,3,no,,,,same,missing,not harmful
+Paladin,Greater Blessing of Kings,25898,1,no,,,,same,missing,not harmful
+Paladin,Greater Blessing of Might,25782,2,no,,,,same,missing,not harmful
+Paladin,Greater Blessing of Wisdom,25894,2,no,NO_THREAT,,,same,missing,not harmful
+Paladin,Hammer of Justice,853,4,yes,,stun,,same,same,no flag (hand decision)
+Paladin,Hammer of Wrath,24239,3,yes,,,,same,missing,no flag (hand decision)
+Paladin,Hammer of the Righteous,407632,1,yes,STARTS_ATTACK,,,same,missing,start-melee
+Paladin,Holy Light,635,9,no,,,,same,missing,not harmful
+Paladin,Holy Shield,20925,4,no,,,,same,same,not harmful
+Paladin,Holy Shock,20473,4,no,,,,same,same,not harmful
+Paladin,Holy Strike,678,8,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Paladin,Holy Wrath,2812,2,yes,,,,same,same,no flag (hand decision)
+Paladin,Judgement,20271,1,yes,STARTS_ATTACK_POST,,,same,+STARTS_ATTACK -STARTS_ATTACK_POST,start-melee
+Paladin,Lay on Hands,633,3,no,,,,same,same,not harmful
+Paladin,Light's Vigil,1310911,3,no,,,,missing,missing,not harmful
+Paladin,Oath of Light,1328548,1,no,,,,missing,missing,not harmful
+Paladin,Purify,1152,1,no,,,,same,missing,not harmful
+Paladin,Redemption,7328,5,no,,,,same,same,not harmful
+Paladin,Repentance,20066,1,yes,STOP_ATTACK,knockout,yes,same,+NO_THREAT,never
+Paladin,Retribution Aura,7294,5,no,,,,same,missing,not harmful
+Paladin,Righteous Fury,25780,1,no,,,,same,+NO_THREAT,not harmful
+Paladin,Seal of Command,20375,5,no,,,,same,missing,not harmful
+Paladin,Seal of Fury,20163,7,no,,,,missing,missing,not harmful
+Paladin,Seal of Justice,20164,1,no,,,,same,missing,not harmful
+Paladin,Seal of Light,20165,4,no,,,,same,missing,not harmful
+Paladin,Seal of Righteousness,20154,9,no,,,,same,missing,not harmful
+Paladin,Seal of Wisdom,20166,3,no,,,,same,missing,not harmful
+Paladin,Seal of the Crusader,20162,6,no,,,,same,missing,not harmful
+Paladin,Sense Undead,5502,1,no,,,,same,+NO_THREAT,not harmful
+Paladin,Shadow Resistance Aura,19876,3,no,,,,same,missing,not harmful
+Paladin,Swift Judgement,1310994,1,yes,STARTS_ATTACK_POST,,,missing,missing,start-melee
+Paladin,Templar's Bulwark,1311015,1,no,,,,missing,missing,not harmful
+Paladin,Turn Undead,2878,3,yes,,turn,,same,missing,never (breakable cc)
+Paladin,Vindication,67,1,yes,,,,same,missing,no flag (hand decision)
+Paladin,Voice of Truth,1310897,1,no,,,,missing,missing,not harmful
+Hunter,Aimed Shot,19434,6,yes,RANGED_SLOT NO_SWING_RESET,,,same,+STARTS_ATTACK_POST,start-ranged
+Hunter,Arcane Shot,3044,8,yes,RANGED_SLOT NO_SWING_RESET,,,same,missing,start-ranged
+Hunter,Aspect of the Beast,13161,4,no,,,,same,missing,not harmful
+Hunter,Aspect of the Cheetah,5118,1,no,,,,same,missing,not harmful
+Hunter,Aspect of the Falcon,469145,1,no,,,,same,missing,not harmful
+Hunter,Aspect of the Hawk,13165,7,no,,,,same,missing,not harmful
+Hunter,Aspect of the Monkey,13163,1,no,,,,same,missing,not harmful
+Hunter,Aspect of the Pack,13159,1,no,,,,same,missing,not harmful
+Hunter,Aspect of the Viper,415423,1,no,,,,same,missing,not harmful
+Hunter,Aspect of the Wild,20043,2,no,,,,same,missing,not harmful
+Hunter,Auto Shot,75,1,yes,RANGED_SLOT AUTO_REPEAT RANGED_ATTACK AUTO_RANGED,,,same,same,never (auto attack toggle)
+Hunter,Beast Lore,1462,1,no,NO_THREAT,,,same,same,not harmful
+Hunter,Bestial Wrath,19574,1,no,NO_THREAT,,,same,same,not harmful
+Hunter,Black Arrow,3674,2,yes,RANGED_SLOT,,,same,missing,start-ranged
+Hunter,Call Pet,883,1,no,,,,same,same,not harmful
+Hunter,Concussive Shot,5116,1,yes,RANGED_SLOT NO_SWING_RESET,snare,,same,-RANGED_SLOT +STARTS_ATTACK,start-ranged
+Hunter,Counterattack,19306,4,yes,STARTS_ATTACK,root,,same,missing,start-melee
+Hunter,Deterrence,19263,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Disengage,781,3,yes,STOP_ATTACK,,,same,-STOP_ATTACK,never
+Hunter,Dismiss Pet,2641,1,no,NO_THREAT,,,same,same,not harmful
+Hunter,Distracting Shot,14274,6,yes,RANGED_SLOT NO_SWING_RESET,,,same,missing,start-ranged
+Hunter,Eagle Eye,6197,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Enchanted Flare,1221404,1,yes,NO_THREAT NO_INITIAL_THREAT,,,same,missing,never (no threat)
+Hunter,Entrapment,19185,1,yes,,root,,same,missing,no flag (hand decision)
+Hunter,Explosive Trap,13813,3,object,,,,same,same,never (trap/object)
+Hunter,Eyes of the Beast,1002,1,no,STOP_ATTACK,,,same,missing,not harmful
+Hunter,Feed Pet,6991,1,no,,,,same,same,not harmful
+Hunter,Feign Death,5384,1,no,STOP_ATTACK NO_THREAT,,,same,same,not harmful
+Hunter,Flare,1543,1,yes,NO_THREAT NO_INITIAL_THREAT,,,same,same,never (no threat)
+Hunter,Freezing Trap,1499,3,object,,,,same,missing,never (trap/object)
+Hunter,Frost Trap,13809,1,object,,,,same,same,never (trap/object)
+Hunter,Heart of the Lion,409580,1,no,,,,same,missing,not harmful
+Hunter,Hunter's Mark,1130,4,yes,DEBUFF NO_THREAT,,,same,-DEBUFF -NO_THREAT,never (no threat)
+Hunter,Immolation Trap,13795,5,object,,,,same,missing,never (trap/object)
+Hunter,Improved Mend Pet,24406,1,no,,,,same,missing,not harmful
+Hunter,Intimidation,19577,1,no,,,,same,+NO_THREAT +STARTS_ATTACK,not harmful
+Hunter,Lacerate,24118,4,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Hunter,Mend Pet,136,7,no,,,,same,same,not harmful
+Hunter,Mongoose Bite,1495,4,yes,STARTS_ATTACK,,,same,missing,start-melee
+Hunter,Multi-Shot,2643,1,yes,RANGED_SLOT NO_SWING_RESET,,,same,+STARTS_ATTACK,start-ranged
+Hunter,Rapid Fire,3045,1,no,,,,same,missing,not harmful
+Hunter,Raptor Strike,2973,8,yes,NEXT_SWING_ND STARTS_ATTACK,,,+NEXT_SWING -STARTS_ATTACK,missing,start-melee
+Hunter,Revive Pet,982,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Scare Beast,1513,3,yes,,fear,,same,+STOP_ATTACK,never (breakable cc)
+Hunter,Scatter Shot,19503,1,yes,RANGED_SLOT STOP_ATTACK NO_SWING_RESET,disorient,yes,same,missing,never
+Hunter,Scorpid Sting,3043,1,yes,RANGED_SLOT NO_SWING_RESET,,,same,missing,start-ranged
+Hunter,Serpent Sting,1978,9,yes,RANGED_SLOT NO_SWING_RESET,,,same,missing,start-ranged
+Hunter,Sniper Shot,1310687,3,yes,RANGED_SLOT NO_SWING_RESET,,,missing,missing,start-ranged
+Hunter,Spirit Bond,24529,2,no,NO_THREAT,,,same,missing,not harmful
+Hunter,Strider Kick,1317257,1,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Hunter,Summon Hawk,1293241,4,yes,NO_SWING_RESET,,,missing,missing,no flag (hand decision)
+Hunter,Tame Beast,1515,1,yes,,,,same,same,no flag (hand decision)
+Hunter,Track Beasts,1494,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Demons,19878,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Dragonkin,19879,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Elementals,19880,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Giants,19882,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Hidden,19885,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Humanoids,19883,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Track Undead,19884,1,no,,,,same,+NO_THREAT,not harmful
+Hunter,Tranquilizing Shot,19801,1,yes,RANGED_SLOT NO_SWING_RESET,,,same,-RANGED_SLOT +STARTS_ATTACK,start-ranged
+Hunter,Trueshot Aura,19506,5,no,,,,same,missing,not harmful
+Hunter,Viper Sting,3034,3,yes,RANGED_SLOT NO_SWING_RESET,,,same,missing,start-ranged
+Hunter,Volley,1510,3,yes,NO_SWING_RESET NO_INITIAL_THREAT,,,+RANGED_SLOT,missing,no flag (hand decision)
+Hunter,Wing Clip,2974,3,yes,STARTS_ATTACK,snare,,same,missing,start-melee
+Rogue,Adrenaline Rush,13750,1,no,,,,same,+NO_THREAT,not harmful
+Rogue,Ambush,8676,6,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,same,start-melee
+Rogue,Backstab,53,9,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,same,start-melee
+Rogue,Blade Flurry,13877,1,no,,,,same,+NO_THREAT,not harmful
+Rogue,Blind,2094,1,yes,STOP_ATTACK,disorient,yes,same,+NO_THREAT,never
+Rogue,Cheap Shot,1833,1,yes,STARTS_ATTACK_POST,stun,,same,same,start-melee
+Rogue,Cold Blood,14177,1,no,,,,same,missing,not harmful
+Rogue,Death Mark,1316709,4,yes,NO_INITIAL_THREAT,,,missing,missing,no flag (hand decision)
+Rogue,Disarm Trap,1842,1,no,,,,same,missing,not harmful
+Rogue,Distract,1725,1,yes,NO_THREAT,distract,yes,same,same,never (breakable cc)
+Rogue,Evasion,5277,1,no,,,,same,+NO_THREAT,not harmful
+Rogue,Eviscerate,2098,9,yes,STARTS_ATTACK,,,same,same,start-melee
+Rogue,Expose Armor,8647,5,yes,STARTS_ATTACK,,,same,-STARTS_ATTACK,start-melee
+Rogue,Feint,1966,5,yes,,,,same,+NO_THREAT,no flag (hand decision)
+Rogue,Garrote,703,6,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,same,start-melee
+Rogue,Ghostly Strike,14278,1,yes,STARTS_ATTACK,,,same,missing,start-melee
+Rogue,Gouge,1776,5,yes,STOP_ATTACK,knockout,yes,same,same,never
+Rogue,Hack and Slash,13706,2,no,,,,same,missing,not harmful
+Rogue,Hemorrhage,16511,1,yes,DEBUFF STARTS_ATTACK,,,same,same,start-melee
+Rogue,Initiative,13977,1,yes,,,,same,missing,no flag (hand decision)
+Rogue,Kick,1766,4,yes,STARTS_ATTACK,,,same,same,start-melee
+Rogue,Kidney Shot,408,2,yes,STARTS_ATTACK,stun,,same,same,start-melee
+Rogue,Mutilate,399956,3,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,missing,start-melee
+Rogue,Pick Pocket,921,1,yes,,,,same,same,no flag (hand decision)
+Rogue,Premeditation,14183,1,yes,NO_THREAT,,,same,missing,never (no threat)
+Rogue,Preparation,14185,1,no,,,,same,missing,not harmful
+Rogue,Redirect,438040,1,yes,NO_THREAT,,,same,missing,never (no threat)
+Rogue,Riposte,14251,1,yes,STARTS_ATTACK,disarm,,same,missing,start-melee
+Rogue,Rupture,1943,6,yes,STARTS_ATTACK,,,same,same,start-melee
+Rogue,Sap,6770,3,yes,STOP_ATTACK NO_THREAT,sapped,yes,-NO_THREAT,same,never
+Rogue,Shank,1329283,2,yes,STARTS_ATTACK_POST,,,missing,missing,start-melee
+Rogue,Sinister Strike,1752,8,yes,STARTS_ATTACK,,,same,same,start-melee
+Rogue,Slice and Dice,5171,2,yes,NO_THREAT,,,same,same,never (no threat)
+Rogue,Sprint,2983,3,no,,,,same,+NO_THREAT,not harmful
+Rogue,Stealth,1784,4,no,STOP_ATTACK,,yes,same,+NO_THREAT,not harmful
+Rogue,Vanish,1856,2,no,STOP_ATTACK,,yes,same,+NO_THREAT,not harmful
+Rogue,Vanished,14093,1,no,,,,same,missing,not harmful
+Priest,Abolish Disease,552,1,no,,,,same,missing,not harmful
+Priest,Blessed Recovery,27813,1,no,,,,same,missing,not harmful
+Priest,Chastise,1277331,5,yes,STOP_ATTACK,root,,missing,missing,never
+Priest,Confounding Flash,1277455,1,yes,,disorient,yes,missing,missing,never (breakable cc)
+Priest,Contingency Plan,1277462,5,no,,,,missing,missing,not harmful
+Priest,Cure Disease,528,1,no,,,,same,same,not harmful
+Priest,Dark Sacrifice,1277324,5,no,NO_THREAT,,,missing,missing,not harmful
+Priest,Desperate Prayer,13908,7,no,,,,same,missing,not harmful
+Priest,Devouring Plague,2944,6,yes,,,,same,missing,no-attack-for-casters
+Priest,Dispel Magic,527,2,no,,,,same,same,not harmful
+Priest,Divine Grace,1277370,7,no,,,,missing,missing,not harmful
+Priest,Divine Spirit,14752,4,no,,,,same,missing,not harmful
+Priest,Elune's Grace,2651,1,no,,,,same,missing,not harmful
+Priest,Fade,586,6,no,NO_THREAT,,,same,same,not harmful
+Priest,Fear Ward,6346,1,no,,,,same,missing,not harmful
+Priest,Feedback,13896,5,no,,,,same,missing,not harmful
+Priest,Flash Heal,2061,7,no,,,,same,same,not harmful
+Priest,Focused Casting,27828,1,no,,,,same,missing,not harmful
+Priest,Greater Heal,2060,5,no,,,,same,same,not harmful
+Priest,Heal,2054,4,no,,,,same,missing,not harmful
+Priest,Hex of Weakness,9035,6,yes,,,,same,missing,no-attack-for-casters
+Priest,Holy Fire,14914,8,yes,,,,same,same,no-attack-for-casters
+Priest,Holy Nova,15237,6,yes,,,,same,missing,no-attack-for-casters
+Priest,Inner Fire,588,6,no,,,,same,missing,not harmful
+Priest,Inner Focus,14751,1,no,,,,same,missing,not harmful
+Priest,Lesser Heal,2050,3,no,,,,same,same,not harmful
+Priest,Levitate,1706,1,no,,,yes,same,same,not harmful
+Priest,Lightwell,724,3,object,,,,same,missing,never (trap/object)
+Priest,Lightwell Renew,7001,3,no,NO_THREAT,,yes,same,missing,not harmful
+Priest,Mana Burn,8129,5,yes,,,,same,missing,no-attack-for-casters
+Priest,Mind Blast,8092,9,yes,,,,same,same,no-attack-for-casters
+Priest,Mind Control,605,3,yes,STOP_ATTACK,charm,,same,same,never
+Priest,Mind Flay,15407,6,yes,,snare,,same,same,no-attack-for-casters
+Priest,Mind Soothe,453,3,yes,,,,same,+NO_THREAT,no-attack-for-casters
+Priest,Mind Vision,2096,2,no,DEBUFF NO_THREAT,,,same,same,not harmful
+Priest,Penance,402174,4,no,NO_THREAT,,,same,missing,not harmful
+Priest,Power Infusion,10060,1,no,,,,same,same,not harmful
+Priest,Power Word: Fortitude,1243,6,no,,,,same,missing,not harmful
+Priest,Power Word: Shield,17,10,no,,,,same,same,not harmful
+Priest,Prayer of Fortitude,21562,2,no,,,,same,+NO_THREAT,not harmful
+Priest,Prayer of Healing,596,5,no,,,,same,same,not harmful
+Priest,Prayer of Mending,401859,3,no,,,,same,missing,not harmful
+Priest,Prayer of Shadow Protection,27683,1,no,,,,same,missing,not harmful
+Priest,Prayer of Spirit,27681,1,no,,,,same,missing,not harmful
+Priest,Psychic Scream,8122,4,yes,,fear,,same,same,never (breakable cc)
+Priest,Renew,139,10,no,,,,same,same,not harmful
+Priest,Resurrection,2006,5,no,,,,same,same,not harmful
+Priest,Shackle Undead,9484,3,yes,STOP_ATTACK,shackle,yes,same,+NO_THREAT,never
+Priest,Shadow Protection,976,3,no,,,,same,missing,not harmful
+Priest,Shadow Word: Death,1309595,4,yes,,,,missing,missing,no-attack-for-casters
+Priest,Shadow Word: Pain,589,8,yes,,,,same,same,no-attack-for-casters
+Priest,Shadowfiend,401977,1,yes,,,,same,missing,no-attack-for-casters
+Priest,Shadowform,15473,1,no,,,,same,missing,not harmful
+Priest,Shadowguard,18137,6,no,NO_THREAT,,,same,missing,not harmful
+Priest,Silence,15487,1,yes,,silence,,same,same,no-attack-for-casters
+Priest,Smite,585,8,yes,,,,same,+STARTS_ATTACK_POST,no-attack-for-casters
+Priest,Starshards,10797,7,yes,NO_INITIAL_THREAT,,,same,missing,no-attack-for-casters
+Priest,Touch of Weakness,2652,6,no,,,,same,missing,not harmful
+Priest,Vampiric Embrace,15286,1,yes,,,,same,+NO_THREAT,no-attack-for-casters
+Shaman,Ancestral Fortitude,16177,1,no,,,,same,missing,not harmful
+Shaman,Ancestral Spirit,2008,5,no,,,,same,same,not harmful
+Shaman,Astral Recall,556,1,no,,,,same,same,not harmful
+Shaman,Call of the Ancestors,66843,1,no,,,,missing,same,not harmful
+Shaman,Call of the Elements,66842,1,no,,,,missing,same,not harmful
+Shaman,Call of the Spirits,66844,1,no,,,,missing,same,not harmful
+Shaman,Chain Heal,1064,3,no,,,,same,same,not harmful
+Shaman,Chain Lightning,421,4,yes,,,,same,missing,no flag (hand decision)
+Shaman,Cure Disease,2870,1,no,,,,same,missing,not harmful
+Shaman,Cure Poison,526,1,no,,,,same,missing,not harmful
+Shaman,Disease Cleansing Totem,8170,1,no,,,,same,missing,not harmful
+Shaman,Earth Shock,8042,7,yes,,,,same,same,no flag (hand decision)
+Shaman,Earthbind Totem,2484,1,no,,,,same,same,not harmful
+Shaman,Elemental Devastation,30165,1,no,,,,same,missing,not harmful
+Shaman,Far Sight,6196,1,no,,,,same,+NO_THREAT,not harmful
+Shaman,Fire Nova,408341,5,no,,,,same,missing,not harmful
+Shaman,Fire Resistance Totem,8184,3,no,,,,same,missing,not harmful
+Shaman,Flame Shock,8050,6,yes,,,,same,missing,no flag (hand decision)
+Shaman,Flametongue Totem,8227,4,no,,,,same,missing,not harmful
+Shaman,Flametongue Weapon,8024,6,no,,,,same,missing,not harmful
+Shaman,Frost Resistance Totem,8181,3,no,,,,same,missing,not harmful
+Shaman,Frost Shock,8056,4,yes,,snare,,same,missing,no flag (hand decision)
+Shaman,Frostbrand Weapon,8033,5,no,,,,same,missing,not harmful
+Shaman,Ghost Wolf,2645,1,no,,,,same,+NO_THREAT,not harmful
+Shaman,Grace of Air Totem,8835,3,no,,,,same,missing,not harmful
+Shaman,Grounding Totem,8177,1,no,,,,same,missing,not harmful
+Shaman,Healing Stream Totem,5394,5,no,,,,same,same,not harmful
+Shaman,Healing Wave,331,10,no,,,,same,missing,not harmful
+Shaman,Lesser Healing Wave,8004,6,no,,,,same,same,not harmful
+Shaman,Lightning Bolt,403,10,yes,,,,same,missing,no flag (hand decision)
+Shaman,Lightning Mastery,16166,1,no,,,,same,+NO_THREAT,not harmful
+Shaman,Lightning Shield,324,7,no,NO_THREAT,,,same,missing,not harmful
+Shaman,Magma Totem,8190,4,no,,,,same,same,not harmful
+Shaman,Mana Spring Totem,5675,4,no,,,,same,missing,not harmful
+Shaman,Mana Tide Totem,16190,4,no,,,,same,missing,not harmful
+Shaman,Nature Resistance Totem,10595,3,no,,,,same,missing,not harmful
+Shaman,Nature's Swiftness,16188,1,no,,,,same,missing,not harmful
+Shaman,Poison Cleansing Totem,8166,1,no,,,,same,missing,not harmful
+Shaman,Purge,370,2,yes,,,,same,same,no flag (hand decision)
+Shaman,Rage of the Farseer,425336,1,no,,,,same,missing,not harmful
+Shaman,Reincarnation,21169,1,no,,,,same,same,not harmful
+Shaman,Riptide,408521,3,no,,,,same,missing,not harmful
+Shaman,Rockbiter Weapon,8017,7,no,,,,same,missing,not harmful
+Shaman,Searing Totem,3599,6,no,,,,same,same,not harmful
+Shaman,Sentry Totem,6495,1,no,,,,same,missing,not harmful
+Shaman,Stoneclaw Totem,5730,6,no,,,,same,missing,not harmful
+Shaman,Stoneskin Totem,8071,6,no,,,,same,missing,not harmful
+Shaman,Stormstrike,17364,1,yes,STARTS_ATTACK,,,same,same,start-melee
+Shaman,Strength of Earth Totem,8075,5,no,,,,same,missing,not harmful
+Shaman,Totemic Call,437009,1,no,,,,same,missing,not harmful
+Shaman,Totemic Recall,36936,1,no,,,,missing,missing,not harmful
+Shaman,Tremor Totem,8143,1,no,,,,same,same,not harmful
+Shaman,Two-Handed Axes and Maces,16269,1,no,,,,same,missing,not harmful
+Shaman,Water Breathing,131,1,no,,,,same,missing,not harmful
+Shaman,Water Walking,546,1,no,,,yes,same,same,not harmful
+Shaman,Windfury Totem,8512,3,no,,,,same,same,not harmful
+Shaman,Windfury Weapon,8232,4,no,,,,same,missing,not harmful
+Shaman,Windwall Totem,15107,3,no,,,,same,missing,not harmful
+Mage,Amplify Magic,1008,4,no,,,,same,missing,not harmful
+Mage,Arcane Blast,400574,5,yes,,,,same,missing,no-attack-for-casters
+Mage,Arcane Brilliance,23028,1,no,,,,same,missing,not harmful
+Mage,Arcane Explosion,1449,6,yes,,,,same,same,no-attack-for-casters
+Mage,Arcane Intellect,1459,5,no,,,,same,+NO_THREAT,not harmful
+Mage,Arcane Missiles,5143,8,yes,NO_THREAT,,,same,same,never (no threat)
+Mage,Arcane Power,12042,1,no,,,,same,+NO_THREAT,not harmful
+Mage,Arcane Wrath,1326079,4,yes,,,,missing,missing,no-attack-for-casters
+Mage,Blast Wave,11113,5,yes,,snare,,same,missing,no-attack-for-casters
+Mage,Blink,1953,1,no,,,,same,+NO_THREAT,not harmful
+Mage,Blizzard,10,6,yes,NO_SWING_RESET NO_INITIAL_THREAT,,,-NO_SWING_RESET,missing,no-attack-for-casters
+Mage,Chilled,12484,1,yes,,snare,,same,missing,no-attack-for-casters
+Mage,Clearcasting,12536,1,no,,,,same,missing,not harmful
+Mage,Cold Snap,12472,1,no,,,,same,+NO_THREAT,not harmful
+Mage,Combustion,11129,1,no,,,,same,missing,not harmful
+Mage,Cone of Cold,120,5,yes,,snare,,same,same,no-attack-for-casters
+Mage,Conjure Food,587,7,no,,,,same,missing,not harmful
+Mage,Conjure Mana Agate,759,1,no,,,,same,same,not harmful
+Mage,Conjure Mana Citrine,10053,1,no,,,,same,missing,not harmful
+Mage,Conjure Mana Jade,3552,1,no,,,,same,missing,not harmful
+Mage,Conjure Mana Ruby,10054,1,no,,,,same,missing,not harmful
+Mage,Conjure Water,5504,8,no,,,,same,missing,not harmful
+Mage,Counterspell,2139,1,yes,,,,same,same,no-attack-for-casters
+Mage,Dampen Magic,604,5,no,,,,same,missing,not harmful
+Mage,Evocation,12051,1,no,,,,same,+NO_THREAT,not harmful
+Mage,Felfire,24530,1,yes,,,,same,missing,no-attack-for-casters
+Mage,Fire Blast,2136,7,yes,,,,same,missing,no-attack-for-casters
+Mage,Fire Vulnerability,22959,1,yes,,,,same,missing,no-attack-for-casters
+Mage,Fire Ward,543,5,no,,,,same,missing,not harmful
+Mage,Fireball,133,12,yes,,,,same,same,no-attack-for-casters
+Mage,Flamestrike,2120,6,yes,NO_SWING_RESET NO_INITIAL_THREAT,,,-NO_INITIAL_THREAT -NO_SWING_RESET,-NO_INITIAL_THREAT -NO_SWING_RESET,no-attack-for-casters
+Mage,Frost Armor,168,3,no,,,,same,missing,not harmful
+Mage,Frost Nova,122,4,yes,,root,,same,same,no-attack-for-casters
+Mage,Frost Ward,6143,5,no,,,,same,missing,not harmful
+Mage,Frostbite,12494,1,yes,,root,,same,missing,no-attack-for-casters
+Mage,Frostbolt,116,11,yes,,snare,,same,same,no-attack-for-casters
+Mage,Frostfire Bolt,401502,3,yes,,snare,,same,missing,no-attack-for-casters
+Mage,Ice Armor,7302,4,no,,,,same,missing,not harmful
+Mage,Ice Barrier,11426,4,no,,,,same,+NO_THREAT,not harmful
+Mage,Ice Block,11958,1,no,,freeze,,same,missing,not harmful
+Mage,Ice Lance,400640,6,yes,,,,same,missing,no-attack-for-casters
+Mage,Impact,12355,1,yes,,stun,,same,missing,no-attack-for-casters
+Mage,Mage Armor,6117,3,no,,,,same,missing,not harmful
+Mage,Magic Absorption,29442,1,no,,,,same,missing,not harmful
+Mage,Mana Shield,1463,6,no,,,,same,same,not harmful
+Mage,Master of Elements,29077,1,no,,,,same,missing,not harmful
+Mage,Polymorph,118,6,yes,STOP_ATTACK,polymorph,yes,same,+NO_THREAT,never
+Mage,Polymorph: Cow,28270,1,yes,STOP_ATTACK,polymorph,yes,same,missing,never
+Mage,Portal: Darnassus,11419,1,object,,,,same,same,never (trap/object)
+Mage,Portal: Ironforge,11416,1,object,,,,same,same,never (trap/object)
+Mage,Portal: Orgrimmar,11417,1,object,,,,same,same,never (trap/object)
+Mage,Portal: Stormwind,10059,1,object,,,,same,same,never (trap/object)
+Mage,Portal: Thunder Bluff,11420,1,object,,,,same,same,never (trap/object)
+Mage,Portal: Undercity,11418,1,object,,,,same,same,never (trap/object)
+Mage,Presence of Mind,12043,1,no,,,,same,missing,not harmful
+Mage,Pyroblast,11366,8,yes,,,,same,same,no-attack-for-casters
+Mage,Remove Lesser Curse,475,1,no,,,,same,same,not harmful
+Mage,Scorch,2948,7,yes,,,,same,same,no-attack-for-casters
+Mage,Slow Fall,130,1,no,,,,same,same,not harmful
+Mage,Teleport: Dalaran,1297659,1,no,,,,missing,missing,not harmful
+Mage,Teleport: Darnassus,3565,1,no,,,,same,same,not harmful
+Mage,Teleport: Ironforge,3562,1,no,,,,same,same,not harmful
+Mage,Teleport: Orgrimmar,3567,1,no,,,,same,same,not harmful
+Mage,Teleport: Stormwind,3561,1,no,,,,same,same,not harmful
+Mage,Teleport: Thunder Bluff,3566,1,no,,,,same,same,not harmful
+Mage,Teleport: Undercity,3563,1,no,,,,same,same,not harmful
+Warlock,Amplify Curse,18288,1,no,,,,same,missing,not harmful
+Warlock,Bane of Agony,980,6,yes,,,,same,same,no-attack-for-casters
+Warlock,Bane of Doom,603,1,yes,,,,same,same,no-attack-for-casters
+Warlock,Bane of Doom Effect,18662,1,no,,,,same,missing,not harmful
+Warlock,Bane of Havoc,1225228,1,yes,,,,missing,missing,no-attack-for-casters
+Warlock,Banish,710,2,yes,,banish,,same,+NO_THREAT,never (breakable cc)
+Warlock,Conflagrate,17962,6,yes,,,,same,same,no-attack-for-casters
+Warlock,Corruption,172,7,yes,,,,same,same,no-attack-for-casters
+Warlock,Create Firestone,6366,4,no,,,,same,missing,not harmful
+Warlock,Create Healthstone,5699,5,no,,,,same,missing,not harmful
+Warlock,Create Soulstone,693,5,no,,,,same,missing,not harmful
+Warlock,Create Spellstone,2362,3,no,,,,same,missing,not harmful
+Warlock,Curse of Exhaustion,18223,1,yes,,snare,,same,missing,no-attack-for-casters
+Warlock,Curse of Recklessness,704,4,yes,,,,same,missing,no-attack-for-casters
+Warlock,Curse of Tongues,1714,2,yes,,,,same,same,no-attack-for-casters
+Warlock,Curse of Weakness,702,6,yes,,,,same,same,no-attack-for-casters
+Warlock,Curse of the Elements,440892,4,yes,,,,same,missing,no-attack-for-casters
+Warlock,Death Coil,6789,3,yes,,horror,,same,same,no-attack-for-casters
+Warlock,Demon Armor,706,5,no,,,,same,missing,not harmful
+Warlock,Demon Skin,687,2,no,,,,same,missing,not harmful
+Warlock,Demonic Sacrifice,18788,1,no,NO_THREAT,,,-NO_THREAT,missing,not harmful
+Warlock,Detect Invisibility,132,3,no,,,,same,missing,not harmful
+Warlock,Drain Life,689,6,yes,,,,same,missing,no-attack-for-casters
+Warlock,Drain Mana,5138,4,yes,,,,same,missing,no-attack-for-casters
+Warlock,Drain Soul,1120,4,yes,,,,same,missing,no-attack-for-casters
+Warlock,Eye of Kilrogg,126,1,no,,,,same,same,not harmful
+Warlock,Fear,5782,3,yes,,fear,,same,+NO_THREAT,never (breakable cc)
+Warlock,Fel Domination,18708,1,no,,,,same,missing,not harmful
+Warlock,Health Funnel,755,7,no,,,,same,same,not harmful
+Warlock,Hellfire,1949,3,no,,,,same,same,not harmful
+Warlock,Howl of Terror,5484,2,yes,,fear,,same,same,never (breakable cc)
+Warlock,Immolate,348,8,yes,,,,same,same,no-attack-for-casters
+Warlock,Incinerate,412758,3,yes,,,,same,missing,no-attack-for-casters
+Warlock,Inferno,1122,1,yes,,,,same,same,no-attack-for-casters
+Warlock,Life Tap,1454,6,no,NO_THREAT,,,same,same,not harmful
+Warlock,Master Demonologist,23759,4,no,,,,same,missing,not harmful
+Warlock,Metamorphosis : Demon Charge,412783,1,no,,,,same,missing,not harmful
+Warlock,Portal of Summoning,437169,1,object,,,,same,missing,never (trap/object)
+Warlock,Pyroclasm,18093,1,yes,,stun,,same,missing,no-attack-for-casters
+Warlock,Rain of Fire,5740,4,yes,NO_INITIAL_THREAT,,,same,+NO_THREAT,no-attack-for-casters
+Warlock,Ritual of Doom,18540,1,object,,,,same,same,never (trap/object)
+Warlock,Ritual of Summoning,698,1,object,,,,same,same,never (trap/object)
+Warlock,Searing Pain,5676,6,yes,,,,same,missing,no-attack-for-casters
+Warlock,Sense Demons,5500,1,no,,,,same,missing,not harmful
+Warlock,Shadow Bolt,686,10,yes,,,,same,same,no-attack-for-casters
+Warlock,Shadow Ward,6229,4,no,,,,same,missing,not harmful
+Warlock,Shadowburn,17877,6,yes,,,,same,same,no-attack-for-casters
+Warlock,Siphon Life,18265,4,yes,,,,same,missing,no-attack-for-casters
+Warlock,Soul Fire,6353,2,yes,,,,same,same,no-attack-for-casters
+Warlock,Soul Link,19028,1,no,,,,same,missing,not harmful
+Warlock,Subjugate Demon,1098,3,yes,,charm,,same,+NO_THREAT,never (breakable cc)
+Warlock,Summon Felhunter,691,1,no,,,,same,same,not harmful
+Warlock,Summon Imp,688,1,no,,,,same,same,not harmful
+Warlock,Summon Incubus,713,1,no,,,,same,missing,not harmful
+Warlock,Summon Succubus,712,1,no,,,,same,same,not harmful
+Warlock,Summon Voidwalker,697,1,no,,,,same,same,not harmful
+Warlock,Unending Breath,5697,1,no,,,,same,same,not harmful
+Warlock,Wrack,1316697,1,yes,,,,missing,missing,no-attack-for-casters
+Druid,Abolish Poison,2893,1,no,,,,same,missing,not harmful
+Druid,Abolish Poison Effect,3137,1,no,,,,same,missing,not harmful
+Druid,Aquatic Form,1066,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Barkskin,22812,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Bash,5211,3,yes,STARTS_ATTACK,stun,,same,same,start-melee
+Druid,Bear Form,5487,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Cat Form,768,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Challenging Roar,5209,1,yes,,,,same,missing,no flag (hand decision)
+Druid,Claw,1082,5,yes,STARTS_ATTACK,,,same,missing,start-melee
+Druid,Cower,8998,3,yes,,,,same,missing,no flag (hand decision)
+Druid,Cure Poison,8946,1,no,,,,same,missing,not harmful
+Druid,Dash,1850,2,no,,,,same,+NO_THREAT,not harmful
+Druid,Demoralizing Roar,99,5,yes,,,,same,same,no flag (hand decision)
+Druid,Dire Bear Form,9634,1,no,,,,same,missing,not harmful
+Druid,Enrage,5229,1,no,,,,same,missing,not harmful
+Druid,Entangling Roots,339,6,yes,,root,,same,+NO_THREAT,no flag (hand decision)
+Druid,Faerie Fire,770,4,yes,,,,same,missing,no flag (hand decision)
+Druid,Feral Charge,1238122,1,yes,NO_THREAT,,,missing,missing,start-melee (charge)
+Druid,Ferocious Bite,1328618,6,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Druid,Frenzied Regeneration,22842,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Gift of the Wild,21849,2,no,,,,same,missing,not harmful
+Druid,Growl,6795,1,yes,,,,same,same,no flag (hand decision)
+Druid,Healing Touch,5185,11,no,,,,same,missing,not harmful
+Druid,Hibernate,2637,3,yes,STOP_ATTACK,sleep,yes,same,+NO_THREAT,never
+Druid,Hurricane,16914,3,yes,NO_INITIAL_THREAT,,,same,same,no flag (hand decision)
+Druid,Innervate,29166,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Insect Swarm,5570,5,yes,,,,same,missing,no flag (hand decision)
+Druid,Lacerate,1328617,5,yes,STARTS_ATTACK,,,missing,missing,start-melee
+Druid,Mark of the Wild,1126,7,no,,,,same,+NO_THREAT,not harmful
+Druid,Maul,6807,7,yes,NEXT_SWING_ND NEXT_SWING STARTS_ATTACK,,,same,-NEXT_SWING -NEXT_SWING_ND,start-melee
+Druid,Moonfire,8921,10,yes,,,,same,same,no flag (hand decision)
+Druid,Moonkin Form,24858,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Nature's Grasp,16689,6,no,,,,same,missing,not harmful
+Druid,Nature's Swiftness,17116,1,no,,,,same,missing,not harmful
+Druid,Pounce,9005,3,yes,STARTS_ATTACK STARTS_ATTACK_POST,stun,,same,missing,start-melee
+Druid,Primal Bite,407995,3,yes,STARTS_ATTACK,,,same,missing,start-melee
+Druid,Prowl,5215,3,no,STOP_ATTACK,,yes,same,+NO_THREAT,not harmful
+Druid,Rake,1822,4,yes,STARTS_ATTACK,,,same,-STARTS_ATTACK +STARTS_ATTACK_POST,start-melee
+Druid,Ravage,6785,4,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,missing,start-melee
+Druid,Rebirth,20484,5,no,,,,same,same,not harmful
+Druid,Regrowth,8936,9,no,,,,same,same,not harmful
+Druid,Rejuvenation,774,11,no,,,,same,same,not harmful
+Druid,Remove Curse,2782,1,no,,,,same,same,not harmful
+Druid,Revive,437138,5,no,,,,same,missing,not harmful
+Druid,Rip,1079,6,yes,STARTS_ATTACK,,,same,same,start-melee
+Druid,Shred,5221,5,yes,STARTS_ATTACK STARTS_ATTACK_POST,,,same,-STARTS_ATTACK_POST,start-melee
+Druid,Soothe Animal,2908,3,yes,,,,same,same,no flag (hand decision)
+Druid,Starfire,2912,7,yes,,,,same,missing,no flag (hand decision)
+Druid,Swiftmend,18562,1,no,,,,same,same,not harmful
+Druid,Swipe,779,5,yes,STARTS_ATTACK,,,same,missing,start-melee
+Druid,Teleport: Moonglade,18960,1,no,,,,same,same,not harmful
+Druid,Thorns,467,6,no,,,,same,same,not harmful
+Druid,Track Humanoids,5225,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Tranquility,740,4,no,,,,same,+NO_THREAT,not harmful
+Druid,Travel Form,783,1,no,,,,same,+NO_THREAT,not harmful
+Druid,Wild Growth,408120,3,no,,,,same,missing,not harmful
+Druid,Wrath,5176,8,yes,,,,same,same,no flag (hand decision)
+Warlock (pet),Blood Pact,6307,5,no,,,,same,missing,not harmful
+Warlock (pet),Consume Shadows,17767,6,no,,,,same,same,not harmful
+Warlock (pet),Devour Magic,19505,4,no,,,,same,same,not harmful
+Warlock (pet),Devour Magic Effect,19658,4,no,,,,same,same,not harmful
+Warlock (pet),Fire Shield,2947,5,no,,,,same,missing,not harmful
+Warlock (pet),Firebolt,3110,7,yes,,,,same,same,no flag (hand decision)
+Warlock (pet),Lash of Pain,7814,6,yes,STARTS_ATTACK,,,same,same,start-melee
+Warlock (pet),Lesser Invisibility,7870,1,no,STOP_ATTACK,,yes,same,+NO_THREAT,not harmful
+Warlock (pet),Paranoia,19480,1,no,,,,same,missing,not harmful
+Warlock (pet),Phase Shift,4511,1,no,,,,same,missing,not harmful
+Warlock (pet),Sacrifice,7812,6,no,,,,same,+NO_THREAT,not harmful
+Warlock (pet),Seduction,6358,1,yes,,charm,yes,same,+NO_THREAT,never (breakable cc)
+Warlock (pet),Soothing Kiss,6360,4,yes,,,,same,same,no flag (hand decision)
+Warlock (pet),Spell Lock,19244,2,yes,,silence,,same,missing,no flag (hand decision)
+Warlock (pet),Suffering,17735,4,yes,,,,same,same,no flag (hand decision)
+Warlock (pet),Tainted Blood,19478,4,no,,,,same,missing,not harmful
+Warlock (pet),Torment,3716,6,yes,,,,same,+STARTS_ATTACK,no flag (hand decision)
