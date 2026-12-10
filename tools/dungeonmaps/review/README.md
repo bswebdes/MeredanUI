@@ -255,7 +255,7 @@ Unchanged: Wailing Caverns (43), Ragefire Chasm (389), Hall of Thanes (3065) - f
 ### 2998 Excavation Site: Wetlands
 
 - Floors: 1
-- Switches: `REGION=-4278.5,-2627.2,-3453.9,-1390.4`, `--largest`
+- Switches: `REGION=-4278.5,-2627.2,-3453.9,-1390.4`, `--largest --half --feather` (soft outline, ground kept)
 - Problems: Boss pin converted from the old art to the new region (approximate, please check in-game).
 
 | Floor 1 |

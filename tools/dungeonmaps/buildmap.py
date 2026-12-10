@@ -62,7 +62,7 @@ for r in csv.DictReader(open('ej/WMOMinimapTexture.csv')):
     MMT.setdefault(int(r['WMOID']), {}).setdefault(int(r['GroupNum']), []).append((int(r['BlockX']), int(r['BlockY']), int(r['FileDataID'])))
 UIA = list(csv.DictReader(open('ej/UiMapAssignment.csv')))
 AREAS = list(csv.DictReader(open('ej/Area.csv', encoding='utf-8')))
-lua = (HERE.parents[1] / 'Map' / 'DungeonMapData.lua').read_text(encoding='utf-8')
+lua = (HERE.parents[1] / 'MeredanUI_Map' / 'Map' / 'DungeonMapData.lua').read_text(encoding='utf-8')
 FLOORS = {}
 for m in re.finditer(r'^    \[(\d+)\] = \{(.*?)^    \},', lua, re.M | re.S):
     FLOORS[int(m.group(1))] = [dict(ui=int(u), en=n, region=[float(x) for x in r.split(',')])

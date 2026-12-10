@@ -6,6 +6,7 @@ Caverns); a soft shadow under the map; map on top. Output: BLP2 DXT1 2048x1024, 
 usage: PYTHONPATH=pylib python3 compose.py <maps/inst_floor.png> <background.png> <out.blp> [--largest] [--half]
   --largest  keep only the biggest connected part (drops stray pieces of neighbouring zones)
   --soft     outdoor maps: drop flat-colour fill, fade the blocky terrain outline
+  --feather  only fade the blocky outline (keeps all ground; for maps whose ground reads as flat fill)
   --half     half size: map 768x512 in a 1024x512 BLP (same texCoord 0..0.75, a quarter of the file size)"""
 import sys, pathlib
 from collections import deque
@@ -59,12 +60,25 @@ def soften(rgba):
     return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
 
 
+def feather(rgba):
+    """Fade the stair-step outline of the terrain chunks into the background, keep everything inside."""
+    arr = np.array(rgba).astype(np.float32)
+    mask = Image.fromarray(((arr[..., 3] > 0) * 255).astype(np.uint8))
+    # blur + threshold turns the staircase into a smooth contour, then fade from slightly inside it
+    round_ = np.asarray(mask.filter(ImageFilter.GaussianBlur(48)), np.float32) > 150
+    keep = Image.fromarray((round_ * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(15))
+    soft = np.asarray(keep.filter(ImageFilter.GaussianBlur(22)), np.float32)
+    arr[..., 3] = np.minimum(arr[..., 3], soft)
+    return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     mp, bgp, out = args
     m = Image.open(mp).convert('RGBA').resize((W, H))
     if '--largest' in sys.argv: m = largest_part(m)
     if '--soft' in sys.argv: m = soften(m)
+    if '--feather' in sys.argv: m = feather(m)
     w, h, blur = W, H, 10
     if '--half' in sys.argv:
         w, h, blur = W // 2, H // 2, 5
