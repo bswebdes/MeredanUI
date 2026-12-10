@@ -322,8 +322,8 @@ ns.DUNGEON_PINS = {
         { kind = "boss", id = 1114, floor = 6, x = 0.3766, y = 0.1604, display = 15945 },
     },
     [2998] = {
-        { kind = "boss", id = 3480, floor = 1, x = 0.8016, y = 0.0572 },
-        { kind = "boss", id = 3644, floor = 1, x = 0.8225, y = 0.4351 },
+        { kind = "boss", id = 3480, floor = 1, x = 0.8016, y = 0.0572, display = 144209 }, -- Saltspine
+        { kind = "boss", id = 3644, floor = 1, x = 0.8225, y = 0.4351, display = 9010 }, -- Highland Horror
     },
     [2999] = { -- placed from a boss-location guide map, registered onto the surface map (2026-11-28)
         { kind = "boss", id = 3355, floor = 1, x = 0.6807, y = 0.6190 }, -- The Baron
