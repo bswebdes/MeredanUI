@@ -580,8 +580,7 @@ local function ShowIcon(tooltip, texture, atlas, edge, layout, inline)
         f.tex:SetTexture(texture)
         f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
-    local c = edge or ns.Material().item
-    for _, e in ipairs(f.edges) do e:SetVertexColor(c[1], c[2], c[3], 1) end
+    if edge then ns.PaintItemEdges(f.edges, edge[1], edge[2], edge[3], 1) else ns.PaintItemEdges(f.edges) end
     f:Show()
     return beside
 end

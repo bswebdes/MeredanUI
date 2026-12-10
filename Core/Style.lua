@@ -376,8 +376,25 @@ function ns.AddItemFrame(frame, edge, padUnits)
     band[4]:SetWidth(pad)
     frame.muiBackdropBand = band
     local edges = ns.AddBorder(frame, true, EdgePixels(edge))
-    for _, tex in ipairs(edges) do tex:SetVertexColor(unpack(ns.ITEM_EDGE)) end
+    ns.PaintItemEdges(edges)
     return edges
+end
+
+-- Item/button edge colour. Plain (no r): the material, lit above and dark below like the window
+-- shell's edge (Air: its fine flat line). With a colour (quality, quest, ...): flat in that colour.
+function ns.PaintItemEdges(edges, r, g, b, a)
+    if r or ns.IsAirFrame() then
+        if not r then r, g, b, a = unpack(ns.ITEM_EDGE) end
+        for _, tex in ipairs(edges) do tex:SetVertexColor(r, g, b, a or 1) end
+        return
+    end
+    local m = ns.Material()
+    local top, bottom, left, right = edges[1], edges[2], edges[3], edges[4]
+    top:SetVertexColor(unpack(m.lit))
+    bottom:SetVertexColor(unpack(m.dark))
+    local lo, hi = CreateColor(unpack(m.dark)), CreateColor(unpack(m.lit))
+    left:SetGradient("VERTICAL", lo, hi)
+    right:SetGradient("VERTICAL", lo, hi)
 end
 
 -- Icon inside the item frame (call after the icon got its full-size anchors)

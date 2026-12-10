@@ -449,7 +449,7 @@ local HEARTH_COLOR = { 0.48, 0.60, 0.42 } -- darker sage: stands out against the
 -- Item level on gear and upgrade arrow. Used by the bag, bank and guild bank windows.
 function ns.DecorateItemButton(button, info, showLevel, bag, slot)
     local quality = info and info.quality
-    local r, g, b = unpack(ns.ITEM_EDGE)
+    local r, g, b
     local strong = false
     if not categoryOf then BuildLookup() end
     if info and button.muiQuest then
@@ -460,10 +460,9 @@ function ns.DecorateItemButton(button, info, showLevel, bag, slot)
         r, g, b = QualityColor(quality)
         strong = true
     end
-    local a = strong and 1 or (ns.ITEM_EDGE[4] or 1) -- plain edge: material alpha (Air: fine faint line)
-    for _, edge in ipairs(button.muiBorder) do edge:SetVertexColor(r, g, b, a) end
+    ns.PaintItemEdges(button.muiBorder, r, g, b, 1) -- plain: material edge
     for _, edge in ipairs(button.muiBorderInner) do
-        edge:SetVertexColor(r, g, b, 1)
+        if strong then edge:SetVertexColor(r, g, b, 1) end
         edge:SetShown(strong)
     end
 

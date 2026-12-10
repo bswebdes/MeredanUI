@@ -577,8 +577,7 @@ local function FillRewards(row, anchor, questID, width)
             local r, g, b = QualityColor(item.quality)
             card.name:SetText(item.name)
             card.name:SetTextColor(r, g, b)
-            local edge = (item.quality and item.quality >= Enum.ItemQuality.Uncommon) and { r, g, b } or ns.Material().item
-            for _, e in ipairs(card.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+            if item.quality and item.quality >= Enum.ItemQuality.Uncommon then ns.PaintItemEdges(card.border, r, g, b, 1) else ns.PaintItemEdges(card.border) end
             card:SetWidth(cardW)
             card:ClearAllPoints()
             local col, line = (i - 1) % 2, math.floor((i - 1) / 2)

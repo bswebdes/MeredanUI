@@ -292,9 +292,7 @@ local function Render(toast)
     toast.text:SetTextColor(r, g, b)
     -- Quality-coloured item frame only for Uncommon+ items, otherwise the material edge
     local colored = data.quality and data.quality >= Enum.ItemQuality.Uncommon
-    for _, edge in ipairs(toast.edges) do
-        if colored then edge:SetVertexColor(r, g, b, 1) else edge:SetVertexColor(unpack(ns.Material().item)) end
-    end
+    if colored then ns.PaintItemEdges(toast.edges, r, g, b, 1) else ns.PaintItemEdges(toast.edges) end
     local count = data.countText or (data.count and data.count > 1 and ("×" .. data.count)) or ""
     toast.count:SetText(count)
     -- text width: up to the count (or the right edge); extra lines make the toast taller

@@ -117,9 +117,7 @@ local function FillRow(row, slot)
     if isMoney then r, g, b = 1, 0.82, 0 end
     row.name:SetTextColor(r, g, b)
     local colored = not isMoney and quality and quality >= Enum.ItemQuality.Uncommon
-    for _, edge in ipairs(row.border) do
-        if colored then edge:SetVertexColor(r, g, b, 1) else edge:SetVertexColor(unpack(ns.Material().item)) end
-    end
+    if colored then ns.PaintItemEdges(row.border, r, g, b, 1) else ns.PaintItemEdges(row.border) end
     row.count:SetText(quantity and quantity > 1 and quantity or "")
     row.quest:SetShown(isQuestItem or questID ~= nil)
     if locked then row.icon:SetVertexColor(0.9, 0.2, 0.2) else row.icon:SetVertexColor(1, 1, 1) end

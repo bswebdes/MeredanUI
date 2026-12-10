@@ -274,7 +274,7 @@ local function ItemButton(parent, size)
         if not itemID then
             self.icon:SetTexture(nil)
             self.count:SetText("")
-            for _, e in ipairs(self.edges) do e:SetVertexColor(unpack(ns.Material().item)) end
+            ns.PaintItemEdges(self.edges)
             return
         end
         self.icon:SetTexture(C_Item.GetItemIconByID(itemID))
@@ -282,9 +282,7 @@ local function ItemButton(parent, size)
         local quality = C_Item.GetItemQualityByID(itemID)
         local r, g, bl = QualityColor(quality)
         local colored = quality and quality ~= Enum.ItemQuality.Common
-        for _, e in ipairs(self.edges) do
-            if colored then e:SetVertexColor(r, g, bl, 1) else e:SetVertexColor(unpack(ns.Material().item)) end
-        end
+        if colored then ns.PaintItemEdges(self.edges, r, g, bl, 1) else ns.PaintItemEdges(self.edges) end
     end
     return b
 end

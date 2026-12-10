@@ -206,8 +206,7 @@ local function Fill(card, entry)
     local r, g, b = QualityColor(entry.quality)
     card.name:SetText(entry.name or "")
     card.name:SetTextColor(r, g, b)
-    local edge = (entry.quality and entry.quality >= Enum.ItemQuality.Uncommon) and { r, g, b } or ns.Material().item
-    for _, e in ipairs(card.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+    if entry.quality and entry.quality >= Enum.ItemQuality.Uncommon then ns.PaintItemEdges(card.border, r, g, b, 1) else ns.PaintItemEdges(card.border) end
     card.sub:SetText(entry.sub or "")
     card.priceText:SetText(entry.priceText or "")
     if entry.tooExpensive then card.priceText:SetTextColor(1, 0.3, 0.3) else card.priceText:SetTextColor(unpack(ns.UI.TEXT)) end

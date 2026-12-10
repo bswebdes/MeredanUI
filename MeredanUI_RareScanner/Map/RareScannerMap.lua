@@ -245,7 +245,7 @@ local function SetupIconCell(cell, _, value)
     holder:ClearAllPoints()
     holder:SetPoint("LEFT", cell, "LEFT", 0, 0) -- where the text icon started: in line with the text above
     holder.icon:SetTexture(tonumber(file))
-    EdgeColor(holder, unpack(ns.ITEM_EDGE)) -- quality follows once the item is known (SetCellScript)
+    ns.PaintItemEdges(holder.edges) -- quality follows once the item is known (SetCellScript)
     holder:Show()
     cell.fontString:SetAlpha(0)
 end

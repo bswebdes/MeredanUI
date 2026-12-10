@@ -278,13 +278,10 @@ local function SizeLootItem(frame)
 end
 
 local function AfterAddItem(frame, itemID)
-    local r, g, b, a = unpack(ns.ITEM_EDGE)
+    local r, g, b
     local quality = itemID and C_Item.GetItemQualityByID(itemID)
-    if quality and quality >= Enum.ItemQuality.Uncommon then
-        local qr, qg, qb = C_Item.GetItemQualityColor(quality)
-        if qr then r, g, b, a = qr, qg, qb, 1 end
-    end
-    for _, edge in ipairs(frame.muiBox.edges) do edge:SetVertexColor(r, g, b, a) end
+    if quality and quality >= Enum.ItemQuality.Uncommon then r, g, b = C_Item.GetItemQualityColor(quality) end
+    ns.PaintItemEdges(frame.muiBox.edges, r, g, b, 1) -- plain: material edge
     -- RareScanner sizes the bar for 20 px rows and hangs it centred 3 px below: into our strip
     UpdateLootPanel()
     UpdateReserve()

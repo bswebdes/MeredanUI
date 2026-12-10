@@ -595,9 +595,7 @@ local PAGES = {
                 f:SetPoint("TOPLEFT", holder, "TOPLEFT", x, y)
                 f.tex:SetTexture(texture or 134400)
                 f.tex:SetDesaturated(not mine)
-                local r, g, b, a = unpack(ns.ITEM_EDGE)
-                if not mine then r, g, b, a = 0.35, 0.34, 0.32, 1 end
-                for _, edge in ipairs(f.edges) do edge:SetVertexColor(r, g, b, a) end
+                if mine then ns.PaintItemEdges(f.edges) else ns.PaintItemEdges(f.edges, 0.35, 0.34, 0.32, 1) end
                 f.time:SetText(time or "")
                 f:Show()
             end

@@ -645,7 +645,7 @@ local function SkinButtons(list)
     for _, button in ipairs(list or {}) do
         if not button.muiEdge then
             button.muiEdge = ns.AddBorder(button, true)
-            for _, edge in ipairs(button.muiEdge) do edge:SetVertexColor(unpack(ns.Material().item)) end
+            ns.PaintItemEdges(button.muiEdge)
         end
     end
 end

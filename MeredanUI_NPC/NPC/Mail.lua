@@ -395,8 +395,8 @@ local function LayoutRead()
             slot.index = a
             slot.icon:SetTexture(texture)
             slot.count:SetText(count and count > 1 and count or "")
-            local edge = (quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or ns.Material().item
-            for _, e in ipairs(slot.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+            local edge = (quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or {}
+            ns.PaintItemEdges(slot.border, edge[1], edge[2], edge[3], 1)
             slot:ClearAllPoints()
             local col, row = (n - 1) % 9, math.floor((n - 1) / 9)
             slot:SetPoint("BOTTOMLEFT", read.panel, "BOTTOMLEFT", 20 + (row == 0 and x or 0) + col * 46, 18 + row * 46)
@@ -454,8 +454,8 @@ local function LayoutSend()
         local name, _, texture, count, quality = GetSendMailItem(i)
         slot.icon:SetTexture(name and texture or nil)
         slot.count:SetText(name and count and count > 1 and count or "")
-        local edge = (name and quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or ns.Material().item
-        for _, e in ipairs(slot.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+        local edge = (name and quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or {}
+        ns.PaintItemEdges(slot.border, edge[1], edge[2], edge[3], 1)
     end
     send.price:SetText(L["Postage"] .. " |cffe8e6de" .. GetMoneyString(GetSendMailPrice() or 0, true) .. "|r")
     send.gold:SetText(GetMoneyString(GetMoney(), true))

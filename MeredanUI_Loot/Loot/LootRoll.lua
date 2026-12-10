@@ -230,8 +230,7 @@ local function Fill(frame, data)
     frame.name:SetText(data.name or "")
     local r, g, b = QualityColor(data.quality)
     frame.name:SetTextColor(r, g, b)
-    local edge = (data.quality and data.quality >= Enum.ItemQuality.Uncommon) and { r, g, b } or ns.Material().item
-    for _, e in ipairs(frame.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+    if data.quality and data.quality >= Enum.ItemQuality.Uncommon then ns.PaintItemEdges(frame.border, r, g, b, 1) else ns.PaintItemEdges(frame.border) end
     frame.timer:SetStatusBarColor(r, g, b)
     frame.timer:SetMinMaxValues(0, data.duration or 60000)
     frame.quality, frame.duration = data.quality, data.duration or 60000

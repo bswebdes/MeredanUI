@@ -227,8 +227,7 @@ local function Layout()
             local r, g, b = QualityColor(item.quality)
             card.name:SetText(item.name)
             card.name:SetTextColor(r, g, b)
-            local edge = (item.quality and item.quality >= Enum.ItemQuality.Uncommon) and { r, g, b } or ns.Material().item
-            for _, e in ipairs(card.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+            if item.quality and item.quality >= Enum.ItemQuality.Uncommon then ns.PaintItemEdges(card.border, r, g, b, 1) else ns.PaintItemEdges(card.border) end
             card.sub:SetText(item.sub)
             local picked = group.pick and choice == item.index and item.kind == "choice"
             for _, e in ipairs(card.pick) do e:SetShown(picked) end
