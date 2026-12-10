@@ -1900,7 +1900,7 @@ local PAGES = {
             for _, group in ipairs({
                 { L["Libraries"], { { "oUF", "MIT" }, { "LibActionButton-1.0", "BSD" }, { "LibSharedMedia-3.0", "LGPL 2.1" },
                     { "CallbackHandler-1.0", "BSD" }, { "LibStub", "Public Domain" }, { "WagoAnalyticsShim", "MIT" } } },
-                { L["Fonts"], { { "Blue Highway by Raymond Larabie", "CC0" }, { "Cinzel by Natanael Gama", "OFL 1.1" } } },
+                { L["Fonts"], { { "Blue Highway by Raymond Larabie", "CC0" }, { "Cinzel by Natanael Gama", "OFL 1.1" }, { "Cormorant by Christian Thalmann", "OFL 1.1" } } },
                 { L["Icons"], { { "Material Design Icons", "Apache 2.0" }, { "Material Symbols", "Apache 2.0" }, { "Twemoji", "CC-BY 4.0" } } },
                 { L["Data"], { { "InFlight Taxi Timer", "MIT" }, { "WhatsTraining", "MIT" }, { "WoWSims", "MIT" },
                     { "QuestieDB" }, { "HandyNotes_DungeonLocations" }, { "Forever Codex" }, { "Bloodmallet" }, { "wago.tools" } } },
