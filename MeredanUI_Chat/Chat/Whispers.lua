@@ -796,7 +796,11 @@ local function HideInChat()
     return Enabled() and ns.db.whisperHideInChat == true
 end
 for _, event in ipairs(HIDE_EVENTS) do
-    ChatFrame_AddMessageEventFilter(event, function() return HideInChat() end)
+    -- a secret text (instances) never reaches the window: then it must stay in the chat
+    ChatFrame_AddMessageEventFilter(event, function(_, _, text, sender)
+        if issecretvalue(text) or issecretvalue(sender) then return false end
+        return HideInChat()
+    end)
 end
 
 function ns.ApplyWhispers()
@@ -814,10 +818,10 @@ function ns.ApplyWhispers()
     Refresh()
 end
 
-for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:817", OnWhisper) end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:818", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:819", function()
-    ns.After("Timer Whispers.lua:820", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:821", OnWhisper) end
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:822", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:823", function()
+    ns.After("Timer Whispers.lua:824", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved
