@@ -569,6 +569,7 @@ local function OnInsertLink(text)
     if type(text) ~= "string" or not (window and window:IsShown()) then return end
     if ChatFrameUtil.GetActiveWindow and ChatFrameUtil.GetActiveWindow() then return end
     if MacroFrameText and MacroFrameText:HasFocus() then return end
+    if ns.WhisperTyping and ns.WhisperTyping() then return end -- mUI whisper window takes the link
     local name
     if text:find("battlepet:", 1, true) then
         name = text:match("%[(.+)%]")
@@ -577,7 +578,7 @@ local function OnInsertLink(text)
     end
     if name then AH.SearchFor(name) end
 end
-if ChatFrameUtil and ChatFrameUtil.InsertLink then ns.Hook("Hook AuctionHouse.lua:580", ChatFrameUtil, "InsertLink", OnInsertLink) end
+if ChatFrameUtil and ChatFrameUtil.InsertLink then ns.Hook("Hook AuctionHouse.lua:581", ChatFrameUtil, "InsertLink", OnInsertLink) end
 
 function AH.Search()
     if not window or not window:IsShown() then return end
@@ -721,7 +722,7 @@ function AH.RefreshResults()
             GameTooltip:SetItemKey(result.itemKey.itemID, result.itemKey.itemLevel, result.itemKey.itemSuffix)
             GameTooltip:Show()
         end
-        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:724", function(_, button)
+        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:725", function(_, button)
             if button == "RightButton" then
                 ItemMenu(row, result.itemKey, info and info.itemName or "", true)
                 return
@@ -786,7 +787,7 @@ function AH.RefreshItem()
             GameTooltip:SetHyperlink(result.itemLink)
             GameTooltip:Show()
         end
-        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:789", function()
+        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:790", function()
             buy.selectedAuction = result.auctionID
             buy.bidTouched = false
             AH.RefreshItem()
@@ -862,7 +863,7 @@ function AH.RefreshCommodity()
         row.cells[2]:SetText(result.quantity)
         row.cells[3]:SetText((result.numOwnerItems or 0) > 0 and ("|cff8ecbb4" .. L["You"] .. "|r") or "")
         row:SetSelected(i <= used and quantity > 0)
-        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:865", function()
+        ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:866", function()
             -- buy everything up to this price tier
             local sum = 0
             for j = 1, i do sum = sum + rows[j].quantity - (rows[j].numOwnerItems or 0) end
@@ -926,12 +927,12 @@ local function OpenCommodityDialog()
         local cancel = UI.Button(dialog, CANCEL or L["Cancel"], function() dialog:Hide() end, 160)
         cancel:SetHeight(30)
         cancel:SetPoint("BOTTOMLEFT", dialog, "BOTTOM", 4, 16)
-        ns.SetScript(dialog, "OnHide", "OnHide AuctionHouse.lua:929", function()
+        ns.SetScript(dialog, "OnHide", "OnHide AuctionHouse.lua:930", function()
             C_AuctionHouse.CancelCommoditiesPurchase()
             dialog.ready = false
             if buy.mode == "commodity" and buy.itemKey then C_AuctionHouse.RefreshCommoditySearchResults(buy.itemKey.itemID) end
         end)
-        ns.SetOnUpdate(dialog, "OnUpdate AuctionHouse.lua:934", function(self)
+        ns.SetOnUpdate(dialog, "OnUpdate AuctionHouse.lua:935", function(self)
             if not self.ready then return end
             local remaining = C_AuctionHouse.GetQuoteDurationRemaining and C_AuctionHouse.GetQuoteDurationRemaining() or 30
             if remaining <= 0 then self:Hide() return end
@@ -951,7 +952,7 @@ local function OpenCommodityDialog()
     C_AuctionHouse.StartCommoditiesPurchase(itemID, quantity)
 end
 
-ns:On("COMMODITY_PRICE_UPDATED", "AuctionHouse.lua:954", function(_, unitPrice, totalPrice)
+ns:On("COMMODITY_PRICE_UPDATED", "AuctionHouse.lua:955", function(_, unitPrice, totalPrice)
     if not (dialog and dialog:IsShown()) then return end
     if dialog.preview and totalPrice > dialog.preview * 1.05 then
         dialog.state:SetText("|cffe65050" .. L["Price is no longer available."] .. "|r")
@@ -963,10 +964,10 @@ ns:On("COMMODITY_PRICE_UPDATED", "AuctionHouse.lua:954", function(_, unitPrice, 
     dialog.ready = true
     dialog.confirm:SetEnabled(true)
 end)
-ns:On("COMMODITY_PRICE_UNAVAILABLE", "AuctionHouse.lua:966", function()
+ns:On("COMMODITY_PRICE_UNAVAILABLE", "AuctionHouse.lua:967", function()
     if dialog and dialog:IsShown() then dialog.state:SetText("|cffe65050" .. L["Price is no longer available."] .. "|r") end
 end)
-ns:On("COMMODITY_PURCHASE_SUCCEEDED", "AuctionHouse.lua:969", function()
+ns:On("COMMODITY_PURCHASE_SUCCEEDED", "AuctionHouse.lua:970", function()
     if not (dialog and dialog:IsShown()) then return end
     PlaySound(SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
     if AH.RecordPurchase then
@@ -975,7 +976,7 @@ ns:On("COMMODITY_PURCHASE_SUCCEEDED", "AuctionHouse.lua:969", function()
     end
     dialog:Hide()
 end)
-ns:On("COMMODITY_PURCHASE_FAILED", "AuctionHouse.lua:978", function()
+ns:On("COMMODITY_PURCHASE_FAILED", "AuctionHouse.lua:979", function()
     if dialog and dialog:IsShown() then dialog.state:SetText("|cffe65050" .. L["Price is no longer available."] .. "|r") end
 end)
 
@@ -991,7 +992,7 @@ local function Star(parent)
         self.icon:SetAtlas(on and "auctionhouse-icon-favorite" or "auctionhouse-icon-favorite-off")
         self.icon:SetDesaturated(not on)
     end
-    ns.SetScript(star, "OnClick", "OnClick AuctionHouse.lua:994", function(self)
+    ns.SetScript(star, "OnClick", "OnClick AuctionHouse.lua:995", function(self)
         local key = buy.itemKey
         if not key then return end
         if C_AuctionHouse.FavoritesAreAvailable() and (self.on or not C_AuctionHouse.HasMaxFavorites()) then
@@ -999,12 +1000,12 @@ local function Star(parent)
             self:SetFavorite(not self.on)
         end
     end)
-    ns.SetScript(star, "OnEnter", "OnEnter AuctionHouse.lua:1002", function(self)
+    ns.SetScript(star, "OnEnter", "OnEnter AuctionHouse.lua:1003", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(self.on and L["Remove from favorites"] or L["Add to favorites"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(star, "OnLeave", "OnLeave AuctionHouse.lua:1007", function() GameTooltip:Hide() end)
+    ns.SetScript(star, "OnLeave", "OnLeave AuctionHouse.lua:1008", function() GameTooltip:Hide() end)
     star:SetFavorite(false)
     return star
 end
@@ -1042,13 +1043,13 @@ local function ItemHeader(parent, target)
     ns.InsetItemIcon(holder, target.icon, nil, 2)
     target.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     holder:EnableMouse(true)
-    ns.SetScript(holder, "OnEnter", "OnEnter AuctionHouse.lua:1045", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter AuctionHouse.lua:1046", function(self)
         if not buy.itemKey then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemKey(buy.itemKey.itemID, buy.itemKey.itemLevel, buy.itemKey.itemSuffix)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave AuctionHouse.lua:1051", function() GameTooltip:Hide() end)
+    ns.SetScript(holder, "OnLeave", "OnLeave AuctionHouse.lua:1052", function() GameTooltip:Hide() end)
     target.name = UI.Text(card, 16, "LEFT")
     ns.SetFont(target.name, 16, "", "bold")
     target.name:SetPoint("TOPLEFT", holder, "TOPRIGHT", 12, -4)
@@ -1063,12 +1064,12 @@ local function ItemHeader(parent, target)
         end
     end, 20)
     target.lists:SetPoint("RIGHT", target.star, "LEFT", -10, 0)
-    ns.HookScript(target.lists, "OnEnter", "OnEnter AuctionHouse.lua:1066", function(self)
+    ns.HookScript(target.lists, "OnEnter", "OnEnter AuctionHouse.lua:1067", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(L["Add to list"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(target.lists, "OnLeave", "OnLeave AuctionHouse.lua:1071", function() GameTooltip:Hide() end)
+    ns.HookScript(target.lists, "OnLeave", "OnLeave AuctionHouse.lua:1072", function() GameTooltip:Hide() end)
     return card
 end
 
@@ -1081,12 +1082,12 @@ local function CreateBuyView(view)
     end, 30)
     favButton.icon:SetAtlas("auctionhouse-icon-favorite")
     favButton:SetPoint("TOPLEFT")
-    ns.HookScript(favButton, "OnEnter", "OnEnter AuctionHouse.lua:1084", function(self)
+    ns.HookScript(favButton, "OnEnter", "OnEnter AuctionHouse.lua:1085", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(FAVORITES or L["Favorites"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(favButton, "OnLeave", "OnLeave AuctionHouse.lua:1089", function() GameTooltip:Hide() end)
+    ns.HookScript(favButton, "OnLeave", "OnLeave AuctionHouse.lua:1090", function() GameTooltip:Hide() end)
     local searchButton = UI.Button(view, SEARCH or L["Search"], function() SubmitSearch() end, 110)
     searchButton:SetHeight(30)
     searchButton:SetPoint("TOPRIGHT")
@@ -1097,28 +1098,28 @@ local function CreateBuyView(view)
     end, 30)
     filter.icon:SetSize(16, 16)
     filter:SetPoint("RIGHT", searchButton, "LEFT", -6, 0)
-    ns.HookScript(filter, "OnEnter", "OnEnter AuctionHouse.lua:1100", function(self)
+    ns.HookScript(filter, "OnEnter", "OnEnter AuctionHouse.lua:1101", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(FILTER or L["Filter"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(filter, "OnLeave", "OnLeave AuctionHouse.lua:1105", function() GameTooltip:Hide() end)
+    ns.HookScript(filter, "OnLeave", "OnLeave AuctionHouse.lua:1106", function() GameTooltip:Hide() end)
     buy.search = UI.EditBox(view, 30)
     buy.search:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     buy.search:SetPoint("LEFT", favButton, "RIGHT", 6, 0)
     buy.search:SetPoint("RIGHT", filter, "LEFT", -6, 0)
-    ns.SetScript(buy.search, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1110", function() SubmitSearch() end)
+    ns.SetScript(buy.search, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1111", function() SubmitSearch() end)
     local hint = UI.Text(buy.search, 13, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" inside the box, before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search … (e.g. leather, copper ore)"])
-    ns.HookScript(buy.search, "OnTextChanged", "OnTextChanged AuctionHouse.lua:1116", function(self, userInput)
+    ns.HookScript(buy.search, "OnTextChanged", "OnTextChanged AuctionHouse.lua:1117", function(self, userInput)
         hint:SetShown(self:GetText() == "")
         if userInput and self:GetText() ~= "" then ns.UI.CloseList() end -- typing: the recent list makes room
     end)
     UI.AddClearButton(buy.search)
-    ns.HookScript(buy.search, "OnEditFocusGained", "OnEditFocusGained AuctionHouse.lua:1121", function(self)
+    ns.HookScript(buy.search, "OnEditFocusGained", "OnEditFocusGained AuctionHouse.lua:1122", function(self)
         local recent = ns.root.ahRecent or {}
         if self:GetText() ~= "" or #recent == 0 then return end
         local items = {}
@@ -1229,8 +1230,8 @@ local function CreateBuyView(view)
     commodity.quantity:SetMaxLetters(6)
     commodity.quantity:SetWidth(90)
     commodity.quantity:SetPoint("TOPLEFT", 140, -16)
-    ns.SetScript(commodity.quantity, "OnTextChanged", "OnTextChanged AuctionHouse.lua:1232", function() AH.RefreshCommodity() end)
-    ns.SetScript(commodity.quantity, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1233", function(self) self:ClearFocus() end)
+    ns.SetScript(commodity.quantity, "OnTextChanged", "OnTextChanged AuctionHouse.lua:1233", function() AH.RefreshCommodity() end)
+    ns.SetScript(commodity.quantity, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1234", function(self) self:ClearFocus() end)
     -- Step to the next full multiple (1 -> 20 -> 40), not +20 on top of the starting 1
     local function StepQuantity(step)
         commodity.quantity:SetText(tostring((math.floor(CommodityQuantity() / step) + 1) * step))
@@ -1290,7 +1291,7 @@ function AH.OpenFilter(owner)
             buy.hideQuality = buy.hideQuality or {}
             buy.hideQuality[value] = not buy.hideQuality[value] or nil
         end
-        ns.After("Timer AuctionHouse.lua:1293", 0, function() AH.OpenFilter(owner) end)
+        ns.After("Timer AuctionHouse.lua:1294", 0, function() AH.OpenFilter(owner) end)
     end)
 end
 
@@ -1342,13 +1343,13 @@ local function CreateWindow()
         button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         button.active = ns.AddBorder(button, true, 2)
         for _, edge in ipairs(button.active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
-        ns.SetScript(button, "OnEnter", "OnEnter AuctionHouse.lua:1345", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter AuctionHouse.lua:1346", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(def.name, 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.SetScript(button, "OnLeave", "OnLeave AuctionHouse.lua:1350", function() GameTooltip:Hide() end)
-        ns.SetScript(button, "OnClick", "OnClick AuctionHouse.lua:1351", function()
+        ns.SetScript(button, "OnLeave", "OnLeave AuctionHouse.lua:1351", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick AuctionHouse.lua:1352", function()
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             AH.SelectTab(def.key)
         end)
@@ -1378,7 +1379,7 @@ local function CreateWindow()
     AH.footerRight:SetPoint("RIGHT", goldText, "LEFT", -12, 0)
     if AH.CreateScanButton then AH.CreateScanButton(views.buy) end
 
-    ns.HookScript(window, "OnShow", "OnShow AuctionHouse.lua:1381", function()
+    ns.HookScript(window, "OnShow", "OnShow AuctionHouse.lua:1382", function()
         PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN or SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         goldText:SetText(GetMoneyString(GetMoney(), true))
         buy.mode = "browse"
@@ -1394,7 +1395,7 @@ local function CreateWindow()
         end
         if ns.OpenBagWindow then ns.OpenBagWindow(window) end
     end)
-    ns.HookScript(window, "OnHide", "OnHide AuctionHouse.lua:1397", function()
+    ns.HookScript(window, "OnHide", "OnHide AuctionHouse.lua:1398", function()
         PlaySound(SOUNDKIT.AUCTION_WINDOW_CLOSE or SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
         CloseDialog()
         ns.UI.CloseList()
@@ -1450,55 +1451,55 @@ local function Park()
     end
 end
 
-ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1453", function()
+ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1454", function()
     if not Enabled() then return end
     EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", Park)
 
-    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "AuctionHouse.lua:1457", function(_, kind)
+    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "AuctionHouse.lua:1458", function(_, kind)
         if kind ~= Enum.PlayerInteractionType.Auctioneer then return end
         if not window then CreateWindow() end
         Park()
         window:SetNpc("npc")
         window:Show()
     end)
-    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "AuctionHouse.lua:1464", function(_, kind)
+    ns:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "AuctionHouse.lua:1465", function(_, kind)
         if kind == Enum.PlayerInteractionType.Auctioneer and window then window:Hide() end
     end)
-    ns:On("AUCTION_HOUSE_CLOSED", "AuctionHouse.lua:1467", function() if window then window:Hide() end end)
+    ns:On("AUCTION_HOUSE_CLOSED", "AuctionHouse.lua:1468", function() if window then window:Hide() end end)
 
-    ns:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AuctionHouse.lua:1469", function()
+    ns:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AuctionHouse.lua:1470", function()
         buy.results = C_AuctionHouse.GetBrowseResults() or {}
         AH.RefreshResults()
     end)
-    ns:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AuctionHouse.lua:1473", function(_, added)
+    ns:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AuctionHouse.lua:1474", function(_, added)
         for _, result in ipairs(added or {}) do buy.results[#buy.results + 1] = result end
         AH.Coalesce("buyAdded", AH.RefreshResults)
     end)
-    ns:On("AUCTION_HOUSE_BROWSE_FAILURE", "AuctionHouse.lua:1477", function()
+    ns:On("AUCTION_HOUSE_BROWSE_FAILURE", "AuctionHouse.lua:1478", function()
         AH.SetFooter("|cffe65050" .. (ERR_AUCTION_DATABASE_ERROR or L["Search failed."]) .. "|r")
     end)
-    ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", "AuctionHouse.lua:1480", function()
+    ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", "AuctionHouse.lua:1481", function()
         AH.Coalesce("buyInfo", function()
             if window and window:IsShown() and AH.current == "buy" then AH.RefreshResults() end
         end)
     end)
-    ns:On("ITEM_SEARCH_RESULTS_UPDATED", "AuctionHouse.lua:1485", function(_, itemKey)
+    ns:On("ITEM_SEARCH_RESULTS_UPDATED", "AuctionHouse.lua:1486", function(_, itemKey)
         if buy.mode == "item" then AH.RefreshItem() AH.SetFooter("") end
         if AH.OnSellResults then AH.OnSellResults(itemKey) end
     end)
-    ns:On("ITEM_SEARCH_RESULTS_ADDED", "AuctionHouse.lua:1489", function(_, itemKey)
+    ns:On("ITEM_SEARCH_RESULTS_ADDED", "AuctionHouse.lua:1490", function(_, itemKey)
         if buy.mode == "item" then AH.RefreshItem() end
         if AH.OnSellResults then AH.OnSellResults(itemKey) end
     end)
-    ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", "AuctionHouse.lua:1493", function(_, itemID)
+    ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", "AuctionHouse.lua:1494", function(_, itemID)
         if buy.mode == "commodity" then AH.RefreshCommodity() AH.SetFooter("") end
         if AH.OnSellResults then AH.OnSellResults(nil, itemID) end
     end)
-    ns:On("COMMODITY_SEARCH_RESULTS_ADDED", "AuctionHouse.lua:1497", function(_, itemID)
+    ns:On("COMMODITY_SEARCH_RESULTS_ADDED", "AuctionHouse.lua:1498", function(_, itemID)
         if buy.mode == "commodity" then AH.RefreshCommodity() end
         if AH.OnSellResults then AH.OnSellResults(nil, itemID) end
     end)
-    ns:On("AUCTION_HOUSE_PURCHASE_COMPLETED", "AuctionHouse.lua:1501", function(_, auctionID)
+    ns:On("AUCTION_HOUSE_PURCHASE_COMPLETED", "AuctionHouse.lua:1502", function(_, auctionID)
         if AH.OnPurchaseCompleted then AH.OnPurchaseCompleted(auctionID) end
         if buy.mode == "item" and buy.itemKey then C_AuctionHouse.RefreshItemSearchResults(buy.itemKey) end
     end)
@@ -1518,15 +1519,15 @@ ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1453", function()
             end
         end
     end
-    ns:On("AUCTION_HOUSE_SHOW_ERROR", "AuctionHouse.lua:1521", function(_, err)
+    ns:On("AUCTION_HOUSE_SHOW_ERROR", "AuctionHouse.lua:1522", function(_, err)
         if DevLog then DevLog("MeredanUI", "AH error " .. tostring(err) .. " after: " .. table.concat(recentCalls, ", ")) end
         local text = AuctionHouseUtil and AuctionHouseUtil.GetErrorText and AuctionHouseUtil.GetErrorText(err)
         if text then UIErrorsFrame:AddExternalErrorMessage(text) end
     end)
-    ns:On("AUCTION_HOUSE_FAVORITES_UPDATED", "AuctionHouse.lua:1526", function()
+    ns:On("AUCTION_HOUSE_FAVORITES_UPDATED", "AuctionHouse.lua:1527", function()
         if buy.favorites and window and window:IsShown() and buy.mode == "browse" then AH.Search() end
     end)
-    ns:On("PLAYER_MONEY", "AuctionHouse.lua:1529", function()
+    ns:On("PLAYER_MONEY", "AuctionHouse.lua:1530", function()
         AH.UpdateGold()
         if buy.mode == "commodity" then AH.RefreshCommodity() end
     end)

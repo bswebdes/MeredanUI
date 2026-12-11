@@ -665,10 +665,11 @@ local function Build()
     ns.SetScript(input, "OnEscapePressed", "OnEscapePressed Whispers.lua:665", function(self) self:ClearFocus() end)
     window.input = input
 
-    -- Shift-click on an item while typing here puts the link into this line
-    if ChatEdit_InsertLink then
-        ns.Hook("Hook Whispers.lua:670", "ChatEdit_InsertLink", function(link)
-            if link and input:HasFocus() then input:Insert(link) end
+    -- Shift-click on an item (bags, chat, professions ...) while typing here puts the link into
+    -- this line. Blizzard only fills its own chat lines: we follow after it, when none of them took it.
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then
+        ns.Hook("Hook Whispers.lua:671", ChatFrameUtil, "InsertLink", function(link)
+            if type(link) == "string" and input:HasFocus() then input:Insert(link) end
         end)
     end
 end
@@ -692,6 +693,9 @@ local function ArrangeInside()
         window.conv:SetPoint("BOTTOMRIGHT", -12, 12)
     end
 end
+
+-- typing in the whisper window (other shift-click users, like the auction house, step back)
+function ns.WhisperTyping() return window and window.input:HasFocus() or false end
 
 function ns.ToggleWhispers(show)
     if not window then Build() end
@@ -732,19 +736,19 @@ local function BuildBubble()
     bubble.badge.text:SetTextColor(0.1, 0.07, 0.02)
     bubble.badge.text:SetShadowOffset(0, 0)
     bubble.badge:Hide()
-    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:735", function(self)
+    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:739", function(self)
         self.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText(L["Whisper"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:741", function()
+    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:745", function()
         GameTooltip:Hide()
         UpdateBubble()
     end)
-    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:745", function() ns.ToggleWhispers() end)
+    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:749", function() ns.ToggleWhispers() end)
     -- follow the chat tabs' fade, but stay while unread or open
-    ns.NewTicker("Timer Whispers.lua:747", 0.1, function()
+    ns.NewTicker("Timer Whispers.lua:751", 0.1, function()
         if not bubble:IsShown() then return end
         local tabs = GeneralDockManager and GeneralDockManager:GetAlpha() or 1
         local want = (TotalUnread() > 0 or (window and window:IsShown())) and 1 or tabs
@@ -777,10 +781,10 @@ function ns.ApplyWhispers()
     Refresh()
 end
 
-for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:780", OnWhisper) end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:781", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:782", function()
-    ns.After("Timer Whispers.lua:783", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:784", OnWhisper) end
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:785", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:786", function()
+    ns.After("Timer Whispers.lua:787", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved
