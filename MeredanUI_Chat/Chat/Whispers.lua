@@ -99,12 +99,6 @@ local function Home(key)
     if key:find("^b:") then return AccountConvos() end
     return Store().convos
 end
-    local char = ns.char
-    if not char then return { convos = {} } end
-    char.whispers = char.whispers or { convos = {} }
-    char.whispers.convos = char.whispers.convos or {}
-    return char.whispers
-end
 
 -- Open conversations, newest first
 local function OpenList()
@@ -403,32 +397,32 @@ local function Cell(index)
         GameTooltip:Hide()
         Refresh()
     end
-    ns.SetScript(close, "OnEnter", "OnEnter Whispers.lua:406", function(self)
+    ns.SetScript(close, "OnEnter", "OnEnter Whispers.lua:400", function(self)
         self.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(CLOSE, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(close, "OnLeave", "OnLeave Whispers.lua:412", function(self)
+    ns.SetScript(close, "OnLeave", "OnLeave Whispers.lua:406", function(self)
         self.icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
         Leave()
     end)
-    ns.SetScript(close, "OnClick", "OnClick Whispers.lua:417", function()
+    ns.SetScript(close, "OnClick", "OnClick Whispers.lua:411", function()
         local convo = cell.key and Convos()[cell.key]
         if not convo then return end
         local name = convo.bn and convo.name or Ambiguate(convo.name, "none")
         StaticPopup_Show("MEREDANUI_WHISPER_CLOSE", name, nil, cell.key)
     end)
 
-    ns.SetScript(cell, "OnEnter", "OnEnter Whispers.lua:424", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter Whispers.lua:418", function(self)
         self.hover = true
         close:Show()
         Refresh()
         CellTooltip(self)
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave Whispers.lua:430", Leave)
-    ns.SetScript(cell, "OnClick", "OnClick Whispers.lua:431", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave Whispers.lua:424", Leave)
+    ns.SetScript(cell, "OnClick", "OnClick Whispers.lua:425", function(self)
         if self.key then Select(self.key) end
     end)
     cells[index] = cell
@@ -660,20 +654,20 @@ local function Build()
     -- the HUD's deep frame like the damage meter (no window rim): it belongs to the chat
     ns.AddDeepShell(window, ns.Snap(2), { shadow = 12 })
     tinsert(UISpecialFrames, "MeredanUIWhispers")
-    ns.SetScript(window, "OnDragStart", "OnDragStart Whispers.lua:663", function(self)
+    ns.SetScript(window, "OnDragStart", "OnDragStart Whispers.lua:657", function(self)
         local store = Store()
         if store.popped and not store.pinned then self:StartMoving() end
     end)
-    ns.SetScript(window, "OnDragStop", "OnDragStop Whispers.lua:667", function(self)
+    ns.SetScript(window, "OnDragStop", "OnDragStop Whispers.lua:661", function(self)
         self:StopMovingOrSizing()
         if Store().popped then SavePosition() end
     end)
-    ns.SetScript(window, "OnShow", "OnShow Whispers.lua:671", function()
+    ns.SetScript(window, "OnShow", "OnShow Whispers.lua:665", function()
         window:Raise() -- in front of the raid frames and of windows opened before it
         Refresh()
-        ns.After("Timer Whispers.lua:674", 0, Refresh) -- list size is known one frame later
+        ns.After("Timer Whispers.lua:668", 0, Refresh) -- list size is known one frame later
     end)
-    ns.SetScript(window, "OnHide", "OnHide Whispers.lua:676", function()
+    ns.SetScript(window, "OnHide", "OnHide Whispers.lua:670", function()
         window.input:ClearFocus()
         UpdateBubble()
     end)
@@ -700,11 +694,11 @@ local function Build()
         Place()
     end, 20)
     window.pin:SetPoint("RIGHT", window.pop, "LEFT", -4, 0)
-    ns.HookScript(window.pin, "OnLeave", "OnLeave Whispers.lua:703", function(self)
+    ns.HookScript(window.pin, "OnLeave", "OnLeave Whispers.lua:697", function(self)
         self.icon:SetVertexColor(unpack(Store().pinned and GOLD or UI.TEXT))
     end)
     for button, tip in pairs({ [close] = CLOSE, [window.pop] = "pop", [window.pin] = "pin" }) do
-        ns.HookScript(button, "OnEnter", "OnEnter Whispers.lua:707", function(self)
+        ns.HookScript(button, "OnEnter", "OnEnter Whispers.lua:701", function(self)
             local text = tip
             if tip == "pop" then text = Store().popped and L["Back to the chat"] or L["Detach from the chat"] end
             if tip == "pin" then text = Store().pinned and L["Unpin"] or L["Pin in place"] end
@@ -712,13 +706,13 @@ local function Build()
             GameTooltip:SetText(text, 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.HookScript(button, "OnLeave", "OnLeave Whispers.lua:715", function() GameTooltip:Hide() end)
+        ns.HookScript(button, "OnLeave", "OnLeave Whispers.lua:709", function() GameTooltip:Hide() end)
     end
 
     window.list = CreateFrame("Frame", nil, window)
     window.list:SetClipsChildren(false)
     window.list:EnableMouseWheel(true)
-    ns.SetScript(window.list, "OnMouseWheel", "OnMouseWheel Whispers.lua:721", function(_, delta)
+    ns.SetScript(window.list, "OnMouseWheel", "OnMouseWheel Whispers.lua:715", function(_, delta)
         if Layout() ~= "left" then return end -- the row on top has arrows only
         offset = offset - delta
         Refresh()
@@ -751,10 +745,10 @@ local function Build()
     history:SetMaxLines(MAX_LINES)
     history:SetHyperlinksEnabled(true)
     history:EnableMouseWheel(true)
-    ns.SetScript(history, "OnMouseWheel", "OnMouseWheel Whispers.lua:754", function(self, delta)
+    ns.SetScript(history, "OnMouseWheel", "OnMouseWheel Whispers.lua:748", function(self, delta)
         if delta > 0 then self:ScrollUp() else self:ScrollDown() end
     end)
-    ns.SetScript(history, "OnHyperlinkClick", "OnHyperlinkClick Whispers.lua:757", function(_, link, text, button)
+    ns.SetScript(history, "OnHyperlinkClick", "OnHyperlinkClick Whispers.lua:751", function(_, link, text, button)
         -- a name left-clicked here: answer in our own line (Blizzard would open its chat input)
         if link:find("^player:") and button == "LeftButton" then
             window.input:SetFocus()
@@ -774,18 +768,18 @@ local function Build()
     input:SetPoint("BOTTOMLEFT", 0, 0)
     input:SetPoint("RIGHT", send, "LEFT", -6, 0)
     input:SetMaxLetters(255)
-    ns.SetScript(input, "OnEnterPressed", "OnEnterPressed Whispers.lua:777", function(self)
+    ns.SetScript(input, "OnEnterPressed", "OnEnterPressed Whispers.lua:771", function(self)
         if strtrim(self:GetText() or "") == "" then self:ClearFocus() return end
         Send()
     end)
-    ns.SetScript(input, "OnEscapePressed", "OnEscapePressed Whispers.lua:781", function(self) self:ClearFocus() end)
+    ns.SetScript(input, "OnEscapePressed", "OnEscapePressed Whispers.lua:775", function(self) self:ClearFocus() end)
     window.input, window.send = input, send
     history:SetPoint("BOTTOM", input, "TOP", 0, 8)
 
     -- Shift-click on an item (bags, chat, professions ...) while typing here puts the link into
     -- this line. Blizzard only fills its own chat lines: we follow after it, when none of them took it.
     if ChatFrameUtil and ChatFrameUtil.InsertLink then
-        ns.Hook("Hook Whispers.lua:788", ChatFrameUtil, "InsertLink", function(link)
+        ns.Hook("Hook Whispers.lua:782", ChatFrameUtil, "InsertLink", function(link)
             if type(link) == "string" and input:HasFocus() then input:Insert(link) end
         end)
     end
@@ -870,19 +864,19 @@ local function BuildBubble()
     bubble.badge.text:SetTextColor(0.1, 0.07, 0.02)
     bubble.badge.text:SetShadowOffset(0, 0)
     bubble.badge:Hide()
-    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:873", function(self)
+    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:867", function(self)
         self.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText(L["Whisper"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:879", function()
+    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:873", function()
         GameTooltip:Hide()
         UpdateBubble()
     end)
-    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:883", function() ns.ToggleWhispers() end)
+    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:877", function() ns.ToggleWhispers() end)
     -- follow the chat tabs' fade, but stay while unread or open
-    ns.NewTicker("Timer Whispers.lua:885", 0.1, function()
+    ns.NewTicker("Timer Whispers.lua:879", 0.1, function()
         if not bubble:IsShown() then return end
         local tabs = GeneralDockManager and GeneralDockManager:GetAlpha() or 1
         local want = (TotalUnread() > 0 or (window and window:IsShown())) and 1 or tabs
@@ -919,10 +913,10 @@ function ns.ApplyWhispers()
     Refresh()
 end
 
-for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:922", OnWhisper) end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:923", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:924", function()
-    ns.After("Timer Whispers.lua:925", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:916", OnWhisper) end
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:917", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:918", function()
+    ns.After("Timer Whispers.lua:919", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved
