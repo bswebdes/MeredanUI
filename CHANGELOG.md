@@ -1,5 +1,13 @@
 # MeredanUI Changelog
 
+## v0.9.12
+- New (BETA): whisper manager. A speech bubble at the chat opens one window for all whispers, in game and on Battle.net. Conversations show as cards with the player's initial, the window shows name, level and zone, and has its own input line. Detach it from the chat, pin it anywhere, and it keeps each conversation's history until you close it. Turn it on under Settings > Chat & alerts > Whispers
+- Chat: the input line has the same deep frame as the minimap and damage meter
+- Minimap: the mail icon lines up with the coordinates and sits in the corner while they are hidden. Texts and icons that show on mouseover fade in and out
+- Fixed: the minimap showed through the AFK screen
+- Fixed: a reagent in the professions window could show no name until the recipe was clicked again
+- Settings: the NEW label next to What's new sits right after the text
+
 ## v0.9.11
 - Quest tracker: with a RestedXP guide, quests with a time limit stay on top of the Guide tab as a short line with their name and the time left
 - Fixed: a whisper tab could show another player's lines after a reload, or the name of a closed whisper tab. Whisper tabs no longer keep their lines over a reload, they stay in General
