@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.11", items = {
+        "Quest tracker: with a RestedXP guide, quests with a time limit stay on top of the Guide tab as a short line with their name and the time left",
+        "Fixed: a whisper tab could show another player's lines after a reload, or the name of a closed whisper tab. Whisper tabs no longer keep their lines over a reload, they stay in General",
+    } },
     { version = "v0.9.10", items = {
         "Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more",
         "Bags: items that start a quest show only the \"!\" on mUI's gold border, without a second yellow frame",
@@ -29,8 +33,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.9.6", items = {
         "Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login",
-    } },
-    { version = "v0.9.5", items = {
-        "Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list",
     } },
 }
