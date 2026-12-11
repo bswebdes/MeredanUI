@@ -324,7 +324,7 @@ local function Cell(index)
     ns.SetScript(cell, "OnClick", "OnClick Whispers.lua:324", function(self, button)
         if not self.key then return end
         if button == "RightButton" then
-            UI.OpenList(self, { { value = "close", label = L["Close conversation"] } }, nil, function()
+            UI.OpenList(self, { { value = "close", label = CLOSE } }, nil, function()
                 CloseConvo(self.key)
             end, { menu = true })
             return
