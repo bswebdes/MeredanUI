@@ -24,6 +24,10 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Broom.tga       mdi:broom
   RoleDamage.tga  mdi:sword
   ChevronDown.tga mdi:chevron-down
+  Whisper.tga     mdi:message-text
+  Pin.tga         mdi:pin
+  PopOut.tga      mdi:open-in-new
+  PopIn.tga       mdi:arrow-bottom-left-bold-box-outline
   Close.tga       mdi:close-thick
   Check.tga       mdi:check-bold
   Reset.tga       mdi:restore

@@ -92,6 +92,7 @@ local TIER_OF = {
 local OPTIONAL = {
     afkScreen = true, mapReveal = true, mouseoverHeal = true, chatEmoji = true, professionQueue = true,
     questAutoAccept = true, questAutoTurnIn = true, autoRoll = true, tooltipCompareSwap = true,
+    whisperManager = true,
 }
 -- looks that keep the vanilla style in Essentials although the setting shows there
 local ESSENTIALS_LOOK = { theme = "green", barVariant = "stacked" }

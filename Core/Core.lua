@@ -526,6 +526,9 @@ local DEFAULTS = {
     chatInviteLinks = true,   -- "inv" in messages becomes a click-to-invite link
     chatSpamFilter = true,    -- same message from the same player in public channels only every 3 minutes
     chatLevels = true,        -- known levels after player names (not at max level)
+    whisperManager = false,   -- BETA: one window for all whispers at the chat (Chat/Whispers.lua, #186)
+    whisperList = "top",      -- whisper manager: conversations "top" (row) or "left" (column)
+    whisperHideInChat = false, -- whisper manager: whispers only in its window, not in the chat
     -- Tooltip: position "corner" (bottom right) or "cursor"; player lines individually
     tooltipAnchor = "corner",
     tooltipHideInCombat = false, -- hide in combat (Shift still shows it)
@@ -861,7 +864,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:864", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:867", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1006,7 +1009,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1009", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1012", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1106,7 +1109,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1109", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1112", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1139,8 +1142,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1142", function()
-    ns.After("Timer Core.lua:1143", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1145", function()
+    ns.After("Timer Core.lua:1146", 5, function()
         CheckModuleVersions()
     end)
 end)
