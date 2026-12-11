@@ -364,6 +364,9 @@ local APPROX = {
     { 2974, 1447, 38.4, 32.6, false, "Blackmaw Hold" },             -- tunnel in northern Azshara
     { 3001, 1449, 48.1, 6.1, false, "Shaper's Terrace" },           -- hill above Marshal's Refuge (unconfirmed)
     { 3039, 2548, 37.5, 37.3, false, "Krol'dok Stronghold" },       -- Riverglades: cave west of the ogre city
+    { 2981, 2482, 89.8, 32.7, true, "Hyjal Summit" },               -- northeast of Nordrassil (guides agree)
+    { 3052, 2482, 70.0, 62.0, true, "The Barrow Deeps" },           -- Hyjal entrance (unconfirmed)
+    { 3052, 1452, 49.8, 47.2, true, "The Barrow Deeps" },           -- Winterspring ruins south of Lake Kel'Theril (unconfirmed)
 }
 local approxWorld -- converted lazily (map API needs the world loaded)
 

@@ -5,6 +5,7 @@ usage: PYTHONPATH=../pylib python3 buildmap.py <instanceID> [<instanceID> ...]
 out: maps/<inst>_<floor>.png (1536x1024 RGBA, transparent outside the dungeon)
 env: NOADT=1 no terrain; SKIP=gi,.. drop group indices (e.g. a thorn canopy exterior group); MAINWMO=1 only the
   biggest WMO; WMO=fdid,.. / NOWMO=fdid,.. keep / drop WMOs; ZMIN/ZMAX group height band; LISTGROUPS=1 print groups;
+  AREAS=id,.. extra instance area IDs for the terrain mask (rows the AreaTable export lacks);
   ASSIGNEDONLY=1 only groups in Blizzard's floor table (no region fallback);
   CLASSICGID=fdid:classicfdid floor membership by the classic WMO's group IDs (same group order);
   new instances only: REGION=x0,y0,x1,y1 instead of the fitted region, FLOOR=n output index (one floor per run)"""
@@ -13,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageFilter
 
-BUILD = "1.60.1.70862"; TILE = 1600.0 / 3.0; CH = TILE / 16; OUTW, OUTH = 1536, 1024
+BUILD = os.environ.get("BUILD", "1.60.1.70862"); TILE = 1600.0 / 3.0; CH = TILE / 16; OUTW, OUTH = 1536, 1024
 HERE = pathlib.Path(__file__).resolve().parent
 src = (HERE / 'wmomap.py').read_text().replace('\nmain()\n', '\n'); _W = {}; exec(compile(src, 'w', 'exec'), _W)
 decode_blp = _W['decode_blp']
@@ -240,6 +241,7 @@ def build(inst):
     for g in allg: g['floors'] = g['floors'] | g.get('fill', set()) | overview
     # instance areas for the terrain mask
     ids = {int(a['ID']) for a in AREAS if a['ContinentID'] == str(inst)}
+    ids |= {int(v) for v in os.environ.get('AREAS', '').split(',') if v}   # area IDs missing from AreaTable (encrypted rows)
     results = []
     for fi, f in enumerate(floors, 1):
         x0w, y0w, z0, x1w, y1w, z1 = f['region']

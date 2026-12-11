@@ -39,6 +39,13 @@ ns.DUNGEON_MAPS[2994] = {
 ns.DUNGEON_MAPS[3039] = {
     { en = nil, de = nil, file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\3039_1", texCoord = { 0, 0.75, 0, 1 }, region = { -7894.10, -5261.40, -100000.00, -6543.10, -3234.90, 100000.00 } },
 }
+ns.DUNGEON_MAPS[3052] = {
+    { en = nil, de = nil, file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\3052_1", texCoord = { 0, 0.75, 0, 1 }, region = { 95.80, -976.70, -100000.00, 1441.60, 1042.00, 100000.00 } },
+}
+ns.DUNGEON_MAPS[2981] = {
+    { en = nil, de = nil, file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2981_1", texCoord = { 0, 0.75, 0, 1 }, region = { -5994.00, 3500.00, -100000.00, -4061.00, 6400.00, 100000.00 } },
+    { en = "Caverns", de = "Höhlen", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\2981_2", texCoord = { 0, 0.75, 0, 1 }, region = { -5699.20, 3273.40, -100000.00, -4460.80, 5131.20, 100000.00 } },
+}
 ns.DUNGEON_MAPS[36] = {
     { en = "The Deadmines", de = "Die Todesminen", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\36_1", texCoord = { 0, 0.75, 0, 1 }, region = { -337.51, -796.62, -10000.00, 35.33, -237.36, 1000000.00 } },
     { en = "Ironclad Cove", de = "Eiserne Bucht", file = "Interface\\AddOns\\MeredanUI\\Media\\DungeonMaps\\36_2", texCoord = { 0, 0.75, 0, 1 }, region = { -267.51, -1016.62, -10000.00, 65.33, -517.36, 1000000.00 } },
