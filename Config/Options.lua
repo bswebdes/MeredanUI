@@ -1258,7 +1258,7 @@ local PAGES = {
                 Setter("whisperFontSize", function() if ns.ApplyWhisperFont then ns.ApplyWhisperFont() end end))
             page:AddDropdown(L["Names"], function()
                 return { { value = "full", label = L["Full name"] }, { value = "first", label = L["First name"] },
-                    { value = "initial", label = L["First name and initial"] } }
+                    { value = "initial", label = L["First name and initial"] }, { value = "initials", label = L["Initials"] } }
             end, function() return ns.db.whisperNames or "full" end, Setter("whisperNames", Apply))
             page:AddCheckbox(L["Timestamps (12:04)"], On("whisperTimestamps"), Setter("whisperTimestamps", Apply))
             page:AddCheckbox(L["Only in the whisper window"], Getter("whisperHideInChat"), Setter("whisperHideInChat"),

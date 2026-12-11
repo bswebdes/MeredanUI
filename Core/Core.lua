@@ -530,7 +530,7 @@ local DEFAULTS = {
     whisperList = "top",      -- whisper manager: conversations "top" (row) or "left" (column)
     whisperHideInChat = false, -- whisper manager: whispers only in its window, not in the chat
     whisperFontSize = "medium", -- whisper manager: "small", "medium", "large" (like the chat)
-    whisperNames = "full",      -- whisper manager, names in the history: "full", "first", "initial"
+    whisperNames = "full",      -- whisper manager, names in the history: "full", "first", "initial", "initials"
     whisperTimestamps = true,   -- whisper manager: time before each line
     -- Tooltip: position "corner" (bottom right) or "cursor"; player lines individually
     tooltipAnchor = "corner",
