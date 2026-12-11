@@ -19,7 +19,7 @@ local function Width() return SIZES[ns.db and ns.db.minimapSize] or SIZES.medium
 local MASK = "Interface\\Buttons\\WHITE8X8" -- square
 
 local holder
-local CreateDifficulty, CreateCoordinates, SetupMouseover -- defined below
+local CreateDifficulty, CreateCoordinates, SetupMouseover, FollowCoordinates -- defined below
 local hidden = CreateFrame("Frame") -- parking spot for Blizzard parts that must not come back
 hidden:Hide()
 
@@ -327,19 +327,66 @@ local mouseoverTexts, mouseoverIcons = {}, {}
 
 local function coordsText() return coords end
 
+-- Mail icon (IDEA-008, #189): flush left with the coordinates. Bottom left in the corner; while
+-- the coordinates show it sits above them. It glides between the two (no jump).
+-- Blizzard lays the icons out inside its IndicatorFrame, so we move that frame by the difference
+-- between where the mail icon is and where it should be.
+local GLIDE = 0.15 -- seconds for the whole way
+function FollowCoordinates(indicators)
+    local mail = indicators and indicators.MailFrame
+    if not (mail and mail.muiOverlay and coords) then return end
+    local driver = CreateFrame("Frame", nil, holder)
+    local offset -- current height above the corner (glides towards the target)
+    ns.SetOnUpdate(driver, "OnUpdate Minimap.lua:340", function(_, elapsed)
+        local overlay = mail.muiOverlay
+        local spot = placed[indicators]
+        if not (spot and overlay:IsVisible()) then return end
+        local left, bottom = overlay:GetLeft(), overlay:GetBottom()
+        local holderLeft, holderBottom = holder:GetLeft(), holder:GetBottom()
+        if not (left and bottom and holderLeft and holderBottom) then return end
+        local edge = ns.Snap(5) -- the coordinates' inset
+        local up = coords:IsShown() and coords:GetAlpha() > 0.5
+        local target = up and ns.Snap(5 + coords:GetStringHeight() + 3) or 0
+        offset = offset or target
+        local step = ns.Snap(5 + 10 + 3) * elapsed / GLIDE
+        if offset < target then offset = math.min(target, offset + step) else offset = math.max(target, offset - step) end
+        local dx = holderLeft + edge - left
+        local dy = holderBottom + edge + offset - bottom
+        if math.abs(dx) < 0.1 and math.abs(dy) < 0.1 then return end
+        Place(indicators, "BOTTOMLEFT", spot.x + dx, spot.y + dy)
+    end)
+end
+
 SetupMouseover = function(texts, icons)
     for _, region in ipairs(texts) do if region then mouseoverTexts[#mouseoverTexts + 1] = region end end
     for _, region in ipairs(icons) do if region then mouseoverIcons[#mouseoverIcons + 1] = region end end
-    -- alpha only set when the state changes; every 2 s anyway in case Blizzard reset a region
-    local shown, ticks = nil, 0
-    ns.NewTicker("Timer Minimap.lua:335", 0.1, function()
-        local over = holder:IsMouseOver()
-        local show = over or ns.db.minimapExtras ~= "mouseover" -- texts and icons share one setting
+    -- Mouse over: texts and icons fade in and out (FADE seconds) instead of popping up. The
+    -- fade runs only while it changes; every 2 s the alpha is set anyway in case Blizzard reset it.
+    local FADE = 0.2
+    local alpha, target, ticks = nil, 1, 0
+    local fader = CreateFrame("Frame", nil, holder)
+    local function Apply()
+        for _, region in ipairs(mouseoverTexts) do region:SetAlpha(alpha) end
+        for _, region in ipairs(mouseoverIcons) do region:SetAlpha(alpha) end
+    end
+    local function Fade(_, elapsed)
+        local step = elapsed / FADE
+        alpha = alpha < target and math.min(target, alpha + step) or math.max(target, alpha - step)
+        Apply()
+        if alpha == target then ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:376", nil) end
+    end
+    ns.NewTicker("Timer Minimap.lua:378", 0.1, function()
+        local show = holder:IsMouseOver() or ns.db.minimapExtras ~= "mouseover" -- texts and icons share one setting
+        local want = show and 1 or 0
         ticks = ticks + 1
-        if show == shown and ticks < 20 then return end
-        shown, ticks = show, 0
-        for _, region in ipairs(mouseoverTexts) do region:SetAlpha(show and 1 or 0) end
-        for _, region in ipairs(mouseoverIcons) do region:SetAlpha(show and 1 or 0) end
+        if alpha == nil then alpha = want; target = want; Apply() return end -- first time: no fade
+        if want ~= target then
+            target = want
+            ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:385", Fade)
+        elseif ticks >= 20 and alpha == target then
+            ticks = 0
+            Apply()
+        end
     end)
 end
 
@@ -416,12 +463,13 @@ local function Setup()
             landing:SetSize(ICON_SIZE + 4, ICON_SIZE + 4)
             landing.muiSizing = false
         end
-        ns.Hook("Hook Minimap.lua:419", landing, "SetSize", KeepSize)
+        ns.Hook("Hook Minimap.lua:466", landing, "SetSize", KeepSize)
         KeepSize()
         Skin(landing, "Landing")
     end
     CreateDifficulty()
     CreateCoordinates()
+    FollowCoordinates(MinimapCluster.IndicatorFrame) -- needs the coordinates
 
     -- Zone name on top, clock at the bottom
     local zoneText = ns.CreateText(holder, 12, "CENTER")
@@ -432,7 +480,7 @@ local function Setup()
     zoneText:SetWidth(ns.Snap(Width() - 70))
     UpdateZone(zoneText)
     for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
-        ns:On(event, "Minimap.lua:435", function() UpdateZone(zoneText) end)
+        ns:On(event, "Minimap.lua:483", function() UpdateZone(zoneText) end)
     end
     -- No "who pinged": MINIMAP_PING is restricted for addons in Midnight (HasRestrictions,
     -- protected data) - registering it throws an error.
@@ -459,21 +507,21 @@ local function SetupImmersion()
     if not (holder and frame and frame.FadeIn and frame.FadeOut) then return end
     local hiddenByImmersion
     function ns.MinimapHiddenByImmersion() return hiddenByImmersion or false end -- RP mode restores it then
-    ns.Hook("Hook Minimap.lua:462", frame, "FadeIn", function(self)
+    ns.Hook("Hook Minimap.lua:510", frame, "FadeIn", function(self)
         local cfg = _G["ImmersionSetup"]
         if self.ignoredFadeFrames and cfg and cfg.hideminimap and holder:IsShown() then
             hiddenByImmersion = true
             holder:Hide()
         end
     end)
-    ns.Hook("Hook Minimap.lua:469", frame, "FadeOut", function()
+    ns.Hook("Hook Minimap.lua:517", frame, "FadeOut", function()
         if not hiddenByImmersion then return end
         hiddenByImmersion = nil
         if not (ns.RPModeActive and ns.RPModeActive()) then holder:Show() end -- RP mode keeps it hidden
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Minimap.lua:476", function()
+ns:On("PLAYER_LOGIN", "Minimap.lua:524", function()
     Setup()
     SetupImmersion()
 end)
@@ -530,30 +578,30 @@ local function CheckInboxSeen()
 end
 
 local mailboxOpen = false
-ns:On("MAIL_SHOW", "Minimap.lua:533", function() mailboxOpen = true end)
+ns:On("MAIL_SHOW", "Minimap.lua:581", function() mailboxOpen = true end)
 
 -- While the mailbox is open: hide the icon as soon as the last unread letter is read or emptied
-ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:536", function()
+ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:584", function()
     if mailboxOpen then CheckInboxSeen() end
 end)
 
-ns:On("MAIL_CLOSED", "Minimap.lua:540", function()
+ns:On("MAIL_CLOSED", "Minimap.lua:588", function()
     -- MAIL_CLOSED can fire twice; only the first one still sees the inbox
     if not mailboxOpen then return end
     mailboxOpen = false
     CheckInboxSeen()
-    ns.After("Timer Minimap.lua:545", 0.5, HideStaleMailIcon)
-    ns.After("Timer Minimap.lua:546", 3, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:593", 0.5, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:594", 3, HideStaleMailIcon)
 end)
 
 -- Run after Blizzard's own handler has shown the icon.
 for _, event in ipairs({ "UPDATE_PENDING_MAIL", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "Minimap.lua:551", function() ns.After("Timer Minimap.lua:551", 0.2, HideStaleMailIcon) end)
+    ns:On(event, "Minimap.lua:599", function() ns.After("Timer Minimap.lua:599", 0.2, HideStaleMailIcon) end)
 end
 
 -- Load-on-demand Blizzard parts: our clock replaces Blizzard's; HybridMinimap (e.g. in some
 -- instances) gets the same mask.
-ns:On("ADDON_LOADED", "Minimap.lua:556", function(_, name)
+ns:On("ADDON_LOADED", "Minimap.lua:604", function(_, name)
     if name == "Blizzard_TimeManager" then
         Hide(TimeManagerClockButton)
     elseif name == "Blizzard_HybridMinimap" then
