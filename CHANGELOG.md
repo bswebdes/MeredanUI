@@ -1,5 +1,9 @@
 # MeredanUI Changelog
 
+## v0.9.11
+- Quest tracker: with a RestedXP guide, quests with a time limit stay on top of the Guide tab as a short line with their name and the time left
+- Fixed: a whisper tab could show another player's lines after a reload, or the name of a closed whisper tab. Whisper tabs no longer keep their lines over a reload, they stay in General
+
 ## v0.9.10
 - Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more
 - Bags: items that start a quest show only the "!" on mUI's gold border, without a second yellow frame
