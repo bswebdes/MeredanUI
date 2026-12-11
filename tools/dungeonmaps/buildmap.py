@@ -3,9 +3,10 @@ WMO minimap tiles (Forever build), floor membership from UiMapAssignment.WMOGrou
 region/height; ADT minimap terrain only on floors Blizzard assigns by area (outdoor parts).
 usage: PYTHONPATH=../pylib python3 buildmap.py <instanceID> [<instanceID> ...]
 out: maps/<inst>_<floor>.png (1536x1024 RGBA, transparent outside the dungeon)
-env: NOADT=1 no terrain; SKIP=gi,.. drop group indices (e.g. a thorn canopy exterior group); MAINWMO=1 only the
+env: NOADT=1 no terrain; SKIP=gi,.. drop group indices (e.g. a thorn canopy exterior group), fdid:gi only in that WMO; MAINWMO=1 only the
   biggest WMO; WMO=fdid,.. / NOWMO=fdid,.. keep / drop WMOs; ZMIN/ZMAX group height band; LISTGROUPS=1 print groups;
   AREAS=id,.. extra instance area IDs for the terrain mask (rows the AreaTable export lacks);
+  NOWHITE=1 clear pure-white minimap pixels in dark surroundings (unbaked spots/white streaks; snow stays);
   ASSIGNEDONLY=1 only groups in Blizzard's floor table (no region fallback);
   CLASSICGID=fdid:classicfdid floor membership by the classic WMO's group IDs (same group order);
   new instances only: REGION=x0,y0,x1,y1 instead of the fitted region, FLOOR=n output index (one floor per run)"""
@@ -142,9 +143,12 @@ def build(inst):
             if cg and gi < len(cg): gid = cg[gi]
             allbox.append(dict(gi=gi, gid=gid, tiled=gi in tiles, bb=gb[gi], zr=(p['pos'][1] + gb[gi][2], p['pos'][1] + gb[gi][5])))
         wmos.append(dict(p=p, minx=minx, miny=miny, resy=resy, groups=groups, allbox=allbox))
-    skip = {int(v) for v in os.environ.get('SKIP', '').split(',') if v}   # group indices to leave out
-    if skip:
-        for w in wmos: w['groups'] = [g for g in w['groups'] if g['gi'] not in skip]
+    # group indices to leave out: "gi" for every WMO, "fdid:gi" for one WMO only
+    sk = [v for v in os.environ.get('SKIP', '').split(',') if v]
+    skip = {int(v) for v in sk if ':' not in v}
+    skipw = {tuple(int(x) for x in v.split(':')) for v in sk if ':' in v}
+    if sk:
+        for w in wmos: w['groups'] = [g for g in w['groups'] if g['gi'] not in skip and (w['p']['fdid'], g['gi']) not in skipw]
     keep = {int(v) for v in os.environ.get('WMO', '').split(',') if v}; drop = {int(v) for v in os.environ.get('NOWMO', '').split(',') if v}
     if keep: wmos = [w for w in wmos if w['p']['fdid'] in keep]   # WMO=fdid,..: a floor that is its own WMO
     if drop: wmos = [w for w in wmos if w['p']['fdid'] not in drop]
@@ -288,8 +292,18 @@ def build(inst):
             m = (cc >= 0) & (cc < wd) & (rr >= 0) & (rr < h)
             if not m.any(): continue
             px = g['img'][rr[m], cc[m]]; a = px[:, 3] > 30
-            idx = np.nonzero(m); sel = (idx[0][a], idx[1][a])
+            idx = np.nonzero(m)
+            sel = (idx[0][a], idx[1][a])
             out[sel] = px[a]; out[sel[0], sel[1], 3] = 255
+        if os.environ.get('NOWHITE'):   # pure white = unbaked spot (white streak) unless it sits in snow: clear it where the surroundings are dark
+            wh = (out[..., :3].min(axis=2) >= 250) & (out[..., 3] == 255)
+            col = (out[..., 3] == 255) & ~wh
+            lum = np.where(col, out[..., :3].min(axis=2), 0).astype(np.float32)
+            def blur(v, r=12):   # box sum via cumulative sums
+                c = np.pad(v, ((r + 1, r), (r + 1, r)), mode='edge').cumsum(0).cumsum(1)
+                return c[2 * r + 1:, 2 * r + 1:] - c[:-2 * r - 1, 2 * r + 1:] - c[2 * r + 1:, :-2 * r - 1] + c[:-2 * r - 1, :-2 * r - 1]
+            n = blur(col.astype(np.float32)); avg = blur(lum) / np.maximum(n, 1e-3)
+            out[wh & (avg < 150), 3] = 0
         if tcells is not None:   # terrain only around this floor's buildings (instance areas often cover the whole map)
             wm = out[..., 3] == 255
             area_floor = any(r['WMOGroupID'] == '0' for r in rows) or not rows   # Blizzard maps this floor by area: outdoor instance

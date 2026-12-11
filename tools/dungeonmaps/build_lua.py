@@ -34,9 +34,9 @@ DIRECT = [
     (2994, 1, None, None, (-8936.8, 2731.6, -100000.0, -8709.8, 3072.2, 100000.0)),   # NOADT=1, fitted region; one floor (no clean height split)
     (3039, 1, None, None, (-7894.1, -5261.4, -100000.0, -6543.1, -3234.9, 100000.0)),   # REGION=-7894.1,-5261.4,-6543.1,-3234.9, --largest
     # raids (opened 2026-12-09), build 1.60.1.71346: BUILD=1.60.1.71346 buildmap.py ...
-    (3052, 1, None, None, (95.8, -976.7, -100000.0, 1441.6, 1042.0, 100000.0)),   # NOADT=1 (terrain is one area, would fill the frame), fitted region
-    (2981, 1, None, None, (-5994.0, 3500.0, -100000.0, -4061.0, 6400.0, 100000.0)),   # AREAS=16597,16587,16590,16805 REGION=-5994,3500,-4061,6400 NOWMO=7377922 FLOOR=1, --soft --largest
-    (2981, 2, "Caverns", "Höhlen", (-5699.2, 3273.4, -100000.0, -4460.8, 5131.2, 100000.0)),   # WMO=7377922 NOADT=1 SKIP=2 FLOOR=2 (cave below the summit; group 2 = white roof tiles)
+    (3052, 1, None, None, (95.8, -976.7, -100000.0, 1441.6, 1042.0, 100000.0)),   # NOADT=1 NOWHITE=1 (terrain is one area, would fill the frame), fitted region
+    (2981, 1, None, None, (-6061.0, 3322.0, -100000.0, -4101.0, 6262.0, 100000.0)),   # AREAS=16597,16587,16590,16805 REGION=-6061,3322,-4101,6262 SKIP=7377922:2,7377922:3,7377922:4 FLOOR=1, --soft --largest (Rootspire platform = groups 0, 1)
+    (2981, 2, "Caverns", "Höhlen", (-5450.0, 3605.0, -100000.0, -4400.0, 5180.0, 100000.0)),   # WMO=7377922 NOADT=1 SKIP=7377922:0,7377922:1,7377922:2 REGION=-5450,3605,-4400,5180 FLOOR=2 (below the Rootspire: last bosses; group 2 = white roof tiles)
     # classic instances, half size (compose.py --half), Blizzard's floor regions
     (36, 1, 'The Deadmines', 'Die Todesminen', (-337.51, -796.62, -10000.0, 35.33, -237.36, 1000000.0)),   # plain
     (36, 2, 'Ironclad Cove', 'Eiserne Bucht', (-267.51, -1016.62, -10000.0, 65.33, -517.36, 1000000.0)),
