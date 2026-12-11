@@ -90,7 +90,7 @@ ns.WHATS_NEW = {
     { id = "auto-roll", image = "AutoRoll", title = "Automatic rolls", setting = "autoRoll", beta = true,
       text = "mUI rolls on group loot for you: greed, disenchant or pass, by quality. Upgrades and wishlist items stay yours, and the roll window counts down first. Settings > Loot > Rolls." },
     { id = "whisper-manager", image = "WhisperManager", title = "All whispers in one place", setting = "whisperManager",
-      beta = true, draft = true,
+      beta = true,
       text = "The speech bubble at the chat opens one window for whispers in game and on Battle.net. Each conversation keeps its history until you close it. Settings > Chat & alerts > Whispers.",
       apply = function() if ns.ApplyWhispers then ns.ApplyWhispers() end end },
 }
