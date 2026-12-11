@@ -227,12 +227,14 @@ end
 
 -- Wrap the chat frames' AddMessage; only readable (non-secret) text is touched.
 -- History survives /reload and logout (like Prat): last lines per character and chat frame
--- are saved and restored on login. Protected lines never.
+-- are saved and restored on login. Protected lines never. Whisper tabs neither: Blizzard gives their
+-- frame names (ChatFrame11 and up) to whoever whispers next, so the lines would show under another name.
 local HISTORY_LINES = 200
 local CHAT_MAX_LINES = 1000 -- messages each chat frame keeps (Blizzard: 128)
 local FlashTab, OnNewMessage, LayoutLines -- defined below
 
 local function RecordLine(frame, text, r, g, b)
+    if frame.isTemporary then return end
     local history = ns.char.chatHistory
     if not history then
         history = {}
@@ -245,6 +247,16 @@ local function RecordLine(frame, text, r, g, b)
     end
     lines[#lines + 1] = { text, r, g, b }
     if #lines > HISTORY_LINES then table.remove(lines, 1) end
+end
+
+-- Older versions saved whisper tabs too
+local function DropWhisperTabHistory()
+    local history = ns.char.chatHistory
+    if not history then return end
+    for name in pairs(history) do
+        local id = tonumber(name:match("^ChatFrame(%d+)$"))
+        if id and id > Constants.ChatFrameConstants.MaxChatWindows then history[name] = nil end
+    end
 end
 
 local function RestoreHistory(frame)
@@ -351,7 +363,8 @@ local function StyleTab(tab)
     local label = ns.CreateText(tab, TAB_FONT_SIZE, "CENTER", "OUTLINE")
     label:SetPoint("CENTER", text, "CENTER")
     label:SetText(text:GetText())
-    ns.Hook("Hook ChatStyle.lua:354", text, "SetText", function(_, value) label:SetText(value) end)
+    -- on the tab: Blizzard names it with tab:SetText, which doesn't run a hook on the font string
+    ns.Hook("Hook ChatStyle.lua:354", tab, "SetText", function(_, value) label:SetText(value) end)
     tab.muiLabel = label
     local underline = tab:CreateTexture(nil, "OVERLAY")
     underline:SetHeight(2 * ns.PixelSize())
@@ -917,6 +930,7 @@ local function Setup()
     anchor:SetPoint("TOPLEFT", ChatFrame1, "TOPLEFT", 0, ns.Snap(TAB_HEIGHT + TAB_GAP))
     anchor:SetPoint("BOTTOMRIGHT", ChatFrame1, "BOTTOMRIGHT", 0, 0)
 
+    DropWhisperTabHistory()
     for _, frame in ipairs(ChatFrames()) do StyleChatFrame(frame) end
     if GeneralDockManager and GeneralDockManager.primary then
         PlaceTabs(GeneralDockManager, GeneralDockManager.primary)
