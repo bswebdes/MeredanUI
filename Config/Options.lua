@@ -3084,16 +3084,17 @@ local function CreateWindow()
         if entry.badge then
             local badge = CreateFrame("Frame", nil, link, "NewFeatureLabelTemplate")
             badge:SetScale(0.8)
-            badge:SetPoint("LEFT", link.text, "RIGHT", 6 / 0.8, 0)
+            -- the label frame includes 20 px of glow on each side: UI.BetaGap puts the word itself 6 px after the text
+            badge:SetPoint("LEFT", link.text, "RIGHT", UI.BetaGap(0.8), 0)
             -- room for "NEW" only while it shows (else a gap before the next link)
             local function Update()
                 local shown = entry.badge() and true or false
                 badge:SetShown(shown)
-                link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 40 or 0))
+                link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 32 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:3095", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:3096", function() ns.After("Timer Options.lua:3096", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:3096", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:3097", function() ns.After("Timer Options.lua:3097", 0, Update) end)
         end
         prev = link
     end
@@ -3148,29 +3149,29 @@ local function CreateWindow()
         copy:SetFocus()
         copy:HighlightText()
     end
-    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3151", function() Hover(true) end)
-    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3152", function() Hover(false) end)
-    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3153", function() if pop:IsShown() then pop:Hide() else Open() end end)
+    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3152", function() Hover(true) end)
+    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3153", function() Hover(false) end)
+    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3154", function() if pop:IsShown() then pop:Hide() else Open() end end)
     -- typing can't change the address; Esc or a click elsewhere closes the panel
-    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3155", function(self, user)
+    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3156", function(self, user)
         if user then self:SetText(DISCORD) self:HighlightText() end
     end)
-    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3158", function()
+    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3159", function()
         if not (popClose:IsMouseOver() or discord:IsMouseOver()) then pop:Hide() end
     end)
-    ns.HookScript(start, "OnHide", "OnHide Options.lua:3161", function() pop:Hide() end)
+    ns.HookScript(start, "OnHide", "OnHide Options.lua:3162", function() pop:Hide() end)
     -- the window fits the start page (areas scroll their content)
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:3166", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3167", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3173", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3174", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3179,12 +3180,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3182", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3183", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3187", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3188", function() menuWasShown = nil end)
     window:Hide()
 end
 
