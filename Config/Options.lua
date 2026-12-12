@@ -1254,7 +1254,7 @@ local PAGES = {
             page:AddDropdown(L["Conversations"], function()
                 return { { value = "top", label = L["On top"] }, { value = "left", label = L["On the left"] } }
             end, function() return ns.db.whisperList or "top" end, Setter("whisperList", Apply))
-            page:AddDropdown(L["History"], function()
+            page:AddDropdown(L["Chat style"], function()
                 return { { value = "chat", label = L["Chat"] }, { value = "bubbles", label = L["Speech bubbles"] } }
             end, function() return ns.db.whisperView or "chat" end, Setter("whisperView", Apply))
             page:AddDropdown(L["Font size"], StageItems, function() return ns.db.whisperFontSize or "medium" end,
