@@ -3,7 +3,7 @@
 --
 --   [Whisper  …  pin pop close]        list "top" (E):  [<] E K B S M [>]
 --   [list] [name, level, zone   ]      list "left" (D): a column with arrows up/down + wheel
---   [list] [history             ]      history as chat lines, or as speech bubbles (whisperView)
+--   [list] [history             ]      history as chat lines, or messenger style: speech bubbles (whisperView)
 --   [list] [input        ][Send ]
 --
 -- A speech bubble left of the chat's copy button opens it; it flashes with the unread count.
@@ -40,7 +40,7 @@ local demo -- sample conversations while the preview runs (never saved)
 
 local function Enabled() return ns.db and ns.db.whisperManager == true end
 local function Layout() return ns.db.whisperList == "left" and "left" or "top" end
-local function Bubbles() return ns.db.whisperView == "bubbles" end
+local function Bubbles() return ns.db.whisperView == "messenger" end
 
 -- Data ---------------------------------------------------------------------------------------
 -- Conversations: { name, class, bn, tag, lines = { { time, inbound, text } }, unread, last, closed }.
