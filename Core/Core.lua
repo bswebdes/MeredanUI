@@ -528,6 +528,7 @@ local DEFAULTS = {
     chatLevels = true,        -- known levels after player names (not at max level)
     whisperManager = false,   -- BETA: one window for all whispers at the chat (Chat/Whispers.lua, #186)
     whisperList = "top",      -- whisper manager: conversations "top" (row) or "left" (column)
+    whisperView = "chat",     -- whisper manager: history as "chat" lines or speech "bubbles"
     whisperHideInChat = false, -- whisper manager: whispers only in its window, not in the chat
     whisperFontSize = "medium", -- whisper manager: "small", "medium", "large" (like the chat)
     whisperNames = "full",      -- whisper manager, names in the history: "full", "first", "initial", "initials"

@@ -3,7 +3,7 @@
 --
 --   [Whisper  …  pin pop close]        list "top" (E):  [<] E K B S M [>]
 --   [list] [name, level, zone   ]      list "left" (D): a column with arrows up/down + wheel
---   [list] [history             ]
+--   [list] [history             ]      history as chat lines, or as speech bubbles (whisperView)
 --   [list] [input        ][Send ]
 --
 -- A speech bubble left of the chat's copy button opens it; it flashes with the unread count.
@@ -26,12 +26,21 @@ local BN_COLOR = { 0.51, 0.77, 1 } -- Blizzard's Battle.net friend blue
 local GOLD = { 0.85, 0.64, 0.25 }
 local FONT_SIZES = { small = 12, medium = 14, large = 17 } -- same steps as the chat
 local LINE_SPACING = 3
+-- Speech bubbles: yours right in bronze, theirs left in dark; at most this share of the width
+local BUBBLE_MAX = 0.78
+local BUBBLE_PAD_X, BUBBLE_PAD_Y = 8, 4
+local GAP_SAME, GAP_CHANGE = 3, 8 -- between bubbles of one sender / when the sender changes
+local BUBBLE_MINE = { 0.231, 0.18, 0.11, 1 }
+local BUBBLE_MINE_EDGE = { 0.42, 0.325, 0.196, 1 }
+local BUBBLE_THEIRS = { 0.129, 0.106, 0.082, 1 }
+local BUBBLE_THEIRS_EDGE = { 0.227, 0.188, 0.149, 1 }
 
 local window, bubble
 local demo -- sample conversations while the preview runs (never saved)
 
 local function Enabled() return ns.db and ns.db.whisperManager == true end
 local function Layout() return ns.db.whisperList == "left" and "left" or "top" end
+local function Bubbles() return ns.db.whisperView == "bubbles" end
 
 -- Data ---------------------------------------------------------------------------------------
 -- Conversations: { name, class, bn, tag, lines = { { time, inbound, text } }, unread, last, closed }.
@@ -535,12 +544,119 @@ local function LineText(convo, line)
     return stamp .. format:format("[" .. who .. "]") .. line[3]
 end
 
+-- Speech bubbles ---------------------------------------------------------------------------------
+local bubbleFrames = {}
+local bubbleSig -- what the bubbles show now: only lay them out again when it changes
+
+local function Bubble(index)
+    local b = bubbleFrames[index]
+    if b then return b end
+    local parent = window.bubbles.child
+    b = CreateFrame("Frame", nil, parent)
+    b.fill = b:CreateTexture(nil, "BACKGROUND")
+    b.fill:SetAllPoints()
+    b.edges = ns.AddBorder(b, true)
+    -- own font string (not ns.CreateText): its size follows whisperFontSize, not the global style
+    b.text = b:CreateFontString(nil, "OVERLAY")
+    b.text:SetFont(ns.FontFor("text"), 12, "")
+    b.text:SetJustifyH("LEFT")
+    b.text:SetPoint("TOPLEFT", BUBBLE_PAD_X, -BUBBLE_PAD_Y)
+    b.text:SetWordWrap(true)
+    b.text:SetNonSpaceWrap(true)
+    b.text:SetShadowOffset(1, -1)
+    b.text:SetShadowColor(0, 0, 0, 1)
+    b.time = UI.Text(parent, 10, "LEFT", UI.MUTED)
+    -- item and player links in the text: the frame takes the clicks of its own font strings
+    b:EnableMouse(true)
+    b:SetHyperlinksEnabled(true)
+    ns.SetScript(b, "OnHyperlinkClick", "OnHyperlinkClick Whispers.lua bubble", function(_, link, text, button)
+        SetItemRef(link, text, button, DEFAULT_CHAT_FRAME)
+    end)
+    -- the wheel over a bubble scrolls the history (bubbles take the mouse for their links)
+    b:EnableMouseWheel(true)
+    ns.SetScript(b, "OnMouseWheel", "OnMouseWheel Whispers.lua bubble", function(_, delta) window.bubbles:Scroll(delta) end)
+    bubbleFrames[index] = b
+    return b
+end
+
+local function ShowBubbles(convo, info)
+    local area = window.bubbles
+    local width = area:GetWidth()
+    if not width or width < 20 then return end -- not laid out yet: the next frame shows them
+    local size = FONT_SIZES[ns.db.whisperFontSize] or FONT_SIZES.medium
+    local stamps = ns.db.whisperTimestamps ~= false
+    local lines = convo.lines
+    local last = lines[#lines]
+    local areaHeight = area:GetHeight()
+    local sig = table.concat({ tostring(convo), #lines, last and last[1] or 0, last and last[3] or "", width, areaHeight, size, tostring(stamps) }, "|")
+    if sig == bubbleSig then return end
+    bubbleSig = sig
+
+    area.child:SetWidth(width)
+    local maxText = math.floor(width * BUBBLE_MAX) - 2 * BUBBLE_PAD_X
+    local font = ns.FontFor("text")
+    local y = 0
+    for i, line in ipairs(lines) do
+        local b = Bubble(i)
+        local mine = not line[2]
+        b.text:SetFont(font, size, "")
+        b.text:SetTextColor(info.r, info.g, info.b)
+        b.text:SetWidth(maxText)
+        b.text:SetText(line[3])
+        local textWidth = math.min(math.ceil(b.text:GetUnboundedStringWidth()) + 1, maxText)
+        b.text:SetWidth(textWidth)
+        local height = math.ceil(b.text:GetStringHeight()) + 2 * BUBBLE_PAD_Y
+        b:SetSize(textWidth + 2 * BUBBLE_PAD_X, height)
+        b.fill:SetColorTexture(unpack(mine and BUBBLE_MINE or BUBBLE_THEIRS))
+        for _, e in ipairs(b.edges) do e:SetVertexColor(unpack(mine and BUBBLE_MINE_EDGE or BUBBLE_THEIRS_EDGE)) end
+        local prev = lines[i - 1]
+        if prev then y = y + ((not prev[2]) ~= mine and GAP_CHANGE or GAP_SAME) end
+        b.y, b.mine = y, mine
+        b:Show()
+        y = y + height
+        -- time under the last bubble of each minute
+        local nextLine = lines[i + 1]
+        local showTime = stamps and (not nextLine or math.floor(nextLine[1] / 60) ~= math.floor(line[1] / 60))
+        b.time:ClearAllPoints()
+        if showTime then
+            b.time:SetText(date("%H:%M", line[1]))
+            b.time:SetPoint(mine and "TOPRIGHT" or "TOPLEFT", b, mine and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, -2)
+            b.time:Show()
+            y = y + 2 + math.ceil(b.time:GetStringHeight())
+        else
+            b.time:Hide()
+        end
+    end
+    -- few messages sit at the bottom, right above the input line (like the chat)
+    local pad = math.max(0, math.floor(areaHeight - y))
+    for i = 1, #lines do
+        local b = bubbleFrames[i]
+        local point = b.mine and "TOPRIGHT" or "TOPLEFT"
+        b:ClearAllPoints()
+        b:SetPoint(point, area.child, point, 0, -(b.y + pad))
+    end
+    for i = #lines + 1, #bubbleFrames do
+        bubbleFrames[i]:Hide()
+        bubbleFrames[i].time:Hide()
+    end
+    area:SetContent(y + pad)
+    area:ScrollToBottom()
+end
+
 local function ShowConvo()
     local store = Store()
     local convo = store.selected and Convos()[store.selected]
     local history = window.history
+    local bubbles = Bubbles()
     history:Clear()
+    history:SetShown(not bubbles)
+    window.bubbles:SetShown(bubbles)
+    if not bubbles then bubbleSig = nil end
     if not convo or convo.closed then
+        if bubbles then
+            for _, b in ipairs(bubbleFrames) do b:Hide(); b.time:Hide() end
+            bubbleSig = nil
+        end
         window.bnet:Hide()
         window.name:SetText("")
         window.detail:SetText("")
@@ -560,6 +676,7 @@ local function ShowConvo()
     window.name:SetPoint("TOPLEFT", window.conv, "TOPLEFT", convo.bn and 18 or 0, 0)
     window.detail:SetText(DetailLine(convo))
     local info = ChatTypeInfo[convo.bn and "BN_WHISPER" or "WHISPER"]
+    if bubbles then return ShowBubbles(convo, info) end
     for _, line in ipairs(convo.lines) do
         history:AddMessage(LineText(convo, line), info.r, info.g, info.b)
     end
@@ -758,6 +875,34 @@ local function Build()
         SetItemRef(link, text, button, DEFAULT_CHAT_FRAME)
     end)
     window.history = history
+
+    -- the same history as speech bubbles (setting whisperView): a plain scroll frame, no bar,
+    -- wheel scrolls like the chat lines
+    local bubbles = CreateFrame("ScrollFrame", nil, window.conv)
+    bubbles:SetPoint("TOPLEFT", history, "TOPLEFT")
+    bubbles:SetPoint("BOTTOMRIGHT", history, "BOTTOMRIGHT")
+    bubbles:SetClipsChildren(true)
+    bubbles:Hide()
+    bubbles.child = CreateFrame("Frame", nil, bubbles)
+    bubbles.child:SetSize(1, 1)
+    bubbles:SetScrollChild(bubbles.child)
+    local function Range() return math.max(bubbles.child:GetHeight() - bubbles:GetHeight(), 0) end
+    function bubbles:SetContent(height)
+        self.child:SetHeight(math.max(height, 1))
+        self:UpdateScrollChildRect()
+    end
+    function bubbles:ScrollToBottom() self:SetVerticalScroll(Range()) end
+    function bubbles:Scroll(delta)
+        self:SetVerticalScroll(math.min(math.max(self:GetVerticalScroll() - delta * 40, 0), Range()))
+    end
+    bubbles:EnableMouseWheel(true)
+    ns.SetScript(bubbles, "OnMouseWheel", "OnMouseWheel Whispers.lua bubbles", function(self, delta) self:Scroll(delta) end)
+    ns.SetScript(bubbles, "OnSizeChanged", "OnSizeChanged Whispers.lua bubbles", function(self, width)
+        self.child:SetWidth(math.max(width, 1))
+        if self:IsShown() then ShowConvo() end -- docked/popped out: wrap again for the new width
+    end)
+    window.bubbles = bubbles
+
     window.empty = UI.Text(window.conv, 12, "CENTER", UI.MUTED)
     window.empty:SetPoint("CENTER", history, "CENTER")
     window.empty:SetText(L["No whispers yet."])

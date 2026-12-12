@@ -2386,6 +2386,7 @@ L["A speech bubble at the chat opens it and flashes on new whispers. Conversatio
 L["Conversations"] = "Conversaciones"
 L["On top"] = "Arriba"
 L["On the left"] = "A la izquierda"
+L["Speech bubbles"] = "Burbujas"
 L["Only in the whisper window"] = "Solo en la ventana de susurros"
 L["Whispers no longer show in the normal chat."] = "Los susurros ya no aparecen en el chat normal."
 L["plays %s"] = "juega con %s"
