@@ -253,8 +253,8 @@ end
 local function SetupUnitButton(self)
     self.ShortenName = ShortenName
     self:RegisterForClicks("AnyUp")
-    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:254", UnitFrame_OnEnterHook)
-    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:255", UnitFrame_OnLeave)
+    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:256", UnitFrame_OnEnterHook)
+    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:257", UnitFrame_OnLeave)
 end
 
 -- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
@@ -365,10 +365,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:366", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", "UnitFrames.lua:367", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:368", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:369", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:368", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:369", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:370", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:371", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -542,8 +542,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:543", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:544", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:545", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:546", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -1291,7 +1291,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1286", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1294", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1513,8 +1513,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1508", function()
-    ns.After("Timer UnitFrames.lua:1509", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1516", function()
+    ns.After("Timer UnitFrames.lua:1517", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1523,11 +1523,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1508", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1518", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1526", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1520", function()
-            ns.After("Timer UnitFrames.lua:1521", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1528", function()
+            ns.After("Timer UnitFrames.lua:1529", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1523", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1531", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)

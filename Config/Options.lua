@@ -162,6 +162,9 @@ local function Setter(key, after)
     end
 end
 local RELOAD = { reload = true }
+-- unit frames page: the frames of the preview's switch (search results name them)
+local UNIT_VIEW_NAMES = { Player = L["Player"], Target = L["Target"], ToT = L["Target of target"], Focus = L["Focus"],
+    Boss = L["Boss frames"], BG = L["Battleground"] }
 -- opts plus the profile's default value: dropdowns then show a reset arrow
 local function WithDefault(key, opts)
     local copy = {}
@@ -410,7 +413,11 @@ local PAGES = {
         build = function(page)
             page:AddTitle(L["Unit frames"], L["Player, target, focus and boss frames."])
             if ns.SettingsPreview then ns.SettingsPreview.Add(page, "unitframes") end
-            -- First and last name only exist in Forever; applies to all frames and nameplates
+            -- the frame picked in the preview's switch: below are only its settings
+            local view = ns.SettingsPreview and ns.SettingsPreview.UnitView and ns.SettingsPreview.UnitView() or "Player"
+
+            -- For every frame (and the nameplates): names. First and last name only exist in Forever.
+            page:AddHeader(L["All frames"])
             if ns.IS_FOREVER then
                 page:AddDropdown(L["Names"], function()
                     return {
@@ -425,100 +432,14 @@ local PAGES = {
                     ns.UpdateNameTags()
                 end, WithDefault("nameFormat"))
             end
-            page:AddDropdown(L["Size of player and target"], FrameStageItems, Getter("frameSize"), Setter("frameSize"),
-                WithDefault("frameSize", Help(L["Pet, target of target and focus grow with them."], true)))
-            page:AddDropdown(L["Size of boss frames"], StageItems, Getter("bossSize"), Setter("bossSize"), WithDefault("bossSize", RELOAD))
-            page:AddDropdown(L["Health text"], function()
-                return {
-                    { value = "value", label = L["Value (941)"] },
-                    { value = "percent", label = L["Percent (85 %)"] },
-                    { value = "both", label = L["Value and percent"] },
-                    { value = "max", label = L["Value / max"] },
-                    { value = "off", label = L["Off"] },
-                }
-            end, Getter("healthText"), Setter("healthText", ns.ApplyUnitTexts), WithDefault("healthText", Help(L["Player and target."])))
-            page:AddDropdown(L["Power text"], function()
-                return {
-                    { value = "off", label = L["Off"] },
-                    { value = "value", label = L["Value"] },
-                    { value = "percent", label = L["Percent"] },
-                }
-            end, Getter("powerText"), Setter("powerText", ns.ApplyUnitTexts), WithDefault("powerText", Help(L["Mana, rage or energy, small in the corner of the health bar. Player and target."])))
-            page:AddDropdown(L["Power text colour"], function()
-                return { { value = "white", label = L["White"] }, { value = "power", label = L["Colour of the resource"] } }
-            end, Getter("powerTextColor"), Setter("powerTextColor", ns.ApplyUnitTexts), WithDefault("powerTextColor"))
-            page:AddDropdown(L["Cast bar"], function()
-                return { { value = "simple", label = L["Simple"] }, { value = "full", label = L["Full"] } }
-            end, Getter("castbar"), Setter("castbar"),
-                WithDefault("castbar", Help(L["Simple: just the bar. Full: with a global cooldown line and tick marks on channelled spells."])))
-            page:AddDropdown(L["Cast bar position"], function()
-                return { { value = "frame", label = L["In the player frame"] }, { value = "bars", label = L["Above the action bars"] } }
-            end, function() return ns.CastbarAboveBars() and "bars" or "frame" end,
-                Setter("castbarSpot", function() ns.AfterCombat(ns.PlacePlayerCastbar) end))
-            page:AddCheckbox(L["3D portrait in the health bar"], Getter("barPortrait"), Setter("barPortrait", ns.ApplyBarPortraits),
-                Help(L["Player and target: the character model, zoomed to the head, faint inside the bar."]))
-            page:AddCheckbox(L["Execute line"], On("executeLine"), Setter("executeLine", ns.UpdateExecuteLines),
-                Help(L["Line in the health bar of your target and enemy nameplates where your execute ability becomes usable (e.g. 20 % or 35 %). Only if your class has one."]))
-            page:AddHeader(L["Helpers"])
-            if ns.IS_FOREVER then
-                page:AddCheckbox(L["Show swing timer"], On("swingTimer"), Setter("swingTimer", ns.UpdateSwingTimer),
-                    Help(L["Thin bars below the main bar that fill up until your next automatic hit: Auto Shot or wand, main hand and off hand. Only while you attack. Test mode shows all three."]))
-            end
-            if ns.IS_FOREVER and ({ MAGE = true, PRIEST = true, DRUID = true, PALADIN = true })[select(2, UnitClass("player"))] then
-                page:AddCheckbox(L["Buff nearby players"], On("buffHelper"), Setter("buffHelper", ns.UpdateBuffHelper),
-                    Help(L["Button at the top of the notifications: the next player nearby or in your group who lacks your buff. Click or key binding buffs them, then the next comes up. Hidden in combat."]))
-            end
-            if ns.IS_FOREVER and select(2, UnitClass("player")) == "HUNTER" then
-                page:AddCheckbox(L["Show pet helper"], On("petHelper"), Setter("petHelper", ns.UpdatePetHelper),
-                    Help(L["Paw left of your pet frame: colour shows its mood, click feeds it with suitable food from your bags. One notification when its mood drops."]))
-            end
-            page:AddDropdown(L["Threat bar"], function()
-                return {
-                    { value = "group", label = L["In a group or with a pet"] },
-                    { value = "always", label = L["Always (also solo)"] },
-                    { value = "hidden", label = L["Hidden"] },
-                }
-            end,
-                function() return ns.db.threatBar or "group" end,
-                function(value) ns.db.threatBar = value; if ns.UpdateThreatBar then ns.UpdateThreatBar() end end,
-                WithDefault("threatBar", Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."])))
-            -- Ammo & reagents only exist in Forever (preview everywhere)
-            page:AddHeader(L["Class reagents"])
-            if ns.IS_FOREVER then
-                page:AddCheckbox(L["Show class reagents"], On("ammoCounter"), Setter("ammoCounter", ns.UpdateAmmoCounter),
-                    Help(L["Ammunition and spell reagents of your class (soul shards, runes, candles …) next to the player frame. Warns when they run low."]))
-            else
-                page:AddNote(L["Only in WoW Forever – Retail has no ammunition or reagents like these."])
-            end
-            -- which reagents are shown - own class only
-            local _, myClass = UnitClass("player")
-            local entries = {}
-            for index, reagent in ipairs(ns.CLASS_REAGENTS[myClass] or {}) do
-                local key = ns.ReagentKey(reagent)
-                entries[#entries + 1] = {
-                    label = reagent.ammo and L["Ammunition"] or (C_Item.GetItemNameByID(reagent.item) or ("Item " .. reagent.item)),
-                    get = function() return ns.ReagentShown(reagent, index) end,
-                    set = function(value)
-                        ns.db.reagentShow[key] = value
-                        if ns.UpdateAmmoCounter then ns.UpdateAmmoCounter() end
-                    end,
-                }
-            end
-            if #entries > 0 then
-                page:AddCheckboxGrid(entries, 2, nil, "complete")
-            else
-                page:AddNote(L["Your class doesn't use reagents."])
-            end
 
-            -- Auras of every frame (the preview's switch at the top picks which frame it shows; a click
-            -- on its auras lights up the frame's row here)
             local AURA_FRAMES = {
-                { key = "Player", label = L["Player"], buffs = true },
-                { key = "Target", label = L["Target"], buffs = true, own = true },
-                { key = "ToT", label = L["Target of target"], own = true },
-                { key = "Focus", label = L["Focus"], buffs = 3, own = true },
-                { key = "Boss", label = L["Boss frames"], buffs = 3, own = true },
-                { key = "BG", label = L["Battleground"], buffs = 3, own = true },
+                Player = { key = "Player", label = L["Player"], buffs = true },
+                Target = { key = "Target", label = L["Target"], buffs = true, own = true },
+                ToT = { key = "ToT", label = L["Target of target"], own = true },
+                Focus = { key = "Focus", label = L["Focus"], buffs = 3, own = true },
+                Boss = { key = "Boss", label = L["Boss frames"], buffs = 3, own = true },
+                BG = { key = "BG", label = L["Battleground"], buffs = 3, own = true },
             }
             -- buffs and debuffs per row, each its own count; the fitting count stays "automatic" (nil)
             -- side frames (focus, boss, battleground): buffs and debuffs share one row of at most 12
@@ -565,30 +486,155 @@ local PAGES = {
                     end,
                 }
             end
-            page:AddHeader(L["Auras per row"])
-            for _, frame in ipairs(AURA_FRAMES) do
+            -- one frame's aura rows: buffs | debuffs, and "only your debuffs" (on by default)
+            local function AuraRows(p, frame)
+                p:AddHeader(L["Auras"])
                 local fields = {}
                 if frame.buffs == true then fields[#fields + 1] = Field(frame, "Buffs", 1, 12) end
                 if frame.buffs == 3 then fields[#fields + 1] = Field(frame, "Buffs", 0, 3) end
                 fields[#fields + 1] = Field(frame, "Debuffs", 1, 12)
-                page:AddCountPair(frame.label, fields)
-            end
-            local ownEntries = {}
-            for _, frame in ipairs(AURA_FRAMES) do
+                p:AddCountPair(frame.label, fields)
                 if frame.own then
                     local key = frame.key
-                    ownEntries[#ownEntries + 1] = {
-                        label = frame.label,
-                        get = function() return ns.db["auraOwn" .. key] ~= false end, -- on by default
-                        set = function(on)
+                    p:AddCheckbox(L["Only your debuffs"], function() return ns.db["auraOwn" .. key] ~= false end,
+                        function(on)
                             ns.db["auraOwn" .. key] = (not on) and false or nil -- nil = default (on)
                             if ns.ApplyOwnDebuffs then ns.ApplyOwnDebuffs() end
-                        end,
-                    }
+                        end)
                 end
             end
-            local ownRow = page:AddChecksRow(L["Only your debuffs"], ownEntries)
-            ownRow.muiWide = page.columns -- four checkboxes need the full width
+            -- player and target share size, texts and portrait
+            local function BarRows(p)
+                p:AddDropdown(L["Size of player and target"], FrameStageItems, Getter("frameSize"), Setter("frameSize"),
+                    WithDefault("frameSize", Help(L["Pet, target of target and focus grow with them."], true)))
+                p:AddDropdown(L["Health text"], function()
+                    return {
+                        { value = "value", label = L["Value (941)"] },
+                        { value = "percent", label = L["Percent (85 %)"] },
+                        { value = "both", label = L["Value and percent"] },
+                        { value = "max", label = L["Value / max"] },
+                        { value = "off", label = L["Off"] },
+                    }
+                end, Getter("healthText"), Setter("healthText", ns.ApplyUnitTexts), WithDefault("healthText", Help(L["Player and target."])))
+                p:AddDropdown(L["Power text"], function()
+                    return {
+                        { value = "off", label = L["Off"] },
+                        { value = "value", label = L["Value"] },
+                        { value = "percent", label = L["Percent"] },
+                    }
+                end, Getter("powerText"), Setter("powerText", ns.ApplyUnitTexts), WithDefault("powerText", Help(L["Mana, rage or energy, small in the corner of the health bar. Player and target."])))
+                p:AddDropdown(L["Power text colour"], function()
+                    return { { value = "white", label = L["White"] }, { value = "power", label = L["Colour of the resource"] } }
+                end, Getter("powerTextColor"), Setter("powerTextColor", ns.ApplyUnitTexts), WithDefault("powerTextColor"))
+                p:AddCheckbox(L["3D portrait in the health bar"], Getter("barPortrait"), Setter("barPortrait", ns.ApplyBarPortraits),
+                    Help(L["Player and target: the character model, zoomed to the head, faint inside the bar."]))
+            end
+
+            local SECTIONS = {
+                Player = function(p)
+                    p:AddHeader(L["Player"])
+                    BarRows(p)
+                    AuraRows(p, AURA_FRAMES.Player)
+                    p:AddHeader(L["Cast bar"])
+                    p:AddDropdown(L["Cast bar"], function()
+                        return { { value = "simple", label = L["Simple"] }, { value = "full", label = L["Full"] } }
+                    end, Getter("castbar"), Setter("castbar"),
+                        WithDefault("castbar", Help(L["Simple: just the bar. Full: with a global cooldown line and tick marks on channelled spells."])))
+                    p:AddDropdown(L["Cast bar position"], function()
+                        return { { value = "frame", label = L["In the player frame"] }, { value = "bars", label = L["Above the action bars"] } }
+                    end, function() return ns.CastbarAboveBars() and "bars" or "frame" end,
+                        Setter("castbarSpot", function() ns.AfterCombat(ns.PlacePlayerCastbar) end))
+                    p:AddHeader(L["Helpers"])
+                    if ns.IS_FOREVER then
+                        p:AddCheckbox(L["Show swing timer"], On("swingTimer"), Setter("swingTimer", ns.UpdateSwingTimer),
+                            Help(L["Thin bars below the main bar that fill up until your next automatic hit: Auto Shot or wand, main hand and off hand. Only while you attack. Test mode shows all three."]))
+                    end
+                    if ns.IS_FOREVER and ({ MAGE = true, PRIEST = true, DRUID = true, PALADIN = true })[select(2, UnitClass("player"))] then
+                        p:AddCheckbox(L["Buff nearby players"], On("buffHelper"), Setter("buffHelper", ns.UpdateBuffHelper),
+                            Help(L["Button at the top of the notifications: the next player nearby or in your group who lacks your buff. Click or key binding buffs them, then the next comes up. Hidden in combat."]))
+                    end
+                    if ns.IS_FOREVER and select(2, UnitClass("player")) == "HUNTER" then
+                        p:AddCheckbox(L["Show pet helper"], On("petHelper"), Setter("petHelper", ns.UpdatePetHelper),
+                            Help(L["Paw left of your pet frame: colour shows its mood, click feeds it with suitable food from your bags. One notification when its mood drops."]))
+                    end
+                    p:AddDropdown(L["Threat bar"], function()
+                        return {
+                            { value = "group", label = L["In a group or with a pet"] },
+                            { value = "always", label = L["Always (also solo)"] },
+                            { value = "hidden", label = L["Hidden"] },
+                        }
+                    end,
+                        function() return ns.db.threatBar or "group" end,
+                        function(value) ns.db.threatBar = value; if ns.UpdateThreatBar then ns.UpdateThreatBar() end end,
+                        WithDefault("threatBar", Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."])))
+                    -- Ammo & reagents only exist in Forever (preview everywhere)
+                    p:AddHeader(L["Class reagents"])
+                    if ns.IS_FOREVER then
+                        p:AddCheckbox(L["Show class reagents"], On("ammoCounter"), Setter("ammoCounter", ns.UpdateAmmoCounter),
+                            Help(L["Ammunition and spell reagents of your class (soul shards, runes, candles …) next to the player frame. Warns when they run low."]))
+                    else
+                        p:AddNote(L["Only in WoW Forever – Retail has no ammunition or reagents like these."])
+                    end
+                    -- which reagents are shown - own class only
+                    local _, myClass = UnitClass("player")
+                    local entries = {}
+                    for index, reagent in ipairs(ns.CLASS_REAGENTS[myClass] or {}) do
+                        local key = ns.ReagentKey(reagent)
+                        entries[#entries + 1] = {
+                            label = reagent.ammo and L["Ammunition"] or (C_Item.GetItemNameByID(reagent.item) or ("Item " .. reagent.item)),
+                            get = function() return ns.ReagentShown(reagent, index) end,
+                            set = function(value)
+                                ns.db.reagentShow[key] = value
+                                if ns.UpdateAmmoCounter then ns.UpdateAmmoCounter() end
+                            end,
+                        }
+                    end
+                    if #entries > 0 then
+                        p:AddCheckboxGrid(entries, 2, nil, "complete")
+                    else
+                        p:AddNote(L["Your class doesn't use reagents."])
+                    end
+                end,
+                Target = function(p)
+                    p:AddHeader(L["Target"])
+                    BarRows(p)
+                    p:AddCheckbox(L["Execute line"], On("executeLine"), Setter("executeLine", ns.UpdateExecuteLines),
+                        Help(L["Line in the health bar of your target and enemy nameplates where your execute ability becomes usable (e.g. 20 % or 35 %). Only if your class has one."]))
+                    AuraRows(p, AURA_FRAMES.Target)
+                end,
+                ToT = function(p) AuraRows(p, AURA_FRAMES.ToT) end,
+                Focus = function(p) AuraRows(p, AURA_FRAMES.Focus) end,
+                Boss = function(p)
+                    p:AddHeader(L["Boss frames"])
+                    p:AddDropdown(L["Size of boss frames"], StageItems, Getter("bossSize"), Setter("bossSize"), WithDefault("bossSize", RELOAD))
+                    AuraRows(p, AURA_FRAMES.Boss)
+                end,
+                BG = function(p) AuraRows(p, AURA_FRAMES.BG) end,
+            }
+            local first = #(page.index or {}) + 1
+            SECTIONS[view](page)
+            for i = first, #(page.index or {}) do page.index[i].view = view end
+            -- the other frames' rows: in the index only (search, preview clicks); a jump switches the frame
+            local function Recorder(viewKey)
+                local function Note(label)
+                    if type(label) == "string" then
+                        page.index[#page.index + 1] = { label = label, rank = page.tierLabels and page.tierLabels[label] or 1, view = viewKey }
+                    end
+                end
+                local stub = setmetatable({}, { __index = function() return function() end end })
+                return setmetatable({}, { __index = function(_, name)
+                    return function(_, label, entries)
+                        if name ~= "AddHeader" and name ~= "AddNote" then Note(label) end
+                        if type(label) == "table" then for _, e in ipairs(label) do Note(e.label) end end
+                        if name == "AddChecksRow" and type(entries) == "table" then for _, e in ipairs(entries) do Note(e.label) end end
+                        return stub
+                    end
+                end })
+            end
+            page.index = page.index or {}
+            for viewKey, build in pairs(SECTIONS) do
+                if viewKey ~= view then build(Recorder(viewKey)) end
+            end
         end,
     },
     {
@@ -750,7 +796,7 @@ local PAGES = {
                         line.icon:SetTexture(C_Spell.GetSpellTexture(id) or 134400)
                         line.name:SetText(C_Spell.GetSpellName(id) or ("#" .. id))
                         line.id:SetText(id)
-                        ns.SetScript(line.remove, "OnClick", "OnClick Options.lua:732", function()
+                        ns.SetScript(line.remove, "OnClick", "OnClick Options.lua:799", function()
                             if ns.db.auraHidden then ns.db.auraHidden[id] = nil end
                             ns.ApplyHiddenAuras()
                             list:Refresh()
@@ -1313,26 +1359,26 @@ local PAGES = {
                     if ns.ShowWeightsEditor then ns.ShowWeightsEditor() end -- Config/WeightsEditor.lua loads later
                 end, 24)
                 edit:SetPoint("RIGHT")
-                ns.HookScript(edit, "OnEnter", "OnEnter Options.lua:1295", function(self)
+                ns.HookScript(edit, "OnEnter", "OnEnter Options.lua:1362", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:SetText(L["Edit weights"], 1, 1, 1)
                     GameTooltip:Show()
                 end)
-                ns.HookScript(edit, "OnLeave", "OnLeave Options.lua:1300", GameTooltip_Hide)
-                ns.Hook("Hook Options.lua:1301", profileRow, "Refresh", function(self)
+                ns.HookScript(edit, "OnLeave", "OnLeave Options.lua:1367", GameTooltip_Hide)
+                ns.Hook("Hook Options.lua:1368", profileRow, "Refresh", function(self)
                     local flbis = Source() == "flbis"
                     self.dropdown:SetAlpha(flbis and 0.35 or 1)
                     edit:SetShown(Source() == "mui")
                 end)
                 -- Source, scale and profile also change in the weights window (both can be open) and
                 -- through Pawn or FLBiS; the source row names the profile in use while it falls back
-                ns.Hook("Hook Options.lua:1308", ns, "WeightsChanged", function()
+                ns.Hook("Hook Options.lua:1375", ns, "WeightsChanged", function()
                     if page:IsVisible() then page:Refresh() end
                 end)
             end
             -- rating off: the rows below it don't apply, so they grey out
             for _, row in ipairs(ratingRows) do
-                ns.Hook("Hook Options.lua:1314", row, "Refresh", function(self)
+                ns.Hook("Hook Options.lua:1381", row, "Refresh", function(self)
                     local off = ns.UpgradeMode() == "off" or (self == ratingRows.rank and ns.UpgradeSimple())
                     self:SetAlpha(off and 0.35 or 1)
                 end)
@@ -1570,7 +1616,7 @@ local PAGES = {
                     box:SetSize(w, TILE_H)
                 end
             end
-            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1552", LayoutTiles)
+            ns.SetScript(tiles, "OnSizeChanged", "OnSizeChanged Options.lua:1619", LayoutTiles)
             if tiles:GetWidth() > 0 then LayoutTiles(tiles, tiles:GetWidth()) end
             -- left column: mUI's modules, below them the integrations
             local ownHeader = page:AddHeader(L["From mUI"])
@@ -1608,7 +1654,7 @@ local PAGES = {
                         cell:SetWordWrap(false)
                         cells[i] = cell
                     end
-                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1590", function(_, width)
+                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Options.lua:1657", function(_, width)
                         for i, cell in ipairs(cells) do
                             cell:ClearAllPoints()
                             cell:SetPoint("LEFT", row, "LEFT", 8 + (width - 16) * COLUMNS[i], 0)
@@ -2238,12 +2284,12 @@ local function Tile(parent, area, onClick)
                 title:SetPoint("RIGHT", -10, 0)
             end
         end
-        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2220", Update)
-        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2221", Update)
+        ns.HookScript(tile, "OnShow", "OnShow Options.lua:2287", Update)
+        ns.HookScript(tile, "OnSizeChanged", "OnSizeChanged Options.lua:2288", Update)
     end
-    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2223", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2224", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
-    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2225", onClick)
+    ns.SetScript(tile, "OnEnter", "OnEnter Options.lua:2290", function() hover:Show() title:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(tile, "OnLeave", "OnLeave Options.lua:2291", function() hover:Hide() title:SetTextColor(unpack(titleColor)) end)
+    ns.SetScript(tile, "OnClick", "OnClick Options.lua:2292", onClick)
     return tile
 end
 
@@ -2278,13 +2324,13 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
     current:SetWordWrap(false)
     local arrow = UI.Icon(holder, "ChevronDown", 14, UI.ACCENT)
     arrow:SetPoint("RIGHT", -5, 0)
-    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2260", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter Options.lua:2327", function(self)
         bg:SetColorTexture(unpack(UI.HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(caption, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2266", function()
+    ns.SetScript(holder, "OnLeave", "OnLeave Options.lua:2333", function()
         bg:SetColorTexture(unpack(UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -2295,7 +2341,7 @@ local function HeaderDropdown(parent, caption, iconName, width, height, items, g
             if item.value == value then current:SetText(item.label) end
         end
     end
-    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2277", function()
+    ns.SetScript(holder, "OnClick", "OnClick Options.lua:2344", function()
         GameTooltip:Hide()
         UI.OpenList(holder, items(), get(), function(value)
             set(value)
@@ -2315,8 +2361,8 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2297", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2298", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart Options.lua:2364", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop Options.lua:2365", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     ns.RuneFrame(window)
     tinsert(UISpecialFrames, "MeredanUIOptions") -- Esc closes
@@ -2357,9 +2403,9 @@ local function CreateWindow()
     back.text = UI.Text(back, 12, "LEFT", UI.ACCENT)
     back.text:SetPoint("LEFT")
     back.text:SetText("← " .. L["Start"])
-    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2339", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
-    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2340", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(back, "OnClick", "OnClick Options.lua:2341", ShowStart)
+    ns.SetScript(back, "OnEnter", "OnEnter Options.lua:2406", function(self) self.text:SetTextColor(unpack(UI.TEXT)) end)
+    ns.SetScript(back, "OnLeave", "OnLeave Options.lua:2407", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(back, "OnClick", "OnClick Options.lua:2408", ShowStart)
     local slash = UI.Text(window.areaHeader, 12, "LEFT", UI.MUTED)
     slash:SetPoint("LEFT", back, "RIGHT", 2, 0)
     slash:SetText("/")
@@ -2389,11 +2435,11 @@ local function CreateWindow()
                 end
             end
             window:SetHeight(COLLAPSED_HEIGHT)
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2371", function(self)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2438", function(self)
                 self:SetAlpha(self:IsMouseOver() and 1 or COLLAPSED_ALPHA)
             end)
         else
-            ns.SetOnUpdate(window, "OnUpdate Options.lua:2375", nil)
+            ns.SetOnUpdate(window, "OnUpdate Options.lua:2442", nil)
             window:SetAlpha(1)
             if fullHeight then window:SetHeight(fullHeight) end
             for _, child in ipairs(hiddenChildren) do child:Show() end
@@ -2404,12 +2450,12 @@ local function CreateWindow()
     window.SetCollapsed = SetCollapsed
     window.IsCollapsed = function() return collapsed end
     collapse = UI.IconButton(window, "Minus", function() SetCollapsed(not collapsed) end, 24)
-    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2386", function(self)
+    ns.HookScript(collapse, "OnEnter", "OnEnter Options.lua:2453", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(collapsed and L["Expand"] or L["Collapse"])
         GameTooltip:Show()
     end)
-    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2391", function() GameTooltip:Hide() end)
+    ns.HookScript(collapse, "OnLeave", "OnLeave Options.lua:2458", function() GameTooltip:Hide() end)
     collapse:Hide()
 
     -- one preview for everything for now (Core/Preview.lua); collapsing only while it runs
@@ -2508,7 +2554,7 @@ local function CreateWindow()
         b.text = UI.Text(b, 11, "CENTER")
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(size[2])
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2490", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2557", function()
             ns.Preview.SetGroupKind(size[1])
             window.UpdatePreviewPanel()
         end)
@@ -2531,7 +2577,7 @@ local function CreateWindow()
         b:SetWidth(16 + 7 + text:GetUnboundedStringWidth() + 4)
         b:SetPoint("TOPLEFT", sizeButtons[1], "BOTTOMLEFT", x, -12)
         x = x + b:GetWidth() + 16
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2513", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2580", function()
             local options = ns.Preview.Options()
             ns.Preview.SetOption(option[1], not options[option[1]])
             window.UpdatePreviewPanel()
@@ -2555,7 +2601,7 @@ local function CreateWindow()
         runButton.Text:SetText(ns.Preview.IsActive() and L["Stop preview"] or L["Start preview"])
     end
     window.previewPanel, window.previewChevron = panel, chevron
-    ns.HookScript(window, "OnHide", "OnHide Options.lua:2537", function() panel:Hide() end)
+    ns.HookScript(window, "OnHide", "OnHide Options.lua:2604", function() panel:Hide() end)
     collapse:SetPoint("RIGHT", previewButton, "LEFT", -6, 0)
     ns.OnPreviewChanged = window.UpdatePreviewButton -- also on /mui t and entering combat
 
@@ -2761,7 +2807,7 @@ local function CreateWindow()
         b.text:SetPoint("CENTER", 0, -1)
         b.text:SetText(L[view == "essentials" and "Essentials" or view == "comfort" and "Comfort" or "Complete"])
         b:SetPoint("LEFT", (i - 1) * 82, 0)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2743", function()
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2810", function()
             if ViewRank() == i then return end
             ns.root.settingsView = view
             ns.root.settingsAll = nil
@@ -2818,12 +2864,18 @@ local function CreateWindow()
     local function Matches(itemLabel, label)
         return itemLabel == label or (type(itemLabel) == "string" and itemLabel:sub(1, #label + 2) == label .. "  ")
     end
-    local function JumpTo(key, label)
+    local function JumpTo(key, label, view)
         local area, entry = areaOf[key], pageByKey[key]
         if not (area and entry) then return end
         if label then
             for _, item in ipairs(EnsurePage(entry).index or {}) do
-                if Matches(item.label, label) then
+                if Matches(item.label, label) and (not view or not item.view or item.view == view) then
+                    -- a row of another frame (unit frames page): pick that frame, the page is built again
+                    if item.view and ns.SettingsPreview and ns.SettingsPreview.UnitView() ~= item.view then
+                        ns.SettingsPreview.SetUnitView(item.view)
+                        entry.page:Hide()
+                        entry.page = nil
+                    end
                     if item.rank and item.rank > ViewRank() then
                         ns.root.settingsView = VIEWS[item.rank]
                         DropPages()
@@ -2837,10 +2889,10 @@ local function CreateWindow()
         if not (label and page) then return end
         local row
         for _, item in ipairs(page.index or {}) do
-            if Matches(item.label, label) and item.row then row = item.row break end
+            if Matches(item.label, label) and item.row and (not view or not item.view or item.view == view) then row = item.row break end
         end
         if not row then return end
-        ns.After("Timer Options.lua:2822", 0, function()
+        ns.After("Timer Options.lua:2895", 0, function()
             if not (row:GetTop() and page:GetTop()) then return end
             window.scroll:ScrollTo(page:GetTop() - row:GetTop() - 16)
             local glow = row.muiGlow or row:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -2850,15 +2902,24 @@ local function CreateWindow()
             local a = UI.ACCENT
             glow:SetColorTexture(a[1], a[2], a[3], 0.18)
             glow:Show()
-            ns.After("Timer Options.lua:2832", 1.6, function() glow:Hide() end)
+            ns.After("Timer Options.lua:2905", 1.6, function() glow:Hide() end)
         end)
     end
     window.JumpTo = JumpTo
+    -- unit frames page: the preview's switch picks a frame, the page shows that frame's settings
+    if ns.SettingsPreview then
+        ns.SettingsPreview.onUnitView = function()
+            local entry = pageByKey.unitframes
+            if not entry then return end
+            if entry.page then entry.page:Hide(); entry.page = nil end
+            if areaOf.unitframes and window:IsShown() then ShowPage(areaOf.unitframes, "unitframes") end
+        end
+    end
     -- jump to a found row (its page, switched to a fuller view if needed)
     local function Jump(hit)
         search:SetText("")
         search:ClearFocus()
-        JumpTo(hit.key, hit.label)
+        JumpTo(hit.key, hit.label, hit.view)
     end
     local function ResultRow(i)
         if resultRows[i] then return resultRows[i] end
@@ -2873,9 +2934,9 @@ local function CreateWindow()
         b.name:SetPoint("LEFT", 10, 0)
         b.name:SetPoint("RIGHT", b.place, "LEFT", -12, 0)
         b.name:SetWordWrap(false)
-        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2855", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
-        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2856", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
-        ns.SetScript(b, "OnClick", "OnClick Options.lua:2857", function(self) if self.hit then Jump(self.hit) end end)
+        ns.SetScript(b, "OnEnter", "OnEnter Options.lua:2937", function(self) self.bg:SetColorTexture(unpack(UI.HOVER)) end)
+        ns.SetScript(b, "OnLeave", "OnLeave Options.lua:2938", function(self) self.bg:SetColorTexture(unpack(UI.FIELD)) end)
+        ns.SetScript(b, "OnClick", "OnClick Options.lua:2939", function(self) if self.hit then Jump(self.hit) end end)
         resultRows[i] = b
         return b
     end
@@ -2897,8 +2958,9 @@ local function CreateWindow()
                 local page = EnsurePage(pageByKey[key])
                 for _, item in ipairs(page.index or {}) do
                     if #hits < MAX_RESULTS and type(item.label) == "string" and item.label:lower():find(query, 1, true) then
-                        hits[#hits + 1] = { label = item.label, key = key, rank = item.rank,
-                            place = area.label .. (#area.tabs > 1 and (" › " .. pageByKey[key].label) or "") }
+                        hits[#hits + 1] = { label = item.label, key = key, rank = item.rank, view = item.view,
+                            place = area.label .. (#area.tabs > 1 and (" › " .. pageByKey[key].label) or "")
+                                .. (item.view and (" › " .. (UNIT_VIEW_NAMES[item.view] or item.view)) or "") }
                     end
                 end
             end
@@ -2913,7 +2975,7 @@ local function CreateWindow()
         for i = #hits + 1, #resultRows do resultRows[i]:Hide() end
         noResult:SetShown(#hits == 0)
     end
-    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2895", RunSearch) -- Hook: the clear X listens to the same script
+    ns.HookScript(search, "OnTextChanged", "OnTextChanged Options.lua:2978", RunSearch) -- Hook: the clear X listens to the same script
     -- The search needs every page built (their rows are the index): built all at once on the first
     -- letter it cost ~290 ms (measured 07.12.2026). After the window opens they are built in the
     -- background instead, one page per frame.
@@ -2936,7 +2998,7 @@ local function CreateWindow()
     end)
     window.WarmPages = function() warmQueue = nil warm:Show() end
     ns.HookScript(warm, "OnHide", "OnHide Options.lua:warm", function() warmQueue = nil end)
-    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:2918", function(self) self:SetText("") self:ClearFocus() end)
+    ns.SetScript(search, "OnEscapePressed", "OnEscapePressed Options.lua:3001", function(self) self:SetText("") self:ClearFocus() end)
     local mui = UI.Text(tiles, 10, "LEFT", UI.MUTED)
     mui:SetPoint("TOPLEFT", 0, -y)
     mui:SetText("MUI")
@@ -2956,9 +3018,9 @@ local function CreateWindow()
         link:SetWidth(link.text:GetUnboundedStringWidth() + 4)
         -- at the very bottom of the window (Benny), above the reload bar's place
         if prev then link:SetPoint("LEFT", prev, "RIGHT", 18, 0) else link:SetPoint("BOTTOMLEFT", 0, 4) end
-        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:2938", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:2939", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
-        ns.SetScript(link, "OnClick", "OnClick Options.lua:2940", function()
+        ns.SetScript(link, "OnEnter", "OnEnter Options.lua:3021", function(self) self.text:SetTextColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(link, "OnLeave", "OnLeave Options.lua:3022", function(self) self.text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(link, "OnClick", "OnClick Options.lua:3023", function()
             if entry.action then entry.action() else SelectArea(area) end
         end)
         if entry.badge then
@@ -2973,8 +3035,8 @@ local function CreateWindow()
                 link:SetWidth(link.text:GetUnboundedStringWidth() + 4 + (shown and 32 or 0))
             end
             Update()
-            ns.HookScript(link, "OnShow", "OnShow Options.lua:2955", Update)
-            ns.HookScript(link, "OnClick", "OnClick Options.lua:2956", function() ns.After("Timer Options.lua:2956", 0, Update) end)
+            ns.HookScript(link, "OnShow", "OnShow Options.lua:3038", Update)
+            ns.HookScript(link, "OnClick", "OnClick Options.lua:3039", function() ns.After("Timer Options.lua:3039", 0, Update) end)
         end
         prev = link
     end
@@ -3029,29 +3091,29 @@ local function CreateWindow()
         copy:SetFocus()
         copy:HighlightText()
     end
-    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3011", function() Hover(true) end)
-    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3012", function() Hover(false) end)
-    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3013", function() if pop:IsShown() then pop:Hide() else Open() end end)
+    ns.SetScript(discord, "OnEnter", "OnEnter Options.lua:3094", function() Hover(true) end)
+    ns.SetScript(discord, "OnLeave", "OnLeave Options.lua:3095", function() Hover(false) end)
+    ns.SetScript(discord, "OnClick", "OnClick Options.lua:3096", function() if pop:IsShown() then pop:Hide() else Open() end end)
     -- typing can't change the address; Esc or a click elsewhere closes the panel
-    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3015", function(self, user)
+    ns.SetScript(copy, "OnTextChanged", "OnTextChanged Options.lua:3098", function(self, user)
         if user then self:SetText(DISCORD) self:HighlightText() end
     end)
-    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3018", function()
+    ns.HookScript(copy, "OnEditFocusLost", "OnEditFocusLost Options.lua:3101", function()
         if not (popClose:IsMouseOver() or discord:IsMouseOver()) then pop:Hide() end
     end)
-    ns.HookScript(start, "OnHide", "OnHide Options.lua:3021", function() pop:Hide() end)
+    ns.HookScript(start, "OnHide", "OnHide Options.lua:3104", function() pop:Hide() end)
     -- the window fits the start page (areas scroll their content)
     local needed = 64 + y + 24 + 52 + 16
     window:SetHeight(math.min(math.max(HEIGHT, needed), UIParent:GetHeight() - 40))
 
-    ns.SetScript(window, "OnShow", "OnShow Options.lua:3026", function()
+    ns.SetScript(window, "OnShow", "OnShow Options.lua:3109", function()
         profileDrop:Refresh()
         layoutDrop:Refresh()
         local area = window.current and areaOf[window.current]
         if area then SelectArea(area, window.current) else ShowStart() end
         if window.WarmPages then window.WarmPages() end
     end)
-    ns.SetScript(window, "OnHide", "OnHide Options.lua:3033", function()
+    ns.SetScript(window, "OnHide", "OnHide Options.lua:3116", function()
         UI.CloseList()
         window.CloseConfirm()
     end)
@@ -3060,12 +3122,12 @@ local function CreateWindow()
     -- that would run inside Blizzard's ShowUIPanel); only the moment the menu appears counts.
     local menuWatch = CreateFrame("Frame", nil, window)
     local menuWasShown
-    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3042", function()
+    ns.SetOnUpdate(menuWatch, "OnUpdate Options.lua:3125", function()
         local shown = GameMenuFrame and GameMenuFrame:IsShown() or false
         if shown and menuWasShown == false then window:Hide() end
         menuWasShown = shown
     end)
-    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3047", function() menuWasShown = nil end)
+    ns.SetScript(menuWatch, "OnHide", "OnHide Options.lua:3130", function() menuWasShown = nil end)
     window:Hide()
 end
 

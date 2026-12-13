@@ -20,10 +20,14 @@ local previews = {} -- every preview built so far
 local function Matches(itemLabel, label)
     return itemLabel == label or (type(itemLabel) == "string" and itemLabel:sub(1, #label + 2) == label .. "  ")
 end
-local function FindLabel(page, labels)
+-- the found label and the frame view it belongs to (unit frames: rows of the other frames are in
+-- the index without a row; a click switches the page to that frame)
+local function FindLabel(page, labels, view)
     for _, label in ipairs(labels) do
         for _, item in ipairs(page.index or {}) do
-            if Matches(item.label, label) then return label end
+            if Matches(item.label, label) and (not view or not item.view or item.view == view) then
+                return label, item.view
+            end
         end
     end
 end
@@ -55,7 +59,7 @@ end
 local function PartClick(hit)
     PartLeave(hit)
     local window = _G.MeredanUIOptions
-    if window and window.JumpTo then window.JumpTo(hit.pageKey, hit.label) end
+    if window and window.JumpTo then window.JumpTo(hit.pageKey, hit.label, hit.view) end
 end
 
 local function Build(page, key, def, box)
@@ -81,13 +85,13 @@ local function Build(page, key, def, box)
     -- row label or a list (the first one on the page wins); none found on the page: no part.
     -- pageKey: a row on another page (its rows aren't known here; nil label opens just the page).
     -- Later parts lie above earlier ones (small ones after the big bar they sit on).
-    local function Part(region, name, labels, pageKey, pad)
+    local function Part(region, name, labels, pageKey, pad, view)
         if type(labels) ~= "table" then labels = { labels } end
-        local label
+        local label, rowView
         if pageKey and pageKey ~= key then
             label = labels[1]
         else
-            label = FindLabel(page, labels)
+            label, rowView = FindLabel(page, labels, view)
             if not label then return end
         end
         pad = pad or 2
@@ -96,9 +100,10 @@ local function Build(page, key, def, box)
         hit:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -pad)
         hit:SetFrameLevel(hits:GetFrameLevel() + #preview.parts + 1)
         hit.preview, hit.region, hit.name, hit.label, hit.pageKey = preview, region, name, label, pageKey or key
-        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:99", PartEnter)
-        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:100", PartLeave)
-        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:101", PartClick)
+        hit.view = rowView
+        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:104", PartEnter)
+        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:105", PartLeave)
+        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:106", PartClick)
         preview.parts[#preview.parts + 1] = hit
         return hit
     end
@@ -152,7 +157,7 @@ function Preview.Add(page, key)
         end
         preview.Update()
     end
-    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:155", Draw)
+    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:160", Draw)
     -- page:Refresh (page shown again, profile switched); builds too, should OnShow not have fired
     function row:Refresh()
         if self:IsVisible() then Draw() end
@@ -631,13 +636,17 @@ end
 
 -- The unit frame preview's switch: player & target, or one of the other frames
 local UNIT_VIEWS = {
-    { key = "pair", label = "Player & target" },
+    { key = "Player", label = "Player" },
+    { key = "Target", label = "Target" },
     { key = "ToT", label = "Target of target" },
     { key = "Focus", label = "Focus" },
     { key = "Boss", label = "Boss frames" },
     { key = "BG", label = "Battleground" },
 }
-local unitView = "pair"
+local unitView = "Player"
+-- the frame the unit frames page shows (its settings below follow it, Config/Options.lua)
+function Preview.UnitView() return unitView end
+function Preview.SetUnitView(view) unitView = view end
 
 BUILDERS.unitframes = {
     module = "UnitFrames", height = 206,
@@ -661,35 +670,40 @@ BUILDERS.unitframes = {
             if previous then b:SetPoint("LEFT", previous, "RIGHT", 4, 0) else b:SetPoint("LEFT") end
             b.view = view.key
             ns.SetScript(b, "OnClick", "OnClick SettingsPreview.lua:UnitView", function()
+                if unitView == view.key then return end
                 unitView = view.key
-                if stage.muiUpdate then stage.muiUpdate() end
+                -- the page below shows the chosen frame's settings: it is built again
+                if Preview.onUnitView then Preview.onUnitView() elseif stage.muiUpdate then stage.muiUpdate() end
             end)
             buttons[#buttons + 1] = b
             previous = b
         end
         -- big parts first: the small ones on top of them stay reachable
         for _, u in ipairs({ player, target }) do
+            local view = u.unit == "player" and "Player" or "Target"
             local auraLabel = u.unit == "player" and L["Player"] or L["Target"]
-            Part(u.health, L["Health bar"], L["Size of player and target"])
-            Part(u.power, L["Power bar"], L["Power text"])
-            Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"])
-            Part(u.healthText, L["Health text"], L["Health text"])
-            Part(u.powerText, L["Power text"], L["Power text"])
-            Part(u.name, L["Name"], { L["Names"], L["Size of player and target"] })
-            Part(u.buffs.holder, L["Buffs"], auraLabel)
-            Part(u.debuffs.holder, L["Debuffs"], auraLabel)
+            Part(u.health, L["Health bar"], L["Size of player and target"], nil, nil, view)
+            Part(u.power, L["Power bar"], L["Power text"], nil, nil, view)
+            Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"], nil, nil, view)
+            Part(u.healthText, L["Health text"], L["Health text"], nil, nil, view)
+            Part(u.powerText, L["Power text"], L["Power text"], nil, nil, view)
+            Part(u.name, L["Name"], L["Names"])
+            Part(u.buffs.holder, L["Buffs"], auraLabel, nil, nil, view)
+            Part(u.debuffs.holder, L["Debuffs"], auraLabel, nil, nil, view)
         end
-        Part(target.castbar, L["Cast bar"], L["Cast bar"])
-        Part(target.castbar.Icon, L["Cast bar"], L["Cast bar"])
-        Part(target.execute, L["Execute line"], L["Execute line"], nil, 3)
-        Part(single.health, L["Health bar"], { L["Size of player and target"], L["Size of boss frames"] })
+        Part(target.castbar, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
+        Part(target.castbar.Icon, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
+        Part(target.execute, L["Execute line"], L["Execute line"], nil, 3, "Target")
+        -- the slim frames' bar: boss size on the boss page, the others grow with player and target
+        Part(single.health, L["Health bar"], unitView == "Boss" and L["Size of boss frames"] or L["Size of player and target"],
+            nil, nil, unitView == "Boss" and "Boss" or "Player")
         Part(single.name, L["Name"], L["Names"])
         -- one hit per frame for the aura row (the label decides which row lights up)
         for _, view in ipairs(UNIT_VIEWS) do
             local areas = single.rows[view.key]
             if areas then
-                Part(areas.debuffs, L["Debuffs"], L[view.label])
-                Part(areas.buffs, L["Buffs"], L[view.label])
+                Part(areas.debuffs, L["Debuffs"], L[view.label], nil, nil, view.key)
+                Part(areas.buffs, L["Buffs"], L[view.label], nil, nil, view.key)
             end
         end
         return function()
@@ -698,7 +712,7 @@ BUILDERS.unitframes = {
                 b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
                 b.text:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
             end
-            local pair = unitView == "pair"
+            local pair = unitView == "Player" or unitView == "Target"
             player.frame:SetShown(pair)
             target.frame:SetShown(pair)
             single.frame:SetShown(not pair)
