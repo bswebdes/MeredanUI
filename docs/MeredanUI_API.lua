@@ -2,7 +2,7 @@
 -- Type definitions for MeredanUI's plugin API (MeredanUI_API), for the Lua language server (LuaLS / the
 -- VS Code Lua extension) and AI coding tools: autocompletion, argument hints and checks.
 -- Not loaded by the game. Copy this file into your plugin's folder (or add the folder it is in to your
--- workspace library) and don't list it in your TOC. Guide: docs/MODULES.md. API version 3.
+-- workspace library) and don't list it in your TOC. Guide: docs/MODULES.md. API version 4.
 
 ---@class MeredanUIColor
 ---@field [1] number red 0-1
@@ -18,6 +18,8 @@
 ---@field panel MeredanUIColor window background { r, g, b, a } - pass it to UI.Box
 ---@field frameLine MeredanUIColor (API 3) thin lines and dividers in the frame material
 ---@field itemEdge MeredanUIColor (API 3) edge of item frames
+---@field field MeredanUIColor (API 4) fill of buttons and inputs
+---@field hover MeredanUIColor (API 4) that fill on hover
 
 ---@class MeredanUIPage
 local MeredanUIPage = {}
@@ -169,6 +171,18 @@ function MeredanUIPage:AddButton(label, onClick) end
 ---@field Icon fun(parent: Frame, iconName: string, size?: number, color?: MeredanUIColor): Texture
 ---@field Box fun(frame: Frame, color: MeredanUIColor, noBorder?: boolean) noBorder = true: background only
 ---@field AddClearButton fun(editBox: EditBox, onClear?: fun())
+---@field Title fun(parent: Frame, size?: number, justify?: string): FontString (API 4)
+---@field EditBox fun(parent: Frame, height?: number): EditBox (API 4)
+---@field ArrowButton fun(parent: Frame, direction: "left"|"right", onClick: fun(), size?: number): Button (API 4)
+---@field LabelCheck fun(parent: Frame, label: string, onClick?: fun(button: Button, checked: boolean)): Button (API 4) button:SetChecked(on), button:GetChecked()
+---@field OpenList fun(owner: Frame, items: { value: any, label: string, icon?: string, color?: MeredanUIColor, separator?: boolean }[], selected: any, onSelect: fun(value: any), opts?: { menu?: boolean, title?: string }) (API 4)
+---@field CloseList fun() (API 4)
+---@field ScrollArea fun(parent: Frame): Frame (API 4) area.child holds the content; area:SetContentHeight(h)
+---@field Card fun(frame: Frame) (API 4)
+---@field CardTint fun(card: Frame): Texture (API 4)
+---@field CardTintState fun(tint: Texture, selected?: boolean, hover?: boolean) (API 4)
+---@field ShowHelp fun(owner: Frame, text: string) (API 4)
+---@field HideHelp fun() (API 4)
 
 ---@class MeredanUI_API
 ---@field VERSION integer API version of the installed mUI; only grows
