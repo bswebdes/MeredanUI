@@ -484,6 +484,7 @@ local function Style(self, unit)
             end)
         end
         self.muiAuraFrames[#self.muiAuraFrames + 1] = hots
+        self.muiHotLayout = { left = left, step = step, bottom = bottom, count = #slotKeys } -- for the preview
 
         -- Missing health instead of the name (Classic healers pick spell ranks by it); the minus is
         -- a separate text to the left (never concatenate a secret number with text)
@@ -706,17 +707,25 @@ local MAGIC, CURSE, POISON = 136071, 136139, 136007   -- sample icons (as in the
 local BOSS_ICON = 136113
 local DEMO_GROUP = {
     { name = "Brakk", class = "WARRIOR", role = "TANK", hp = { 92, 70, 85 }, absorb = { 0, 25, 10 },
-        target = { false, false, true } },
+        target = { false, false, true }, hots = { { 12, 9, 25 }, { 8, 5, 21, 11 }, { 4, nil, nil, 7 } } },
     { name = "Lunara", class = "PRIEST", role = "HEALER", hp = { 100, 64, 100 }, mana = { 80, 55, 30 },
         aggro = { "red", "orange", nil } },
     { name = "Felyra", class = "MAGE", role = "DAMAGER", hp = { 100, 90, 100 }, mana = { 70, 35, 12 }, missing = { false, true, false },
-        debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } } },
+        debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } }, hots = { nil, { 14 }, { 10 } } },
     { name = "Kesh", class = "ROGUE", role = "DAMAGER", hp = { 75, 28, 60 }, boss = { { BOSS_ICON, "Magic" }, nil, { BOSS_ICON, "Disease" } },
+        hots = { { nil, 6 }, { 15, 12, 28 }, { nil, nil, nil, 3 } },
         debuff = { nil, { POISON, "Poison" }, nil } },
     { name = "Thalor", class = "HUNTER", role = "DAMAGER", hp = { 100, 0, 100 }, mana = { 90, 0, 60 }, leader = true, dead = { false, true, false },
         offline = { false, false, true }, ready = { "waiting", nil, "ready" } },
 }
 local demoPhase, demoTicker = 1, nil
+-- Healer preview: one sample icon per HoT slot (same order as HEALER_HOTS + Weakened Soul)
+local function DemoHotIcon(slot)
+    if slot == 1 then return C_Spell.GetSpellTexture(select(2, UnitClass("player")) == "DRUID" and 774 or 139) end
+    if slot == 2 then return C_Spell.GetSpellTexture(8936) end
+    if slot == 3 then return C_Spell.GetSpellTexture(17) end
+    return C_Spell.GetSpellTexture(6788) or C_Spell.GetSpellTexture(17)
+end
 
 local function DemoAura(button, container, size, thick)
     local aura = CreateFrame("Button", nil, button.muiDemoLayer)
@@ -768,6 +777,18 @@ local function ApplyDemo(button, data, phase)
             dispelBorder.edges = ns.AddBorder(dispelBorder, true, 2)
             dispelBorder:Hide()
             button.muiDemoDispel = dispelBorder
+            -- Healer: own HoTs at the same fixed spots as in play
+            local hl = button.muiHotLayout
+            if hl then
+                button.muiDemoHots = {}
+                for i = 1, hl.count do
+                    local hot = DemoAura(button, frames[1], HOT_SIZE)
+                    hot:SetPoint("BOTTOMLEFT", button, "BOTTOM", hl.left + (i - 1) * hl.step, hl.bottom)
+                    hot.Icon:SetTexture(DemoHotIcon(i))
+                    hot.Icon:SetDesaturated(i == hl.count) -- Weakened Soul, as in play
+                    button.muiDemoHots[i] = hot
+                end
+            end
         end
         button.muiDemoLayer:Show()
     end
@@ -857,6 +878,12 @@ local function ApplyDemo(button, data, phase)
     end
     button.muiDemoDispel:SetShown(dispelColor and true or false)
     SetAura(button.muiDemoBoss, data.boss and data.boss[phase], button.colors)
+    local hots = data.hots and data.hots[phase] or {}
+    for i, hot in ipairs(button.muiDemoHots or {}) do
+        local left = hots[i]
+        hot.Time:SetText(left and tostring(left) or "")
+        hot:SetShown(left ~= nil)
+    end
 end
 
 local function RestoreDemo(button)
