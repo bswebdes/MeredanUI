@@ -286,6 +286,152 @@ ns:On("SPELLS_CHANGED", "GroupFrames.lua:285", RefreshMissingBuffs)
 ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:286", RefreshMissingBuffs)
 ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:287", RefreshMissingBuffs)
 
+-- Group frame layout (settings per group size, ns.db.groupLayout) ------------------------------
+-- 9 spots; C belongs to the name. Parts take a spot (missing buff, debuffs, HoTs, marker); overlays
+-- (crown, role) sit below the parts and take none. Frames are built once (Style); Layout() anchors
+-- the parts from the settings and runs again on every change and when the group size changes.
+local SPOT_GEO = { -- anchor point, growth (1 right, -1 left, 0 centred), row
+    TL = { "TOPLEFT", 1, "top" }, T = { "TOP", 0, "top" }, TR = { "TOPRIGHT", -1, "top" },
+    L = { "LEFT", 1, "mid" }, R = { "RIGHT", -1, "mid" },
+    BL = { "BOTTOMLEFT", 1, "bottom" }, B = { "BOTTOM", 0, "bottom" }, BR = { "BOTTOMRIGHT", -1, "bottom" },
+}
+local ROWS = { top = { "TL", "T", "TR" }, mid = { "L", "C", "R" }, bottom = { "BL", "B", "BR" } }
+local PART_ORDER = { "missing", "debuffs", "hots", "marker" }
+local PART_NAMES = { missing = "Missing buff", debuffs = "Debuffs", hots = "HoTs", marker = "Marker" }
+local SPOT_NAMES = { TL = "Top left", T = "Top", TR = "Top right", L = "Left", R = "Right",
+    BL = "Bottom left", B = "Bottom", BR = "Bottom right" }
+local layoutFrames = {} -- every group frame, for a relayout
+
+-- Settings key of a frame: party up to 5 / up to 20 on the group header, raid, raid40
+local function SizeKey(frame)
+    local header = frame:GetParent()
+    local kind = header and header.muiKind or "group"
+    if kind == "raid40" then return "40" end
+    if kind == "raid" then return "25" end
+    local count = header and header.muiTestCount or GetNumGroupMembers()
+    return count > 5 and "10" or "5"
+end
+
+local function LayoutSettings(key)
+    local all = ns.db and ns.db.groupLayout
+    return all and all[key] or ns.DEFAULTS.groupLayout[key]
+end
+
+-- Width for each used spot of a row: parts get what they ask for as long as the row has room;
+-- a free middle is shared by the corners (borrowed, not taken). demand: spot -> wanted width.
+local function RowWidths(row, demand, inner, gap)
+    local a, m, b = row[1], row[2], row[3]
+    local dA, dM, dB = demand[a], demand[m], demand[b]
+    local out = {}
+    if dM then
+        local mid = math.min(dM, inner / 3)
+        out[m] = mid
+        local side = (inner - mid) / 2 - gap
+        if dA then out[a] = math.min(dA, side) end
+        if dB then out[b] = math.min(dB, side) end
+    elseif dA and dB then
+        if dA + dB + gap <= inner then
+            out[a], out[b] = dA, dB
+        else
+            local half = (inner - gap) / 2
+            out[a] = math.min(dA, math.max(half, inner - gap - dB))
+            out[b] = math.min(dB, inner - gap - out[a])
+        end
+    else
+        if dA then out[a] = math.min(dA, inner) end
+        if dB then out[b] = math.min(dB, inner) end
+    end
+    return out
+end
+
+-- Anchor one region at a spot; for centred spots the region's centre sits on the spot
+local function PlaceAt(region, frame, spot, inset, bottomY, x)
+    local geo = SPOT_GEO[spot]
+    local point, row = geo[1], geo[3]
+    local dx = (geo[2] == 1 and inset) or (geo[2] == -1 and -inset) or 0
+    local dy = (row == "top" and -inset) or (row == "bottom" and bottomY) or 0
+    region:ClearAllPoints()
+    region:SetPoint(point, frame, point, dx + (x or 0), dy)
+end
+
+local function Layout(self)
+    if not self.muiParts then return end
+    local P = self.muiParts
+    local set = LayoutSettings(SizeKey(self))
+    local spots = set.spots or {}
+    local px = ns.PixelSize()
+    local inset, bottomY = P.inset, P.bottomY
+    local inner = self.muiFrameWidth - 2 * inset
+    local gap = 2 * px
+    -- what each part wants (width) and where it sits
+    local demand, partAt = {}, {}
+    for _, part in ipairs(PART_ORDER) do
+        local spot = spots[part]
+        local info = P[part]
+        if spot and info and SPOT_GEO[spot] then
+            partAt[part] = spot
+            demand[spot] = info.width()
+        end
+    end
+    local widths = {}
+    for _, row in pairs(ROWS) do
+        for spot, w in pairs(RowWidths(row, demand, inner, gap)) do widths[spot] = w end
+    end
+    for part, spot in pairs(partAt) do
+        P[part].place(spot, widths[spot] or demand[spot], inset, bottomY)
+    end
+    -- overlays (below the parts) and the raid mark
+    local overlays = set.overlays or {}
+    local crownSpot = SPOT_GEO[overlays.crown or ""] and overlays.crown or "TL"
+    for _, icon in ipairs({ self.LeaderIndicator, self.AssistantIndicator }) do
+        if icon then PlaceAt(icon, self, crownSpot, ns.Snap(2), bottomY) end
+    end
+    if self.GroupRoleIndicator then
+        local roleSpot = SPOT_GEO[overlays.role or ""] and overlays.role or "TR"
+        PlaceAt(self.GroupRoleIndicator, self, roleSpot, 3, bottomY)
+    end
+    local mark = self.RaidTargetIndicator
+    if mark then
+        mark:ClearAllPoints()
+        if set.raidMark == "centre" then mark:SetPoint("CENTER", self, "CENTER", 0, 0)
+        else mark:SetPoint("CENTER", self, "TOP", 0, 0) end
+    end
+end
+
+-- Out of combat only (aura buttons are locked while auras are secret); in combat it waits
+local relayoutQueued
+function ns.RelayoutGroupFrames()
+    if InCombatLockdown() then
+        if not relayoutQueued then
+            relayoutQueued = true
+            ns.AfterCombat(function() relayoutQueued = nil; ns.RelayoutGroupFrames() end)
+        end
+        return
+    end
+    for frame in pairs(layoutFrames) do
+        local ok, err = pcall(Layout, frame)
+        if not ok then geterrorhandler()(err) end
+    end
+end
+-- party 5 <-> 10 changes the settings key
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:Relayout", function() ns.RelayoutGroupFrames() end)
+
+-- Move a part to a spot; a part already there takes the old spot (chat line once)
+function ns.SetGroupPartSpot(key, part, spot)
+    local set = ns.db.groupLayout and ns.db.groupLayout[key]
+    if not (set and set.spots and SPOT_GEO[spot]) then return end
+    local old = set.spots[part]
+    if old == spot then return end
+    for other, at in pairs(set.spots) do
+        if other ~= part and at == spot then
+            set.spots[other] = old
+            ns.Print(ns.L["%s moved to %s."], ns.L[PART_NAMES[other] or other], ns.L[SPOT_NAMES[old] or "?"])
+        end
+    end
+    set.spots[part] = spot
+    ns.RelayoutGroupFrames()
+end
+
 local function Style(self, unit)
     ns.SnapBarsOnUnitChange(self)
     local px = ns.PixelSize()
@@ -298,13 +444,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:301", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:447", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:307", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:453", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -358,7 +504,11 @@ local function Style(self, unit)
     self.ThreatIndicator = aggro
 
     -- Missing class buff (Arcane Intellect, Fortitude, ...): small icon top left next to the crown
-    local missing = overlay:CreateTexture(nil, "OVERLAY")
+    -- (own holder above the overlay: crown and role sit below the parts)
+    local partsLayer = CreateFrame("Frame", nil, self)
+    partsLayer:SetAllPoints()
+    partsLayer:SetFrameLevel(overlay:GetFrameLevel() + 1)
+    local missing = partsLayer:CreateTexture(nil, "OVERLAY")
     missing:SetSize(ICON_SIZE + 2, ICON_SIZE + 2)
     missing:SetPoint("TOPLEFT", LEADER_SIZE + 4, -3)
     missing:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -435,10 +585,7 @@ local function Style(self, unit)
 
     local debuffs = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
     -- Healer: 1 px from the edge and the mana bar, like the HoTs opposite
-    local debuffX, debuffY = 3, bottom
-    if healer then debuffX, debuffY = px, px + ns.Snap(POWER_HEIGHT) + px end
-    self.muiDebuffSpot = { debuffX, debuffY } -- for the preview
-    debuffs:SetPoint("BOTTOMLEFT", debuffX, debuffY)
+    debuffs:SetPoint("BOTTOMLEFT", 3, bottom) -- replaced by Layout()
     -- Healer: exactly the HoT size (raid smaller) and the same thin edge, so both icons match
     local debuffSize = healer and (narrow and HOT_SIZE_RAID or HOT_SIZE) or DEBUFF_SIZE
     self.muiDebuffSize = debuffSize -- for the preview
@@ -448,8 +595,40 @@ local function Style(self, unit)
     debuffs.showCount = true
     debuffs.disableMouse = true
     debuffs.PostCreateButton = ns.StyleAuraButton
-    debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful", edge = healer and 1 or nil,
+    local debuffKey = debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful", edge = healer and 1 or nil,
         candidateFilters = { isBossOrRoleAura = false, includeDispelTypes = DISPEL_TYPES } })
+    debuffs:SetFrameLevel(overlay:GetFrameLevel() + 1) -- above crown and role
+
+    -- Parts placed by Layout() (spots from the settings)
+    local P = { inset = healer and px or 3, bottomY = healer and (px + ns.Snap(POWER_HEIGHT) + px) or bottom }
+    self.muiParts, self.muiFrameWidth = P, width
+    P.missing = {
+        width = function() return ICON_SIZE + 2 end,
+        place = function(spot, _, inset, bottomY) PlaceAt(missing, self, spot, inset, bottomY) end,
+    }
+    local dstep = debuffSize + 2 * px
+    P.debuffs = {
+        width = function() return sideMax * dstep - 2 * px end,
+        place = function(spot, w, inset, bottomY)
+            local geo = SPOT_GEO[spot]
+            local n = math.max(1, math.min(sideMax, math.floor((w + 2 * px) / dstep)))
+            pcall(debuffs.SetAuraGroupMaxFrameCount, debuffs, debuffKey, n)
+            local vert = geo[3] == "bottom" and "BOTTOM" or "TOP"
+            if geo[2] == -1 then
+                debuffs:SetFlowLayoutAnchorPoint(vert .. "RIGHT")
+                debuffs:SetFlowLayoutGrowthDirection(-1, 1)
+            else
+                debuffs:SetFlowLayoutAnchorPoint(vert .. "LEFT")
+                debuffs:SetFlowLayoutGrowthDirection(1, 1)
+            end
+            debuffs:SetSize(n * dstep - 2 * px, debuffSize)
+            PlaceAt(debuffs, self, spot, inset, bottomY)
+            -- for the preview: the first icon's corner
+            local dx = (geo[2] == 1 and inset) or (geo[2] == -1 and -inset) or -(n * dstep - 2 * px) / 2 + debuffSize / 2
+            local dy = (geo[3] == "top" and -inset) or (geo[3] == "bottom" and bottomY) or 0
+            self.muiDebuffSpot = { geo[1], dx, dy }
+        end,
+    }
 
     -- Boss/role debuffs large in the exact center, one level above the name (may cover it),
     -- border in dispel color
@@ -517,15 +696,10 @@ local function Style(self, unit)
         hots.durationFormatter = ns.DurationFormatter
         hots.disableMouse = true
         hots.PostCreateButton = ns.StyleAuraButton
-        -- Spots for live frames and the preview: point on this frame (or the role icon)
-        local spots = {}
-        -- Marker always in the corner, 1 px from the edge like the HoTs; it may cover the role icon
-        -- (the marker sits a frame level above the overlay)
-        local markerSpot = { "TOPRIGHT", self, "TOPRIGHT", -px, -px }
-        local function HotSpot(i) return { "BOTTOMRIGHT", self, "BOTTOMRIGHT", -px - (i - 1) * step, hotBottom } end -- 1 px from the edge
-        -- Blizzard's flow layout only places aura groups, never slots: a slot button has no anchor
-        -- and stays invisible until we pin it (the layout shrinks a container without groups to 0x0).
-        local function Add(filter, ids, spot, kind, icon, under)
+        -- Slots for live frames and the preview. Blizzard's flow layout only places aura groups,
+        -- never slots: a slot button has no anchor and stays invisible until Layout() pins it.
+        local entries = {}
+        local function Add(filter, ids, kind, index, icon, under)
             local options = { desaturate = under or nil }
             if ids then
                 local set = {}
@@ -534,26 +708,64 @@ local function Style(self, unit)
             end
             local key = hots:AddSlot(filter, options)
             -- Slot buttons deny tainted access while auras are secret (frame built mid-fight)
-            pcall(function()
-                local button = hots:GetAuraSlotFrame(key)
-                button:ClearAllPoints()
-                button:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
-                button:SetFrameLevel(hots:GetFrameLevel() + (under and 1 or 2)) -- own debuff below
-            end)
-            spots[#spots + 1] = { spot = spot, kind = kind, icon = icon, desat = under }
+            pcall(function() hots:GetAuraSlotFrame(key):SetFrameLevel(hots:GetFrameLevel() + (under and 1 or 2)) end)
+            entries[#entries + 1] = { key = key, kind = kind, index = index, icon = icon, desat = under }
         end
-        local hotMax = narrow and 2 or 3
+        local hotCount = 0
         for i, ids in ipairs(spells.hots) do
-            if i > hotMax then break end
-            Add("HELPFUL|PLAYER", ids, HotSpot(i), i, ids[1])
-            if spells.ownDebuff == i then Add("HARMFUL|PLAYER", nil, HotSpot(i), "under", spells.ownDebuffIcon, true) end
+            if i > 3 then break end
+            hotCount = i
+            Add("HELPFUL|PLAYER", ids, "hot", i, ids[1])
+            if spells.ownDebuff == i then Add("HARMFUL|PLAYER", nil, "hot", i, spells.ownDebuffIcon, true) end
         end
         if spells.marker then
-            Add("HELPFUL|PLAYER", spells.marker, markerSpot, "marker", spells.marker[1])
-            if spells.ownDebuff == "marker" then Add("HARMFUL|PLAYER", nil, markerSpot, "under", spells.ownDebuffIcon, true) end
+            Add("HELPFUL|PLAYER", spells.marker, "marker", 1, spells.marker[1])
+            if spells.ownDebuff == "marker" then Add("HARMFUL|PLAYER", nil, "marker", 1, spells.ownDebuffIcon, true) end
+        end
+        local function Pin(e, point, x, y)
+            e.spot = { point, self, point, x, y }
+            pcall(function()
+                local button = hots:GetAuraSlotFrame(e.key)
+                button:ClearAllPoints()
+                button:SetPoint(point, self, point, x, y)
+            end)
+        end
+        local function Offsets(spot, inset, bottomY)
+            local geo = SPOT_GEO[spot]
+            local dx = (geo[2] == 1 and inset) or (geo[2] == -1 and -inset) or 0
+            local dy = (geo[3] == "top" and -inset) or (geo[3] == "bottom" and bottomY) or 0
+            return geo, dx, dy
+        end
+        P.hots = {
+            width = function() return hotCount * step - 2 * px end,
+            place = function(spot, w, inset, bottomY)
+                local geo, dx, dy = Offsets(spot, inset, bottomY)
+                local n = math.max(1, math.min(hotCount, math.floor((w + 2 * px) / step)))
+                for _, e in ipairs(entries) do
+                    if e.kind == "hot" then
+                        local on = e.index <= n
+                        e.hidden = not on
+                        pcall(hots.SetAuraSlotEnabled, hots, e.key, on)
+                        local k = e.index - 1
+                        local x = (geo[2] == 1 and k * step) or (geo[2] == -1 and -k * step) or (k - (n - 1) / 2) * step
+                        Pin(e, geo[1], dx + x, dy)
+                    end
+                end
+            end,
+        }
+        if spells.marker then
+            P.marker = {
+                width = function() return size end,
+                place = function(spot, _, inset, bottomY)
+                    local geo, dx, dy = Offsets(spot, inset, bottomY)
+                    for _, e in ipairs(entries) do
+                        if e.kind == "marker" then Pin(e, geo[1], dx, dy) end
+                    end
+                end,
+            }
         end
         self.muiAuraFrames[#self.muiAuraFrames + 1] = hots
-        self.muiHealerSpots, self.muiHealerSpotSize = spots, size -- for the preview
+        self.muiHealerSpots, self.muiHealerSpotSize = entries, size -- for the preview
 
         -- Missing health instead of the name (Classic healers pick spell ranks by it); the minus is
         -- a separate text to the left (never concatenate a secret number with text)
@@ -598,6 +810,12 @@ local function Style(self, unit)
     end
 
     self.Range = { insideAlpha = 1, outsideAlpha = 0.4 }
+
+    -- Place the parts from the settings (a frame built mid-fight gets its final spots afterwards)
+    layoutFrames[self] = true
+    local ok, err = pcall(Layout, self)
+    if not ok then geterrorhandler()(err) end
+    if InCombatLockdown() then ns.RelayoutGroupFrames() end
 end
 
 -- Hide Blizzard's raid frames (oUF handles party frames itself)
@@ -836,10 +1054,7 @@ local function ApplyDemo(button, data, phase)
             layer:SetFrameLevel(button:GetFrameLevel() + 8)
             button.muiDemoLayer = layer
             local frames = button.muiAuraFrames or {}
-            local bottom = ns.Snap(POWER_HEIGHT) + 3
             button.muiDemoDebuff = DemoAura(button, frames[1], button.muiDebuffSize or DEBUFF_SIZE)
-            local spot = button.muiDebuffSpot or { 3, bottom }
-            button.muiDemoDebuff:SetPoint("BOTTOMLEFT", spot[1], spot[2])
             button.muiDemoBoss = DemoAura(button, frames[2], button.muiBossSize or BOSS_SIZE, true)
             button.muiDemoBoss:SetPoint("CENTER", button, "CENTER", 0, 0)
             -- Healer: dispel-colored border around the whole frame
@@ -852,8 +1067,6 @@ local function ApplyDemo(button, data, phase)
             button.muiDemoHots = {}
             for i, info in ipairs(button.muiHealerSpots or {}) do
                 local hot = DemoAura(button, frames[1], button.muiHealerSpotSize or HOT_SIZE)
-                local spot = info.spot
-                hot:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
                 hot:SetFrameLevel(layer:GetFrameLevel() + (info.desat and 1 or 2))
                 hot.Icon:SetTexture(C_Spell.GetSpellTexture(info.icon))
                 hot.Icon:SetDesaturated(info.desat or false)
@@ -949,12 +1162,24 @@ local function ApplyDemo(button, data, phase)
     end
     button.muiDemoDispel:SetShown(dispelColor and true or false)
     SetAura(button.muiDemoBoss, data.boss and data.boss[phase], button.colors)
-    -- data.hots[phase] = { spot 1, spot 2, spot 3, marker = s, under = s }
+    -- data.hots[phase] = { spot 1, spot 2, spot 3, marker = s, under = s }; spots as Layout() set them
     local hots = data.hots and data.hots[phase] or {}
     for _, hot in ipairs(button.muiDemoHots or {}) do
-        local left = hots[hot.info.kind]
+        local info = hot.info
+        local key = (info.desat and "under") or (info.kind == "marker" and "marker") or info.index
+        local left = not info.hidden and hots[key] or nil
+        local spot = info.spot
+        if spot then
+            hot:ClearAllPoints()
+            hot:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
+        end
         hot.Time:SetText(left and tostring(left) or "")
         hot:SetShown(left ~= nil)
+    end
+    local dspot = button.muiDebuffSpot
+    if dspot and button.muiDemoDebuff then
+        button.muiDemoDebuff:ClearAllPoints()
+        button.muiDemoDebuff:SetPoint(dspot[1], button, dspot[1], dspot[2], dspot[3])
     end
 end
 
@@ -997,7 +1222,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1000", 0, function()
+    ns.After("Timer GroupFrames.lua:1225", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1013,7 +1238,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1016", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1241", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1075,4 +1300,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1078", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1303", function() ns.GroupDemoStop() end)

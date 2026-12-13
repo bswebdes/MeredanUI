@@ -612,6 +612,18 @@ local DEFAULTS = {
     groupManager = true,         -- group bar (replaces Blizzard's raid manager)
     groupFrames = true,          -- mUI group frames (party + raid) instead of Blizzard's
     groupSolo = false, -- show group frames solo too (for testing)
+    -- Group frame layout per group size ("5", "10", "25", "40"; UnitFrames/GroupFrames.lua):
+    -- spots of the parts (9 spots, C = name, fixed), overlays below the parts, raid mark place
+    groupLayout = {
+        ["5"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
+                  overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
+        ["10"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
+                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
+        ["25"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
+                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
+        ["40"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
+                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
+    },
     fontEverywhere = true,       -- mUI font for all game font objects (Core/Fonts.lua)
     bossMods = true,             -- mUI boss timers and warnings instead of Blizzard's display
     bossModsSound = true,        -- short sound right before a boss ability
@@ -868,7 +880,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:871", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:883", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1013,7 +1025,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1016", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1028", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1113,7 +1125,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1116", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1128", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1146,8 +1158,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1149", function()
-    ns.After("Timer Core.lua:1150", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1161", function()
+    ns.After("Timer Core.lua:1162", 5, function()
         CheckModuleVersions()
     end)
 end)
