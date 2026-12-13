@@ -848,7 +848,7 @@ Render = function()
     end
 
     if done then
-        window.next.Text:SetText(L["Reload and start"])
+        window.next.Text:SetText(L["Done"]) -- the reload dialog follows (Finish)
         ns.SetScript(window.next, "OnClick", "OnClick Setup.lua:852", function() Finish(false) end)
     else
         window.next.Text:SetText(L["Next"])

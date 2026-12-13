@@ -222,7 +222,7 @@ end
 ns.OnLayout(function() ns.After("Timer BigWigsSkin.lua:FollowPlayer", 0.5, FollowPlayer) end)
 
 -- BigWigs loads its plugins on demand (in instances or with /bw): style and profile then
-ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
+ns:On("ADDON_LOADED", "BigWigsSkin.lua:225", function(_, name)
     if name == "BigWigs" or name == "BigWigs_Core" then RegisterStyle() end
     if name == "BigWigs_Plugins" then
         RegisterStyle()
@@ -232,9 +232,9 @@ ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
             tries = tries + 1
             if (ns.char.bigwigsProfile or 0) >= PROFILE_VERSION or tries > 10 then return end
             ns.ApplyBigWigsProfile()
-            ns.After("Timer BigWigsSkin.lua:217", 1, Try)
+            ns.After("Timer BigWigsSkin.lua:235", 1, Try)
         end
-        ns.After("Timer BigWigsSkin.lua:219", 0, Try)
+        ns.After("Timer BigWigsSkin.lua:237", 0, Try)
         -- the bar spot: the layout ran before the plugins existed, so follow the player frame now
         local follows = 0
         local function Follow()
@@ -245,7 +245,7 @@ ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
         ns.After("Timer BigWigsSkin.lua:Follow", 1, Follow)
     end
 end)
-ns:On("PLAYER_LOGIN", "BigWigsSkin.lua:222", function()
+ns:On("PLAYER_LOGIN", "BigWigsSkin.lua:248", function()
     RegisterStyle()
-    if C_AddOns.IsAddOnLoaded("BigWigs_Plugins") then ns.After("Timer BigWigsSkin.lua:224", 2, function() ns.ApplyBigWigsProfile() end) end
+    if C_AddOns.IsAddOnLoaded("BigWigs_Plugins") then ns.After("Timer BigWigsSkin.lua:250", 2, function() ns.ApplyBigWigsProfile() end) end
 end)
