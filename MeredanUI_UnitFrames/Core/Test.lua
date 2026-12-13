@@ -335,6 +335,16 @@ local function Start(quiet)
         for _, element in ipairs(ELEMENTS) do
             if frame[element] then frame:DisableElement(element) end
         end
+        -- oUF's castbar Disable gives the player's casts back to Blizzard's bars: mute them again
+        -- (same as oUF's own Enable), so a real cast during the preview shows no Blizzard bar
+        if unit == "player" and frame.Castbar then
+            for _, bar in ipairs({ PlayerCastingBarFrame or false, PetCastingBarFrame or false }) do
+                if bar then
+                    bar:UnregisterAllEvents()
+                    bar:Hide()
+                end
+            end
+        end
         Untag(frame, frame.HealthText)
         Untag(frame, frame.PowerText)
         for _, auras in ipairs(frame.AuraRows) do auras:Hide() end
