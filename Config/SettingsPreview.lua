@@ -152,7 +152,7 @@ function Preview.Add(page, key)
         end
         preview.Update()
     end
-    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:154", Draw)
+    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:155", Draw)
     -- page:Refresh (page shown again, profile switched); builds too, should OnShow not have fired
     function row:Refresh()
         if self:IsVisible() then Draw() end
@@ -508,20 +508,18 @@ local function UpdateUnitSample(u, width, height)
         u.execute:SetShown(ns.db.executeLine ~= false)
     end
 
-    -- aura rows: count from the Auras tab (or what fits), icons flush with the frame
+    -- aura rows: buffs and debuffs each with their own count (settings, or what fits), flush with the frame
     local key = u.mirrored and "Target" or "Player"
-    local auto
-    if ns.AuraRowInfo then auto = select(2, ns.AuraRowInfo(key)) end
-    auto = auto or 7
-    local count = ns.db["auraCount" .. key]
-    count = (type(count) == "number" and count >= 1) and math.floor(count) or auto
-    local auraSize, inset = FitIcons(count, width)
+    local buffCount = math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Buffs") or 7, 1)
+    local debuffCount = math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Debuffs") or 7, 1)
+    local buffSize, buffInset = FitIcons(buffCount, width)
+    local debuffSize, debuffInset = FitIcons(debuffCount, width)
     local above = out + nameSize + 6 + ns.Snap(UF.auraOffset)
     local below = px + ns.Snap(UF.power) + out + ns.Snap(UF.auraOffset)
     local ownOnly = u.mirrored and ns.db.auraOwnTarget == true
-    PlaceAuraRow(u.buffs, u, auraSize, inset, count, true, above)
-    PlaceAuraRow(u.debuffs, u, auraSize, inset, count, false, -below, function(data) return ownOnly and data[5] end)
-    return above + auraSize, below + auraSize
+    PlaceAuraRow(u.buffs, u, buffSize, buffInset, buffCount, true, above)
+    PlaceAuraRow(u.debuffs, u, debuffSize, debuffInset, debuffCount, false, -below, function(data) return ownOnly and data[5] end)
+    return above + buffSize, below + debuffSize
 end
 
 -- Target of target, focus and boss: one frame with its aura row(s), drawn like the real ones
@@ -543,7 +541,7 @@ local function SingleSample(stage)
     fill:SetVertexColor(0.79, 0.63, 0.48)
     s.bar, s.fill = bar, fill
     s.rows = {} -- the aura row per frame key, for the click (only the shown frame's row is drawn)
-    for _, key in ipairs({ "ToT", "Focus", "Boss" }) do s.rows[key] = CreateFrame("Frame", nil, holder) end
+    for _, key in ipairs({ "ToT", "Focus", "Boss", "BG" }) do s.rows[key] = CreateFrame("Frame", nil, holder) end
     return s
 end
 local function SingleIcon(s, i)
@@ -562,14 +560,13 @@ local function SingleIcon(s, i)
 end
 local function UpdateSingle(s, key, stage)
     local px = ns.PixelSize()
-    local auto = ns.AuraRowInfo and select(2, ns.AuraRowInfo(key)) or 7
-    local count = ns.db["auraCount" .. key]
-    count = (type(count) == "number" and count >= 1) and math.floor(count) or auto
-    local width, _, sideBuffs = 235, 7, 0
-    if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
+    local side = key == "Focus" or key == "Boss" or key == "BG"
+    local width = ns.AuraRowInfo and ns.AuraRowInfo(key) or 235
+    local debuffs = math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Debuffs") or 7, 1)
+    local sideBuffs = side and math.min(math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Buffs") or 3, 0), 3) or 0
+    local count = debuffs + sideBuffs -- one row: the icon size fits both
     local gap = 4 * px
     local size = math.floor((width - (count - 1) * gap) / count / px) * px
-    local side = key == "Focus" or key == "Boss"
     local ownOnly = ns.db["auraOwn" .. key] == true
     for _, f in ipairs(s.icons) do f:Hide() end
     local function Place(i, x, y, texture, mine, time)
@@ -585,7 +582,7 @@ local function UpdateSingle(s, key, stage)
     end
     s.name:ClearAllPoints()
     s.name:SetPoint("TOPRIGHT", s.holder, "TOPRIGHT", 0, 0)
-    s.name:SetText(key == "Boss" and "GNARLPINE AMBUSHER" or L["Defias Pillager"]:upper())
+    s.name:SetText((key == "Boss" and "GNARLPINE AMBUSHER") or (key == "BG" and "THALOR") or L["Defias Pillager"]:upper())
     local y = -22
     local barHeight = side and ns.Snap(22) or ns.Snap(28)
     s.bar:ClearAllPoints()
@@ -593,7 +590,7 @@ local function UpdateSingle(s, key, stage)
     s.bar:SetSize(width, barHeight)
     s.fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
     y = y - barHeight - ns.Snap(6)
-    local slots = side and math.max(count - sideBuffs, 1) or count
+    local slots = debuffs
     local index, shown = 0, 0
     for i = 1, #SINGLE_DEBUFFS do
         local mine = i <= 5
@@ -603,7 +600,7 @@ local function UpdateSingle(s, key, stage)
         end
     end
     if side then
-        for i = 1, math.min(sideBuffs, 2) do
+        for i = 1, sideBuffs do
             index = index + 1
             Place(index, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SINGLE_BUFFS[i]), true)
         end
@@ -626,6 +623,7 @@ local UNIT_VIEWS = {
     { key = "ToT", label = "Target of target" },
     { key = "Focus", label = "Focus" },
     { key = "Boss", label = "Boss frames" },
+    { key = "BG", label = "Battleground" },
 }
 local unitView = "pair"
 

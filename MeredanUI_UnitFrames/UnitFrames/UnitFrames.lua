@@ -144,12 +144,23 @@ end
 -- that fits the frame width at the standard icon size, as before.
 local function FrameKey(unit)
     if unit:match("^boss%d") then return "Boss" end
+    if unit:match("^arena%d") then return "BG" end -- battleground flag carriers (Blizzard's arena units)
     return ({ player = "Player", target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
 end
-local function CountFor(unit, auto)
+-- kind = "Buffs" or "Debuffs" (own count each). An older single count (auraCount<Key>) still counts
+-- for both rows of player, target and target of target; on the side frames it was the whole row
+-- (debuffs + SIDE_BUFFS), so its debuffs are that minus the buffs.
+local SIDE_KEYS = { Focus = true, Boss = true, BG = true }
+local function CountFor(unit, auto, kind)
     local key = FrameKey(unit)
-    local value = key and ns.db["auraCount" .. key]
-    if type(value) == "number" and value >= 1 then return math.floor(value) end
+    if not key then return auto end
+    local value = ns.db["auraCount" .. kind .. key]
+    if type(value) == "number" and value >= 0 then return math.floor(value) end
+    local old = ns.db["auraCount" .. key]
+    if type(old) == "number" and old >= 1 then
+        if not SIDE_KEYS[key] then return math.floor(old) end
+        if kind == "Debuffs" then return math.max(math.floor(old) - SIDE_BUFFS, 1) end
+    end
     return auto
 end
 local function OwnOnly(frameKey) return ns.db["auraOwn" .. frameKey] == true end
@@ -203,8 +214,8 @@ end
 local function SetupUnitButton(self)
     self.ShortenName = ShortenName
     self:RegisterForClicks("AnyUp")
-    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:206", UnitFrame_OnEnterHook)
-    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:207", UnitFrame_OnLeave)
+    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:217", UnitFrame_OnEnterHook)
+    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:218", UnitFrame_OnLeave)
 end
 
 -- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
@@ -315,10 +326,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:318", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", "UnitFrames.lua:319", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:320", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:321", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:329", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:330", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:331", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:332", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -342,14 +353,16 @@ local function Style(self, unit)
     S.classPowerWidth = ns.MainBarWidth() -- class bar exactly as wide as the main action bar
     S.width, S.health = FrameWidth(), ns.Snap(SIZE.health * FrameScale())
     S.auraSpacing = 4 * px
-    S.auraCount = CountFor(unit, AuraCount(S.width))
-    S.aura, S.debuffInset = FitIcons(S.auraCount, S.width)
-    S.buff, S.buffInset = FitIcons(S.auraCount, S.width)
-    S.debuffCount = S.auraCount
+    local auto = AuraCount(S.width)
+    S.debuffCount = math.max(CountFor(unit, auto, "Debuffs"), 1)
+    S.buffCount = math.max(CountFor(unit, auto, "Buffs"), 1)
+    S.auraCount = S.debuffCount
+    S.aura, S.debuffInset = FitIcons(S.debuffCount, S.width)
+    S.buff, S.buffInset = FitIcons(S.buffCount, S.width)
     -- Tank layout: bigger own debuffs (boss mechanics, stacks); fewer fit in the row, the pet moves
     -- down with it. Applied at build time (layout change needs a reload).
     if unit == "player" and ns.LayoutFlag("bigDebuffs") then
-        S.debuffCount = AuraCount(S.width, BIG_DEBUFF_SIZE)
+        S.debuffCount = math.max(CountFor(unit, AuraCount(S.width, BIG_DEBUFF_SIZE), "Debuffs"), 1)
         S.aura, S.debuffInset = FitIcons(S.debuffCount, S.width)
     end
     S.debuffWidth, S.buffWidth = S.width, S.width
@@ -501,8 +514,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:504", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:505", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:517", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:518", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -614,20 +627,20 @@ local function Style(self, unit)
     if unit == "player" then
         ns.AuraGroup(debuffs, "frames", "HARMFUL", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
         ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_IN_COMBAT", {
-            maxFrameCount = S.auraCount,
+            maxFrameCount = S.buffCount,
             sortMethod = AuraContainerSortMethod.ExpirationOnly,
             sortDirection = AuraContainerSortDirection.Normal,
             candidateFilters = { maxDuration = 120 }, -- also excludes permanent buffs (mount, tabard)
         })
     else
-        ns.AuraGroup(debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.auraCount, dispelBand = "harmful" })
-        TrackOthers(unit, debuffs, ns.AuraGroup(debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.auraCount, desaturate = true }))
+        ns.AuraGroup(debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
+        TrackOthers(unit, debuffs, ns.AuraGroup(debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.debuffCount, desaturate = true }))
         -- Buffs only on enemies: all of them, the ones you can remove first with the dispel band
         -- (e.g. Enrage). Friendly targets show none. One row, like the debuffs.
         buffs:SetClipsChildren(true)
         EnemyOnlyBuffs(self, unit, buffs, {
-            ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount, dispelBand = "helpful" }),
-            ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.auraCount }),
+            ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.buffCount, dispelBand = "helpful" }),
+            ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.buffCount }),
         })
     end
     self.AuraRows = { debuffs, buffs }
@@ -689,7 +702,7 @@ local function SmallStyle(self, unit)
     if unit == "targettarget" then
         local width = self:GetWidth()
         S.auraSpacing = 4 * px
-        S.auraCount = CountFor(unit, AuraCount(width))
+        S.auraCount = math.max(CountFor(unit, AuraCount(width), "Debuffs"), 1)
         S.aura, S.debuffInset = FitIcons(S.auraCount, width)
         S.debuffWidth = width
         S.aurasBelow = ns.Snap(SIZE.auraOffset) + S.plateOut
@@ -713,14 +726,24 @@ end
 
 -- For the settings page and its preview: width of a frame's aura row and the count that fits it at
 -- the standard icon size (used while no own count is set). Side frames show 3 buffs on the right.
+-- Returns width, fitting debuff count, fitting/standard buff count (side frames: debuffs + 3 buffs
+-- share the row).
 function ns.AuraRowInfo(frameKey)
-    if frameKey == "Focus" or frameKey == "Boss" then
+    if SIDE_KEYS[frameKey] then
         local scale = frameKey == "Focus" and FrameScale() or BossScale()
         local width = SideWidth(scale)
-        return width, AuraCount(width, ns.Snap(SIDE.auraSize * scale)), SIDE_BUFFS
+        local total = AuraCount(width, ns.Snap(SIDE.auraSize * scale))
+        return width, math.max(total - SIDE_BUFFS, 1), SIDE_BUFFS
     end
     local width = FrameWidth()
-    return width, AuraCount(width), 0
+    local auto = AuraCount(width)
+    return width, auto, frameKey == "ToT" and 0 or auto
+end
+-- the count a frame uses (settings and preview), kind = "Buffs" or "Debuffs"
+function ns.AuraCountFor(frameKey, kind)
+    local unit = ({ Player = "player", Target = "target", ToT = "targettarget", Focus = "focus", Boss = "boss1", BG = "arena1" })[frameKey]
+    local _, debuffs, buffs = ns.AuraRowInfo(frameKey)
+    return unit and CountFor(unit, kind == "Buffs" and buffs or debuffs, kind) or (kind == "Buffs" and buffs or debuffs)
 end
 
 local FLAG_COLORS = { Alliance = { 0.30, 0.55, 1 }, Horde = { 0.90, 0.22, 0.20 } }
@@ -736,7 +759,11 @@ local function SideStyle(self, unit)
     S.width = SideWidth(scale)
     S.step = ns.Snap(SIZE.gap) + 2 * border * px
     S.auraSpacing = 4 * px
-    S.auraCount = CountFor(unit, AuraCount(S.width, S.auraSize))
+    -- one row: debuffs on the left, up to SIDE_BUFFS buffs on the right; the icon size fits both
+    local autoTotal = AuraCount(S.width, S.auraSize)
+    S.sideBuffs = math.min(math.max(CountFor(unit, SIDE_BUFFS, "Buffs"), 0), SIDE_BUFFS)
+    S.sideDebuffs = math.max(CountFor(unit, math.max(autoTotal - SIDE_BUFFS, 1), "Debuffs"), 1)
+    S.auraCount = S.sideDebuffs + S.sideBuffs
     S.aura, S.debuffInset = FitIcons(S.auraCount, S.width)
     S.debuffWidth = S.width
     self:SetSize(S.width, S.health + px + S.power)
@@ -812,7 +839,7 @@ local function SideStyle(self, unit)
     -- One row below the frame: debuffs on the left (inside), own first, then others (gray); on the
     -- far right important enemy buffs like on nameplates (purgeable with dispel band, plus Blizzard's
     -- "important" ones: shields, immunities, enrages), at most SIDE_BUFFS in total.
-    local debuffMax = math.max(S.auraCount - SIDE_BUFFS, 1)
+    local debuffMax = S.sideDebuffs
     local debuffs = CreateAuraRow(self, S, false, S.aura, S.width, S.debuffInset, S.aurasBelow)
     debuffs:SetClipsChildren(true)
     ns.AuraGroup(debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = debuffMax, dispelBand = "harmful" })
@@ -822,14 +849,16 @@ local function SideStyle(self, unit)
     buffs:SetClipsChildren(true)
     if unit == "focus" then
         -- like the target: every buff of an enemy (removable first), none on friendly units
-        EnemyOnlyBuffs(self, unit, buffs, {
-            ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" }),
-            ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = SIDE_BUFFS - 1 }),
-        })
-    else
+        if S.sideBuffs > 0 then
+            EnemyOnlyBuffs(self, unit, buffs, {
+                ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" }),
+                ns.AuraGroup(buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = math.max(S.sideBuffs - 1, 0) }),
+            })
+        end
+    elseif S.sideBuffs > 0 then
         -- bosses carry many permanent buffs: only removable and Blizzard's "important" ones
         ns.AuraGroup(buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 1, dispelBand = "helpful" })
-        ns.AuraGroup(buffs, "frames", "HELPFUL|IMPORTANT", { maxFrameCount = SIDE_BUFFS - 1 })
+        ns.AuraGroup(buffs, "frames", "HELPFUL|IMPORTANT", { maxFrameCount = math.max(S.sideBuffs - 1, 0) })
     end
     self.AuraRows = { debuffs, buffs }
     self.Sizes = S
@@ -1204,7 +1233,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1207", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1236", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1355,8 +1384,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1358", function()
-    ns.After("Timer UnitFrames.lua:1359", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1387", function()
+    ns.After("Timer UnitFrames.lua:1388", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1365,11 +1394,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1358", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1368", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1397", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1370", function()
-            ns.After("Timer UnitFrames.lua:1371", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1399", function()
+            ns.After("Timer UnitFrames.lua:1400", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1373", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1402", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)

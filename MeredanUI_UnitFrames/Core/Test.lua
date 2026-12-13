@@ -79,7 +79,7 @@ local function CreatePreviewAuras(unit, frame)
     local S = frame.Sizes
     local list = {}
     -- "only your debuffs" (Settings > Buffs & debuffs): others' debuffs stay out of the preview too
-    local ownKey = unit:match("^boss") and "Boss" or ({ target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
+    local ownKey = (unit:match("^boss") and "Boss") or (unit:match("^arena") and "BG") or ({ target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
     local ownOnly = ownKey and ns.db["auraOwn" .. ownKey] == true
 
     for _, group in ipairs(SAMPLE_AURAS[unit]) do
