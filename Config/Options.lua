@@ -3194,18 +3194,24 @@ end
 
 -- In combat the window doesn't open (layout and frame changes would be blocked or taint): a chat
 -- line, and it opens by itself once combat ends (one queued open, the last request wins).
+-- If combat starts with the window open, it closes and comes back on the same page afterwards.
+-- (Own REGEN events: at PLAYER_REGEN_DISABLED InCombatLockdown() can still be false.)
 local pendingOpen
-local function OpenAfterCombat(open)
-    if not pendingOpen then
-        ns.Print(L["mUI opens after combat."])
-        ns.AfterCombat(function()
-            local fn = pendingOpen
-            pendingOpen = nil
-            if fn then fn() end
-        end)
-    end
+local function OpenAfterCombat(open, message)
+    if not pendingOpen then ns.Print(message or L["mUI opens after combat."]) end
     pendingOpen = open
 end
+ns:On("PLAYER_REGEN_DISABLED", "Options.lua:CombatClose", function()
+    if not (window and window:IsShown()) then return end
+    local key = window.current
+    window:Hide()
+    OpenAfterCombat(function() ns.ShowSettings(key) end, L["mUI closes for combat and opens again afterwards."])
+end)
+ns:On("PLAYER_REGEN_ENABLED", "Options.lua:CombatOpen", function()
+    local fn = pendingOpen
+    pendingOpen = nil
+    if fn then fn() end
+end)
 
 function ns.OpenSettings()
     if InCombatLockdown() and not (window and window:IsShown()) then
