@@ -1060,16 +1060,83 @@ local function PlaceAnchorDefault()
     ns.PlaceFromCenter(anchor, "TOPRIGHT", right - cx, top - cy)
 end
 
+-- Height: at most 500 (like Forever's tracker) and never below the screen margin; taller content
+-- scrolls. Blizzard's tracker cannot scroll and drops what does not fit its own height, so it gets a
+-- tall height (everything laid out) and hangs in our scroll frame, which shows a window of it.
+-- Reparenting is the same move as the boss hiding below; the tracker has no protected buttons in
+-- Retail (quest items call Blizzard code on click), so scrolling also works in combat.
+local MAX_HEIGHT = 500
+local TALL = 4000
+local WHEEL_STEP = 40
+local scroll, child, reparenting
+
+-- Boss fights hide the tracker by parking it here (see below)
+local hidden = CreateFrame("Frame")
+hidden:SetAllPoints(UIParent)
+hidden:Hide()
+local savedParent
+
+local function BottomLimit() return (UIParent:GetBottom() or 0) + ns.SCREEN_MARGIN end
+
+local function UpdateScroll()
+    local tracker = ObjectiveTrackerFrame
+    if not (scroll and anchor and tracker) then return end
+    -- hidden (empty, boss fight): the empty scroll area must not swallow the mouse wheel (camera zoom)
+    local active = tracker:IsShown() and tracker:GetParent() == child
+    scroll:SetShown(active)
+    local top = tracker:GetTop()
+    if not (active and top) then return end
+    local bottom
+    for _, module in ipairs(tracker.modules or {}) do
+        if module:IsShown() and module.GetContentsHeight and module:GetContentsHeight() > 0 then
+            local b = module:GetBottom()
+            if b and (not bottom or b < bottom) then bottom = b end
+        end
+    end
+    if not bottom then -- collapsed or empty: just the header
+        bottom = tracker.Header and tracker.Header:IsShown() and tracker.Header:GetBottom() or top
+    end
+    local content = math.max(top - bottom + ns.Snap(10), 1)
+    local limit = math.min(MAX_HEIGHT, (anchor:GetTop() or UIParent:GetTop()) - BottomLimit())
+    child:SetHeight(content)
+    scroll:SetHeight(math.max(math.min(content, limit), 1))
+    local max = math.max(content - scroll:GetHeight(), 0)
+    if scroll:GetVerticalScroll() > max then scroll:SetVerticalScroll(max) end
+end
+
+local function CreateScroll(tracker)
+    scroll = CreateFrame("ScrollFrame", "MeredanUIQuestScroll", UIParent)
+    scroll:SetFrameStrata(tracker:GetFrameStrata())
+    child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(1, 1)
+    scroll:SetScrollChild(child)
+    scroll:EnableMouseWheel(true)
+    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel QuestTracker.lua:scroll", function(self, delta)
+        local max = math.max(child:GetHeight() - self:GetHeight(), 0)
+        self:SetVerticalScroll(math.min(math.max(self:GetVerticalScroll() - delta * WHEEL_STEP, 0), max))
+    end)
+end
+
 local function Place()
     local tracker = ObjectiveTrackerFrame
     if not (tracker and tracker.SetPointBase and anchor and anchor:GetRight()) then return end
+    if not scroll then CreateScroll(tracker) end
+    local width = tracker:GetWidth()
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPRIGHT", anchor, "TOPRIGHT")
+    scroll:SetWidth(width)
+    child:SetWidth(width)
+    local parent = tracker:GetParent()
+    if parent ~= child and parent ~= hidden then
+        reparenting = true
+        tracker:SetParent(child)
+        reparenting = false
+    end
     placing = true
     tracker:ClearAllPointsBase()
-    -- from the top right screen corner (negative offset): in the default position Blizzard computes the
-    -- height as "parent height + Y offset" - this keeps it on screen
-    tracker:SetPointBase("TOPRIGHT", UIParent, "TOPRIGHT",
-        anchor:GetRight() - UIParent:GetRight(), anchor:GetTop() - UIParent:GetTop())
+    tracker:SetPointBase("TOPRIGHT", child, "TOPRIGHT", 0, 0)
     placing = false
+    ns.After("Timer QuestTracker.lua:place", 0, UpdateScroll)
 end
 
 -- Boss fights and arenas: hide the tracker (like ElvUI). A secure state driver detects boss/arena
@@ -1077,11 +1144,6 @@ end
 -- tracker and locks quest items). Stays visible in Mythic+ (timer and progress live there).
 -- The hidden frame is screen-sized: Blizzard computes the tracker height as "parent height + Y
 -- offset" - with height 0 it shrank to 20 px and stayed empty afterwards.
-local hidden = CreateFrame("Frame")
-hidden:SetAllPoints(UIParent)
-hidden:Hide()
-local savedParent
-
 local function HideForBoss()
     local tracker = ObjectiveTrackerFrame
     if savedParent or tracker:GetParent() == hidden then return end
@@ -1102,7 +1164,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:1105", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1167", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -1112,8 +1174,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1115", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1116", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1177", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1178", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -1130,7 +1192,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1133", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1195", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -1142,32 +1204,38 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1145", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1146", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1207", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1208", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
-    -- Height: Blizzard computes "parent height + Y offset". In Forever the parent
-    -- (RightManagedFrameContainer) is not screen-high and shrinks e.g. when targeting, leaving almost no
-    -- room so the tracker hid itself. Hence always compute from UIParent.
+    -- Height: tall, so Blizzard lays out every module; our scroll frame shows at most MAX_HEIGHT of it
     if tracker.UpdateHeight then
-        ns.Hook("Hook QuestTracker.lua:1154", tracker, "UpdateHeight", function(self)
-            -- base height: from UIParent in Blizzard's default position (the parent is not screen-high in
-            -- Forever), otherwise whatever Blizzard set (moved in Edit Mode)
-            local height = self:GetHeight()
-            if not (self.IsInDefaultPosition and not self:IsInDefaultPosition()) then
-                local _, _, _, _, offsetY = self:GetPoint(1)
-                if offsetY then height = UIParent:GetHeight() + offsetY end
-            end
-            if height and height > 0 then self:SetHeight(math.max(height, 20)) end
+        ns.Hook("Hook QuestTracker.lua:height", tracker, "UpdateHeight", function(self) self:SetHeight(TALL) end)
+    end
+    -- content changed: the background follows the last module on every layout pass
+    if tracker.NineSlice then
+        ns.Hook("Hook QuestTracker.lua:content", tracker.NineSlice, "SetPoint", function()
+            ns.After("Timer QuestTracker.lua:content", 0, UpdateScroll)
         end)
     end
+    ns.HookScript(tracker, "OnShow", "OnShow QuestTracker.lua:scroll", function() ns.After("Timer QuestTracker.lua:show", 0, UpdateScroll) end)
+    ns.HookScript(tracker, "OnHide", "OnHide QuestTracker.lua:scroll", function() ns.After("Timer QuestTracker.lua:hide", 0, UpdateScroll) end)
+    -- Blizzard reparents the tracker now and then: back into the scroll frame (not during boss fights)
+    ns.Hook("Hook QuestTracker.lua:parent", tracker, "SetParent", function(_, parent)
+        if parent == child or parent == hidden then -- boss fight starts/ends
+            ns.After("Timer QuestTracker.lua:boss", 0, UpdateScroll)
+            return
+        end
+        if reparenting or savedParent then return end
+        ns.After("Timer QuestTracker.lua:parent", 0, Place)
+    end)
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1166", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1234", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1170", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1170", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1238", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1238", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1181,5 +1249,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1184", function() ns.After("Timer QuestTracker.lua:1184", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1252", function() ns.After("Timer QuestTracker.lua:1252", 0.2, Setup) end)
 

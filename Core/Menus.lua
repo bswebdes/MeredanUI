@@ -75,14 +75,14 @@ local function RecolorTitle(frame)
     end
 end
 
-ns:On("PLAYER_LOGIN", "Menus.lua:75", function()
+ns:On("PLAYER_LOGIN", "Menus.lua:78", function()
     for _, mixin in ipairs({ MenuStyle1Mixin, MenuStyle2Mixin }) do
-        if mixin and mixin.Generate then ns.Hook("Hook Menus.lua:77", mixin, "Generate", FlattenMenu) end
+        if mixin and mixin.Generate then ns.Hook("Hook Menus.lua:80", mixin, "Generate", FlattenMenu) end
     end
     if MenuVariants then
         -- hover row: Blizzard's yellow quest-title glow -> soft Surf Green
         if MenuVariants.CreateHighlight then
-            ns.Hook("Hook Menus.lua:82", MenuVariants, "CreateHighlight", function(frame)
+            ns.Hook("Hook Menus.lua:85", MenuVariants, "CreateHighlight", function(frame)
                 local h = frame and frame.highlight
                 if h and h.SetColorTexture then
                     local a = ns.UI.ACCENT
@@ -96,13 +96,13 @@ ns:On("PLAYER_LOGIN", "Menus.lua:75", function()
             end)
         end
         if MenuVariants.CreateFontString then
-            ns.Hook("Hook Menus.lua:96", MenuVariants, "CreateFontString", function(frame)
-                ns.After("Timer Menus.lua:97", 0, function() RecolorTitle(frame) end)
+            ns.Hook("Hook Menus.lua:99", MenuVariants, "CreateFontString", function(frame)
+                ns.After("Timer Menus.lua:100", 0, function() RecolorTitle(frame) end)
             end)
         end
         -- submenu arrow: our chevron, muted, instead of Blizzard's yellow triangle
         if MenuVariants.CreateSubmenuArrow then
-            ns.Hook("Hook Menus.lua:102", MenuVariants, "CreateSubmenuArrow", function(frame)
+            ns.Hook("Hook Menus.lua:105", MenuVariants, "CreateSubmenuArrow", function(frame)
                 local arrow = frame and frame.arrow
                 if not arrow then return end
                 ns.SetIcon(arrow, "ChevronDown")
@@ -112,10 +112,10 @@ ns:On("PLAYER_LOGIN", "Menus.lua:75", function()
             end)
         end
         if MenuVariants.CreateRadio then
-            ns.Hook("Hook Menus.lua:112", MenuVariants, "CreateRadio", function(_, frame) FlatSelection(frame, false) end)
+            ns.Hook("Hook Menus.lua:115", MenuVariants, "CreateRadio", function(_, frame) FlatSelection(frame, false) end)
         end
         if MenuVariants.CreateCheckbox then
-            ns.Hook("Hook Menus.lua:115", MenuVariants, "CreateCheckbox", function(_, frame) FlatSelection(frame, true) end)
+            ns.Hook("Hook Menus.lua:118", MenuVariants, "CreateCheckbox", function(_, frame) FlatSelection(frame, true) end)
         end
     end
 end)
