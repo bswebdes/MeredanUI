@@ -666,6 +666,160 @@ local function SkinHeaderParts(widget)
     for currency in (widget.currencyPool and widget.currencyPool:EnumerateActive() or nop) do
         KeepFace(currency.Text)
     end
+    if widget.muiDelve and widget.muiUpdateHearts then widget.muiUpdateHearts(widget, widget.muiDelve) end
+end
+
+-- Delve header (canvas draft A, 13.12.): Blizzard's delve art zoomed past its painted border under a
+-- dark veil, iron shell; small "DELVE" over the name in the display font, tier on a bronze-rimmed
+-- plate on the right, groove, affixes left and lives as single hearts right (draft C). Only visuals:
+-- Blizzard's own frames are re-anchored after its Setup, never rebuilt.
+local DELVE_ART = "delves-scenario-frame"
+local ART_CROP_X, ART_CROP_Y = 0.1, 0.2   -- share cut off each side (the painted frame)
+local MAX_HEARTS = 10                     -- more lives: Blizzard's icon + number stays
+
+local function Line(parent, layer, sub, r, g, b, a)
+    local t = parent:CreateTexture(nil, layer, nil, sub)
+    t:SetColorTexture(r, g, b, a or 1)
+    return t
+end
+
+-- 1 px rings for the tier plate: black outside, bronze inside
+local function PlateRing(frame, inset, r, g, b)
+    local px = ns.Snap(1)
+    local top, bottom = Line(frame, "BORDER", 1, r, g, b), Line(frame, "BORDER", 1, r, g, b)
+    local left, right = Line(frame, "BORDER", 1, r, g, b), Line(frame, "BORDER", 1, r, g, b)
+    top:SetPoint("TOPLEFT", inset, -inset) top:SetPoint("TOPRIGHT", -inset, -inset) top:SetHeight(px)
+    bottom:SetPoint("BOTTOMLEFT", inset, inset) bottom:SetPoint("BOTTOMRIGHT", -inset, inset) bottom:SetHeight(px)
+    left:SetPoint("TOPLEFT", inset, -inset) left:SetPoint("BOTTOMLEFT", inset, inset) left:SetWidth(px)
+    right:SetPoint("TOPRIGHT", -inset, -inset) right:SetPoint("BOTTOMRIGHT", -inset, inset) right:SetWidth(px)
+end
+
+local function DelvePanel(widget)
+    if widget.muiDelve then return widget.muiDelve end
+    local header = ScenarioObjectiveTracker.Header
+    local panel = CreateFrame("Frame", nil, widget)
+    panel:SetPoint("TOP", widget, "TOP", 0, -ns.Snap(2))
+    panel:SetPoint("BOTTOM", widget, "BOTTOM", 0, ns.Snap(2))
+    panel:SetPoint("LEFT", header or widget, "LEFT", ns.Snap(4), 0)
+    panel:SetPoint("RIGHT", header or widget, "RIGHT", -ns.Snap(4), 0)
+    panel:SetFrameLevel(math.max(widget:GetFrameLevel() - 1, 0))
+
+    local art = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
+    art:SetAllPoints()
+    local info = C_Texture.GetAtlasInfo(DELVE_ART)
+    if info then
+        art:SetAtlas(DELVE_ART)
+        local l, r = info.leftTexCoord, info.rightTexCoord
+        local t, b = info.topTexCoord, info.bottomTexCoord
+        art:SetTexCoord(l + (r - l) * ART_CROP_X, r - (r - l) * ART_CROP_X, t + (b - t) * ART_CROP_Y, b - (b - t) * ART_CROP_Y)
+    else
+        art:SetColorTexture(unpack(ns.STYLE.panelColor))
+    end
+    local veil = Line(panel, "BACKGROUND", 2, 0.04, 0.035, 0.03, 0.62)
+    veil:SetAllPoints()
+    ns.AddDeepShell(panel, ns.Snap(2))
+
+    -- groove between name and the affix row
+    local dark = Line(panel, "ARTWORK", 1, 0, 0, 0, 0.9)
+    dark:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(46))
+    dark:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(10), -ns.Snap(46))
+    dark:SetHeight(ns.Snap(1))
+    local lit = Line(panel, "ARTWORK", 1, 0.23, 0.23, 0.24, 1)
+    lit:SetPoint("TOPLEFT", dark, "BOTTOMLEFT")
+    lit:SetPoint("TOPRIGHT", dark, "BOTTOMRIGHT")
+    lit:SetHeight(ns.Snap(1))
+
+    local kind = panel:CreateFontString(nil, "OVERLAY")
+    kind:SetFont(ns.DEFAULT_FONT or ns.STYLE.font, 9, "")
+    kind:SetTextColor(unpack(ns.UI.MUTED))
+    kind:SetShadowOffset(1, -1)
+    kind:SetText(L["Delve"]:upper())
+    kind:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(12), -ns.Snap(7))
+
+    -- tier plate
+    local plate = CreateFrame("Frame", nil, widget)
+    plate:SetSize(ns.Snap(38), ns.Snap(38))
+    plate:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(8), -ns.Snap(4))
+    local fill = plate:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(1, 1, 1, 1)
+    fill:SetGradient("VERTICAL", CreateColor(0.08, 0.07, 0.06, 1), CreateColor(0.16, 0.14, 0.12, 1))
+    PlateRing(plate, 0, 0, 0, 0)
+    PlateRing(plate, ns.Snap(1), 0.38, 0.29, 0.18)
+    PlateRing(plate, ns.Snap(2), 0.54, 0.42, 0.27)
+    local plateLabel = plate:CreateFontString(nil, "OVERLAY")
+    plateLabel:SetFont(ns.DEFAULT_FONT or ns.STYLE.font, 8, "")
+    plateLabel:SetTextColor(0.70, 0.60, 0.45)
+    plateLabel:SetText((L["Tier"]):upper())
+    plateLabel:SetPoint("TOP", plate, "TOP", 0, -ns.Snap(5))
+
+    widget.muiDelve = { panel = panel, plate = plate, hearts = {} }
+    return widget.muiDelve
+end
+
+-- lives as single hearts when there is exactly one currency (the lives) with a readable count
+local function UpdateHearts(widget, delve)
+    for _, heart in ipairs(delve.hearts) do heart:Hide() end
+    local only, count
+    for currency in (widget.currencyPool and widget.currencyPool:EnumerateActive() or nop) do
+        if only then only = nil count = nil break end
+        only = currency
+        local text = currency.Text and currency.Text:GetText()
+        count = not issecretvalue(text) and tonumber(text) or nil
+    end
+    local show = only and count and count >= 0 and count <= MAX_HEARTS
+    if only then
+        if only.Icon then only.Icon:SetAlpha(show and 0 or 1) end
+        if only.Text then only.Text:SetAlpha(show and 0 or 1) end
+    end
+    if not show then return end
+    local size, gap = ns.Snap(13), ns.Snap(2)
+    for i = 1, count do
+        local heart = delve.hearts[i]
+        if not heart then
+            heart = delve.panel:CreateTexture(nil, "OVERLAY")
+            heart:SetAtlas("delves-scenario-heart-icon")
+            heart:SetSize(size, size)
+            delve.hearts[i] = heart
+        end
+        heart:ClearAllPoints()
+        heart:SetPoint("RIGHT", delve.panel, "BOTTOMRIGHT", -ns.Snap(10) - (i - 1) * (size + gap), ns.Snap(17))
+        heart:Show()
+    end
+end
+
+local function SkinDelveHeader(widget)
+    local delve = DelvePanel(widget)
+    local text = widget.HeaderText
+    if text then
+        local _, size = text:GetFont()
+        text:SetFont(ns.DisplayFont and ns.DisplayFont() or (ns.DEFAULT_FONT or ns.STYLE.font), math.max(size or 15, 15), "")
+        text:SetTextColor(unpack(ns.UI.TEXT))
+        text:SetShadowOffset(1, -1)
+        text:ClearAllPoints()
+        text:SetPoint("TOPLEFT", delve.panel, "TOPLEFT", ns.Snap(12), -ns.Snap(17))
+        text:SetPoint("RIGHT", delve.plate, "LEFT", -ns.Snap(8), 0)
+        text:SetHeight(ns.Snap(24))
+    end
+    local tier = widget.TierFrame
+    if tier then
+        if tier.Flag then tier.Flag:SetAlpha(0) end
+        tier:ClearAllPoints()
+        tier:SetPoint("CENTER", delve.plate, "CENTER")
+        if tier.Text then
+            tier.Text:SetFont(ns.DisplayFont and ns.DisplayFont() or (ns.DEFAULT_FONT or ns.STYLE.font), 17, "")
+            tier.Text:SetTextColor(0.91, 0.83, 0.66)
+            tier.Text:SetShadowOffset(1, -1)
+            tier.Text:ClearAllPoints()
+            tier.Text:SetPoint("CENTER", delve.plate, "CENTER", 0, -ns.Snap(5))
+        end
+    end
+    if widget.SpellContainer then
+        widget.SpellContainer:ClearAllPoints()
+        widget.SpellContainer:SetPoint("LEFT", delve.panel, "BOTTOMLEFT", ns.Snap(12), ns.Snap(17))
+    end
+    widget.muiUpdateHearts = UpdateHearts -- the delve Setup adds the lives after this hook
+    UpdateHearts(widget, delve)
 end
 
 local function SkinScenarioHeaderWidget(widget)
@@ -673,25 +827,21 @@ local function SkinScenarioHeaderWidget(widget)
     -- parts (affixes, lives) are created in Setup after this hook: own hook per widget
     if not skinnedParts[widget] and widget.Setup then
         skinnedParts[widget] = true
-        ns.Hook("Hook QuestTracker.lua:676", widget, "Setup", SkinHeaderParts)
+        ns.Hook("Hook QuestTracker.lua:830", widget, "Setup", SkinHeaderParts)
     end
     SkinHeaderParts(widget)
     widget.Frame:SetAlpha(0)
     if widget.DecorationBottomLeft then widget.DecorationBottomLeft:SetAlpha(0) end
     if widget.ThemeOverlay then widget.ThemeOverlay:SetAlpha(0) end
+    if widget.TierFrame then return SkinDelveHeader(widget) end -- delves: own look
     AddPanel(widget, ScenarioObjectiveTracker.Header)
     KeepFace(widget.HeaderText, ns.UI.ACCENT)
-    local tier = widget.TierFrame -- delves: tier without flag, large in Surf Green
-    if tier then
-        if tier.Flag then tier.Flag:SetAlpha(0) end
-        KeepFace(tier.Text, ns.UI.ACCENT)
-    end
 end
 
 local function SetupScenarioHeader()
     if ScenarioObjectiveTracker then SkinStageBlock() end
     if UIWidgetBaseScenarioHeaderTemplateMixin and UIWidgetBaseScenarioHeaderTemplateMixin.Setup then
-        ns.Hook("Hook QuestTracker.lua:694", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
+        ns.Hook("Hook QuestTracker.lua:844", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
     end
     -- existing header widgets (e.g. /reload inside a delve: Blizzard builds them before our hook and
     -- only rebuilds on the next change)
@@ -704,9 +854,9 @@ end
 
 local function SetupSplits()
     if not (ScenarioObjectiveTracker and ScenarioObjectiveTracker.UpdateCriteria) then return end
-    ns.Hook("Hook QuestTracker.lua:707", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
+    ns.Hook("Hook QuestTracker.lua:857", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
     if ObjectiveTrackerManager and ObjectiveTrackerManager.ReleaseFrame then
-        ns.Hook("Hook QuestTracker.lua:709", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
+        ns.Hook("Hook QuestTracker.lua:859", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
             if frame and frame.muiSplit then frame.muiSplit:Hide() end
         end)
     end
@@ -717,16 +867,16 @@ local function SetupSplits()
             if info and info.completed then splits[i] = true end
         end
     end
-    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:720", function() wipe(splits) end)
-    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:721", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:870", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:871", function() wipe(splits) end)
 end
 
 local function SetupChallengeBlock()
     local block = ScenarioObjectiveTracker and ScenarioObjectiveTracker.ChallengeModeBlock
     if not block then return end
     SkinChallengeBlock(block, ScenarioObjectiveTracker.Header)
-    ns.Hook("Hook QuestTracker.lua:728", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
-    ns.Hook("Hook QuestTracker.lua:729", block, "SetUpAffixes", function(self, affixes)
+    ns.Hook("Hook QuestTracker.lua:878", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
+    ns.Hook("Hook QuestTracker.lua:879", block, "SetUpAffixes", function(self, affixes)
         local frames = {}
         for affix in self.affixPool:EnumerateActive() do frames[#frames + 1] = affix end
         local order = {}
@@ -952,7 +1102,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:955", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1105", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -962,8 +1112,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:965", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:966", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1115", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1116", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -980,7 +1130,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:983", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1133", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -992,8 +1142,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:995", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:996", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1145", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1146", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -1001,7 +1151,7 @@ local function Setup()
     -- (RightManagedFrameContainer) is not screen-high and shrinks e.g. when targeting, leaving almost no
     -- room so the tracker hid itself. Hence always compute from UIParent.
     if tracker.UpdateHeight then
-        ns.Hook("Hook QuestTracker.lua:1004", tracker, "UpdateHeight", function(self)
+        ns.Hook("Hook QuestTracker.lua:1154", tracker, "UpdateHeight", function(self)
             -- base height: from UIParent in Blizzard's default position (the parent is not screen-high in
             -- Forever), otherwise whatever Blizzard set (moved in Edit Mode)
             local height = self:GetHeight()
@@ -1013,11 +1163,11 @@ local function Setup()
         end)
     end
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1016", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1166", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1020", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1020", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1170", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1170", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1031,5 +1181,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1034", function() ns.After("Timer QuestTracker.lua:1034", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1184", function() ns.After("Timer QuestTracker.lua:1184", 0.2, Setup) end)
 

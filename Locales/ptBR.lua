@@ -2213,6 +2213,7 @@ L["No spells hidden"] = "Nenhum feitiço oculto"
 -- Tiers: Essentials / Comfort / Complete
 L["Complete"] = "Completo"
 L["Tier"] = "Nível"
+L["Delve"] = "Imersão"
 L["%d on"] = "%d ativados"
 L["Optional extras"] = "Extras opcionais"
 L["How much mUI do you want?"] = "Quanto mUI você quer?"
