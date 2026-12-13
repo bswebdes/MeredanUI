@@ -27,24 +27,27 @@ end
 
 -- Radio/checkbox like the settings' check boxes (UI.CheckBg / UI.CheckFill): a sunk dark box in
 -- the frame material's edge, selected = filled Surf Green square. One texture holds edge and fill
--- (Media/CheckBox, tinted): Blizzard recreates both textures per entry and recycles the rows, so
+-- (Media/CheckBoxPx, tinted, drawn at its pixel size): Blizzard recreates both textures per entry and recycles the rows, so
 -- extra edge textures would linger on rows that show something else.
 -- (leftTexture1 = box, leftTexture2 = only when selected)
-local BOX = 14
+local BOX_PX = 16 -- in screen pixels: Media/CheckBoxPx is 16x16 with a 1 px edge, drawn 1:1 = sharp
 
 local function FlatSelection(frame, isCheckbox)
     local box, mark = frame.leftTexture1, frame.leftTexture2
+    local px = ns.PixelSize()
     if box then
-        box:SetTexture(ns.MEDIA .. "CheckBox", nil, nil, "TRILINEAR")
+        box:SetTexture(ns.MEDIA .. "CheckBoxPx", nil, nil, "NEAREST")
         box:SetVertexColor(unpack(ns.Material().item))
-        box:SetSize(BOX, BOX)
+        box:SetSize(BOX_PX * px, BOX_PX * px)
+        box:SetSnapToPixelGrid(true)
     end
     if mark and box then
         mark:ClearAllPoints()
         mark:SetPoint("CENTER", box, "CENTER")
         mark:SetTexture(WHITE)
-        local inset = isCheckbox and 4 or 6 -- radio: a smaller square
-        mark:SetSize(BOX - inset, BOX - inset)
+        local inset = isCheckbox and 6 or 8 -- radio: a smaller square
+        mark:SetSize((BOX_PX - inset) * px, (BOX_PX - inset) * px)
+        mark:SetSnapToPixelGrid(true)
         mark:SetVertexColor(unpack(ns.UI.ACCENT))
     end
     -- Consistent gap between box and text (Blizzard uses 1px for radio, 7px for checkbox)
@@ -69,14 +72,14 @@ local function RecolorTitle(frame)
     end
 end
 
-ns:On("PLAYER_LOGIN", "Menus.lua:72", function()
+ns:On("PLAYER_LOGIN", "Menus.lua:75", function()
     for _, mixin in ipairs({ MenuStyle1Mixin, MenuStyle2Mixin }) do
-        if mixin and mixin.Generate then ns.Hook("Hook Menus.lua:74", mixin, "Generate", FlattenMenu) end
+        if mixin and mixin.Generate then ns.Hook("Hook Menus.lua:77", mixin, "Generate", FlattenMenu) end
     end
     if MenuVariants then
         -- hover row: Blizzard's yellow quest-title glow -> soft Surf Green
         if MenuVariants.CreateHighlight then
-            ns.Hook("Hook Menus.lua:79", MenuVariants, "CreateHighlight", function(frame)
+            ns.Hook("Hook Menus.lua:82", MenuVariants, "CreateHighlight", function(frame)
                 local h = frame and frame.highlight
                 if h and h.SetColorTexture then
                     local a = ns.UI.ACCENT
@@ -90,13 +93,13 @@ ns:On("PLAYER_LOGIN", "Menus.lua:72", function()
             end)
         end
         if MenuVariants.CreateFontString then
-            ns.Hook("Hook Menus.lua:93", MenuVariants, "CreateFontString", function(frame)
-                ns.After("Timer Menus.lua:94", 0, function() RecolorTitle(frame) end)
+            ns.Hook("Hook Menus.lua:96", MenuVariants, "CreateFontString", function(frame)
+                ns.After("Timer Menus.lua:97", 0, function() RecolorTitle(frame) end)
             end)
         end
         -- submenu arrow: our chevron, muted, instead of Blizzard's yellow triangle
         if MenuVariants.CreateSubmenuArrow then
-            ns.Hook("Hook Menus.lua:99", MenuVariants, "CreateSubmenuArrow", function(frame)
+            ns.Hook("Hook Menus.lua:102", MenuVariants, "CreateSubmenuArrow", function(frame)
                 local arrow = frame and frame.arrow
                 if not arrow then return end
                 ns.SetIcon(arrow, "ChevronDown")
@@ -106,10 +109,10 @@ ns:On("PLAYER_LOGIN", "Menus.lua:72", function()
             end)
         end
         if MenuVariants.CreateRadio then
-            ns.Hook("Hook Menus.lua:109", MenuVariants, "CreateRadio", function(_, frame) FlatSelection(frame, false) end)
+            ns.Hook("Hook Menus.lua:112", MenuVariants, "CreateRadio", function(_, frame) FlatSelection(frame, false) end)
         end
         if MenuVariants.CreateCheckbox then
-            ns.Hook("Hook Menus.lua:112", MenuVariants, "CreateCheckbox", function(_, frame) FlatSelection(frame, true) end)
+            ns.Hook("Hook Menus.lua:115", MenuVariants, "CreateCheckbox", function(_, frame) FlatSelection(frame, true) end)
         end
     end
 end)
