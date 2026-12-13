@@ -40,6 +40,9 @@ local function FlatSelection(frame, isCheckbox)
         box:SetVertexColor(unpack(ns.Material().item))
         box:SetSize(BOX_PX * px, BOX_PX * px)
         box:SetSnapToPixelGrid(true)
+        -- Blizzard puts it on the row's left edge, where scrolling menus clip: the left edge vanished
+        box:ClearAllPoints()
+        box:SetPoint("LEFT", frame, "LEFT", 2 * px, 0)
     end
     if mark and box then
         mark:ClearAllPoints()
