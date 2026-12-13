@@ -11,6 +11,7 @@ move-folders:
   MeredanUI/MeredanUI_Themes: MeredanUI_Themes
   MeredanUI/MeredanUI_UnitFrames: MeredanUI_UnitFrames
   MeredanUI/MeredanUI_ActionBars: MeredanUI_ActionBars
+  MeredanUI/MeredanUI_Bags: MeredanUI_Bags
   MeredanUI/MeredanUI_Chat: MeredanUI_Chat
   MeredanUI/MeredanUI_Minimap: MeredanUI_Minimap
   MeredanUI/MeredanUI_Tooltip: MeredanUI_Tooltip
@@ -59,7 +60,6 @@ ignore:
   - MeredanUI_Character
   - MeredanUI_Professions
   - MeredanUI_NPC
-  - MeredanUI_Bags
   - MeredanUI_Map
   - MeredanUI_Quests
   - MeredanUI_Skins
