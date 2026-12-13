@@ -1068,7 +1068,7 @@ end
 local MAX_HEIGHT = 500
 local TALL = 4000
 local WHEEL_STEP = 40
-local scroll, child, reparenting
+local scroll, child, thumb, reparenting
 
 -- Boss fights hide the tracker by parking it here (see below)
 local hidden = CreateFrame("Frame")
@@ -1078,6 +1078,40 @@ local savedParent
 
 local function BottomLimit() return (UIParent:GetBottom() or 0) + ns.SCREEN_MARGIN end
 
+-- Content height from Blizzard's own numbers (like ObjectiveTrackerContainerMixin:Update): padding
+-- above the first module (the header lives there), each module's height, spacing, padding below.
+-- Not from screen coordinates: inside a fresh scroll frame they are not resolved yet.
+local function ContentHeight(tracker)
+    local height, count = tracker.topModulePadding or 0, 0
+    for _, module in ipairs(tracker.modules or {}) do
+        local used = module.GetContentsHeight and module:GetContentsHeight() or 0
+        if used > 0 then
+            height = height + used
+            count = count + 1
+        end
+    end
+    if count > 0 then
+        height = height + (count - 1) * (tracker.moduleSpacing or 0) + (tracker.bottomModulePadding or 0)
+    end
+    return math.max(height, 1)
+end
+
+local function Limit()
+    return math.max(math.min(MAX_HEIGHT, (anchor:GetTop() or UIParent:GetTop()) - BottomLimit()), 50)
+end
+
+-- thin scrollbar on the right like Forever's tracker (Quests/Tracker.lua), only when scrollable
+local function UpdateThumb(content)
+    local visible = scroll:GetHeight()
+    local range = math.max((content or child:GetHeight()) - visible, 0)
+    thumb:SetShown(range > 0)
+    if range <= 0 then return end
+    local size = math.max(visible * visible / (range + visible), 20)
+    thumb:ClearAllPoints()
+    thumb:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 3, -(visible - size) * scroll:GetVerticalScroll() / range)
+    thumb:SetHeight(size)
+end
+
 local function UpdateScroll()
     local tracker = ObjectiveTrackerFrame
     if not (scroll and anchor and tracker) then return end
@@ -1085,37 +1119,31 @@ local function UpdateScroll()
     -- scroll frame itself always stays shown: hidden, the tracker inside stops updating and never returns
     local active = tracker:IsShown() and tracker:GetParent() == child
     scroll:EnableMouseWheel(active and true or false)
-    local top = tracker:GetTop()
-    if not (active and top) then return end
-    local bottom
-    for _, module in ipairs(tracker.modules or {}) do
-        if module:IsShown() and module.GetContentsHeight and module:GetContentsHeight() > 0 then
-            local b = module:GetBottom()
-            if b and (not bottom or b < bottom) then bottom = b end
-        end
-    end
-    if not bottom then -- collapsed or empty: just the header
-        bottom = tracker.Header and tracker.Header:IsShown() and tracker.Header:GetBottom() or top
-    end
-    local content = math.max(top - bottom + ns.Snap(10), 1)
-    local limit = math.min(MAX_HEIGHT, (anchor:GetTop() or UIParent:GetTop()) - BottomLimit())
+    local content = active and ContentHeight(tracker) or 1
     child:SetHeight(content)
-    scroll:SetHeight(math.max(math.min(content, limit), 1))
+    scroll:SetHeight(math.max(math.min(content, Limit()), 1))
     local max = math.max(content - scroll:GetHeight(), 0)
     if scroll:GetVerticalScroll() > max then scroll:SetVerticalScroll(max) end
+    UpdateThumb(content)
 end
 
 local function CreateScroll(tracker)
     scroll = CreateFrame("ScrollFrame", "MeredanUIQuestScroll", UIParent)
     scroll:SetFrameStrata(tracker:GetFrameStrata())
+    scroll:SetSize(tracker:GetWidth(), MAX_HEIGHT) -- a size from the start: anchors inside resolve
     child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(1, 1)
+    child:SetSize(tracker:GetWidth(), MAX_HEIGHT)
     scroll:SetScrollChild(child)
     scroll:EnableMouseWheel(true)
     ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel QuestTracker.lua:scroll", function(self, delta)
         local max = math.max(child:GetHeight() - self:GetHeight(), 0)
         self:SetVerticalScroll(math.min(math.max(self:GetVerticalScroll() - delta * WHEEL_STEP, 0), max))
+        UpdateThumb()
     end)
+    thumb = scroll:CreateTexture(nil, "OVERLAY")
+    thumb:SetColorTexture(1, 1, 1, 0.3)
+    thumb:SetWidth(2)
+    thumb:Hide()
 end
 
 local function Place()
@@ -1137,6 +1165,7 @@ local function Place()
     tracker:ClearAllPointsBase()
     tracker:SetPointBase("TOPRIGHT", child, "TOPRIGHT", 0, 0)
     placing = false
+    if tracker:GetHeight() < TALL then tracker:SetHeight(TALL) end -- lay out everything (Update follows)
     ns.After("Timer QuestTracker.lua:place", 0, UpdateScroll)
 end
 
