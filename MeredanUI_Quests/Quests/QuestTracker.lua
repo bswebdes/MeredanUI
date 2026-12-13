@@ -1223,11 +1223,13 @@ end
 local function ShiftList(tracker)
     local block = tracker.ObjectivesBlock
     if shifting or not (mplusExtra and mplusExtra > 0 and MplusActive()) then return end
-    local point, rel, relPoint, x, y = block:GetPoint(1)
-    if not point then return end
+    -- all of Blizzard's anchors (TOP and LEFT), each moved down by the same amount
+    local points = {}
+    for i = 1, block:GetNumPoints() do points[i] = { block:GetPoint(i) } end
+    if #points == 0 then return end
     shifting = true
     block:ClearAllPoints()
-    block:SetPoint(point, rel, relPoint, x, (y or 0) - mplusExtra)
+    for _, pt in ipairs(points) do block:SetPoint(pt[1], pt[2], pt[3], pt[4] or 0, (pt[5] or 0) - mplusExtra) end
     shifting = false
 end
 
@@ -1237,7 +1239,7 @@ local function MeasureExtra(tracker)
     if not (top and listTop) then return end
     mplusExtra = math.max(0, MP_HEIGHT + 8 - (top - listTop))
     ShiftList(tracker)
-    tracker:SetHeight(tracker:GetHeight() + mplusExtra)
+    tracker:SetHeight(tracker:GetHeight()) -- the SetHeight hook adds the extra once
 end
 
 local function UpdateMplus()
