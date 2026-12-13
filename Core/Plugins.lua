@@ -374,6 +374,7 @@ end
 -- (API 3) Pixel-exact sizes: Snap(value) rounds a size to whole screen pixels (at least one pixel),
 -- PixelSize() is one screen pixel in UI units. Use them for lines and borders, or they blur.
 function API.Snap(value) return ns.Snap(value) end
+-- (API 3) One screen pixel in UI units: the width of mUI's thin lines.
 function API.PixelSize() return ns.PixelSize() end
 -- (API 3) mUI's 1 px border around a frame: inside = drawn inside its edges (clipped lists keep it),
 -- thickness in pixels (default mUI's). Returns the four edge textures (recolour with SetVertexColor).
@@ -389,9 +390,10 @@ function API.Icons3D() return ns.Icons3D() end
 -- (SetClampRectInsets) and to neighbours
 function API.WindowFrameReach() return ns.WindowFrameReach() end
 
--- Hooks, timers, settings (API 3) ---------------------------------------------------------------
--- Like hooksecurefunc / HookScript / C_Timer.After, but an error in fn comes as one chat note naming
--- the plugin (instead of a Lua error on every call), and mUI's stutter recorder counts the time.
+-- Hooks, timers, settings ------------------------------------------------------------------------
+
+-- (API 3) Like hooksecurefunc: Hook(table, "Method", fn) or Hook("GlobalFunction", fn). An error in fn comes
+-- as one chat note naming the plugin instead of a Lua error on every call.
 function API.Hook(target, method, fn)
     if type(target) == "string" then -- global function: Hook("FunctionName", fn)
         Check(method, "function", "Hook: function expected")
@@ -401,42 +403,45 @@ function API.Hook(target, method, fn)
     Check(fn, "function", "Hook: function expected")
     return ns.Hook("Plugin hook " .. method, target, method, Safe("hook " .. method, fn))
 end
+-- (API 3) Like frame:HookScript(script, fn), errors as one chat note naming the plugin.
 function API.HookScript(frame, script, fn)
     Check(script, "string", "HookScript: script name expected")
     Check(fn, "function", "HookScript: function expected")
     return ns.HookScript(frame, script, "Plugin " .. script, Safe("script " .. script, fn))
 end
+-- (API 3) Like C_Timer.After(seconds, fn), errors as one chat note naming the plugin.
 function API.After(seconds, fn)
     Check(fn, "function", "After: function expected")
     return ns.After("Plugin timer", seconds or 0, Safe("timer", fn))
 end
--- A Blizzard setting (CVar) only while the plugin wants it: value = the temporary value, nil = back to
--- the player's own. The player's value is restored when mUI is switched off or the setting dropped.
+-- (API 3) A Blizzard setting (CVar) only while the plugin wants it: value = the temporary value, nil = back
+-- to the player's own.
 function API.SetTemporaryCVar(name, value)
     Check(name, "string", "SetTemporaryCVar: CVar name expected")
     return ns.LookCVar(name, value ~= nil and tostring(value) or nil)
 end
 
--- Item buttons in mUI's bag, bank and guild bank windows (API 3) -------------------------------
--- fn(button, item) runs for every slot each time mUI draws it; item = { itemID, link, quality, count,
--- bag, slot, where = "bags", "bank" or "guildbank" } or nil for an empty slot (hide your parts then).
--- Hang your own parts on the button once (button.myThing = ...); the button stays mUI's.
+-- Item buttons in mUI's bag, bank and guild bank windows ---------------------------------------
 ns.itemButtonDecorators = {}
+-- (API 3) fn(button, item) runs for every slot of the bag, bank and guild bank windows each time mUI draws
+-- it; item = { itemID, link, quality, count, bag, slot, where = "bags", "bank" or "guildbank" } or nil for an
+-- empty slot (hide your parts then). The table is reused: read it, don't keep it. Hang your own parts on
+-- the button once; the button stays mUI's.
 function API.AddItemButtonDecoration(fn)
     Check(fn, "function", "AddItemButtonDecoration: function expected")
     ns.itemButtonDecorators[#ns.itemButtonDecorators + 1] = Safe("item button", fn)
     API.RefreshItemButtons()
 end
--- Draw the slots again after your data changed (also redraws the bag badges)
+-- (API 3) Draw the slots again after your data changed (also redraws the bag badges).
 function API.RefreshItemButtons() API.RefreshBagBadges() end
 
--- Merchant window (API 3) -----------------------------------------------------------------------
--- def = { key, filter = function(item) -> false hides it, sort = function(a, b) -> a first,
---         bar = function(parent) builds an own bar once (returns its height), showBar = function() }
--- item = { index (merchant index: GetMerchantItemInfo/BuyMerchantItem), link, name, price, count,
---          quality, usable }. The bar sits under the search box while showBar() is true. Cards, buying
--- and tooltips stay mUI's. Only the shop page uses filters; sort: the first plugin with one wins.
+-- Merchant window --------------------------------------------------------------------------------
 ns.merchantPlugins = {}
+-- (API 3) Filter, sort and an own bar on the shop page of mUI's merchant window. def = { key, filter =
+-- function(item) -> false hides it, sort = function(a, b) -> true when a comes first (the first plugin with
+-- a sort wins), bar = function(parent) builds a bar once and returns its height, showBar = function() ->
+-- the bar shows under the search box while true }. item = { index (merchant index for
+-- GetMerchantItemInfo/BuyMerchantItem), link, name, price, count, quality, usable }.
 function API.AddMerchantFilter(def)
     Check(def, "table", "AddMerchantFilter: table expected")
     Check(def.key, "string", "AddMerchantFilter: key missing")
@@ -451,19 +456,21 @@ function API.AddMerchantFilter(def)
     ns.merchantPlugins[#ns.merchantPlugins + 1] = entry
     API.RefreshMerchant()
 end
+-- (API 3) Apply the merchant filters again after your choices changed.
 function API.RefreshMerchant() if ns.RefreshMerchant then ns.RefreshMerchant() end end
 
--- Frames of mUI (API 3) ----------------------------------------------------------------------------
--- mUI's unit frame for a unit: "player", "target", "targettarget", "pet", "focus", "boss1".."boss5",
+-- Frames of mUI ----------------------------------------------------------------------------------
+
+-- (API 3) mUI's unit frame for a unit: "player", "target", "targettarget", "pet", "focus", "boss1".."boss5",
 -- "arena1".."arena5", or nil (module off, frame not built). Hang own parts on it; don't move or resize it.
 function API.GetUnitFrame(unit)
     for _, list in ipairs({ ns.frames, ns.smallFrames, ns.sideFrames }) do
         if type(list) == "table" and list[unit] then return list[unit] end
     end
 end
--- mUI's action buttons (LibActionButton), in bar order; nil-free list. Names: ACTION_BUTTON_PREFIX ..
--- bar .. "Button" .. slot (e.g. MeredanUIBar1Button1) - what bar addons like ManaRise ask for.
 API.ACTION_BUTTON_PREFIX = "MeredanUIBar"
+-- (API 3) mUI's action buttons (LibActionButton) in bar order. Their names: ACTION_BUTTON_PREFIX .. bar ..
+-- "Button" .. slot (e.g. MeredanUIBar1Button1) - what bar addons like ManaRise ask for.
 function API.GetActionButtons()
     local list = {}
     for bar = 1, 10 do
@@ -474,7 +481,7 @@ function API.GetActionButtons()
     end
     return list
 end
--- The frame mUI's chat sits in (its position and size); nil while the chat module is off
+-- (API 3) The frame mUI's chat sits in (its position and size); nil while the chat module is off.
 function API.GetChatAnchor() return _G.MeredanUIChatAnchor end
 
 -- Registration ------------------------------------------------------------------------------------
