@@ -38,6 +38,14 @@ end
 local function ReputationData()
     local data = C_Reputation.GetWatchedFactionData()
     if not data or not data.name or data.name == "" then return end
+    -- watched guild reputation: the watched data only holds a generic "Guild" faction (Retail showed
+    -- "Neutral 0 / 3000"); the real values and the guild's name come from the guild faction
+    local guild = C_Reputation.GetGuildFactionData and C_Reputation.GetGuildFactionData()
+    if guild and guild.factionID and guild.factionID == data.factionID then
+        data = guild
+        local guildName = GetGuildInfo("player")
+        if guildName then data = setmetatable({ name = guildName }, { __index = guild }) end
+    end
     local id = data.factionID
     local value, max = data.currentStanding - data.currentReactionThreshold,
         data.nextReactionThreshold - data.currentReactionThreshold
@@ -137,8 +145,8 @@ local function CreateBar(key)
     ns.AddThinShell(bar)
     bar:SetMinMaxValues(0, 1)
     bar:EnableMouse(true)
-    ns.SetScript(bar, "OnEnter", "OnEnter TrackingBars.lua:140", ShowTooltip)
-    ns.SetScript(bar, "OnLeave", "OnLeave TrackingBars.lua:141", function() GameTooltip:Hide() end)
+    ns.SetScript(bar, "OnEnter", "OnEnter TrackingBars.lua:148", ShowTooltip)
+    ns.SetScript(bar, "OnLeave", "OnLeave TrackingBars.lua:149", function() GameTooltip:Hide() end)
     bar.key = key
     return bar
 end
@@ -181,7 +189,7 @@ function ns.UpdateTrackingBars()
     end
 end
 
-ns:On("PLAYER_LOGIN", "TrackingBars.lua:184", function()
+ns:On("PLAYER_LOGIN", "TrackingBars.lua:192", function()
     holder = ns.layoutFrames.minimap -- bars hang below the minimap
     if not holder then return end
     for _, key in ipairs(ORDER) do
@@ -207,21 +215,21 @@ local function RequestHouseFavor()
 end
 
 -- No tracked house: use the first owned one
-ns:On("PLAYER_HOUSE_LIST_UPDATED", "TrackingBars.lua:210", function(_, houses)
+ns:On("PLAYER_HOUSE_LIST_UPDATED", "TrackingBars.lua:218", function(_, houses)
     if houseGUID or not houses or not houses[1] then return end
     houseGUID = houses[1].houseGUID
     if houseGUID then C_Housing.GetCurrentHouseLevelFavor(houseGUID) end
 end)
-ns:On("PLAYER_ENTERING_WORLD", "TrackingBars.lua:215", RequestHouseFavor)
+ns:On("PLAYER_ENTERING_WORLD", "TrackingBars.lua:223", RequestHouseFavor)
 -- "Show as experience bar" checkbox in the housing menu calls SetTrackedHouseGuid
 if C_Housing and C_Housing.SetTrackedHouseGuid then
-    ns.Hook("Hook TrackingBars.lua:218", C_Housing, "SetTrackedHouseGuid", function(guid)
+    ns.Hook("Hook TrackingBars.lua:226", C_Housing, "SetTrackedHouseGuid", function(guid)
         if guid then houseGUID = guid end -- unchecked: keep the own house
-        ns.After("Timer TrackingBars.lua:220", 0.2, RequestHouseFavor)
+        ns.After("Timer TrackingBars.lua:228", 0.2, RequestHouseFavor)
     end)
 end
 
-ns:On("HOUSE_LEVEL_FAVOR_UPDATED", "TrackingBars.lua:224", function(_, info)
+ns:On("HOUSE_LEVEL_FAVOR_UPDATED", "TrackingBars.lua:232", function(_, info)
     if DevLog then DevLog("MeredanUI HouseFavor event", info and info.houseGUID, info and info.houseLevel) end
     if info and (info.houseGUID == houseGUID or (C_Housing.GetTrackedHouseGuid
         and info.houseGUID == C_Housing.GetTrackedHouseGuid())) then
@@ -231,5 +239,5 @@ ns:On("HOUSE_LEVEL_FAVOR_UPDATED", "TrackingBars.lua:224", function(_, info)
 end)
 for _, event in ipairs({ "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "HONOR_XP_UPDATE", "HONOR_LEVEL_UPDATE",
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
-    ns:On(event, "TrackingBars.lua:234", function() ns.UpdateTrackingBars() end)
+    ns:On(event, "TrackingBars.lua:242", function() ns.UpdateTrackingBars() end)
 end
