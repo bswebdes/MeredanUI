@@ -54,7 +54,7 @@ local function CreatePreviewAuras(unit, frame)
     local list = {}
     -- "only your debuffs" (Settings > Buffs & debuffs): others' debuffs stay out of the preview too
     local ownKey = (unit:match("^boss") and "Boss") or (unit:match("^arena") and "BG") or ({ target = "Target", targettarget = "ToT", focus = "Focus" })[unit]
-    local ownOnly = ownKey and ns.db["auraOwn" .. ownKey] == true
+    local ownOnly = ownKey and ns.db["auraOwn" .. ownKey] ~= false -- default: only yours
 
     for _, group in ipairs(SAMPLE_AURAS[unit]) do
         -- right = from the other side (enemy buffs on focus/boss rows),

@@ -163,7 +163,8 @@ local function CountFor(unit, auto, kind)
     end
     return auto
 end
-local function OwnOnly(frameKey) return ns.db["auraOwn" .. frameKey] == true end
+-- "only your debuffs" is on unless switched off (false); nil = default = on
+local function OwnOnly(frameKey) return ns.db["auraOwn" .. frameKey] ~= false end
 
 -- "Only your debuffs": the group of other players' debuffs per frame, switched without reload
 local othersGroups = {} -- frameKey -> { { element, groupKey }, ... }

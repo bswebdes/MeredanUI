@@ -579,9 +579,9 @@ local PAGES = {
                     local key = frame.key
                     ownEntries[#ownEntries + 1] = {
                         label = frame.label,
-                        get = function() return ns.db["auraOwn" .. key] == true end,
+                        get = function() return ns.db["auraOwn" .. key] ~= false end, -- on by default
                         set = function(on)
-                            ns.db["auraOwn" .. key] = on or nil
+                            ns.db["auraOwn" .. key] = (not on) and false or nil -- nil = default (on)
                             if ns.ApplyOwnDebuffs then ns.ApplyOwnDebuffs() end
                         end,
                     }

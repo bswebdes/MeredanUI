@@ -509,7 +509,7 @@ local function UpdateUnitSample(u, width, height)
     local debuffSize, debuffInset = FitIcons(debuffCount, width)
     local above = out + nameSize + 6 + ns.Snap(UF.auraOffset)
     local below = px + ns.Snap(UF.power) + out + ns.Snap(UF.auraOffset)
-    local ownOnly = u.mirrored and ns.db.auraOwnTarget == true
+    local ownOnly = u.mirrored and ns.db.auraOwnTarget ~= false
     PlaceAuraRow(u.buffs, u, buffSize, buffInset, buffCount, true, above)
     PlaceAuraRow(u.debuffs, u, debuffSize, debuffInset, debuffCount, false, -below, function(data) return ownOnly and data[5] end)
     return above + buffSize, below + debuffSize
@@ -607,7 +607,7 @@ local function UpdateSlim(u, key, stage)
     local buffs = side and math.min(math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Buffs") or 3, 0), 3) or 0
     local size, inset = FitIcons(debuffs + buffs, m.width)
     local y = -(m.auraOffset + u.plateOut)
-    local ownOnly = ns.db["auraOwn" .. key] == true
+    local ownOnly = ns.db["auraOwn" .. key] ~= false
     -- debuffs start inside (left), buffs at the far right growing in
     PlaceAuraRow(u.debuffs, { frame = f, far = "LEFT", near = "RIGHT", dir = -1 }, size, inset, debuffs, false, y,
         function(data) return ownOnly and data[5] end)
