@@ -41,7 +41,9 @@ local function ReputationData()
     -- watched guild reputation: the watched data only holds a generic "Guild" faction (Retail showed
     -- "Neutral 0 / 3000"); the real values and the guild's name come from the guild faction
     local guild = C_Reputation.GetGuildFactionData and C_Reputation.GetGuildFactionData()
-    if guild and guild.factionID and guild.factionID == data.factionID then
+    -- the "Guild" header of the reputation list can be the watched one too (no rep of its own)
+    local guildHeader = data.isHeader and data.name == (GUILD or "Guild")
+    if guild and guild.factionID and (guild.factionID == data.factionID or guildHeader) then
         data = guild
         local guildName = GetGuildInfo("player")
         if guildName then data = setmetatable({ name = guildName }, { __index = guild }) end
