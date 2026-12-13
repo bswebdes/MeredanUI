@@ -547,7 +547,7 @@ local function LayoutAffixes(block, frames)
         if previous then
             affix:SetPoint("LEFT", previous, "RIGHT", ns.Snap(4), 0)
         else
-            affix:SetPoint("BOTTOMLEFT", block.muiPanel, "BOTTOMLEFT", ns.Snap(10), ns.Snap(7))
+            affix:SetPoint("BOTTOMLEFT", block.muiPanel, "BOTTOMLEFT", ns.Snap(10), ns.Snap(6))
         end
         previous = affix
     end
@@ -602,12 +602,12 @@ local function SkinChallengeBlock(block, header)
     block.muiLevel:SetPoint("CENTER", plate, "CENTER", 0, 0)
 
     block.muiName = Text(panel, 13, true)
-    block.muiName:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(8))
+    block.muiName:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(7))
     block.muiName:SetPoint("RIGHT", plate, "LEFT", -ns.Snap(6), 0)
     block.muiName:SetWordWrap(false)
 
-    block.muiTime = Text(panel, 26, true)
-    block.muiTime:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(25))
+    block.muiTime = Text(panel, 24, true)
+    block.muiTime:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(21))
     -- limit and next chest right of the large time (the plate takes the top right corner)
     block.muiLimit = Text(panel, 10, false, "LEFT")
     block.muiLimit:SetTextColor(unpack(ns.UI.MUTED))
@@ -617,8 +617,8 @@ local function SkinChallengeBlock(block, header)
 
     -- own timer bar: elapsed fills from the left, marks where +3 / +2 run out
     local bar = CreateFrame("StatusBar", nil, panel)
-    bar:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(56))
-    bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(10), -ns.Snap(56))
+    bar:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(50))
+    bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(10), -ns.Snap(50))
     bar:SetHeight(ns.Snap(7))
     bar:SetStatusBarTexture(ns.STYLE.barTexture)
     bar:SetStatusBarColor(unpack(ns.UI.ACCENT))
@@ -640,7 +640,7 @@ local function SkinChallengeBlock(block, header)
 
     -- deaths bottom right; Blizzard's death frame (tooltip with the details) lies invisibly on top
     block.muiDeaths = Text(panel, 11, false, "RIGHT")
-    block.muiDeaths:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ns.Snap(10), ns.Snap(9))
+    block.muiDeaths:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ns.Snap(10), ns.Snap(8))
     local death = block.DeathCount
     if death then
         if death.Icon then death.Icon:SetAlpha(0) end
