@@ -14,7 +14,7 @@
 local _, ns = ...
 local L = ns.L
 
-local API = { VERSION = 2 } -- 2: SetTalentTooltipHandler
+local API = { VERSION = 3 } -- 2: SetTalentTooltipHandler; 3: style helpers (Snap, PixelSize, AddBorder, SetIcon, IconMarkup, Icons3D, WindowFrameReach, more colours)
 _G.MeredanUI_API = API
 
 local plugins, order = {}, {}
@@ -358,11 +358,31 @@ function API.CreateText(parent, size, justify, flags) return ns.CreateText(paren
 -- font file for a role: "body" or "display" (Cinzel headings)
 function API.Font(role) return ns.FontFor(role or "body") end
 -- colours as { r, g, b }; panel = the window background { r, g, b, a } (pass it to UI.Box)
+-- (API 3) frameLine = thin lines and dividers in the frame material (bronze, iron or class metal),
+-- itemEdge = the edge of item frames; both follow the player's "Frame" setting
 function API.Colors()
     local UI = ns.UI
     return { accent = UI.ACCENT, text = UI.TEXT, muted = UI.MUTED, heading = UI.HEADING,
-        panel = ns.STYLE and ns.STYLE.panelColor }
+        panel = ns.STYLE and ns.STYLE.panelColor, frameLine = ns.BRONZE, itemEdge = ns.ITEM_EDGE }
 end
+
+-- (API 3) Pixel-exact sizes: Snap(value) rounds a size to whole screen pixels (at least one pixel),
+-- PixelSize() is one screen pixel in UI units. Use them for lines and borders, or they blur.
+function API.Snap(value) return ns.Snap(value) end
+function API.PixelSize() return ns.PixelSize() end
+-- (API 3) mUI's 1 px border around a frame: inside = drawn inside its edges (clipped lists keep it),
+-- thickness in pixels (default mUI's). Returns the four edge textures (recolour with SetVertexColor).
+function API.AddBorder(frame, inside, thickness) return ns.AddBorder(frame, inside, thickness) end
+-- (API 3) mUI's flat icons by name ("Close", "Check", "Search" ...) on a texture; recolour with SetVertexColor
+function API.SetIcon(texture, name) return ns.SetIcon(texture, name) end
+-- (API 3) the same icon as text markup for font strings: (name, size, { r, g, b }, yOffset)
+function API.IconMarkup(name, size, color, yOffset) return ns.UI.IconMarkup(name, size, color, yOffset) end
+-- (API 3) true when the player chose mUI's 3D icon set (Settings > Look): then use the icon names with
+-- "3D" at the end, they are painted and not recoloured
+function API.Icons3D() return ns.Icons3D() end
+-- (API 3) how far RuneFrame's frame reaches beyond the window: keep that much room to the screen edge
+-- (SetClampRectInsets) and to neighbours
+function API.WindowFrameReach() return ns.WindowFrameReach() end
 
 -- Registration ------------------------------------------------------------------------------------
 
@@ -371,7 +391,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:374", 0, function()
+    ns.After("Timer Plugins.lua:394", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -452,7 +472,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:455", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:475", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)

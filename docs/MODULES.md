@@ -92,7 +92,14 @@ Errors in `init`, `build` and on your settings page are caught and reported in t
 | `api.UI.IconButton(parent, icon, onClick, size)` | icon button (mUI icon names like `"Close"` or `"Edit"`) |
 | `api.UI.AddClearButton(editBox, onClear)` | the X that clears a search box |
 | `api.Font(role)` | font file, `"body"` or `"display"` |
-| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, and `panel` (the window background) as `{ r, g, b, a }` |
+| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, `panel` (the window background) as `{ r, g, b, a }`; from API 3 also `frameLine` (dividers in the frame material) and `itemEdge` (edge of item frames) |
+| `api.Snap(value)` (API 3) | rounds a size to whole screen pixels, at least one: use it for lines and borders |
+| `api.PixelSize()` (API 3) | one screen pixel in UI units |
+| `api.AddBorder(frame, inside, thickness)` (API 3) | mUI's 1 px border; `inside` draws it within the frame (clipped lists keep it); returns the four edges |
+| `api.SetIcon(texture, name)` (API 3) | puts one of mUI's flat icons (`"Close"`, `"Check"` …) on a texture; recolour with `SetVertexColor` |
+| `api.IconMarkup(name, size, color, yOffset)` (API 3) | the same icon as `|T…|t` markup inside text |
+| `api.Icons3D()` (API 3) | `true` when the player uses mUI's 3D icon set: then use the names with `3D` at the end, they keep their own colours |
+| `api.WindowFrameReach()` (API 3) | how far `RuneFrame` reaches beyond a window: room to keep to the screen edge and to neighbours |
 
 ## Other helpers
 
