@@ -504,7 +504,7 @@ end
 
 -- measures from the canvas draft "M1 neu" (drawn at double size, halved here)
 local MP_PAD_X, MP_PAD_TOP = 12, 10
-local MP_HEIGHT = 175         -- name 10-38, groove 45, time 54-86, bar 89-97, marks to 111, enemies 118-141, affixes 148-166
+local MP_HEIGHT = 181         -- name 10-38, groove 45, time 54-86, bar 89-97, marks to 111, enemies 118-141, affixes 148-166
 local MP_BOSS_ROW, MP_BOSS_GAP = 15, 8
 
 local function BuildMplusPanel(parent)
@@ -547,15 +547,15 @@ local function BuildMplusPanel(parent)
     p.time:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(54))
     p.limit = Text(p, 10, false, "RIGHT")
     p.limit:SetTextColor(unpack(ns.UI.MUTED))
-    p.limit:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(62))
+    p.limit:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(57))
     p.chest = Text(p, 10, false, "RIGHT")
     p.chest:SetPoint("TOPRIGHT", p.limit, "BOTTOMRIGHT", 0, -ns.Snap(3))
 
     -- row 3: timer bar, marks where +3 / +2 run out, labels below
     p.bar = FlatBar(p, ns.UI.ACCENT)
     p.bar:SetHeight(ns.Snap(8))
-    p.bar:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(89))
-    p.bar:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(89))
+    p.bar:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(95))
+    p.bar:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(95))
     for _, c in ipairs(CHESTS) do
         local share = 1 - c[2]
         local mark = p.bar:CreateTexture(nil, "OVERLAY")
@@ -578,20 +578,20 @@ local function BuildMplusPanel(parent)
     p.forcesLabel = Text(p, 11)
     p.forcesLabel:SetTextColor(unpack(ns.UI.MUTED))
     p.forcesLabel:SetText(L["Enemies"])
-    p.forcesLabel:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(118))
+    p.forcesLabel:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(124))
     p.forcesValue = Text(p, 11, false, "RIGHT")
     p.forcesValue:SetFont(ns.BOLD_FONT or (ns.DEFAULT_FONT or ns.STYLE.font), 11, "")
-    p.forcesValue:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(118))
+    p.forcesValue:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(124))
     p.forces = FlatBar(p, FORCES_COLOR)
     p.forces:SetHeight(ns.Snap(6))
     p.forces:SetMinMaxValues(0, 100)
-    p.forces:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(135))
-    p.forces:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(135))
+    p.forces:SetPoint("TOPLEFT", p, "TOPLEFT", padX, -ns.Snap(141))
+    p.forces:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(141))
 
     -- row 5: affixes left, deaths right
     p.affixes = {}
     p.deaths = Text(p, 11, false, "RIGHT")
-    p.deaths:SetPoint("RIGHT", p, "TOPRIGHT", -padX, -ns.Snap(157))
+    p.deaths:SetPoint("RIGHT", p, "TOPRIGHT", -padX, -ns.Snap(163))
 
     p.bosses = {}
     return p
@@ -602,7 +602,7 @@ local function AffixIcon(p, i)
     if icon then return icon end
     icon = CreateFrame("Frame", nil, p)
     icon:SetSize(ns.Snap(18), ns.Snap(18))
-    icon:SetPoint("TOPLEFT", p, "TOPLEFT", ns.Snap(MP_PAD_X) + (i - 1) * ns.Snap(22), -ns.Snap(148))
+    icon:SetPoint("TOPLEFT", p, "TOPLEFT", ns.Snap(MP_PAD_X) + (i - 1) * ns.Snap(22), -ns.Snap(154))
     icon.tex = icon:CreateTexture(nil, "ARTWORK")
     icon.tex:SetAllPoints()
     icon.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
