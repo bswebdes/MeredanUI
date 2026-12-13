@@ -1,11 +1,11 @@
-## Interface: 16001
+## Interface: 120107, 16001
 ## Title: MeredanUI |cff8a918eQuests|r
 ## Notes: mUI module: Quests. Needs MeredanUI.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
 ## Group: MeredanUI
-## AllowLoadGameType: camelot
+## AllowLoadGameType: standard, camelot
 ## Dependencies: MeredanUI
 ## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap, MeredanUI_ActionBars, MeredanUI_Bags, MeredanUI_Bagnon, MeredanUI_Loot, MeredanUI_Skins, MeredanUI_Immersion, MeredanUI_NPC, MeredanUI_Spellbook, MeredanUI_Questie
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo
