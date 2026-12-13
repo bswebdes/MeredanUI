@@ -463,12 +463,26 @@ local function Style(self, unit)
         hots.durationFormatter = ns.DurationFormatter
         hots.disableMouse = true
         hots.PostCreateButton = ns.StyleAuraButton
+        -- Blizzard's flow layout only places aura groups, never slots: a slot frame has no anchor
+        -- and stays invisible until we pin it ourselves (fixed spot per slot, gaps stay empty).
+        -- Pinned to the unit frame: the layout shrinks a container without groups to 0x0.
+        local slotKeys = {}
         for _, ids in ipairs(HEALER_HOTS) do
             local set = {}
             for _, id in ipairs(ids) do set[id] = true end
-            hots:AddSlot("HELPFUL|PLAYER", { candidateFilters = { includeSpellIDs = set } })
+            slotKeys[#slotKeys + 1] = hots:AddSlot("HELPFUL|PLAYER", { candidateFilters = { includeSpellIDs = set } })
         end
-        hots:AddSlot("HARMFUL|PLAYER", { desaturate = true }) -- Weakened Soul (test)
+        slotKeys[#slotKeys + 1] = hots:AddSlot("HARMFUL|PLAYER", { desaturate = true }) -- Weakened Soul (test)
+        local step = HOT_SIZE + 2 * px
+        local left = -ns.Snap((#slotKeys * step - 2 * px) / 2) -- Snap clamps to >= 1 px: negate after
+        for i, key in ipairs(slotKeys) do
+            -- Slot buttons deny tainted access while auras are secret (frame built mid-fight)
+            pcall(function()
+                local button = hots:GetAuraSlotFrame(key)
+                button:ClearAllPoints()
+                button:SetPoint("BOTTOMLEFT", self, "BOTTOM", left + (i - 1) * step, bottom)
+            end)
+        end
         self.muiAuraFrames[#self.muiAuraFrames + 1] = hots
 
         -- Missing health instead of the name (Classic healers pick spell ranks by it); the minus is
