@@ -64,19 +64,30 @@ local function SkinWidgets(container)
     end
 end
 
--- Reward row (DelveRewardItemButtonTemplate / LargeItemButtonTemplate): item slot + flat name plate
+-- Reward row (DelveRewardItemButtonTemplate / LargeItemButtonTemplate): item frame around the icon only
+-- (the button is the whole row: a slot on it would stretch the icon over the name), flat name plate
 local function SkinReward(button)
     if type(button) ~= "table" then return end
-    if Once(button) then
-        local icon = button.Icon or button.icon
-        if icon then Kit.Slot(button, icon) end
-        Fade(button.NameFrame)
+    local icon = button.Icon or button.icon
+    if Once(button) and icon then
+        local point, rel, relPoint, x, y = icon:GetPoint(1)
+        local w, h = icon:GetSize()
+        local holder = CreateFrame("Frame", nil, button)
+        holder:SetFrameLevel(math.max(button:GetFrameLevel() - 1, 0))
+        if point then holder:SetPoint(point, rel, relPoint, x, y) else holder:SetPoint("LEFT") end
+        holder:SetSize(w, h)
+        ns.AddSlotBackground(holder)
+        ns.AddItemFrame(holder, nil, 2)
+        ns.InsetItemIcon(holder, icon, nil, 2)
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         local plate = button:CreateTexture(nil, "BACKGROUND")
-        plate:SetPoint("TOPLEFT", icon or button, "TOPRIGHT", 2, 0)
-        plate:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
+        plate:SetPoint("TOPLEFT", holder, "TOPRIGHT", 3, 0)
+        plate:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", 3, 0)
+        plate:SetPoint("RIGHT", button, "RIGHT")
         plate:SetColorTexture(0.04, 0.035, 0.03, 0.6)
     end
     Fade(button.NameFrame)
+    Fade(button.IconBorder) -- the name keeps the quality colour
 end
 
 local function HookScrollBox(box, fn)
