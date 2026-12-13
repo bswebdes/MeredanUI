@@ -56,7 +56,7 @@ local function BuffFor(unit)
     return id and Known(id) and id or nil
 end
 
-local function Readable(v) return v ~= nil and not issecretvalue(v) end
+local function Readable(v) return not issecretvalue(v) and v ~= nil end
 
 -- All ranks, weakest first (Classic data). A weaker rank on the player gets overwritten with ours.
 local RANKS = {
@@ -91,7 +91,7 @@ local function CurrentRank(unit, baseID)
     for _, id in ipairs(others) do
         if id ~= baseID then
             local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, Name(id) or "", "HELPFUL")
-            if not ok or (aura ~= nil and issecretvalue(aura)) then return nil end
+            if not ok or issecretvalue(aura) then return nil end
             if aura then return nil end -- another paladin's blessing: leave it
         end
     end

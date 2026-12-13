@@ -889,8 +889,8 @@ local function FirstChar(text)
 end
 function ns.FormatUnitName(unit)
     local first, last = UnitName(unit)
-    if first == nil or issecretvalue(first) then return first end
-    if last == nil or issecretvalue(last) or last == "" then return first end
+    if issecretvalue(first) or first == nil then return first end
+    if issecretvalue(last) or last == nil or last == "" then return first end
     local mode = ns.db and ns.db.nameFormat or "full"
     if mode == "first" then return first end
     if mode == "last" then return last end -- RP: surname as call name
@@ -918,7 +918,7 @@ oUF.Tags.Events["mui:name"] = "UNIT_NAME_UPDATE"
 -- Name in capitals (Cinzel); secret names pass through unchanged
 oUF.Tags.Methods["mui:uname"] = [[function(u, r)
     local name = _VARS.muiFormatName(r or u)
-    if name ~= nil and not issecretvalue(name) then name = name:upper() end
+    if not issecretvalue(name) and name ~= nil then name = name:upper() end
     if _FRAME and _FRAME.ShortenName then return _FRAME:ShortenName(name) end
     return name
 end]]

@@ -16,7 +16,7 @@ local STAMINA_BREAK, INTELLECT_BREAK = 20, 20
 local BLOCKERS = { WARRIOR = true, PALADIN = true, SHAMAN = true }
 local NO_MANA = { WARRIOR = true, ROGUE = true }
 
-local function Plain(v) return v ~= nil and not issecretvalue(v) end
+local function Plain(v) return not issecretvalue(v) and v ~= nil end
 
 local function Call(fn, ...)
     if type(fn) ~= "function" then return nil end

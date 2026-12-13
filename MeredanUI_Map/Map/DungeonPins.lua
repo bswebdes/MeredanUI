@@ -378,7 +378,7 @@ ns.AddCommand("pins", L["Dungeon map: place boss/rare pins"], function() P.Toggl
 -- table, so the model has to tell us. Saved in MeredanUIDB.npcDisplays, later copied into
 -- Map/DungeonPinData.lua by hand.
 local probe, queue = nil, {}
-local function Readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+local function Readable(v) return not (issecretvalue and issecretvalue(v)) and v ~= nil end
 
 local function ProbeNext()
     local job = table.remove(queue, 1)

@@ -197,9 +197,9 @@ ns.OnLayout(function() ns.After("Timer DBMSkin.lua:FollowPlayer", 0.5, FollowPla
 
 -- DBM's bar object exists as soon as DBM-StatusBarTimers is loaded, its options only later: hook the
 -- bars right away, apply the profile once the options are there (a few tries)
-ns:On("PLAYER_LOGIN", "DBMSkin.lua:188", function()
+ns:On("PLAYER_LOGIN", "DBMSkin.lua:200", function()
     if not C_AddOns.IsAddOnLoaded("DBM-Core") then return end
-    if DBT and DBT.CreateBar then ns.Hook("Hook DBMSkin.lua:190", DBT, "CreateBar", SkinBars) end
+    if DBT and DBT.CreateBar then ns.Hook("Hook DBMSkin.lua:202", DBT, "CreateBar", SkinBars) end
     -- after mUI has built its unit frames (positions come from them)
     local tries = 0
     local function Try()
@@ -207,7 +207,7 @@ ns:On("PLAYER_LOGIN", "DBMSkin.lua:188", function()
         if Available() then
             ns.ApplyDBMProfile()
             FollowPlayer() -- the layout ran before DBM's options were there
-        elseif tries < 15 then ns.After("Timer DBMSkin.lua:195", 1, Try) end
+        elseif tries < 15 then ns.After("Timer DBMSkin.lua:210", 1, Try) end
     end
-    ns.After("Timer DBMSkin.lua:197", 2, Try)
+    ns.After("Timer DBMSkin.lua:212", 2, Try)
 end)

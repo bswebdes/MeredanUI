@@ -1,11 +1,11 @@
-## Interface: 16001
+## Interface: 120107, 16001
 ## Title: MeredanUI |cff8a918eAction bars|r
 ## Notes: mUI module: Action bars. Needs MeredanUI.
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
 ## Group: MeredanUI
-## AllowLoadGameType: camelot
+## AllowLoadGameType: standard, camelot
 ## Dependencies: MeredanUI
 ## OptionalDeps: MeredanUI_Themes, MeredanUI_Extras, MeredanUI_UnitFrames, MeredanUI_Minimap
 ## IconTexture: Interface\AddOns\MeredanUI\Media\Logo

@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 120107, 16001
 ## Title: MeredanUI
 ## Notes: All-in-one UI for WoW Forever. Unit frames, action bars, bags, dungeon maps and more.
 ## Notes-deDE: Komplett-Interface für WoW Forever. Unitframes, Aktionsleisten, Taschen, Dungeon-Karten und mehr.
@@ -6,7 +6,7 @@
 ## Author: Koratal
 ## Version: @project-version@
 ## Category: User Interface
-## AllowLoadGameType: camelot
+## AllowLoadGameType: standard, camelot
 ## SavedVariables: MeredanUIDB
 ## OptionalDependencies: WagoAnalytics
 ## AddonCompartmentFunc: MeredanUI_OnAddonCompartmentClick

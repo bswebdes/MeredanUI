@@ -208,7 +208,7 @@ function UpdateAggro(self, _, unit)
             DevLog("Aggro", own, UnitName(own), shown, UnitGroupRolesAssigned(own))
         end
     end
-    if status == nil or (issecretvalue and issecretvalue(status)) then return element:Hide() end
+    if (issecretvalue and issecretvalue(status)) or status == nil then return element:Hide() end
     local isTank = UnitGroupRolesAssigned(own) == "TANK"
     local color
     if status >= 2 and not isTank then color = AGGRO_COLOR elseif status == 1 and not isTank then color = WARN_COLOR end

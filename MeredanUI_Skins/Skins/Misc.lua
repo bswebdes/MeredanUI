@@ -1150,7 +1150,7 @@ local function PlaceRecap()
 end
 
 local function ReadableText(value)
-    if value == nil or (issecretvalue and issecretvalue(value)) then return nil end
+    if (issecretvalue and issecretvalue(value)) or value == nil then return nil end
     return type(value) == "string" and value ~= "" and value or nil
 end
 

@@ -292,7 +292,7 @@ local function Sum(...)
     local total = 0
     for i = 1, select("#", ...) do
         local v = select(i, ...)
-        if v ~= nil and issecretvalue(v) then return nil end
+        if issecretvalue(v) then return nil end
         total = total + (v or 0)
     end
     return total
@@ -480,7 +480,7 @@ function Char.Resistances(unit)
             value = effective
         end
         local name = (class and _G["DAMAGE_SCHOOL" .. (class + 1)]) or L[def[2]]
-        local plain = value ~= nil and not issecretvalue(value)
+        local plain = not issecretvalue(value) and value ~= nil
         -- Blizzard's line: expected resistance against a caster of your level (ExpectedSpellResistance)
         local level = UnitLevel(unit)
         local tip = plain and class and level and level > 0
