@@ -436,13 +436,16 @@ local function Style(self, unit)
     if healer then debuffX, debuffY = px, px + ns.Snap(POWER_HEIGHT) + px end
     self.muiDebuffSpot = { debuffX, debuffY } -- for the preview
     debuffs:SetPoint("BOTTOMLEFT", debuffX, debuffY)
-    debuffs:SetSize(sideMax * (DEBUFF_SIZE + 2), DEBUFF_SIZE)
-    debuffs.size = DEBUFF_SIZE
+    -- Healer: exactly the HoT size (raid smaller) and the same thin edge, so both icons match
+    local debuffSize = healer and (narrow and HOT_SIZE_RAID or HOT_SIZE) or DEBUFF_SIZE
+    self.muiDebuffSize = debuffSize -- for the preview
+    debuffs:SetSize(sideMax * (debuffSize + 2), debuffSize)
+    debuffs.size = debuffSize
     debuffs.elementSpacing = 2 * px
     debuffs.showCount = true
     debuffs.disableMouse = true
     debuffs.PostCreateButton = ns.StyleAuraButton
-    debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful",
+    debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful", edge = healer and 1 or nil,
         candidateFilters = { isBossOrRoleAura = false, includeDispelTypes = DISPEL_TYPES } })
 
     -- Boss/role debuffs large in the exact center, one level above the name (may cover it),
@@ -831,7 +834,7 @@ local function ApplyDemo(button, data, phase)
             button.muiDemoLayer = layer
             local frames = button.muiAuraFrames or {}
             local bottom = ns.Snap(POWER_HEIGHT) + 3
-            button.muiDemoDebuff = DemoAura(button, frames[1], DEBUFF_SIZE)
+            button.muiDemoDebuff = DemoAura(button, frames[1], button.muiDebuffSize or DEBUFF_SIZE)
             local spot = button.muiDebuffSpot or { 3, bottom }
             button.muiDemoDebuff:SetPoint("BOTTOMLEFT", spot[1], spot[2])
             button.muiDemoBoss = DemoAura(button, frames[2], button.muiBossSize or BOSS_SIZE, true)
