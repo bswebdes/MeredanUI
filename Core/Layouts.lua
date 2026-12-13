@@ -62,8 +62,10 @@ function ns.LayoutFlag(flag)
 end
 
 -- Player cast bar: in the player frame or large above the bottom bars. Own choice (setting
--- "castbarSpot") wins, otherwise the layout decides (ranged/healer above the bars).
+-- "castbarSpot") wins, otherwise the layout decides (ranged above the bars); the healer layout always above.
 function ns.CastbarAboveBars()
+    -- healer layout: the class reagents sit left of the player frame, where the cast bar's icon would be
+    if ns.LayoutFlag("healerGroups") then return true end
     local spot = ns.db and ns.db.castbarSpot
     if spot == "bars" then return true end
     if spot == "frame" then return false end

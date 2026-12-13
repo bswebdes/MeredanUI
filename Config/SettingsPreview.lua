@@ -822,10 +822,15 @@ BUILDERS.unitframes = {
                 extras.threat:SetPoint("TOPRIGHT", stage, "TOP", width / 2, -y)
                 extras.threat:Show()
             end
-            -- class reagents right of the frame (clear of its shell), vertically centred
+            -- class reagents next to the frame, vertically centred: right of it (clear of its shell), in the
+            -- healer layout left of it (the group frames sit to the right)
             if ns.IS_FOREVER and ns.db.ammoCounter ~= false and #extras.cells > 0 then
                 extras.reagents:ClearAllPoints()
-                extras.reagents:SetPoint("LEFT", player.frame, "RIGHT", ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px, 0)
+                if ns.LayoutFlag("healerGroups") then
+                    extras.reagents:SetPoint("RIGHT", player.frame, "LEFT", -(ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px), 0)
+                else
+                    extras.reagents:SetPoint("LEFT", player.frame, "RIGHT", ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px, 0)
+                end
                 extras.reagents:Show()
             end
         end
