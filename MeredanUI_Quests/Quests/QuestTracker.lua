@@ -1141,12 +1141,13 @@ local function CreateScroll(tracker)
         local max = math.max(child:GetHeight() - self:GetHeight(), 0)
         self:SetVerticalScroll(math.min(math.max(self:GetVerticalScroll() - delta * WHEEL_STEP, 0), max))
         UpdateThumb()
-        if ns.root then ns.root.trackWheel = (ns.root.trackWheel or 0) + 1 end -- temporary check (13.12.)
     end)
     thumb = scroll:CreateTexture(nil, "OVERLAY")
     thumb:SetColorTexture(1, 1, 1, 0.3)
     thumb:SetWidth(2)
     thumb:Hide()
+    -- only while the mouse is over the tracker (like Forever's)
+    ns.SkinKit.WatchHover(scroll, function(_, hover) thumb:SetAlpha(hover and 1 or 0) end)
 end
 
 local function Place()
@@ -1200,7 +1201,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:1202", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1204", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -1210,8 +1211,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1212", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1213", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1214", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1215", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -1228,7 +1229,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1230", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1232", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -1240,8 +1241,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1242", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1243", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1244", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1245", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -1267,11 +1268,11 @@ local function Setup()
         ns.After("Timer QuestTracker.lua:parent", 0, Place)
     end)
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1269", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1271", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1273", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1273", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1275", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1275", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1285,5 +1286,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1287", function() ns.After("Timer QuestTracker.lua:1287", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1289", function() ns.After("Timer QuestTracker.lua:1289", 0.2, Setup) end)
 
