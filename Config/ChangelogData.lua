@@ -2,6 +2,18 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.14", items = {
+        "Plugin API 3 for plugin authors: mUI's style helpers (pixel-exact sizes, borders, icons, frame colours), safe hooks and timers, own parts on bag, bank and guild bank slots, filters and an own bar in the merchant window, access to unit frames, action buttons and the chat position, more nameplate widget info and a toast event. Type definitions for code editors, the guide and the example plugin are updated",
+        "Developer tools: errors inside plugins go to the error log with the plugin's name, and the copied report lists the installed plugins",
+        "Healer layout: the group frames sit above the cast bar, everything tied to them moves up with them",
+        "DBM and BigWigs: the bars above the player frame follow it when the layout moves it, also when they load later",
+        "Settings window: it closes when combat starts and opens again on the same page afterwards. Opened in combat, it shows once combat ends",
+        "Quest tracker: the scrollbar only shows while the mouse is over the tracker",
+        "Menus: check boxes are pixel-sharp and keep their left edge in scrolling menus",
+        "Setup: the last button says Done",
+        "Settings: the option for NPC speech pop-ups is gone, WoW Forever has none",
+        "Fixed: a real cast during the preview (/mui t) showed Blizzard's cast bar",
+    } },
     { version = "v0.9.13", items = {
         "Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs",
         "Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice",
@@ -34,8 +46,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.9.9", items = {
         "Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen",
-    } },
-    { version = "v0.9.8", items = {
-        "Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden",
     } },
 }

@@ -92,7 +92,14 @@ Errors in `init`, `build` and on your settings page are caught and reported in t
 | `api.UI.IconButton(parent, icon, onClick, size)` | icon button (mUI icon names like `"Close"` or `"Edit"`) |
 | `api.UI.AddClearButton(editBox, onClear)` | the X that clears a search box |
 | `api.Font(role)` | font file, `"body"` or `"display"` |
-| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, and `panel` (the window background) as `{ r, g, b, a }` |
+| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, `panel` (the window background) as `{ r, g, b, a }`; from API 3 also `frameLine` (dividers in the frame material) and `itemEdge` (edge of item frames) |
+| `api.Snap(value)` (API 3) | rounds a size to whole screen pixels, at least one: use it for lines and borders |
+| `api.PixelSize()` (API 3) | one screen pixel in UI units |
+| `api.AddBorder(frame, inside, thickness)` (API 3) | mUI's 1 px border; `inside` draws it within the frame (clipped lists keep it); returns the four edges |
+| `api.SetIcon(texture, name)` (API 3) | puts one of mUI's flat icons (`"Close"`, `"Check"` …) on a texture; recolour with `SetVertexColor` |
+| `api.IconMarkup(name, size, color, yOffset)` (API 3) | the same icon as `|T…|t` markup inside text |
+| `api.Icons3D()` (API 3) | `true` when the player uses mUI's 3D icon set: then use the names with `3D` at the end, they keep their own colours |
+| `api.WindowFrameReach()` (API 3) | how far `RuneFrame` reaches beyond a window: room to keep to the screen edge and to neighbours |
 
 ## Other helpers
 
@@ -111,7 +118,40 @@ end)
 ```
 
   Return `false` (or nothing) to keep mUI's text. If your handler raises an error, mUI shows its own text and prints the error once.
+- `api.Hook(target, "Method", fn)`, `api.Hook("GlobalFunction", fn)`, `api.HookScript(frame, "OnShow", fn)` and `api.After(seconds, fn)` (API 3) work like `hooksecurefunc`, `HookScript` and `C_Timer.After`, but an error in `fn` comes as one chat note with your plugin's name instead of a Lua error on every call.
+- `api.SetTemporaryCVar(name, value)` (API 3) sets a Blizzard setting only while you need it; `nil` gives the player's own value back.
+- `api.GetUnitFrame(unit)` (API 3) is mUI's frame for `"player"`, `"target"`, `"targettarget"`, `"pet"`, `"focus"`, `"boss1"`–`"boss5"` or `"arena1"`–`"arena5"` (nil while the module is off). Hang your own parts on it; don't move or resize it.
+- `api.GetActionButtons()` (API 3) lists mUI's action buttons (LibActionButton) in bar order. Their names are `api.ACTION_BUTTON_PREFIX .. bar .. "Button" .. slot`, e.g. `MeredanUIBar1Button1` – what bar addons ask for.
+- `api.GetChatAnchor()` (API 3) is the frame mUI's chat sits in (position and size), nil while the chat module is off.
 - `api.VERSION` is the API version of the installed mUI. It only grows, so code written for version 1 keeps working.
+
+## Item buttons (API 3)
+
+`api.AddItemButtonDecoration(fn)` runs `fn(button, item)` for every slot of mUI's bag, bank and guild bank windows each time mUI draws it, after mUI's own marks. `item = { itemID, link, quality, count, bag, slot, where }` (`where` = `"bags"`, `"bank"` or `"guildbank"`), or `nil` for an empty slot – hide your parts then. The table is reused: read it, don't keep it. Hang your parts on the button once; the button stays mUI's. `api.RefreshItemButtons()` draws the slots again after your data changed. For a simple corner mark, `api.AddBagBadge` (below) is enough.
+
+```lua
+api.AddItemButtonDecoration(function(button, item)
+    if not button.myLine then
+        button.myLine = button:CreateTexture(nil, "OVERLAY")
+        button.myLine:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -1)
+        button.myLine:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -1)
+        button.myLine:SetHeight(api.Snap(2))
+    end
+    local color = item and MyAddon.ColorFor(item.itemID)
+    button.myLine:SetShown(color ~= nil)
+    if color then button.myLine:SetColorTexture(color[1], color[2], color[3]) end
+end)
+```
+
+## Merchant window (API 3)
+
+`api.AddMerchantFilter({ key, filter, sort, bar, showBar })` works on the shop page of mUI's merchant window:
+
+- `filter(item)` returns `false` to hide an item. `item = { index, link, name, price, count, quality, usable }`; `index` is the merchant index (`GetMerchantItemInfo`, `BuyMerchantItem`).
+- `sort(a, b)` returns `true` when `a` comes first. The first plugin with a sort wins.
+- `bar(parent)` builds an own bar once in `parent` and returns its height; it sits under the search box while `showBar()` returns true.
+
+Cards, buying and tooltips stay mUI's. `api.RefreshMerchant()` applies your filter again after your choices changed.
 
 ## Toasts
 
@@ -193,6 +233,7 @@ Return `nil` for no badge, or `{ text, color, icon, position }` with a text or a
 |---|---|---|
 | `"StyleChanged"` | the theme, the background opacity or the font changed | nothing |
 | `"LayoutChanged"` | the screen layout or the screen size changed and mUI placed its frames again (out of combat; in combat it comes once combat ends) | the layout ID |
+| `"ToastShown"` (API 3) | a toast just showed | `toast`: `kind` (`"roll"` for roll results, else `"other"`), `title`, `seen` (the mouse was over it), `toast:StartTimer()` starts its close countdown now, `frame` (look, don't rebuild) |
 
 ```lua
 api.On("StyleChanged", function()
@@ -246,7 +287,7 @@ api.AddNameplateWidget({
         widget.text = api.CreateText(widget, 10, "CENTER")
         widget.text:SetPoint("TOP")
     end,
-    update = function(widget, unit) -- whenever a plate shows up, and on UpdateNameplateWidgets
+    update = function(widget, unit, info) -- whenever a plate shows up, and on UpdateNameplateWidgets
         if not UnitCanAttack("player", unit) then return widget:Hide() end
         local name = UnitName(unit .. "target")
         if issecretvalue(name) or name == nil then return widget:Hide() end -- issecretvalue first: even == nil fails on a secret
@@ -256,6 +297,8 @@ api.AddNameplateWidget({
 ```
 
 mUI gives each plate an empty frame per widget (`widget`). Plates are reused, so `create` runs once per plate and `update` every time the plate shows a new unit. Call `api.UpdateNameplateWidgets()` from your own events (for example `UNIT_TARGET`) to run `update` again on all plates shown now. Hide the widget in `update` where it doesn't fit. WoW Forever hides some unit values from addons: check `issecretvalue(v)` before you compare, calculate or show anything that comes from a unit. Widgets show while mUI's nameplate module runs (`api.IsModuleLoaded("Nameplates")`).
+
+From API 3 `update` also gets `info = { friendly, forces, health }`: `friendly` is true on a friendly plate, `forces` is true while the Mythic+ forces text shows below the bar (`"BELOW"` shares its row), `health` is the plate's health bar if you want to anchor to it. The table is reused: read it, don't keep it.
 
 ## Errors in your functions
 

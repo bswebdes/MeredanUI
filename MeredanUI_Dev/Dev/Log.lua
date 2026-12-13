@@ -124,6 +124,11 @@ ns:On("PLAYER_LOGIN", function()
     end
 end)
 
+-- errors inside plugin functions (Core/Plugins.lua catches them, so the game's handler never sees them)
+function Dev.AddPluginError(label, err, stack)
+    if Dev.Recording("errors") then Add("errors", ("[Plugin %s] %s"):format(tostring(label), tostring(err)), stack) end
+end
+
 function Dev.List(listName) return data and data[listName] or {} end
 function Dev.Since() return data and data.since end
 -- errors and blocked actions since the page was last looked at (badge on the start page tile)

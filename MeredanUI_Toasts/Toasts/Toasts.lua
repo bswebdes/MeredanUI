@@ -333,6 +333,13 @@ local function Show(data)
     shown[#shown + 1] = toast
     Layout()
     toast:Show()
+    -- plugins (MeredanUI_API.On("ToastShown")): a small handle, not mUI's internals
+    if ns.FirePluginEvent then
+        ns.FirePluginEvent("ToastShown", {
+            kind = data.rolls and "roll" or "other", title = data.title, seen = toast.seen, frame = toast,
+            StartTimer = function() if toast.data == data and toast.StartTimer then toast:StartTimer() end end,
+        })
+    end
     if DevLog then -- silent trace: where the toast lands
         DevLog("MeredanUI", ("Toast gezeigt: %s @ %s/%s sichtbar=%s"):format(tostring(data.title),
             tostring(holder:GetLeft()), tostring(holder:GetTop()), tostring(toast:IsVisible())))
@@ -431,7 +438,7 @@ end
 
 -- Own loot from chat (mobs, chests, quest rewards): link and quantity parsed locale-independently,
 -- player via GUID. In instances the text may be a secret value -> skip.
-ns:On("CHAT_MSG_LOOT", "Toasts.lua:434", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
+ns:On("CHAT_MSG_LOOT", "Toasts.lua:441", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
     if not Enabled() or issecretvalue(text) or issecretvalue(guid) then return end
     local link = text:match("|c.-|Hitem:.-|h.-|h|r") or text:match("|Hitem:.-|h.-|h")
     if not link then return end
@@ -573,7 +580,7 @@ local function Quality(link)
     return Readable(quality) and quality or nil
 end
 
-ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:576", function(_, encounterID, lootListKey)
+ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:583", function(_, encounterID, lootListKey)
     if not GroupLootEnabled() or not C_LootHistory then return end
     local info = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
     if not info or not (info.winner or info.allPassed) or not Readable(info.itemHyperlink) then return end
@@ -600,7 +607,7 @@ end)
 function ns.GroupLootFromChat(link, guid)
     -- some loot lines (e.g. after rolls) come without a player GUID
     if not GroupLootEnabled() or not Readable(guid) or guid == "" then return end
-    ns.After("Timer Toasts.lua:603", 1.5, function()
+    ns.After("Timer Toasts.lua:610", 1.5, function()
         local won = wonLinks[link]
         if won and GetTime() - won < 15 then return end
         local quality = Quality(link)
@@ -622,8 +629,8 @@ local function MoneyText(copper)
     return C_CurrencyInfo.GetCoinTextureString(copper)
 end
 
-ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:625", function() lastMoney = GetMoney() end)
-ns:On("PLAYER_MONEY", "Toasts.lua:626", function()
+ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:632", function() lastMoney = GetMoney() end)
+ns:On("PLAYER_MONEY", "Toasts.lua:633", function()
     local money = GetMoney()
     local gain = lastMoney and money - lastMoney or 0
     lastMoney = money
@@ -637,7 +644,7 @@ end)
 
 -- Currencies
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
-ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:640", function(_, currencyID, _, change)
+ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:647", function(_, currencyID, _, change)
     if not Enabled() or not currencyID or not change or change <= 0 then return end
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     if not info or info.isHeader or not info.discovered or not info.name or info.name == "" then return end
@@ -654,7 +661,7 @@ ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:640", function(_, currencyID, _, ch
     })
 end)
 
-ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:657", function(_, factionID, level)
+ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:664", function(_, factionID, level)
     if not Enabled() then return end
     local data = C_MajorFactions.GetMajorFactionData(factionID)
     if not data then return end
@@ -735,19 +742,19 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", "Toasts.lua:738", function() ns.After("Timer Toasts.lua:738", 0.5, Pump) end)
-ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:739", Pump)
+ns:On("ENCOUNTER_END", "Toasts.lua:745", function() ns.After("Timer Toasts.lua:745", 0.5, Pump) end)
+ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:746", Pump)
 
-ns:On("PLAYER_LOGIN", "Toasts.lua:741", function()
+ns:On("PLAYER_LOGIN", "Toasts.lua:748", function()
     if not Enabled() then return end
     PlaceHolder()
     if DamageMeterSessionWindow1 then
         -- Meter moved/resized -> toasts follow (position is only recomputed on show)
-        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:746", PlaceHolder)
+        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:753", PlaceHolder)
     end
     for _, event in ipairs(TAKEN_OVER) do
         if AlertFrame then AlertFrame:UnregisterEvent(event) end
-        ns:On(event, "Toasts.lua:750", function(_, ...) HANDLERS[event](...) end)
+        ns:On(event, "Toasts.lua:757", function(_, ...) HANDLERS[event](...) end)
     end
 end)
 
@@ -845,7 +852,7 @@ ns.ToastsDemo = {
         PlaceHolder()
         demoStep = 0
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer Toasts.lua:848", DEMO_STEP, DemoTick)
+        demoTicker = ns.NewTicker("Timer Toasts.lua:855", DEMO_STEP, DemoTick)
         DemoTick()
     end,
     Stop = function()
@@ -921,11 +928,11 @@ local function AnchorHidden(region)
 end
 
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:924", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:931", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:928", 0, function()
+        ns.After("Timer Toasts.lua:935", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)
