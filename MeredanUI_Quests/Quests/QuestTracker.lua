@@ -1081,9 +1081,10 @@ local function BottomLimit() return (UIParent:GetBottom() or 0) + ns.SCREEN_MARG
 local function UpdateScroll()
     local tracker = ObjectiveTrackerFrame
     if not (scroll and anchor and tracker) then return end
-    -- hidden (empty, boss fight): the empty scroll area must not swallow the mouse wheel (camera zoom)
+    -- hidden (empty, boss fight): the empty area must not swallow the mouse wheel (camera zoom). The
+    -- scroll frame itself always stays shown: hidden, the tracker inside stops updating and never returns
     local active = tracker:IsShown() and tracker:GetParent() == child
-    scroll:SetShown(active)
+    scroll:EnableMouseWheel(active and true or false)
     local top = tracker:GetTop()
     if not (active and top) then return end
     local bottom
