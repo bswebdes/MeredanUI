@@ -100,8 +100,13 @@ local function CreatePreviewAuras(unit, frame)
         for _, data in ipairs(group.icons) do
             if not (ownOnly and data[5] and not group.above and not group.helpful) then icons[#icons + 1] = data end
         end
+        -- as many as the settings show (auras per row: buffs / debuffs, side frames: buffs on the right)
+        local limit = (group.right and (S.sideBuffs or (group.above and S.buffCount)))
+            or (group.above and S.buffCount)
+            or S.sideDebuffs or S.debuffCount or S.auraCount
         for i, data in ipairs(icons) do
             if group.oneRow and i > perLine then break end
+            if limit and i > limit then break end
             local column, line = (i - 1) % perLine, math.floor((i - 1) / perLine)
             local button = CreateFrame("Button", nil, frame)
             button:EnableMouse(false)
@@ -127,6 +132,25 @@ local function CreatePreviewAuras(unit, frame)
         end
     end
     return list
+end
+
+-- Aura counts changed live (settings): the sample auras get rebuilt at the new size
+function ns.RefreshTestAuras()
+    local shown = {}
+    for unit, list in pairs(previews) do
+        if list[1] and list[1]:IsShown() then shown[unit] = true end
+        for _, button in ipairs(list) do button:Hide() end
+        previews[unit] = nil
+    end
+    if not active then return end
+    for unit in pairs(shown) do
+        local frame = (ns.frames and ns.frames[unit]) or (ns.smallFrames and ns.smallFrames[unit])
+            or (ns.sideFrames and ns.sideFrames[unit])
+        if frame and frame.Sizes then
+            previews[unit] = CreatePreviewAuras(unit, frame)
+            for _, button in ipairs(previews[unit]) do button:Show() end
+        end
+    end
 end
 
 local startedSmall -- small/side frames of the running test (Start), restored by Stop
@@ -442,7 +466,7 @@ local function Start(quiet)
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
 
-    ticker = ns.NewTicker("Timer Test.lua:445", 0.03, Animate)
+    ticker = ns.NewTicker("Timer Test.lua:469", 0.03, Animate)
     if not quiet then ns.Print(L["Test mode on. %s again to end it."], "/mui t") end
 end
 
@@ -503,6 +527,6 @@ ns.TestMode = { Start = Start, Stop = Stop, IsActive = function() return active 
 
 -- Entering combat ends test mode. PLAYER_REGEN_DISABLED fires before lockdown, so protected
 -- calls (RegisterUnitWatch) are still allowed here.
-ns:On("PLAYER_REGEN_DISABLED", "Test.lua:506", function()
+ns:On("PLAYER_REGEN_DISABLED", "Test.lua:530", function()
     if active then Stop() end
 end)
