@@ -1638,7 +1638,7 @@ function ns.CreateGCDBar(parent, mirrored)
     bar:SetReverseFill(mirrored or false)
     -- GCD end has no event - poll briefly while visible, then hide
     local elapsedSince = 0
-    ns.SetOnUpdate(bar, "OnUpdate Style.lua:1640", function(self, elapsed)
+    ns.SetOnUpdate(bar, "OnUpdate Style.lua:1641", function(self, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince < 0.05 then return end
         elapsedSince = 0
@@ -1650,7 +1650,7 @@ function ns.CreateGCDBar(parent, mirrored)
     gcdBars[bar] = true
     return bar
 end
-ns:On("SPELL_UPDATE_COOLDOWN", "Style.lua:1652", function()
+ns:On("SPELL_UPDATE_COOLDOWN", "Style.lua:1653", function()
     for bar in pairs(gcdBars) do UpdateGCD(bar) end
 end)
 
@@ -1783,14 +1783,14 @@ function ns.AddExecuteLine(bar, unit)
     line:SetWidth(2 * ns.PixelSize())
     line.bar, line.unit = bar, unit
     executeLines[line] = true
-    ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged Style.lua:1785", function() PlaceExecuteLine(line) end)
+    ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged Style.lua:1786", function() PlaceExecuteLine(line) end)
     PlaceExecuteLine(line)
     return line
 end
 
-ns:On("PLAYER_LOGIN", "Style.lua:1790", ns.UpdateExecuteLines)
-ns:On("SPELLS_CHANGED", "Style.lua:1791", ns.UpdateExecuteLines)
-ns:On("PLAYER_TARGET_CHANGED", "Style.lua:1792", function()
+ns:On("PLAYER_LOGIN", "Style.lua:1791", ns.UpdateExecuteLines)
+ns:On("SPELLS_CHANGED", "Style.lua:1792", ns.UpdateExecuteLines)
+ns:On("PLAYER_TARGET_CHANGED", "Style.lua:1793", function()
     for line in pairs(executeLines) do if line.unit then PlaceExecuteLine(line) end end
 end)
 
@@ -1822,12 +1822,12 @@ function ns.Relayout()
     end
     if ns.FirePluginEvent then ns.FirePluginEvent("LayoutChanged", ns.db and ns.db.layout) end
 end
-ns.Hook("Hook Style.lua:1824", ns, "Relayout", function() ns.SnapStatusIcons() end)
+ns.Hook("Hook Style.lua:1825", ns, "Relayout", function() ns.SnapStatusIcons() end)
 
 local layoutSize, layoutPixel -- size and pixel size at the last layout pass
 local function SizeKey() return ("%.0f:%.0f"):format(UIParent:GetWidth(), UIParent:GetHeight()) end
 local function PixelKey() return ("%.4f"):format(ns.PixelSize()) end
-ns:On("PLAYER_LOGIN", "Style.lua:1829", function()
+ns:On("PLAYER_LOGIN", "Style.lua:1830", function()
     layoutSize, layoutPixel = SizeKey(), PixelKey()
 end)
 -- Size changed: re-layout immediately. Scale changed: also offer a reload - 1px borders are
@@ -1836,7 +1836,7 @@ local checkPending = false
 local function CheckLayoutSize()
     if not layoutSize or checkPending then return end
     checkPending = true
-    ns.After("Timer Style.lua:1838", 0.5, function()
+    ns.After("Timer Style.lua:1839", 0.5, function()
         checkPending = false
         local size, pixel = SizeKey(), PixelKey()
         if size ~= layoutSize or pixel ~= layoutPixel then
@@ -1863,23 +1863,23 @@ local function ApplyUIScale()
     if math.abs(UIParent:GetScale() - scale) > 0.001 then UIParent:SetScale(scale) end
 end
 ns.ApplyUIScale = ApplyUIScale
-ns:On("ADDON_LOADED", "Style.lua:1865", function(_, name) if name == ADDON_NAME then ApplyUIScale() end end)
+ns:On("ADDON_LOADED", "Style.lua:1866", function(_, name) if name == ADDON_NAME then ApplyUIScale() end end)
 -- Blizzard resets the scale on its own changes (slider, window size) -> reapply ours
-ns:On("UI_SCALE_CHANGED", "Style.lua:1867", ApplyUIScale)
-ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:1868", ApplyUIScale)
-ns:On("UI_SCALE_CHANGED", "Style.lua:1869", CheckLayoutSize)
-ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:1870", CheckLayoutSize)
+ns:On("UI_SCALE_CHANGED", "Style.lua:1868", ApplyUIScale)
+ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:1869", ApplyUIScale)
+ns:On("UI_SCALE_CHANGED", "Style.lua:1870", CheckLayoutSize)
+ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:1871", CheckLayoutSize)
 
 -- Block Blizzard's Edit Mode (mUI has fixed layouts). Blizzard's own mechanism, as in pet
 -- battles: a frame in the block list makes CanEnterEditMode() false (no Esc menu button,
 -- /editmode does nothing). If a taint error in Blizzard's options (IsUserOAuthed) shows up
 -- with this block, remove it here.
-ns:On("PLAYER_LOGIN", "Style.lua:1876", function()
+ns:On("PLAYER_LOGIN", "Style.lua:1877", function()
     if EditModeManagerFrame and EditModeManagerFrame.BlockEnteringEditMode then
         EditModeManagerFrame:BlockEnteringEditMode(CreateFrame("Frame", "MeredanUIEditModeBlocker"))
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", "Style.lua:1881", function() ns.After("Timer Style.lua:1881", 2, CheckLayoutSize) end)
+ns:On("PLAYER_ENTERING_WORLD", "Style.lua:1882", function() ns.After("Timer Style.lua:1882", 2, CheckLayoutSize) end)
 
 
 -- Item comparison like Blizzard: Shift (or "always compare") shows the equipped item alongside.

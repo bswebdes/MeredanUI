@@ -4,6 +4,7 @@
 -- closest to pulling. Retail may return secret values in instances: pass them through, neutral color.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+if ns.IS_RETAIL then return end -- Forever only: Retail has its own threat displays
 
 local HEIGHT = 8
 local HEALER_WIDTH = 160 -- healer layout: narrow bar above the group
@@ -170,7 +171,7 @@ function ns.ThreatTestStart()
     if not bar or Mode() == "hidden" then return end
     demo = true
     local t = 0
-    demoTicker = ns.NewTicker("Timer ThreatBar.lua:173", 0.05, function()
+    demoTicker = ns.NewTicker("Timer ThreatBar.lua:174", 0.05, function()
         t = (t + 0.05) % 10
         if t < 7 then Show(t / 7 * 100) else Show(100, true) end
     end)
@@ -190,7 +191,7 @@ end
 function ns.UpdateThreatBar() Place(); Update() end
 
 local function StartTicker()
-    if not ticker then ticker = ns.NewTicker("Timer ThreatBar.lua:193", UPDATE_INTERVAL, Update) end
+    if not ticker then ticker = ns.NewTicker("Timer ThreatBar.lua:194", UPDATE_INTERVAL, Update) end
 end
 
 local function StopTicker()
@@ -198,20 +199,20 @@ local function StopTicker()
     Update()
 end
 
-ns:On("PLAYER_LOGIN", "ThreatBar.lua:201", function()
+ns:On("PLAYER_LOGIN", "ThreatBar.lua:202", function()
     Create()
     ns.layoutFrames.threat = bar
     -- After the action bars (they set up on login)
-    ns.After("Timer ThreatBar.lua:205", 0.1, function()
+    ns.After("Timer ThreatBar.lua:206", 0.1, function()
         ns.OnLayout(Place)
         Place()
     end)
 end)
 
-ns:On("PLAYER_REGEN_DISABLED", "ThreatBar.lua:211", function() StartTicker(); Update() end)
-ns:On("PLAYER_REGEN_ENABLED", "ThreatBar.lua:212", StopTicker)
-ns:On("PLAYER_TARGET_CHANGED", "ThreatBar.lua:213", Update)
+ns:On("PLAYER_REGEN_DISABLED", "ThreatBar.lua:212", function() StartTicker(); Update() end)
+ns:On("PLAYER_REGEN_ENABLED", "ThreatBar.lua:213", StopTicker)
+ns:On("PLAYER_TARGET_CHANGED", "ThreatBar.lua:214", Update)
 -- Threat events come for every mob/member: only the target's matter (the 0.2 s combat ticker
 -- covers the rest, threat events are unreliable in Forever anyway)
-ns:On("UNIT_THREAT_LIST_UPDATE", "ThreatBar.lua:216", function(_, unit) if unit == "target" then Update() end end)
-ns:On("UNIT_THREAT_SITUATION_UPDATE", "ThreatBar.lua:217", function(_, unit) if unit == "player" then Update() end end)
+ns:On("UNIT_THREAT_LIST_UPDATE", "ThreatBar.lua:217", function(_, unit) if unit == "target" then Update() end end)
+ns:On("UNIT_THREAT_SITUATION_UPDATE", "ThreatBar.lua:218", function(_, unit) if unit == "player" then Update() end end)

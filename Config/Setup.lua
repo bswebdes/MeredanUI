@@ -263,11 +263,11 @@ local function DrawScreen(target)
         belowY = unitTop + 2 * mb + gap + U(6)
     end
     if healer then belowY = unitTop - U(30) end
-    if st.role == "tank" or comfort then
+    if (st.role == "tank" or comfort) and not ns.IS_RETAIL then -- threat bar + swing timer: Forever only
         Strip("threat", cx - mainW / 2, belowY, mainW, U(10), 0.79, 0.63, 0.23, 0.6)
         belowY = belowY + U(14)
     end
-    if comfort and not healer then Strip("swing", cx - mainW / 2, belowY, mainW, U(6), 0.85, 0.85, 0.85, 0.4) end
+    if comfort and not healer and not ns.IS_RETAIL then Strip("swing", cx - mainW / 2, belowY, mainW, U(6), 0.85, 0.85, 0.85, 0.4) end
 
     -- Party (GroupFrames.lua): left of the player, top edge 300 ABOVE center
     if not healer then

@@ -4,6 +4,7 @@
 -- white strip at the bottom (dual wield only). Retail has no C_SwingTimer, so the module is off.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+if ns.IS_RETAIL then return end -- Forever only
 
 local HEIGHT = 6
 local OFFHAND_HEIGHT = 2 -- off-hand strip at the bottom of the bar
@@ -95,7 +96,7 @@ local function Create()
     offhand:Hide()
     -- On the bar, not the holder: the holder stays shown (Edit Mode), the bar hides itself when
     -- no swing runs, so nothing ticks between swings
-    ns.SetOnUpdate(bar, "OnUpdate SwingTimer.lua:98", OnUpdate)
+    ns.SetOnUpdate(bar, "OnUpdate SwingTimer.lua:99", OnUpdate)
     bar:Hide()
 end
 
@@ -106,7 +107,7 @@ function ns.SwingTestStart()
     demo = true
     local speeds = { [Enum.PlayerSwingType.MainHand] = 2.4, [Enum.PlayerSwingType.OffHand] = 1.6 }
     for swingType, speed in pairs(speeds) do StartSwing(swingType, speed) end
-    demoTicker = ns.NewTicker("Timer SwingTimer.lua:109", 0.1, function()
+    demoTicker = ns.NewTicker("Timer SwingTimer.lua:110", 0.1, function()
         for swingType, speed in pairs(speeds) do
             if GetTime() - timers[swingType].start >= speed then StartSwing(swingType, speed) end
         end
@@ -126,16 +127,16 @@ function ns.UpdateSwingTimer()
     if ns.UpdateThreatBar then ns.UpdateThreatBar() end
 end
 
-ns:On("PLAYER_LOGIN", "SwingTimer.lua:129", function()
+ns:On("PLAYER_LOGIN", "SwingTimer.lua:130", function()
     if not C_SwingTimer or not Enum.PlayerSwingType then return end -- Forever only
     Create()
     ns.layoutFrames.swing = holder
-    ns.After("Timer SwingTimer.lua:133", 0.1, function()
+    ns.After("Timer SwingTimer.lua:134", 0.1, function()
         ns.OnLayout(Place)
         Place()
         if ns.UpdateThreatBar then ns.UpdateThreatBar() end -- threat bar moves below
     end)
-    ns:On("PLAYER_SWING", "SwingTimer.lua:138", function(_, duration, swingType)
+    ns:On("PLAYER_SWING", "SwingTimer.lua:139", function(_, duration, swingType)
         if Enabled() and not demo then StartSwing(swingType, duration) end
     end)
 end)
