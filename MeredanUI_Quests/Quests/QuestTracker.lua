@@ -847,9 +847,11 @@ local function InDungeon()
 end
 
 local function Bosses()
-    local step = C_ScenarioInfo and C_ScenarioInfo.GetStepInfo and C_ScenarioInfo.GetStepInfo()
+    -- same call as Blizzard's scenario tracker (UpdateCriteria): third value = number of criteria
+    local numCriteria = C_Scenario and C_Scenario.GetStepInfo and select(3, C_Scenario.GetStepInfo())
+    if issecretvalue(numCriteria) or type(numCriteria) ~= "number" then numCriteria = 0 end
     local total, done = 0, 0
-    for i = 1, step and step.numCriteria or 0 do
+    for i = 1, numCriteria do
         local info = C_ScenarioInfo.GetCriteriaInfo(i)
         if info and not issecretvalue(info.isWeightedProgress) and not info.isWeightedProgress then
             total = total + 1
