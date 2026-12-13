@@ -546,8 +546,11 @@ local function SlimSample(stage)
     if ns.SetIcon then ns.SetIcon(u.flag, "Flag") end
     u.debuffs = AuraRow(f, SLIM_DEBUFFS)
     u.buffs = AuraRow(f, SLIM_BUFFS)
-    u.rows = {} -- the aura row per frame key, for the click (only the shown frame's row is drawn)
-    for _, key in ipairs({ "ToT", "Focus", "Boss", "BG" }) do u.rows[key] = CreateFrame("Frame", nil, f) end
+    -- click areas per frame key (only the shown frame's are drawn): debuffs (left) and buffs (right)
+    u.rows = {}
+    for _, key in ipairs({ "ToT", "Focus", "Boss", "BG" }) do
+        u.rows[key] = { debuffs = CreateFrame("Frame", nil, f), buffs = CreateFrame("Frame", nil, f) }
+    end
     return u
 end
 local function UpdateSlim(u, key, stage)
@@ -609,12 +612,17 @@ local function UpdateSlim(u, key, stage)
     PlaceAuraRow(u.debuffs, { frame = f, far = "LEFT", near = "RIGHT", dir = -1 }, size, inset, debuffs, false, y,
         function(data) return ownOnly and data[5] end)
     PlaceAuraRow(u.buffs, { frame = f, far = "RIGHT", near = "LEFT", dir = 1 }, size, inset, buffs, false, y)
-    for rowKey, row in pairs(u.rows) do
-        row:SetShown(rowKey == key)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, y)
-        row:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, y)
-        row:SetHeight(size)
+    local step = size + 4 * px
+    for rowKey, areas in pairs(u.rows) do
+        local on = rowKey == key
+        areas.debuffs:SetShown(on)
+        areas.debuffs:ClearAllPoints()
+        areas.debuffs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inset, y)
+        areas.debuffs:SetSize(math.max(debuffs * step - 4 * px, 1), size)
+        areas.buffs:SetShown(on and buffs > 0)
+        areas.buffs:ClearAllPoints()
+        areas.buffs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -inset, y)
+        areas.buffs:SetSize(math.max(buffs * step - 4 * px, 1), size)
     end
     -- centred in the box below the switch
     f:ClearAllPoints()
@@ -678,7 +686,11 @@ BUILDERS.unitframes = {
         Part(single.name, L["Name"], L["Names"])
         -- one hit per frame for the aura row (the label decides which row lights up)
         for _, view in ipairs(UNIT_VIEWS) do
-            if single.rows[view.key] then Part(single.rows[view.key], L["Debuffs"], L[view.label]) end
+            local areas = single.rows[view.key]
+            if areas then
+                Part(areas.debuffs, L["Debuffs"], L[view.label])
+                Part(areas.buffs, L["Buffs"], L[view.label])
+            end
         end
         return function()
             for _, b in ipairs(buttons) do
