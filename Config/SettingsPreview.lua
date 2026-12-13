@@ -104,6 +104,7 @@ local function Build(page, key, def, box)
     end
 
     local update = def.build(stage, Part, def.height)
+    stage.muiUpdate = function() preview.Update() end -- a switch inside the preview redraws it
     function preview.Update()
         update()
         -- a part whose region is hidden (setting off) can't be hovered
@@ -523,32 +524,179 @@ local function UpdateUnitSample(u, width, height)
     return above + auraSize, below + auraSize
 end
 
+-- Target of target, focus and boss: one frame with its aura row(s), drawn like the real ones
+-- (ToT only debuffs below; focus and boss debuffs left, up to two buffs right on the same row)
+local SINGLE_DEBUFFS = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- first 5 = yours
+local SINGLE_BUFFS = { 134, 6673, 467 }
+local SINGLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
+local function SingleSample(stage)
+    local s = { icons = {} }
+    local holder = CreateFrame("Frame", nil, stage)
+    s.holder = holder
+    s.name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
+    local bar = CreateFrame("Frame", nil, holder)
+    UI.Groove(bar)
+    local fill = bar:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
+    fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
+    fill:SetTexture(ns.MEDIA .. "BarShade")
+    fill:SetVertexColor(0.79, 0.63, 0.48)
+    s.bar, s.fill = bar, fill
+    s.rows = {} -- the aura row per frame key, for the click (only the shown frame's row is drawn)
+    for _, key in ipairs({ "ToT", "Focus", "Boss" }) do s.rows[key] = CreateFrame("Frame", nil, holder) end
+    return s
+end
+local function SingleIcon(s, i)
+    if s.icons[i] then return s.icons[i] end
+    local f = CreateFrame("Frame", nil, s.holder)
+    f.tex = f:CreateTexture(nil, "ARTWORK")
+    f.tex:SetAllPoints()
+    f.edges = ns.AddItemFrame(f, 1, 2)
+    ns.InsetItemIcon(f, f.tex, 1, 2)
+    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f.time = UI.Text(f, 11, "CENTER")
+    f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
+    ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
+    s.icons[i] = f
+    return f
+end
+local function UpdateSingle(s, key, stage)
+    local px = ns.PixelSize()
+    local auto = ns.AuraRowInfo and select(2, ns.AuraRowInfo(key)) or 7
+    local count = ns.db["auraCount" .. key]
+    count = (type(count) == "number" and count >= 1) and math.floor(count) or auto
+    local width, _, sideBuffs = 235, 7, 0
+    if ns.AuraRowInfo then width, _, sideBuffs = ns.AuraRowInfo(key) end
+    local gap = 4 * px
+    local size = math.floor((width - (count - 1) * gap) / count / px) * px
+    local side = key == "Focus" or key == "Boss"
+    local ownOnly = ns.db["auraOwn" .. key] == true
+    for _, f in ipairs(s.icons) do f:Hide() end
+    local function Place(i, x, y, texture, mine, time)
+        local f = SingleIcon(s, i)
+        f:SetSize(size, size)
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", s.holder, "TOPLEFT", x, y)
+        f.tex:SetTexture(texture or 134400)
+        f.tex:SetDesaturated(not mine)
+        if mine then ns.PaintItemEdges(f.edges) else ns.PaintItemEdges(f.edges, 0.35, 0.34, 0.32, 1) end
+        f.time:SetText(time or "")
+        f:Show()
+    end
+    s.name:ClearAllPoints()
+    s.name:SetPoint("TOPRIGHT", s.holder, "TOPRIGHT", 0, 0)
+    s.name:SetText(key == "Boss" and "GNARLPINE AMBUSHER" or L["Defias Pillager"]:upper())
+    local y = -22
+    local barHeight = side and ns.Snap(22) or ns.Snap(28)
+    s.bar:ClearAllPoints()
+    s.bar:SetPoint("TOPLEFT", s.holder, "TOPLEFT", 0, y)
+    s.bar:SetSize(width, barHeight)
+    s.fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
+    y = y - barHeight - ns.Snap(6)
+    local slots = side and math.max(count - sideBuffs, 1) or count
+    local index, shown = 0, 0
+    for i = 1, #SINGLE_DEBUFFS do
+        local mine = i <= 5
+        if shown < slots and (mine or not ownOnly) then
+            shown, index = shown + 1, index + 1
+            Place(index, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SINGLE_DEBUFFS[i]), mine, SINGLE_TIME[i])
+        end
+    end
+    if side then
+        for i = 1, math.min(sideBuffs, 2) do
+            index = index + 1
+            Place(index, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SINGLE_BUFFS[i]), true)
+        end
+    end
+    for rowKey, row in pairs(s.rows) do
+        row:SetShown(rowKey == key)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", s.holder, "TOPLEFT", 0, y)
+        row:SetSize(width, size)
+    end
+    local height = -y + size
+    s.holder:ClearAllPoints()
+    s.holder:SetSize(width, height)
+    s.holder:SetPoint("CENTER", stage, "CENTER", 0, -15) -- below the switch
+end
+
+-- The unit frame preview's switch: player & target, or one of the other frames
+local UNIT_VIEWS = {
+    { key = "pair", label = "Player & target" },
+    { key = "ToT", label = "Target of target" },
+    { key = "Focus", label = "Focus" },
+    { key = "Boss", label = "Boss frames" },
+}
+local unitView = "pair"
+
 BUILDERS.unitframes = {
-    module = "UnitFrames", height = 184,
+    module = "UnitFrames", height = 206,
     build = function(stage, Part, boxHeight)
         local player, target = UnitSample(stage, "player"), UnitSample(stage, "target")
+        local single = SingleSample(stage)
+        -- switch at the top left, above the click layer
+        local switch = CreateFrame("Frame", nil, stage)
+        switch:SetFrameLevel(stage:GetFrameLevel() + 120)
+        switch:SetPoint("TOPLEFT", 8, -8)
+        switch:SetSize(1, 22)
+        local buttons, previous = {}, nil
+        for _, view in ipairs(UNIT_VIEWS) do
+            local b = CreateFrame("Button", nil, switch)
+            b:SetHeight(22)
+            b.bg = UI.Box(b)
+            b.text = UI.Text(b, 11, "CENTER")
+            b.text:SetPoint("CENTER", 0, -1)
+            b.text:SetText(L[view.label])
+            b:SetWidth(math.ceil(b.text:GetUnboundedStringWidth()) + 20)
+            if previous then b:SetPoint("LEFT", previous, "RIGHT", 4, 0) else b:SetPoint("LEFT") end
+            b.view = view.key
+            ns.SetScript(b, "OnClick", "OnClick SettingsPreview.lua:UnitView", function()
+                unitView = view.key
+                if stage.muiUpdate then stage.muiUpdate() end
+            end)
+            buttons[#buttons + 1] = b
+            previous = b
+        end
         -- big parts first: the small ones on top of them stay reachable
         for _, u in ipairs({ player, target }) do
+            local auraLabel = u.unit == "player" and L["Player"] or L["Target"]
             Part(u.health, L["Health bar"], L["Size of player and target"])
             Part(u.power, L["Power bar"], L["Power text"])
             Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"])
             Part(u.healthText, L["Health text"], L["Health text"])
             Part(u.powerText, L["Power text"], L["Power text"])
             Part(u.name, L["Name"], { L["Names"], L["Size of player and target"] })
-            Part(u.buffs.holder, L["Buffs"], nil, "unitauras")
-            Part(u.debuffs.holder, L["Debuffs"], nil, "unitauras")
+            Part(u.buffs.holder, L["Buffs"], auraLabel)
+            Part(u.debuffs.holder, L["Debuffs"], auraLabel)
         end
         Part(target.castbar, L["Cast bar"], L["Cast bar"])
         Part(target.castbar.Icon, L["Cast bar"], L["Cast bar"])
         Part(target.execute, L["Execute line"], L["Execute line"], nil, 3)
+        Part(single.name, L["Name"], L["Names"])
+        Part(single.bar, L["Health bar"], { L["Size of player and target"], L["Size of boss frames"] })
+        -- one hit per frame for the aura row (the label decides which row lights up)
+        for _, view in ipairs(UNIT_VIEWS) do
+            if single.rows[view.key] then Part(single.rows[view.key], L["Debuffs"], L[view.label]) end
+        end
         return function()
+            for _, b in ipairs(buttons) do
+                local on = b.view == unitView
+                b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
+                b.text:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
+            end
+            local pair = unitView == "pair"
+            player.frame:SetShown(pair)
+            target.frame:SetShown(pair)
+            single.holder:SetShown(not pair)
+            if not pair then return UpdateSingle(single, unitView, stage) end
             local width = ns.FrameWidth and ns.FrameWidth() or ns.Snap(235)
             local scale = ns.FRAME_SCALES and ns.FRAME_SCALES[ns.db.frameSize] or 1
             local height = ns.Snap(UF.health * scale)
             local above = UpdateUnitSample(player, width, height)
             local _, below = UpdateUnitSample(target, width, height)
-            -- the pair centred in the box (buff row on top to debuff row at the bottom)
-            local top = math.floor((boxHeight - (above + height + below)) / 2 + above + 0.5)
+            -- the pair centred in the box below the switch (buff row on top to debuff row at the bottom)
+            local SWITCH = 30
+            local top = math.floor((boxHeight - SWITCH - (above + height + below)) / 2 + SWITCH + above + 0.5)
             player.frame:ClearAllPoints()
             player.frame:SetPoint("TOPRIGHT", stage, "TOP", -UF_GAP / 2, -top)
             target.frame:ClearAllPoints()
