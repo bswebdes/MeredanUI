@@ -919,7 +919,7 @@ function ns.StyleAuraButton(element, button, options)
     -- item frame like action buttons and bags: bronze edge and dark band; on dispellable auras the
     -- (wider) edge takes the dispel colour
     local dispelBand = options and options.dispelBand
-    local edge, pad = dispelBand and 2 or 1, AURA_PAD
+    local edge, pad = (options and options.edge) or (dispelBand and 2 or 1), AURA_PAD -- edge: same icon size as neighbours
     local size = (element and element.size) or button:GetWidth() or 0
     if size > 0 and size <= 20 then pad = 1 end -- tiny group frame auras keep a usable icon
     local border
