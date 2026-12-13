@@ -1244,26 +1244,36 @@ ns:On("PLAYER_LOGIN", "Tooltip.lua:1227", function()
         Skin(tooltip)
         ns.HookScript(tooltip, "OnTooltipCleared", "OnTooltipCleared Tooltip.lua:1245", ResetBorder)
     end
+    -- Widget tooltips (delve affixes, scenario parts) use EmbeddedItemTooltip
+    if EmbeddedItemTooltip then
+        Skin(EmbeddedItemTooltip)
+        ns.HookScript(EmbeddedItemTooltip, "OnShow", "OnShow Tooltip.lua:Embedded", function(self)
+            if self.NineSlice then self.NineSlice:SetAlpha(0) end
+            -- the thin inner line keeps the bronze border colour unless reset (GameTooltip does it on
+            -- clear): it read as a second frame
+            SetBorderColor(self)
+        end)
+    end
     for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
-        ns.Hook("Hook Tooltip.lua:1248", tooltip, "AddLine", AfterOwnLines)
-        ns.Hook("Hook Tooltip.lua:1249", tooltip, "AddDoubleLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1258", tooltip, "AddLine", AfterOwnLines)
+        ns.Hook("Hook Tooltip.lua:1259", tooltip, "AddDoubleLine", AfterOwnLines)
     end
     -- SetText without a color = Blizzard's yellow default (calendar hints, many UI buttons): our text
     -- color instead. Explicit colors (item quality, titles) stay untouched.
-    ns.Hook("Hook Tooltip.lua:1253", GameTooltip, "SetText", function(self, _, r)
+    ns.Hook("Hook Tooltip.lua:1263", GameTooltip, "SetText", function(self, _, r)
         if issecretvalue and issecretvalue(r) then return end -- check first: even r == nil errors on a secret
         if r ~= nil then return end
         local line = _G[self:GetName() .. "TextLeft1"]
         if line then line:SetTextColor(unpack(ns.UI.TEXT)) end
     end)
-    ns.Hook("Hook Tooltip.lua:1259", "GameTooltip_SetDefaultAnchor", PlaceDefault)
-    ns.Hook("Hook Tooltip.lua:1260", "ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
+    ns.Hook("Hook Tooltip.lua:1269", "GameTooltip_SetDefaultAnchor", PlaceDefault)
+    ns.Hook("Hook Tooltip.lua:1270", "ContainerFrameItemButton_CalculateItemTooltipAnchors", PlaceItemTooltip)
     for _, shop in ipairs(GameTooltip.shoppingTooltips or { ShoppingTooltip1, ShoppingTooltip2 }) do
-        ns.Hook("Hook Tooltip.lua:1262", shop, "SetPoint", OnShoppingSetPoint)
+        ns.Hook("Hook Tooltip.lua:1272", shop, "SetPoint", OnShoppingSetPoint)
     end
     -- Blizzard recalculates its padding on show and for embedded item tooltips
-    ns.Hook("Hook Tooltip.lua:1265", "GameTooltip_CalculatePadding", ApplyPadding)
-    if ItemRefTooltip.ItemRefSetHyperlink then ns.Hook("Hook Tooltip.lua:1266", ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
+    ns.Hook("Hook Tooltip.lua:1275", "GameTooltip_CalculatePadding", ApplyPadding)
+    if ItemRefTooltip.ItemRefSetHyperlink then ns.Hook("Hook Tooltip.lua:1276", ItemRefTooltip, "ItemRefSetHyperlink", ApplyPadding) end
     SkinCompareHeader(ShoppingTooltip1)
     SkinCompareHeader(ShoppingTooltip2)
     ns.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
@@ -1277,6 +1287,6 @@ ns:On("PLAYER_LOGIN", "Tooltip.lua:1227", function()
 end)
 
 -- Also catch tooltips from load-on-demand Blizzard addons (collections, garrison ...)
-ns:On("ADDON_LOADED", "Tooltip.lua:1280", function(_, name)
+ns:On("ADDON_LOADED", "Tooltip.lua:1290", function(_, name)
     if ns.SkinExtraTooltips and name:find("^Blizzard_") then ns.SkinExtraTooltips() end
 end)
