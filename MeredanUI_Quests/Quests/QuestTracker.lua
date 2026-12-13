@@ -185,6 +185,10 @@ local function SkinLine(line)
     if line.Icon then
         ns.Hook("Hook QuestTracker.lua:186", line.Icon, "SetAtlas", FlatObjectiveIcon)
         FlatObjectiveIcon(line.Icon, line.Icon:GetAtlas())
+        -- Blizzard: TOPLEFT -10 (ObjectiveTrackerAnimLineTemplate); the text starts after the hidden dash,
+        -- which is narrower in the mUI font - the check touched the text
+        line.Icon:ClearAllPoints()
+        line.Icon:SetPoint("TOPLEFT", line, "TOPLEFT", -13, 2)
     end
     if line.CheckGlow then line.CheckGlow:SetTexture(nil) end -- glow on completion
 end
