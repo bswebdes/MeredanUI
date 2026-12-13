@@ -18,6 +18,7 @@ local hidden = CreateFrame("Frame")
 hidden:Hide()
 
 local window, list, searchBox, gold, repairButton, junkButton, emptyText
+local pluginBar -- bars of plugins (MeredanUI_API.AddMerchantFilter) under the search box
 local tabs = {}
 local cards = {}
 local view = "shop" -- "shop" or "buyback"
@@ -95,12 +96,12 @@ local function CardEnter(card)
     end
     GameTooltip:Show()
     UpdateCursor(card)
-    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:98", UpdateCursor) -- modifier/gold can change while hovering
+    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:99", UpdateCursor) -- modifier/gold can change while hovering
 end
 
 local function CardLeave(card)
     card.hover:Hide()
-    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:103", nil)
+    ns.SetOnUpdate(card, "OnUpdate Merchant.lua:104", nil)
     GameTooltip:Hide()
     ResetCursor()
 end
@@ -176,13 +177,13 @@ local function Card(i)
     card.sub:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", 10, 3)
     card.sub:SetPoint("RIGHT", card.priceText, "LEFT", -8, 0)
 
-    ns.SetScript(card, "OnEnter", "OnEnter Merchant.lua:179", CardEnter)
-    ns.SetScript(card, "OnLeave", "OnLeave Merchant.lua:180", CardLeave)
-    ns.SetScript(card, "OnClick", "OnClick Merchant.lua:181", CardClick)
-    ns.SetScript(card, "OnDragStart", "OnDragStart Merchant.lua:182", function(self)
+    ns.SetScript(card, "OnEnter", "OnEnter Merchant.lua:180", CardEnter)
+    ns.SetScript(card, "OnLeave", "OnLeave Merchant.lua:181", CardLeave)
+    ns.SetScript(card, "OnClick", "OnClick Merchant.lua:182", CardClick)
+    ns.SetScript(card, "OnDragStart", "OnDragStart Merchant.lua:183", function(self)
         if view == "shop" and self.index then PickupMerchantItem(self.index) end
     end)
-    ns.SetScript(card, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:185", SellCursorItem)
+    ns.SetScript(card, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:186", SellCursorItem)
     -- Shift-click: Blizzard's StackSplitFrame calls SplitStack
     card.SplitStack = function(self, amount)
         if amount and amount > 0 then Buy(self, amount) end
@@ -304,23 +305,75 @@ local function QueueItem(i)
     item.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     item.name:SetPoint("RIGHT", item.price, "LEFT", -6, 0)
     item.name:SetWordWrap(false)
-    ns.SetScript(item, "OnEnter", "OnEnter Merchant.lua:307", function(self)
+    ns.SetScript(item, "OnEnter", "OnEnter Merchant.lua:308", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:Show()
     end)
-    ns.SetScript(item, "OnLeave", "OnLeave Merchant.lua:313", function() GameTooltip:Hide() end)
+    ns.SetScript(item, "OnLeave", "OnLeave Merchant.lua:314", function() GameTooltip:Hide() end)
     queueBox.items[i] = item
     return item
 end
 
+-- Plugins (MeredanUI_API.AddMerchantFilter): their bars under the search box (shop page), their filters
+-- and the first sort on the shop entries. Returns the frame the next block hangs from.
+local function UpdatePluginBar()
+    local plugins = ns.merchantPlugins
+    if not (pluginBar and plugins and #plugins > 0) then return searchBox end
+    local y = 0
+    for _, entry in ipairs(plugins) do
+        if entry.bar then
+            if not entry.frame then
+                entry.frame = CreateFrame("Frame", nil, pluginBar)
+                entry.frame:SetPoint("LEFT")
+                entry.frame:SetPoint("RIGHT")
+                entry.height = tonumber(entry.bar(entry.frame)) or 24
+                entry.frame:SetHeight(entry.height)
+            end
+            local show = view == "shop" and (not entry.showBar or entry.showBar() ~= false)
+            entry.frame:SetShown(show)
+            if show then
+                entry.frame:SetPoint("TOP", pluginBar, "TOP", 0, -y)
+                y = y + entry.height + 6
+            end
+        end
+    end
+    pluginBar:SetHeight(math.max(y - 6, 1))
+    pluginBar:SetShown(y > 0)
+    return y > 0 and pluginBar or searchBox
+end
+
+local function PluginEntries(entries)
+    local plugins = ns.merchantPlugins
+    if not (plugins and #plugins > 0) then return entries end
+    local kept = {}
+    for _, entry in ipairs(entries) do
+        local keep = true
+        for _, plugin in ipairs(plugins) do
+            if plugin.filter and plugin.filter(entry) == false then keep = false break end
+        end
+        if keep then kept[#kept + 1] = entry end
+    end
+    for _, plugin in ipairs(plugins) do
+        if plugin.sort then
+            table.sort(kept, function(a, b) return plugin.sort(a, b) == true end)
+            break
+        end
+    end
+    return kept
+end
+
 local function UpdateQueueBox()
     local entries = view == "shop" and ns.CraftQueue and ns.CraftQueue.ForMerchant() or {}
+    local top = UpdatePluginBar()
     queueBox.entries = entries
     queueBox:SetShown(#entries > 0)
+    queueBox:ClearAllPoints()
+    queueBox:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -14)
+    queueBox:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, -14)
     list:ClearAllPoints()
-    list:SetPoint("TOPLEFT", #entries > 0 and queueBox or searchBox, "BOTTOMLEFT", 0, -14)
+    list:SetPoint("TOPLEFT", #entries > 0 and queueBox or top, "BOTTOMLEFT", 0, -14)
     list:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 64)
     if #entries == 0 then return end
     local width = (WIDTH - 2 * PAD - 2 * 10 - CARD_GAP) / 2
@@ -359,7 +412,7 @@ local function Layout()
     UpdateTabs()
     UpdateQueueBox()
     local query = searchBox:GetText():lower()
-    local entries = view == "shop" and ShopEntries(query) or BuybackEntries(query)
+    local entries = view == "shop" and PluginEntries(ShopEntries(query)) or BuybackEntries(query)
     local width = (WIDTH - 2 * PAD - CARD_GAP) / 2
     for i, entry in ipairs(entries) do
         local card = Card(i)
@@ -385,11 +438,12 @@ local pending
 local function Refresh()
     if not (window and window:IsShown()) or pending then return end
     pending = true
-    ns.After("Timer Merchant.lua:388", 0.05, function()
+    ns.After("Timer Merchant.lua:441", 0.05, function()
         pending = false
         Layout()
     end)
 end
+ns.RefreshMerchant = Refresh -- plugins (MeredanUI_API.RefreshMerchant)
 
 -- Footer button with icon, label and extra text (cost/count)
 local function FooterButton(icon, label, onClick)
@@ -407,13 +461,13 @@ local function FooterButton(icon, label, onClick)
     button.label:SetText(label)
     button.extra = UI.Text(button, 12, "LEFT", UI.MUTED)
     button.extra:SetPoint("LEFT", button.label, "RIGHT", 8, 0)
-    ns.SetScript(button, "OnEnter", "OnEnter Merchant.lua:410", function(self) self.muiBevel("hover") end)
-    ns.SetScript(button, "OnLeave", "OnLeave Merchant.lua:411", function(self) self.muiBevel("normal") end)
-    ns.SetScript(button, "OnClick", "OnClick Merchant.lua:412", onClick)
+    ns.SetScript(button, "OnEnter", "OnEnter Merchant.lua:464", function(self) self.muiBevel("hover") end)
+    ns.SetScript(button, "OnLeave", "OnLeave Merchant.lua:465", function(self) self.muiBevel("normal") end)
+    ns.SetScript(button, "OnClick", "OnClick Merchant.lua:466", onClick)
     function button:Fit()
         self:SetWidth(6 + 18 + 8 + self.label:GetUnboundedStringWidth() + 8 + self.extra:GetUnboundedStringWidth() + 12)
     end
-    ns.Hook("Hook Merchant.lua:416", button.extra, "SetText", function() button:Fit() end)
+    ns.Hook("Hook Merchant.lua:470", button.extra, "SetText", function() button:Fit() end)
     button:Fit()
     return button
 end
@@ -424,8 +478,8 @@ local function CreateWindow()
     window = ns.CreateNpcWindow("MeredanUIMerchant", WIDTH, ns.NPC_HEIGHT, "merchant")
     ns.WatchBlizzardFrame(window, function() return MerchantFrame end)
     -- Dropping an item on the window sells it (like Blizzard)
-    ns.SetScript(window, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:427", SellCursorItem)
-    ns.SetScript(window, "OnMouseUp", "OnMouseUp Merchant.lua:428", SellCursorItem)
+    ns.SetScript(window, "OnReceiveDrag", "OnReceiveDrag Merchant.lua:481", SellCursorItem)
+    ns.SetScript(window, "OnMouseUp", "OnMouseUp Merchant.lua:482", SellCursorItem)
 
     -- Tabs below the header
     local previous
@@ -455,11 +509,16 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 10, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Merchant.lua:458", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Merchant.lua:512", function(self)
         hint:SetShown(self:GetText() == "")
         Layout()
     end)
 
+    pluginBar = CreateFrame("Frame", nil, window)
+    pluginBar:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -10)
+    pluginBar:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -10)
+    pluginBar:SetHeight(1)
+    pluginBar:Hide()
     queueBox = CreateFrame("Frame", nil, window)
     queueBox:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -14)
     queueBox:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -14)
@@ -505,14 +564,14 @@ local function CreateWindow()
     gold = UI.Text(window, 13, "RIGHT")
     gold:SetPoint("BOTTOMRIGHT", -PAD, 22)
 
-    ns.HookScript(window, "OnShow", "OnShow Merchant.lua:508", function()
+    ns.HookScript(window, "OnShow", "OnShow Merchant.lua:567", function()
         view = "shop"
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
         list:ScrollToTop()
         Layout()
         if ns.OpenBagWindow then ns.OpenBagWindow(window) end -- bags open along, like Blizzard
     end)
-    ns.HookScript(window, "OnHide", "OnHide Merchant.lua:515", function()
+    ns.HookScript(window, "OnHide", "OnHide Merchant.lua:574", function()
         searchBox:SetText("")
         searchBox:ClearFocus()
         -- Only close a split frame we opened: its OnHide would otherwise run in our (tainted) code and
@@ -527,19 +586,19 @@ local function CreateWindow()
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Merchant.lua:530", function()
+ns:On("PLAYER_LOGIN", "Merchant.lua:589", function()
     if not Enabled() or not MerchantFrame then return end
     CreateWindow()
     -- Park Blizzard's frame invisibly (IsShown must stay true or Blizzard closes the merchant)
     MerchantFrame:SetParent(hidden)
 
-    ns:On("MERCHANT_SHOW", "Merchant.lua:536", function()
+    ns:On("MERCHANT_SHOW", "Merchant.lua:595", function()
         window:SetNpc("npc")
         window:Show()
     end)
-    ns:On("MERCHANT_CLOSED", "Merchant.lua:540", function() window:Hide() end)
+    ns:On("MERCHANT_CLOSED", "Merchant.lua:599", function() window:Hide() end)
     for _, event in ipairs({ "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "GET_ITEM_INFO_RECEIVED", "PLAYER_MONEY",
         "UPDATE_INVENTORY_DURABILITY", "BAG_UPDATE_DELAYED", "CURRENCY_DISPLAY_UPDATE" }) do
-        ns:On(event, "Merchant.lua:543", Refresh)
+        ns:On(event, "Merchant.lua:602", Refresh)
     end
 end)

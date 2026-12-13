@@ -14,7 +14,7 @@
 local _, ns = ...
 local L = ns.L
 
-local API = { VERSION = 3 } -- 2: SetTalentTooltipHandler; 3: style helpers (Snap, PixelSize, AddBorder, SetIcon, IconMarkup, Icons3D, WindowFrameReach, more colours)
+local API = { VERSION = 3 } -- 2: SetTalentTooltipHandler; 3: style helpers, Hook/HookScript/After, SetTemporaryCVar, item button decorations, merchant filters, unit frames, action buttons, nameplate info, ToastShown, chat anchor
 _G.MeredanUI_API = API
 
 local plugins, order = {}, {}
@@ -241,7 +241,10 @@ end
 --                  the UI instead
 --   LayoutChanged  the screen layout or the screen size changed; mUI placed its frames again
 --                  (fn(layoutID)). Out of combat only: in combat it comes once combat ends.
-local EVENTS = { StyleChanged = true, LayoutChanged = true }
+--   ToastShown     (API 3) a toast just showed (fn(toast)): toast.kind ("roll" for roll results,
+--                  else "other"), toast.title, toast.seen (the mouse was over it), toast:StartTimer()
+--                  (starts its close countdown now), toast.frame (the frame - look, don't rebuild)
+local EVENTS = { StyleChanged = true, LayoutChanged = true, ToastShown = true }
 local listeners = {}
 
 -- (API 2) Call fn when something in mUI changes: "StyleChanged" or "LayoutChanged".
@@ -311,10 +314,12 @@ end
 
 -- Nameplate widgets -------------------------------------------------------------------------------
 -- An own display on mUI's enemy and friendly nameplates. def = { key, position = "BELOW" (default),
--- "LEFT" or "RIGHT", create = function(widget), update = function(widget, unit) }. mUI gives each
+-- "LEFT" or "RIGHT", create = function(widget), update = function(widget, unit, info) }. mUI gives each
 -- plate an empty frame per widget (widget): create builds your parts in it once per plate (plates are
 -- reused), update runs whenever a plate shows up and when you call UpdateNameplateWidgets. Hide the
--- widget in update where it doesn't fit (friendly units, for example). WoW Forever hides some unit
+-- widget in update where it doesn't fit (friendly units, for example). (API 3) info = { friendly
+-- (the plate shows a friendly unit), forces (the Mythic+ forces text below the bar is shown: BELOW
+-- shares its row), health (the plate's health bar, for anchoring) }. WoW Forever hides some unit
 -- values from addons: check issecretvalue before you compare or calculate.
 ns.pluginNameplateWidgets = {}
 local NAMEPLATE_POSITIONS = { BELOW = true, LEFT = true, RIGHT = true }
@@ -384,6 +389,94 @@ function API.Icons3D() return ns.Icons3D() end
 -- (SetClampRectInsets) and to neighbours
 function API.WindowFrameReach() return ns.WindowFrameReach() end
 
+-- Hooks, timers, settings (API 3) ---------------------------------------------------------------
+-- Like hooksecurefunc / HookScript / C_Timer.After, but an error in fn comes as one chat note naming
+-- the plugin (instead of a Lua error on every call), and mUI's stutter recorder counts the time.
+function API.Hook(target, method, fn)
+    if type(target) == "string" then -- global function: Hook("FunctionName", fn)
+        Check(method, "function", "Hook: function expected")
+        return ns.Hook("Plugin hook " .. target, target, Safe("hook " .. target, method))
+    end
+    Check(method, "string", "Hook: method name expected")
+    Check(fn, "function", "Hook: function expected")
+    return ns.Hook("Plugin hook " .. method, target, method, Safe("hook " .. method, fn))
+end
+function API.HookScript(frame, script, fn)
+    Check(script, "string", "HookScript: script name expected")
+    Check(fn, "function", "HookScript: function expected")
+    return ns.HookScript(frame, script, "Plugin " .. script, Safe("script " .. script, fn))
+end
+function API.After(seconds, fn)
+    Check(fn, "function", "After: function expected")
+    return ns.After("Plugin timer", seconds or 0, Safe("timer", fn))
+end
+-- A Blizzard setting (CVar) only while the plugin wants it: value = the temporary value, nil = back to
+-- the player's own. The player's value is restored when mUI is switched off or the setting dropped.
+function API.SetTemporaryCVar(name, value)
+    Check(name, "string", "SetTemporaryCVar: CVar name expected")
+    return ns.LookCVar(name, value ~= nil and tostring(value) or nil)
+end
+
+-- Item buttons in mUI's bag, bank and guild bank windows (API 3) -------------------------------
+-- fn(button, item) runs for every slot each time mUI draws it; item = { itemID, link, quality, count,
+-- bag, slot, where = "bags", "bank" or "guildbank" } or nil for an empty slot (hide your parts then).
+-- Hang your own parts on the button once (button.myThing = ...); the button stays mUI's.
+ns.itemButtonDecorators = {}
+function API.AddItemButtonDecoration(fn)
+    Check(fn, "function", "AddItemButtonDecoration: function expected")
+    ns.itemButtonDecorators[#ns.itemButtonDecorators + 1] = Safe("item button", fn)
+    API.RefreshItemButtons()
+end
+-- Draw the slots again after your data changed (also redraws the bag badges)
+function API.RefreshItemButtons() API.RefreshBagBadges() end
+
+-- Merchant window (API 3) -----------------------------------------------------------------------
+-- def = { key, filter = function(item) -> false hides it, sort = function(a, b) -> a first,
+--         bar = function(parent) builds an own bar once (returns its height), showBar = function() }
+-- item = { index (merchant index: GetMerchantItemInfo/BuyMerchantItem), link, name, price, count,
+--          quality, usable }. The bar sits under the search box while showBar() is true. Cards, buying
+-- and tooltips stay mUI's. Only the shop page uses filters; sort: the first plugin with one wins.
+ns.merchantPlugins = {}
+function API.AddMerchantFilter(def)
+    Check(def, "table", "AddMerchantFilter: table expected")
+    Check(def.key, "string", "AddMerchantFilter: key missing")
+    local entry = { key = def.key,
+        filter = type(def.filter) == "function" and Safe("merchant filter " .. def.key, def.filter) or nil,
+        sort = type(def.sort) == "function" and Safe("merchant sort " .. def.key, def.sort) or nil,
+        bar = type(def.bar) == "function" and Safe("merchant bar " .. def.key, def.bar) or nil,
+        showBar = type(def.showBar) == "function" and Safe("merchant bar " .. def.key, def.showBar) or nil }
+    for i, old in ipairs(ns.merchantPlugins) do
+        if old.key == entry.key then table.remove(ns.merchantPlugins, i) break end
+    end
+    ns.merchantPlugins[#ns.merchantPlugins + 1] = entry
+    API.RefreshMerchant()
+end
+function API.RefreshMerchant() if ns.RefreshMerchant then ns.RefreshMerchant() end end
+
+-- Frames of mUI (API 3) ----------------------------------------------------------------------------
+-- mUI's unit frame for a unit: "player", "target", "targettarget", "pet", "focus", "boss1".."boss5",
+-- "arena1".."arena5", or nil (module off, frame not built). Hang own parts on it; don't move or resize it.
+function API.GetUnitFrame(unit)
+    for _, list in ipairs({ ns.frames, ns.smallFrames, ns.sideFrames }) do
+        if type(list) == "table" and list[unit] then return list[unit] end
+    end
+end
+-- mUI's action buttons (LibActionButton), in bar order; nil-free list. Names: ACTION_BUTTON_PREFIX ..
+-- bar .. "Button" .. slot (e.g. MeredanUIBar1Button1) - what bar addons like ManaRise ask for.
+API.ACTION_BUTTON_PREFIX = "MeredanUIBar"
+function API.GetActionButtons()
+    local list = {}
+    for bar = 1, 10 do
+        for slot = 1, 12 do
+            local button = _G[API.ACTION_BUTTON_PREFIX .. bar .. "Button" .. slot]
+            if button then list[#list + 1] = button end
+        end
+    end
+    return list
+end
+-- The frame mUI's chat sits in (its position and size); nil while the chat module is off
+function API.GetChatAnchor() return _G.MeredanUIChatAnchor end
+
 -- Registration ------------------------------------------------------------------------------------
 
 -- one frame after login: mUI's modules build their frames at login too (after the base)
@@ -391,7 +484,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:394", 0, function()
+    ns.After("Timer Plugins.lua:487", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -472,7 +565,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:475", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:568", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)
