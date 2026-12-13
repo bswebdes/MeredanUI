@@ -449,19 +449,26 @@ local function PlateRing(frame, inset, r, g, b)
     right:SetPoint("TOPRIGHT", -inset, -inset) right:SetPoint("BOTTOMRIGHT", -inset, inset) right:SetWidth(px)
 end
 
--- Mythic+ block -------------------------------------------------------------------------------
+-- Mythic+ header ------------------------------------------------------------------------------
 --
--- Canvas draft "M1 neu" (13.12.): iron plate like the dungeon header.
---   +--------------------------------+
---   | The Dark Path            [+12] |  <- dungeon name, key level on the bronze plate
---   | 24:13              of 33:00    |  <- elapsed time large, limit
---   |                  +2 2:11 left  |  <- next chest still reachable
---   | [##############|######|-----]  |  <- elapsed, marks where +3 (60 %) and +2 (80 %) run out
---   | [#][#][#]        Deaths 3 (-15s) |
---   +--------------------------------+
--- Blizzard's block stays 87 high (its layout reads the height - changing it from here would taint the
--- tracker and lock quest items), so enemy forces stay Blizzard's bar below. Blizzard's own level,
--- time, bar and death texts are hidden; ours read the same data. Also used by the demo (block.muiDemo).
+-- Canvas draft "M1 neu" (13.12.). Blizzard reserves three parts for a key: the section header (the
+-- dungeon name), the timer block (fixed 87 high - its height is a Lua field the layout reads, so
+-- changing it would taint the tracker and lock quest items) and the objectives (bosses, enemy forces).
+-- In a key these three are only made invisible - their space stays - and our own panel lies on top,
+-- from the header's top to the objectives' bottom:
+--   +----------------------------------+
+--   | Nalorakk's Den             [+12] |  <- name, key level on a square bronze plate
+--   | 24:13  of 33:00                  |  <- elapsed (large), limit
+--   |        +2 2:11 left              |     next chest still reachable
+--   | [##########|#####|------]        |  <- elapsed; marks where +3 / +2 run out
+--   |            +3    +2              |
+--   | Enemies                   64 %   |
+--   | [#############--------]          |
+--   | [#][#][#]       Deaths 3 (-15s)  |
+--   | -------------------------------- |
+--   | [x] Boss one             8:42    |  <- one row per boss, kill time
+--   +----------------------------------+
+-- The demo (settings preview) uses the same panel with fixed values.
 local MPLUS_TIERS = { -- share of time left -> color
     { 0.4, { 0.557, 0.796, 0.706 } }, -- +3: Surf Green
     { 0.2, { 0.95, 0.8, 0.3 } },      -- +2
@@ -469,89 +476,12 @@ local MPLUS_TIERS = { -- share of time left -> color
     { 0, { 0.9, 0.25, 0.25 } },       -- out of time
 }
 local CHESTS = { { 3, 0.4 }, { 2, 0.2 } } -- chest, share of the time that must be left
-local AFFIX_SIZE = 16
 local PLATE_TEXT = { 0.91, 0.83, 0.66 }
+local FORCES_COLOR = { 0.70, 0.60, 0.45 }
+local MP_PAD, MP_BOSS_ROW = 10, 15
+local MP_BOSSES_TOP = 143 -- first boss row (from the panel top)
 local function Hex(color) return ("|cff%02x%02x%02x"):format(color[1] * 255, color[2] * 255, color[3] * 255) end
 local function Display() return ns.DisplayFont and ns.DisplayFont() or (ns.DEFAULT_FONT or ns.STYLE.font) end
-
--- name, level, deaths, seconds lost (demo: fixed values)
-local function MplusInfo(block)
-    if block.muiDemo then
-        local d = block.muiDemo
-        return d.name, d.level, d.deaths, d.lost
-    end
-    local mapID = ns.Plain(C_ChallengeMode.GetActiveChallengeMapID())
-    local name = mapID and ns.Plain((C_ChallengeMode.GetMapUIInfo(mapID)))
-    local level = ns.Plain((C_ChallengeMode.GetActiveKeystoneInfo()))
-    local deaths, lost = C_ChallengeMode.GetDeathCount()
-    return name, level, ns.Plain(deaths), ns.Plain(lost)
-end
-
--- after every Blizzard update (each second): times, bar, next chest, deaths
-local function UpdateTimer(block, elapsed, timeLimit)
-    if not (block.muiTime and ns.Readable(elapsed) and ns.Readable(timeLimit) and elapsed and timeLimit and timeLimit > 0) then return end
-    local name, level, deaths, lost = MplusInfo(block)
-    block.muiName:SetText(name or "")
-    block.muiLevel:SetText(level and ("+" .. level) or "")
-    local timeLeft = math.max(0, timeLimit - elapsed)
-    local share = timeLeft / timeLimit
-    local color = MPLUS_TIERS[#MPLUS_TIERS][2]
-    for _, tier in ipairs(MPLUS_TIERS) do
-        if share >= tier[1] then color = tier[2] break end
-    end
-    block.muiBar:SetMinMaxValues(0, timeLimit)
-    block.muiBar:SetValue(math.min(elapsed, timeLimit))
-    block.muiBar:SetStatusBarColor(unpack(color))
-    block.muiTime:SetText(SecondsToClock(elapsed))
-    block.muiTime:SetTextColor(unpack(timeLeft > 0 and ns.UI.TEXT or MPLUS_TIERS[#MPLUS_TIERS][2]))
-    block.muiLimit:SetText(L["of %s"]:format(SecondsToClock(timeLimit)))
-    local chest = ""
-    if ns.db.mplusChests ~= false then
-        for i, c in ipairs(CHESTS) do
-            local left = timeLeft - c[2] * timeLimit
-            if left > 0 then
-                chest = Hex(MPLUS_TIERS[i][2]) .. L["+%d: %s left"]:format(c[1], SecondsToClock(left)) .. "|r"
-                break
-            end
-        end
-    end
-    block.muiChests:SetText(chest)
-    if deaths and deaths > 0 then
-        local text = ("|cff999890%s|r %d"):format(L["Deaths"], deaths)
-        if lost and lost > 0 then text = text .. (" |cff999890(-%ds)|r"):format(lost) end
-        block.muiDeaths:SetText(text)
-    else
-        block.muiDeaths:SetText("")
-    end
-end
-
--- affixes bottom left in key order
-local function LayoutAffixes(block, frames)
-    local previous
-    for i = 1, #frames do
-        local affix = frames[i]
-        if not affix.muiSkinned then
-            affix.muiSkinned = true
-            if affix.Border then affix.Border:SetAlpha(0) end
-            affix.Portrait:ClearAllPoints()
-            affix.Portrait:SetAllPoints()
-            affix.Portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            ns.AddBorder(affix, true)
-            -- tooltip at the cursor (Blizzard anchors it to the right)
-            ns.HookScript(affix, "OnEnter", "OnEnter QuestTracker.lua:541", function()
-                if GameTooltip:IsOwned(affix) then GameTooltip:SetAnchorType("ANCHOR_CURSOR") end
-            end)
-        end
-        affix:SetSize(AFFIX_SIZE, AFFIX_SIZE)
-        affix:ClearAllPoints()
-        if previous then
-            affix:SetPoint("LEFT", previous, "RIGHT", ns.Snap(4), 0)
-        else
-            affix:SetPoint("BOTTOMLEFT", block.muiPanel, "BOTTOMLEFT", ns.Snap(10), ns.Snap(6))
-        end
-        previous = affix
-    end
-end
 
 local function Text(parent, size, display, justify)
     local text = parent:CreateFontString(nil, "OVERLAY")
@@ -562,34 +492,28 @@ local function Text(parent, size, display, justify)
     return text
 end
 
--- header: the scenario module header - the panel is as wide as it (flush with the rest of the
--- tracker instead of Blizzard's narrower block)
-local function SkinChallengeBlock(block, header)
-    if not block or block.muiSkinned then return end
-    block.muiSkinned = true
-    -- hide Blizzard's art (background, border) and the parts we draw ourselves
-    for _, region in ipairs({ block:GetRegions() }) do
-        if region:IsObjectType("Texture") then region:SetAlpha(0) end
-    end
-    if block.Level then block.Level:SetAlpha(0) end
-    if block.TimeLeft then block.TimeLeft:SetAlpha(0) end
-    if block.StatusBar then block.StatusBar:SetAlpha(0) end
-    local panel = CreateFrame("Frame", nil, block)
-    -- height stays Blizzard's block (the tracker layout reads it), width matches the header
-    panel:SetPoint("TOP", block, "TOP", 0, -ns.Snap(2))
-    panel:SetPoint("BOTTOM", block, "BOTTOM", 0, ns.Snap(2))
-    panel:SetPoint("LEFT", header or block, "LEFT", ns.Snap(4), 0)
-    panel:SetPoint("RIGHT", header or block, "RIGHT", -ns.Snap(4), 0)
-    panel:SetFrameLevel(math.max(block:GetFrameLevel() - 1, 0))
-    local fill = Line(panel, "BACKGROUND", 1, 0.086, 0.075, 0.059, 1)
-    fill:SetAllPoints()
-    ns.AddDeepShell(panel, ns.Snap(2))
-    block.muiPanel = panel
+local function FlatBar(parent, color)
+    local bar = CreateFrame("StatusBar", nil, parent)
+    bar:SetHeight(ns.Snap(7))
+    bar:SetStatusBarTexture(ns.STYLE.barTexture)
+    bar:SetStatusBarColor(unpack(color))
+    local back = bar:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(0.04, 0.042, 0.046, 1)
+    ns.AddBorder(bar)
+    return bar
+end
 
-    -- level plate top right
-    local plate = CreateFrame("Frame", nil, panel)
-    plate:SetSize(ns.Snap(34), ns.Snap(34)) -- square like the delve tier plate (draft M1 neu)
-    plate:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(8), -ns.Snap(7))
+local function BuildMplusPanel(parent)
+    local p = CreateFrame("Frame", nil, parent)
+    local fill = Line(p, "BACKGROUND", 1, 0.086, 0.075, 0.059, 1)
+    fill:SetAllPoints()
+    ns.AddDeepShell(p, ns.Snap(2))
+    local pad = ns.Snap(MP_PAD)
+
+    local plate = CreateFrame("Frame", nil, p)
+    plate:SetSize(ns.Snap(36), ns.Snap(36))
+    plate:SetPoint("TOPRIGHT", p, "TOPRIGHT", -ns.Snap(9), -ns.Snap(8))
     local plateFill = plate:CreateTexture(nil, "BACKGROUND")
     plateFill:SetAllPoints()
     plateFill:SetColorTexture(1, 1, 1, 1)
@@ -597,57 +521,183 @@ local function SkinChallengeBlock(block, header)
     PlateRing(plate, 0, 0, 0, 0)
     PlateRing(plate, ns.Snap(1), 0.38, 0.29, 0.18)
     PlateRing(plate, ns.Snap(2), 0.54, 0.42, 0.27)
-    block.muiLevel = Text(plate, 15, true, "CENTER")
-    block.muiLevel:SetTextColor(unpack(PLATE_TEXT))
-    block.muiLevel:SetPoint("CENTER", plate, "CENTER", 0, 0)
+    p.level = Text(plate, 16, true, "CENTER")
+    p.level:SetTextColor(unpack(PLATE_TEXT))
+    p.level:SetPoint("CENTER", plate, "CENTER", 0, 0)
 
-    block.muiName = Text(panel, 13, true)
-    block.muiName:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(7))
-    block.muiName:SetPoint("RIGHT", plate, "LEFT", -ns.Snap(6), 0)
-    block.muiName:SetWordWrap(false)
+    p.name = Text(p, 14, true)
+    p.name:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(9))
+    p.name:SetPoint("RIGHT", plate, "LEFT", -ns.Snap(8), 0)
+    p.name:SetWordWrap(false)
 
-    block.muiTime = Text(panel, 24, true)
-    block.muiTime:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(21))
-    -- limit and next chest right of the large time (the plate takes the top right corner)
-    block.muiLimit = Text(panel, 10, false, "LEFT")
-    block.muiLimit:SetTextColor(unpack(ns.UI.MUTED))
-    block.muiLimit:SetPoint("TOPLEFT", block.muiTime, "TOPRIGHT", ns.Snap(8), -ns.Snap(4))
-    block.muiChests = Text(panel, 10, false, "LEFT")
-    block.muiChests:SetPoint("TOPLEFT", block.muiLimit, "BOTTOMLEFT", 0, -ns.Snap(3))
+    p.time = Text(p, 28, true)
+    p.time:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(28))
+    p.limit = Text(p, 11)
+    p.limit:SetTextColor(unpack(ns.UI.MUTED))
+    p.limit:SetPoint("TOPLEFT", p.time, "TOPRIGHT", ns.Snap(8), -ns.Snap(3))
+    p.chest = Text(p, 11)
+    p.chest:SetPoint("TOPLEFT", p.limit, "BOTTOMLEFT", 0, -ns.Snap(3))
 
-    -- own timer bar: elapsed fills from the left, marks where +3 / +2 run out
-    local bar = CreateFrame("StatusBar", nil, panel)
-    bar:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(50))
-    bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(10), -ns.Snap(50))
-    bar:SetHeight(ns.Snap(7))
-    bar:SetStatusBarTexture(ns.STYLE.barTexture)
-    bar:SetStatusBarColor(unpack(ns.UI.ACCENT))
-    local back = bar:CreateTexture(nil, "BACKGROUND")
-    back:SetAllPoints()
-    back:SetColorTexture(0.04, 0.042, 0.046, 1)
-    ns.AddBorder(bar)
+    p.bar = FlatBar(p, ns.UI.ACCENT)
+    p.bar:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(66))
+    p.bar:SetPoint("TOPRIGHT", p, "TOPRIGHT", -pad, -ns.Snap(66))
     for _, c in ipairs(CHESTS) do
         local share = 1 - c[2]
-        local mark = bar:CreateTexture(nil, "OVERLAY")
+        local mark = p.bar:CreateTexture(nil, "OVERLAY")
         mark:SetColorTexture(unpack(PLATE_TEXT))
         mark:SetWidth(ns.Snap(1))
-        mark:SetPoint("TOP", bar, "TOP", 0, ns.Snap(2))
-        mark:SetPoint("BOTTOM", bar, "BOTTOM", 0, -ns.Snap(2))
-        mark:SetPoint("LEFT", bar, "LEFT", bar:GetWidth() * share, 0)
-        ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged QuestTracker.lua:mark", function(self) mark:SetPoint("LEFT", self, "LEFT", self:GetWidth() * share, 0) end)
+        mark:SetPoint("TOP", p.bar, "TOP", 0, ns.Snap(3))
+        mark:SetPoint("BOTTOM", p.bar, "BOTTOM", 0, -ns.Snap(3))
+        local label = Text(p, 9, false, "CENTER")
+        label:SetTextColor(unpack(FORCES_COLOR))
+        label:SetText("+" .. c[1])
+        local function Place(bar)
+            mark:SetPoint("LEFT", bar, "LEFT", bar:GetWidth() * share, 0)
+            label:SetPoint("TOP", bar, "BOTTOMLEFT", bar:GetWidth() * share, -ns.Snap(4))
+        end
+        Place(p.bar)
+        ns.HookScript(p.bar, "OnSizeChanged", "OnSizeChanged QuestTracker.lua:mplusMark", Place)
     end
-    block.muiBar = bar
 
-    -- deaths bottom right; Blizzard's death frame (tooltip with the details) lies invisibly on top
-    block.muiDeaths = Text(panel, 11, false, "RIGHT")
-    block.muiDeaths:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ns.Snap(10), ns.Snap(8))
-    local death = block.DeathCount
-    if death then
-        if death.Icon then death.Icon:SetAlpha(0) end
-        if death.Count then death.Count:SetAlpha(0) end
-        death:ClearAllPoints()
-        death:SetPoint("BOTTOMRIGHT", block.muiDeaths, "BOTTOMRIGHT", 0, -ns.Snap(2))
+    p.forcesLabel = Text(p, 11)
+    p.forcesLabel:SetTextColor(unpack(ns.UI.MUTED))
+    p.forcesLabel:SetText(L["Enemies"])
+    p.forcesLabel:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(90))
+    p.forcesValue = Text(p, 11, false, "RIGHT")
+    p.forcesValue:SetPoint("TOPRIGHT", p, "TOPRIGHT", -pad, -ns.Snap(90))
+    p.forces = FlatBar(p, FORCES_COLOR)
+    p.forces:SetMinMaxValues(0, 100)
+    p.forces:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(104))
+    p.forces:SetPoint("TOPRIGHT", p, "TOPRIGHT", -pad, -ns.Snap(104))
+
+    p.affixes = {}
+    p.deaths = Text(p, 11, false, "RIGHT")
+    p.deaths:SetPoint("TOPRIGHT", p, "TOPRIGHT", -pad, -ns.Snap(121))
+
+    local dark = Line(p, "ARTWORK", 1, 0, 0, 0, 0.9)
+    dark:SetPoint("TOPLEFT", p, "TOPLEFT", pad, -ns.Snap(137))
+    dark:SetPoint("TOPRIGHT", p, "TOPRIGHT", -pad, -ns.Snap(137))
+    dark:SetHeight(ns.Snap(1))
+    local lit = Line(p, "ARTWORK", 1, 0.23, 0.23, 0.24, 1)
+    lit:SetPoint("TOPLEFT", dark, "BOTTOMLEFT")
+    lit:SetPoint("TOPRIGHT", dark, "BOTTOMRIGHT")
+    lit:SetHeight(ns.Snap(1))
+
+    p.bosses = {}
+    return p
+end
+
+local function AffixIcon(p, i)
+    local icon = p.affixes[i]
+    if icon then return icon end
+    icon = CreateFrame("Frame", nil, p)
+    icon:SetSize(ns.Snap(18), ns.Snap(18))
+    icon:SetPoint("TOPLEFT", p, "TOPLEFT", ns.Snap(MP_PAD) + (i - 1) * ns.Snap(22), -ns.Snap(117))
+    icon.tex = icon:CreateTexture(nil, "ARTWORK")
+    icon.tex:SetAllPoints()
+    icon.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    ns.AddBorder(icon, true)
+    icon:EnableMouse(true)
+    ns.SetScript(icon, "OnEnter", "OnEnter QuestTracker.lua:mplusAffix", function(self)
+        if not self.affixID then return end
+        local name, description = C_ChallengeMode.GetAffixInfo(self.affixID)
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:SetText(name or "")
+        if description then GameTooltip:AddLine(description, 1, 1, 1, true) end
+        GameTooltip:Show()
+    end)
+    ns.SetScript(icon, "OnLeave", "OnLeave QuestTracker.lua:mplusAffix", GameTooltip_Hide)
+    p.affixes[i] = icon
+    return icon
+end
+
+local function BossRow(p, i)
+    local row = p.bosses[i]
+    if row then return row end
+    row = CreateFrame("Frame", nil, p)
+    row:SetHeight(ns.Snap(MP_BOSS_ROW))
+    row:SetPoint("TOPLEFT", p, "TOPLEFT", ns.Snap(MP_PAD), -ns.Snap(MP_BOSSES_TOP) - (i - 1) * ns.Snap(MP_BOSS_ROW))
+    row:SetPoint("RIGHT", p, "RIGHT", -ns.Snap(MP_PAD), 0)
+    row.pip = CreateFrame("Frame", nil, row)
+    row.pip:SetSize(ns.Snap(9), ns.Snap(9))
+    row.pip:SetPoint("LEFT")
+    row.pip.fill = row.pip:CreateTexture(nil, "ARTWORK")
+    row.pip.fill:SetAllPoints()
+    for _, edge in ipairs(ns.AddBorder(row.pip, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
+    row.time = Text(row, 11, false, "RIGHT")
+    row.time:SetPoint("RIGHT")
+    row.name = Text(row, 11)
+    row.name:SetPoint("LEFT", row.pip, "RIGHT", ns.Snap(6), 0)
+    row.name:SetPoint("RIGHT", row.time, "LEFT", -ns.Snap(6), 0)
+    row.name:SetWordWrap(false)
+    p.bosses[i] = row
+    return row
+end
+
+-- data = { name, level, elapsed, limit, deaths, lost, forces (percent), forcesText, affixes = { ids },
+--          bosses = { { name, done, time } } }
+local function UpdateMplusPanel(p, d)
+    p.name:SetText(d.name or "")
+    p.level:SetText(d.level and ("+" .. d.level) or "")
+    local elapsed, limit = d.elapsed or 0, d.limit or 0
+    if limit > 0 then
+        local timeLeft = math.max(0, limit - elapsed)
+        local share = timeLeft / limit
+        local color = MPLUS_TIERS[#MPLUS_TIERS][2]
+        for _, tier in ipairs(MPLUS_TIERS) do
+            if share >= tier[1] then color = tier[2] break end
+        end
+        p.bar:SetMinMaxValues(0, limit)
+        p.bar:SetValue(math.min(elapsed, limit))
+        p.bar:SetStatusBarColor(unpack(color))
+        p.time:SetText(SecondsToClock(elapsed))
+        p.time:SetTextColor(unpack(timeLeft > 0 and ns.UI.TEXT or MPLUS_TIERS[#MPLUS_TIERS][2]))
+        p.limit:SetText(L["of %s"]:format(SecondsToClock(limit)))
+        local chest = ""
+        if ns.db.mplusChests ~= false then
+            for i, c in ipairs(CHESTS) do
+                local left = timeLeft - c[2] * limit
+                if left > 0 then
+                    chest = Hex(MPLUS_TIERS[i][2]) .. L["+%d: %s left"]:format(c[1], SecondsToClock(left)) .. "|r"
+                    break
+                end
+            end
+        end
+        p.chest:SetText(chest)
     end
+    p.forces:SetValue(math.min(d.forces or 0, 100))
+    p.forcesValue:SetText(d.forcesText or ("%.0f %%"):format(d.forces or 0))
+    for i, id in ipairs(d.affixes or {}) do
+        local icon = AffixIcon(p, i)
+        local _, _, fileID = C_ChallengeMode.GetAffixInfo(id)
+        icon.affixID = id
+        icon.tex:SetTexture(fileID)
+        icon:Show()
+    end
+    for i = #(d.affixes or {}) + 1, #p.affixes do p.affixes[i]:Hide() end
+    if d.deaths and d.deaths > 0 then
+        local text = ("|cff999890%s|r %d"):format(L["Deaths"], d.deaths)
+        if d.lost and d.lost > 0 then text = text .. (" |cff999890(-%ds)|r"):format(d.lost) end
+        p.deaths:SetText(text)
+    else
+        p.deaths:SetText("")
+    end
+    local showTimes = ns.db.mplusSplits ~= false
+    for i, boss in ipairs(d.bosses or {}) do
+        local row = BossRow(p, i)
+        row.name:SetText(boss.name or "")
+        row.name:SetTextColor(unpack(boss.done and ns.UI.ACCENT or ns.UI.MUTED))
+        row.time:SetText(showTimes and boss.time and SecondsToClock(boss.time) or "")
+        row.time:SetTextColor(unpack(ns.UI.ACCENT))
+        if boss.done then row.pip.fill:SetColorTexture(unpack(ns.UI.ACCENT)) else row.pip.fill:SetColorTexture(0.04, 0.042, 0.046, 1) end
+        row:Show()
+    end
+    for i = #(d.bosses or {}) + 1, #p.bosses do p.bosses[i]:Hide() end
+end
+
+-- the panel's natural height for n bosses (demo; in the tracker it spans Blizzard's reserved space)
+local function MplusPanelHeight(bosses)
+    return ns.Snap(MP_BOSSES_TOP + bosses * MP_BOSS_ROW + 8)
 end
 
 -- Boss splits: when each objective (boss) was completed, right in its line. The lines are Blizzard's
@@ -733,7 +783,7 @@ local function SkinStageBlock()
         KeepFace(self.Name, ns.UI.TEXT)
         if SkinDungeonStage then SkinDungeonStage(self) end
     end
-    ns.Hook("Hook QuestTracker.lua:735", block, "UpdateStageBlock", Restyle)
+    ns.Hook("Hook QuestTracker.lua:786", block, "UpdateStageBlock", Restyle)
     -- boss pips follow the criteria (kills)
     if ScenarioObjectiveTracker.UpdateCriteria then
         ns.Hook("Hook QuestTracker.lua:dungeonCriteria", ScenarioObjectiveTracker, "UpdateCriteria", function()
@@ -1046,7 +1096,7 @@ local function SkinScenarioHeaderWidget(widget)
     -- parts (affixes, lives) are created in Setup after this hook: own hook per widget
     if not skinnedParts[widget] and widget.Setup then
         skinnedParts[widget] = true
-        ns.Hook("Hook QuestTracker.lua:1048", widget, "Setup", SkinHeaderParts)
+        ns.Hook("Hook QuestTracker.lua:1099", widget, "Setup", SkinHeaderParts)
     end
     SkinHeaderParts(widget)
     widget.Frame:SetAlpha(0)
@@ -1060,7 +1110,7 @@ end
 local function SetupScenarioHeader()
     if ScenarioObjectiveTracker then SkinStageBlock() end
     if UIWidgetBaseScenarioHeaderTemplateMixin and UIWidgetBaseScenarioHeaderTemplateMixin.Setup then
-        ns.Hook("Hook QuestTracker.lua:1062", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
+        ns.Hook("Hook QuestTracker.lua:1113", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
     end
     -- existing header widgets (e.g. /reload inside a delve: Blizzard builds them before our hook and
     -- only rebuilds on the next change)
@@ -1073,9 +1123,9 @@ end
 
 local function SetupSplits()
     if not (ScenarioObjectiveTracker and ScenarioObjectiveTracker.UpdateCriteria) then return end
-    ns.Hook("Hook QuestTracker.lua:1075", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
+    ns.Hook("Hook QuestTracker.lua:1126", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
     if ObjectiveTrackerManager and ObjectiveTrackerManager.ReleaseFrame then
-        ns.Hook("Hook QuestTracker.lua:1077", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
+        ns.Hook("Hook QuestTracker.lua:1128", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
             if frame and frame.muiSplit then frame.muiSplit:Hide() end
         end)
     end
@@ -1086,34 +1136,86 @@ local function SetupSplits()
             if info and info.completed then splits[i] = true end
         end
     end
-    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:1088", function() wipe(splits) end)
-    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:1089", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:1139", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:1140", function() wipe(splits) end)
+end
+
+-- real key: our panel over Blizzard's header, timer block and objectives (made invisible, space kept)
+local mplusPanel
+
+local function RealMplusData()
+    local d = { bosses = {}, affixes = {} }
+    local mapID = ns.Plain(C_ChallengeMode.GetActiveChallengeMapID())
+    if mapID then
+        local name, _, limit = C_ChallengeMode.GetMapUIInfo(mapID)
+        d.name, d.limit = ns.Plain(name), ns.Plain(limit)
+    end
+    local level, affixes = C_ChallengeMode.GetActiveKeystoneInfo()
+    d.level = ns.Plain(level)
+    if type(affixes) == "table" then d.affixes = affixes end
+    local deaths, lost = C_ChallengeMode.GetDeathCount()
+    d.deaths, d.lost = ns.Plain(deaths), ns.Plain(lost)
+    d.elapsed = ChallengeElapsed() or 0
+    local numCriteria = select(3, C_Scenario.GetStepInfo())
+    if issecretvalue(numCriteria) or type(numCriteria) ~= "number" then numCriteria = 0 end
+    for i = 1, numCriteria do
+        local info = C_ScenarioInfo.GetCriteriaInfo(i)
+        if info and not issecretvalue(info.isWeightedProgress) then
+            if info.isWeightedProgress then
+                local quantity = ns.Plain(info.quantity)
+                d.forces = quantity or 0
+                if ns.db.mplusForces ~= "percent" then d.forcesText = ForcesText() end
+            else
+                local time = splits[i]
+                d.bosses[#d.bosses + 1] = { name = ns.Plain(info.description), done = ns.Plain(info.completed) and true or false,
+                    time = type(time) == "number" and time or nil }
+            end
+        end
+    end
+    return d
+end
+
+local function MplusActive()
+    local tracker = ScenarioObjectiveTracker
+    return tracker and tracker.ChallengeModeBlock and tracker.ChallengeModeBlock:IsShown() and InChallengeMode()
+end
+
+local function UpdateMplus()
+    local tracker = ScenarioObjectiveTracker
+    if not (tracker and mplusPanel) then return end
+    local active = MplusActive() and true or false
+    -- Blizzard's three parts: invisible in a key (their space stays), back to normal otherwise
+    for _, part in ipairs({ tracker.Header, tracker.ChallengeModeBlock, tracker.ObjectivesBlock }) do
+        if part then part:SetAlpha(active and 0 or 1) end
+    end
+    mplusPanel:SetShown(active)
+    if active then UpdateMplusPanel(mplusPanel, RealMplusData()) end
 end
 
 local function SetupChallengeBlock()
-    local block = ScenarioObjectiveTracker and ScenarioObjectiveTracker.ChallengeModeBlock
-    if not block then return end
-    SkinChallengeBlock(block, ScenarioObjectiveTracker.Header)
-    ns.Hook("Hook QuestTracker.lua:1096", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
-    local function Affixes(self, affixes)
-        if not self.affixPool then return end
-        local frames = {}
-        for affix in self.affixPool:EnumerateActive() do frames[#frames + 1] = affix end
-        local order = {}
-        for i, id in ipairs(affixes or {}) do order[id] = i end
-        table.sort(frames, function(a, b) return (order[a.affixID] or 0) < (order[b.affixID] or 0) end)
-        LayoutAffixes(self, frames)
-    end
-    ns.Hook("Hook QuestTracker.lua:affixes", block, "SetUpAffixes", Affixes)
-    -- /reload inside a key: Blizzard built the affixes before this hook
-    local _, active = C_ChallengeMode.GetActiveKeystoneInfo()
-    Affixes(block, type(active) == "table" and active or nil)
+    local tracker = ScenarioObjectiveTracker
+    local block = tracker and tracker.ChallengeModeBlock
+    if not (block and tracker.Header and tracker.ObjectivesBlock) then return end
+    mplusPanel = BuildMplusPanel(tracker)
+    mplusPanel:SetPoint("TOPLEFT", tracker.Header, "TOPLEFT", ns.Snap(4), 0)
+    mplusPanel:SetPoint("RIGHT", tracker.Header, "RIGHT", -ns.Snap(4), 0)
+    mplusPanel:SetPoint("BOTTOM", tracker.ObjectivesBlock, "BOTTOM", 0, 0)
+    mplusPanel:SetFrameLevel(block:GetFrameLevel() + 5)
+    mplusPanel:Hide()
+    -- every second while the key runs; on objective changes; on start/end
+    ns.Hook("Hook QuestTracker.lua:mplusTime", block, "UpdateTime", UpdateMplus)
+    if tracker.UpdateCriteria then ns.Hook("Hook QuestTracker.lua:mplusCriteria", tracker, "UpdateCriteria", UpdateMplus) end
+    ns.HookScript(block, "OnShow", "OnShow QuestTracker.lua:mplus", UpdateMplus)
+    ns.HookScript(block, "OnHide", "OnHide QuestTracker.lua:mplus", UpdateMplus)
+    ns:On("CHALLENGE_MODE_DEATH_COUNT_UPDATED", "QuestTracker.lua:mplusDeaths", UpdateMplus)
+    ns:On("CHALLENGE_MODE_COMPLETED", "QuestTracker.lua:mplusDone", UpdateMplus)
+    UpdateMplus()
 end
 
--- Demo (Settings > Quest log): replica of the block from the same parts, above the tracker.
--- Starting Blizzard's real block with fake values would taint the tracker.
+-- Demo (Settings > Quest log): the same panel with fixed values, above the tracker. Starting
+-- Blizzard's real block with fake values would taint the tracker.
 local demo
-local DEMO_LIMIT, DEMO_LEFT = 33 * 60, 21 * 60 + 37
+local DEMO_LIMIT, DEMO_ELAPSED = 33 * 60, 11 * 60 + 23
 local DEMO_BOSSES = {
     { name = "First boss", time = 4 * 60 + 12 },
     { name = "Second boss", time = 9 * 60 + 48 },
@@ -1121,109 +1223,34 @@ local DEMO_BOSSES = {
     { name = "Final boss" },
 }
 
+local function DemoData()
+    local mapID = C_ChallengeMode.GetMapTable and (C_ChallengeMode.GetMapTable() or {})[1]
+    local bosses = {}
+    for i, boss in ipairs(DEMO_BOSSES) do bosses[i] = { name = L[boss.name], done = boss.time ~= nil, time = boss.time } end
+    local affixes = {}
+    for _, entry in ipairs(C_MythicPlus.GetCurrentAffixes() or {}) do affixes[#affixes + 1] = entry.id end
+    return {
+        name = mapID and C_ChallengeMode.GetMapUIInfo(mapID) or L["Mythic+ demo"], level = 12,
+        elapsed = DEMO_ELAPSED, limit = DEMO_LIMIT, deaths = 3, lost = 15, affixes = affixes,
+        forces = 62.47, forcesText = ns.db.mplusForces ~= "percent" and "62.47% · 287/460" or nil,
+        bosses = bosses,
+    }
+end
+
 local function CreateDemo()
     demo = CreateFrame("Frame", "MeredanUIMythicPlusDemo", UIParent)
     local realHeader = ScenarioObjectiveTracker and ScenarioObjectiveTracker.Header
     local width = realHeader and realHeader:GetWidth() or 0
     if width < 100 then width = 260 end
-    demo:SetSize(width, 87 + 40)
+    demo:SetSize(width, MplusPanelHeight(#DEMO_BOSSES))
     demo:SetFrameStrata("MEDIUM")
     demo:Hide()
-
-    -- header like in the tracker (text + thin line, see SkinHeader)
-    local header = CreateFrame("Frame", nil, demo)
-    header:SetSize(width, ns.Snap(26))
-    header:SetPoint("TOPLEFT")
-    local title = header:CreateFontString(nil, "OVERLAY", "ObjectiveTrackerHeaderFont")
-    title:SetPoint("LEFT", ns.Snap(8), 0)
-    title:SetText(L["Mythic+ demo"])
-    local line = header:CreateTexture(nil, "ARTWORK")
-    line:SetHeight(ns.PixelSize())
-    line:SetPoint("BOTTOMLEFT", 0, ns.Snap(2))
-    line:SetPoint("BOTTOMRIGHT", 0, ns.Snap(2))
-    local r, g, b = unpack(ns.UI.ACCENT)
-    line:SetColorTexture(r, g, b, 0.5)
-
-    local block = CreateFrame("Frame", nil, demo)
-    block:SetSize(251, 87)
-    block:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -ns.Snap(2))
-    block.Level = block:CreateFontString(nil, "OVERLAY", "GameFontNormalMed2")
-    block.TimeLeft = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightHuge")
-    block.DeathCount = CreateFrame("Frame", nil, block)
-    block.DeathCount:SetSize(30, 16)
-    block.DeathCount.Icon = block.DeathCount:CreateTexture(nil, "ARTWORK")
-    block.DeathCount.Icon:SetAtlas("poi-graveyard-neutral", true)
-    block.DeathCount.Icon:SetPoint("LEFT")
-    block.DeathCount.Count = block.DeathCount:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall2")
-    block.DeathCount.Count:SetPoint("LEFT", block.DeathCount.Icon, "RIGHT", 1, 0)
-    block.StatusBar = CreateFrame("StatusBar", nil, block)
-    -- a real dungeon name of the season if there is one
-    local mapID = C_ChallengeMode.GetMapTable and (C_ChallengeMode.GetMapTable() or {})[1]
-    local demoName = mapID and C_ChallengeMode.GetMapUIInfo(mapID) or L["Mythic+ demo"]
-    block.muiDemo = { name = demoName, level = 12, deaths = 3, lost = 15 }
-    SkinChallengeBlock(block, header)
-
-    block.Level:SetText(CHALLENGE_MODE_POWER_LEVEL:format(12))
-    block.TimeLeft:SetText(SecondsToClock(DEMO_LEFT))
-    block.DeathCount.Count:SetText("3")
-    block.StatusBar:SetMinMaxValues(0, DEMO_LIMIT)
-    block.StatusBar:SetValue(DEMO_LEFT)
-    UpdateTimer(block, DEMO_LIMIT - DEMO_LEFT, DEMO_LIMIT)
-    local frames = {}
-    for _, entry in ipairs(C_MythicPlus.GetCurrentAffixes() or {}) do
-        local affixID = entry.id
-        local _, _, icon = C_ChallengeMode.GetAffixInfo(affixID)
-        if icon then
-            local affix = CreateFrame("Frame", nil, block, "ScenarioChallengeModeAffixTemplate")
-            affix:SetUp(affixID)
-            frames[#frames + 1] = affix
-        end
-    end
-    LayoutAffixes(block, frames)
-
-    -- objectives like the real tracker: bosses (completed with time), then enemy forces
-    local previous = block
-    for i, boss in ipairs(DEMO_BOSSES) do
-        local line = CreateFrame("Frame", nil, demo)
-        line:SetSize(ns.Snap(215), ns.Snap(16))
-        if previous == block then
-            line:SetPoint("TOPLEFT", block, "BOTTOMLEFT", ns.Snap(20), -ns.Snap(6))
-        else
-            line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -ns.Snap(2))
-        end
-        local icon = line:CreateTexture(nil, "ARTWORK")
-        icon:SetAtlas(boss.time and "ui-questtracker-tracker-check" or "ui-questtracker-objective-nub", false)
-        icon:SetSize(12, 12)
-        icon:SetPoint("LEFT")
-        local text = line:CreateFontString(nil, "OVERLAY", "ObjectiveTrackerLineFont")
-        text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
-        text:SetText(("%d/1 %s"):format(boss.time and 1 or 0, L[boss.name]))
-        if boss.time then text:SetTextColor(0.6, 0.6, 0.6) end
-        demo.muiSplitLines = demo.muiSplitLines or {}
-        demo.muiSplitLines[i] = { line = line, time = boss.time }
-        previous = line
-    end
-    local forces = CreateFrame("StatusBar", nil, demo)
-    forces:SetSize(ns.Snap(190), ns.Snap(14))
-    forces:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", ns.Snap(10), -ns.Snap(6))
-    forces:SetMinMaxValues(0, 100)
-    forces:SetValue(62.47)
-    forces.Label = forces:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    FlattenBar(forces)
-    demo.muiForces = forces
-    demo.muiBlock = block
+    demo.panel = BuildMplusPanel(demo)
+    demo.panel:SetAllPoints()
 end
 
--- update demo from settings (chest times, forces text, boss splits)
 local function RefreshDemo()
-    if not demo then return end
-    UpdateTimer(demo.muiBlock, DEMO_LIMIT - DEMO_LEFT, DEMO_LIMIT)
-    demo.muiForces.Label:SetText(ns.db.mplusForces == "percent" and "62.47%" or "62.47% · 287/460")
-    for _, entry in ipairs(demo.muiSplitLines) do
-        local text = SplitText(entry.line)
-        text:SetText(entry.time and SecondsToClock(entry.time) or "")
-        text:SetShown(ns.db.mplusSplits ~= false)
-    end
+    if demo then UpdateMplusPanel(demo.panel, DemoData()) end
 end
 function ns.RefreshMythicPlusDemo()
     if demo and demo:IsShown() then ns.QuestDemo.Start() end
@@ -1432,7 +1459,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:1434", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1462", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -1442,8 +1469,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1444", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1445", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1472", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1473", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -1460,7 +1487,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1462", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1490", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -1472,8 +1499,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1474", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1475", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1502", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1503", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -1499,11 +1526,11 @@ local function Setup()
         ns.After("Timer QuestTracker.lua:parent", 0, Place)
     end)
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1501", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1529", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1505", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1505", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1533", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1533", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1517,5 +1544,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1519", function() ns.After("Timer QuestTracker.lua:1519", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1547", function() ns.After("Timer QuestTracker.lua:1547", 0.2, Setup) end)
 
