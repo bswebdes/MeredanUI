@@ -3192,7 +3192,25 @@ local function CreateWindow()
     window:Hide()
 end
 
+-- In combat the window doesn't open (layout and frame changes would be blocked or taint): a chat
+-- line, and it opens by itself once combat ends (one queued open, the last request wins).
+local pendingOpen
+local function OpenAfterCombat(open)
+    if not pendingOpen then
+        ns.Print(L["mUI opens after combat."])
+        ns.AfterCombat(function()
+            local fn = pendingOpen
+            pendingOpen = nil
+            if fn then fn() end
+        end)
+    end
+    pendingOpen = open
+end
+
 function ns.OpenSettings()
+    if InCombatLockdown() and not (window and window:IsShown()) then
+        return OpenAfterCombat(ns.OpenSettings)
+    end
     if not window then CreateWindow() end
     window:SetShown(not window:IsShown())
 end
@@ -3200,6 +3218,9 @@ end
 -- Open settings, optionally on a specific page (e.g. "groupframes" from the group frames). A page of
 -- a module that is switched off isn't there: the start page opens instead.
 function ns.ShowSettings(key)
+    if InCombatLockdown() and not (window and window:IsShown()) then
+        return OpenAfterCombat(function() ns.ShowSettings(key) end)
+    end
     if not window then CreateWindow() end
     window.current = key and areaOf[key] and key or nil
     if window:IsShown() then

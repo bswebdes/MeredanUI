@@ -99,6 +99,8 @@ end
 
 function ns.SetLayout(id)
     if not byId[id] then return end
+    -- frames are protected in combat: no layout switch then (the window can still be open)
+    if InCombatLockdown() then return ns.Print(ns.L["Not possible in combat."]) end
     ns.db.layout = id
     if ns.char and ns.char.profile then
         ns.char.layouts = ns.char.layouts or {}
