@@ -18,57 +18,31 @@ local ELEMENTS = { "Health", "Power", "ClassPower", "Stagger", "RaidTargetIndica
 local CAST_TIME = 2.5 -- seconds per test cast
 local TEST_MAX_HEALTH = { player = 180000, target = 2400000 } -- for the health text
 
--- Sample auras per frame, one group per aura row: { icon, time left, stacks, dispel type, foreign }
--- Enough to fill the rows. above = above the frame, oneRow = single row (debuffs),
--- foreign = debuff from another player (gray).
+-- Sample auras per frame, one group per aura row (shared with the settings preview: ns.SAMPLE_AURAS).
+-- above = above the frame, oneRow = single row, right = from the other side (side frames' buffs),
+-- helpful = buff row. The row shows as many as the settings ask for (Sizes), the rest stay out.
+local SA = ns.SAMPLE_AURAS
+local SIDE_SAMPLES = {
+    { size = "aura", oneRow = true, icons = SA.enemyDebuffs },
+    { size = "aura", oneRow = true, right = true, helpful = true, icons = SA.sideBuffs },
+}
 local SAMPLE_AURAS = {
     player = {
-        { size = "aura", oneRow = true, icons = {
-            { 136139, "12", nil, "Curse" }, { 136007, "8", 3, "Poison" }, { 136071, "5", nil, "Magic" },
-            { 136113, "21", nil, "Disease" }, { 132302, "14", 2, "Bleed" }, { 136091, "3" },
-            { 136022, "9", nil, "Magic" }, { 136020, "17", nil, "Curse" }, { 136025, "2m" },
-            { 136033, "30", nil, "Magic" },
-        } },
+        { size = "aura", oneRow = true, icons = SA.playerDebuffs },
         -- like the real row: one row from the left, shortest first; the longest ones don't fit
-        { size = "buff", above = true, oneRow = true, right = true, icons = {
-            { 132294, "4" }, { 458733, "5" }, { 136114, "7" }, { 132307, "12" }, { 136103, "15" },
-            { 458737, "19" }, { 136088, "22" }, { 134712, "25" }, { 132306, "33" }, { 136012, "38" },
-            { 136101, "45" }, { 132285, "1m" },
-        } },
+        { size = "buff", above = true, oneRow = true, right = true, icons = SA.playerBuffs },
     },
-    targettarget = {
-        { size = "aura", oneRow = true, icons = {
-            { 136139, "18", 6 }, { 136007, "9", 3, "Poison" }, { 136071, "4", nil, "Magic" },
-        } },
-    },
-    focus = {
-        { size = "aura", oneRow = true, icons = {
-            { 132302, "14" }, { 136139, "22", nil, nil, true }, { 136007, "9", 3, nil, true },
-        } },
-        { size = "aura", oneRow = true, right = true, helpful = true, icons = {
-            { 136075, "20", nil, "Magic" },
-        } },
-    },
-    boss1 = {
-        { size = "aura", oneRow = true, icons = {
-            { 132302, "18" }, { 132297, "12", 2 }, { 236270, "6" }, { 136091, "14", nil, nil, true },
-        } },
-        -- right: purgeable buff (band) and important ones (shield, enrage)
-        { size = "aura", oneRow = true, right = true, helpful = true, icons = {
-            { 135940, "8" }, { 132117, "9" }, { 136075, "20", nil, "Magic" },
-        } },
-    },
+    targettarget = { { size = "aura", oneRow = true, icons = SA.enemyDebuffs } },
+    focus = SIDE_SAMPLES,
     target = {
-        { size = "aura", oneRow = true, icons = {
-            { 132302, "18" }, { 132297, "12", 2 }, { 236270, "6" }, { 132298, "3" },
-            { 136139, "22", nil, nil, true }, { 136007, "9", 3, nil, true }, { 136091, "14", nil, nil, true },
-            { 136022, "5", nil, nil, true }, { 136025, "11", nil, nil, true },
-        } },
-        { size = "buff", above = true, icons = {
-            { 132117, "9", nil, "Enrage" }, { 136075, "20", nil, "Magic" },
-        } },
+        { size = "aura", oneRow = true, icons = SA.enemyDebuffs },
+        { size = "buff", above = true, oneRow = true, icons = SA.enemyBuffs },
     },
 }
+for i = 1, 5 do
+    SAMPLE_AURAS["boss" .. i] = SIDE_SAMPLES
+    SAMPLE_AURAS["arena" .. i] = SIDE_SAMPLES
+end
 
 local active = false
 local ticker
@@ -466,7 +440,7 @@ local function Start(quiet)
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
 
-    ticker = ns.NewTicker("Timer Test.lua:469", 0.03, Animate)
+    ticker = ns.NewTicker("Timer Test.lua:443", 0.03, Animate)
     if not quiet then ns.Print(L["Test mode on. %s again to end it."], "/mui t") end
 end
 
@@ -527,6 +501,6 @@ ns.TestMode = { Start = Start, Stop = Stop, IsActive = function() return active 
 
 -- Entering combat ends test mode. PLAYER_REGEN_DISABLED fires before lockdown, so protected
 -- calls (RegisterUnitWatch) are still allowed here.
-ns:On("PLAYER_REGEN_DISABLED", "Test.lua:530", function()
+ns:On("PLAYER_REGEN_DISABLED", "Test.lua:504", function()
     if active then Stop() end
 end)

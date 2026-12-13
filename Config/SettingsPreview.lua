@@ -247,17 +247,10 @@ local UF = { health = 28, power = 6, nameSize = 18, healthValueSize = 15, valueS
 local UF_GAP = 64 -- between player and target in the preview
 local ELITE_ATLAS = "nameplates-icon-elite-gold"
 
--- { texture, time, stacks, dispel type, foreign, band } - like the test mode's samples
+-- the same samples as the test mode (ns.SAMPLE_AURAS, Core/Shared.lua)
 local UF_AURAS = {
-    player = {
-        buffs = { { 132294, "4" }, { 458733, "5" }, { 136114, "7" } },
-        debuffs = { { 136139, "12", nil, "Curse", nil, true }, { 136007, "8", 3, "Poison", nil, true } },
-    },
-    target = {
-        buffs = { { 132117, "9", nil, "Enrage", nil, true } },
-        debuffs = { { 132302, "18", nil, nil, nil, true }, { 132297, "12", 2, nil, nil, true },
-            { 136139, "22", nil, nil, true }, { 136007, "9", 3, nil, true } },
-    },
+    player = { buffs = ns.SAMPLE_AURAS.playerBuffs, debuffs = ns.SAMPLE_AURAS.playerDebuffs },
+    target = { buffs = ns.SAMPLE_AURAS.enemyBuffs, debuffs = ns.SAMPLE_AURAS.enemyDebuffs },
 }
 
 -- Icon size at which count icons with 4 px gaps fill width, and the inset that centres the rest
@@ -525,13 +518,8 @@ end
 -- Target of target, focus, boss and battleground: slim frames like the real ones (SmallStyle /
 -- SideStyle in UnitFrames.lua): shaded bar(s) in the deep shell, name and percent inside the bar,
 -- one aura row below (ToT: debuffs; side frames: debuffs inside left, up to 3 buffs on the right).
-local SLIM_DEBUFFS = {
-    { 132302, "18", nil, nil, nil, true }, { 132297, "12", 2, nil, nil, true }, { 136139, "22", nil, "Curse", nil, true },
-    { 136007, "9", 3, nil, true }, { 135813, "5", nil, nil, true }, { 136071, "30", nil, nil, true },
-    { 132090, "14", nil, nil, true }, { 136118, "7", nil, nil, true }, { 132292, "40", nil, nil, true },
-    { 135848, "3", nil, nil, true }, { 136134, "11", nil, nil, true }, { 132336, "2m", nil, nil, true },
-}
-local SLIM_BUFFS = { { 132117, "9", nil, "Enrage", nil, true }, { 135940, "12" }, { 136090, "6" } }
+local SLIM_DEBUFFS = ns.SAMPLE_AURAS.enemyDebuffs
+local SLIM_BUFFS = ns.SAMPLE_AURAS.sideBuffs
 local SLIM_CLASS = { ToT = nil, BG = "ROGUE" } -- bar colour: ToT the player's class, BG an enemy rogue
 local function SlimSample(stage)
     local u = { }

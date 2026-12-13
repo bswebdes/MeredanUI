@@ -17,6 +17,39 @@ ns.FRAME_TOP_Y = 200
 -- Width of a horizontal 12-button bar (Shift/Alt): the action bars use it, the info bar matches it
 -- (also without the action bar module)
 ns.EXTRA_BAR_BUTTON = 36
+
+-- Sample auras for both previews (settings window and /mui t), so both show the same, as many as
+-- the settings ask for (up to 12): { icon, time left, stacks, dispel type, foreign (gray), band }
+ns.SAMPLE_AURAS = {
+    playerBuffs = {
+        { 132294, "4" }, { 458733, "5" }, { 136114, "7" }, { 132307, "12" }, { 136103, "15" },
+        { 458737, "19" }, { 136088, "22" }, { 134712, "25" }, { 132306, "33" }, { 136012, "38" },
+        { 136101, "45" }, { 132285, "1m" },
+    },
+    playerDebuffs = {
+        { 136139, "12", nil, "Curse", nil, true }, { 136007, "8", 3, "Poison", nil, true },
+        { 136071, "5", nil, "Magic", nil, true }, { 136113, "21", nil, "Disease", nil, true },
+        { 132302, "14", 2, nil, nil, true }, { 136091, "3", nil, nil, nil, true },
+        { 136022, "9", nil, "Magic", nil, true }, { 136020, "17", nil, "Curse", nil, true },
+        { 136025, "2m", nil, nil, nil, true }, { 136033, "30", nil, "Magic", nil, true },
+        { 135813, "6", nil, nil, nil, true }, { 136118, "11", nil, nil, nil, true },
+    },
+    -- on enemies: your debuffs first (coloured band), then other players' (gray)
+    enemyDebuffs = {
+        { 132302, "18", nil, nil, nil, true }, { 132297, "12", 2, nil, nil, true }, { 236270, "6", nil, nil, nil, true },
+        { 132298, "3", nil, nil, nil, true }, { 136118, "7", nil, nil, nil, true },
+        { 136139, "22", nil, nil, true }, { 136007, "9", 3, nil, true }, { 136091, "14", nil, nil, true },
+        { 136022, "5", nil, nil, true }, { 136025, "11", nil, nil, true }, { 132090, "30", nil, nil, true },
+        { 135848, "2m", nil, nil, true },
+    },
+    enemyBuffs = {
+        { 132117, "9", nil, "Enrage", nil, true }, { 136075, "20", nil, "Magic", nil, true }, { 135940, "8" },
+        { 136090, "6" }, { 135987, "14" }, { 136118, "25" }, { 132333, "33" }, { 135932, "45" },
+        { 136085, "52" }, { 135964, "1m" }, { 132341, "2m" }, { 136048, "3m" },
+    },
+    -- focus/boss/battleground: on the right of the row (purgeable with band, important ones)
+    sideBuffs = { { 136075, "20", nil, "Magic", nil, true }, { 132117, "9", nil, "Enrage", nil, true }, { 135940, "8" } },
+}
 function ns.ExtraBarWidth()
     return 12 * ns.Snap(ns.EXTRA_BAR_BUTTON) + 11 * ns.MAIN_BAR.gapPixels * ns.PixelSize()
 end
@@ -305,14 +338,14 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:308", function()
+ns:On("PLAYER_LOGIN", "Shared.lua:341", function()
     role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:312", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:345", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:316", function() role, spec = nil, nil end)
+        pcall(ns.On, ns, event, "Shared.lua:349", function() role, spec = nil, nil end)
     end
 end)
