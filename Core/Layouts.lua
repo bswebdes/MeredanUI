@@ -133,7 +133,9 @@ function ns.HealerGeometry()
     end
     -- the group frames' thin shell reaches out below their bottom edge
     local groupBottom = castTop + ns.Snap(H.groupGap) + ns.ThinShellReach()
-    local groupHeight = H.rows * ns.Snap(H.frameH) + (H.rows - 1) * ns.Snap(H.gap)
+    -- same row gap as the frames themselves (GroupFrames.lua FrameGap: gap plus both thin shells)
+    local rowGap = ns.Snap(H.gap) + 2 * ns.ThinShellReach()
+    local groupHeight = H.rows * ns.Snap(H.frameH) + (H.rows - 1) * rowGap
     local width = ns.Snap(H.groupWidth)
     return {
         groupTop = groupBottom + groupHeight, groupBottom = groupBottom, groupWidth = width,
