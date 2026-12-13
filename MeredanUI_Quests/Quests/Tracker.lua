@@ -780,6 +780,7 @@ end
 local function TimedLine(i)
     local line = timedLines[i]
     if not line then
+        local UI = ns.UI
         line = CreateFrame("Frame", nil, content)
         line:SetHeight(16)
         line.icon = UI.Icon(line, "Hourglass", 12)
