@@ -411,7 +411,7 @@ local PAGES = {
     {
         key = "unitframes", label = L["Unit frames"], group = L["Frames"], module = "UnitFrames",
         build = function(page)
-            page:AddTitle(L["Unit frames"], L["Player, target, focus and boss frames."])
+            page:AddTitle(L["Unit frames"], L["Player, target, target of target, focus, boss and battleground frames."])
             if ns.SettingsPreview then ns.SettingsPreview.Add(page, "unitframes") end
             -- the frame picked in the preview's switch: below are only its settings
             local view = ns.SettingsPreview and ns.SettingsPreview.UnitView and ns.SettingsPreview.UnitView() or "General"

@@ -650,7 +650,7 @@ function Preview.UnitView() return unitView end
 function Preview.SetUnitView(view) unitView = view end
 
 BUILDERS.unitframes = {
-    module = "UnitFrames", height = 206,
+    module = "UnitFrames", height = 226, -- room for the player's extras (cast bar, swing, threat)
     build = function(stage, Part, boxHeight)
         local player, target = UnitSample(stage, "player"), UnitSample(stage, "target")
         local single = SlimSample(stage)
@@ -692,9 +692,50 @@ BUILDERS.unitframes = {
             Part(u.buffs.holder, L["Buffs"], auraLabel, nil, nil, view)
             Part(u.debuffs.holder, L["Debuffs"], auraLabel, nil, nil, view)
         end
-        Part(target.castbar, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
-        Part(target.castbar.Icon, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
+        -- the target's cast bar has no settings of its own: not clickable
         Part(target.execute, L["Execute line"], L["Execute line"], nil, 3, "Target")
+        -- Player tab: what belongs to you besides the frame - own cast bar (in the frame or above the
+        -- action bars), class reagents next to the frame, swing timer and threat bar (below the main bar)
+        local extras = {}
+        extras.cast = ns.CreateCastbar(stage, ns.Snap(18), false, false, ns.Snap(6))
+        extras.cast:SetMinMaxValues(0, 1)
+        extras.cast:SetValue(0.55)
+        if extras.cast.Shield then extras.cast.Shield:SetAlpha(0) end
+        extras.cast.Text:SetText(SpellName(8690, L["Test Spell"]))
+        extras.cast.Time:SetText("4.2")
+        extras.cast.Icon:SetTexture(SpellIcon(8690, 134414))
+        extras.castIcon = extras.cast.Icon:GetParent()
+        extras.reagents = CreateFrame("Frame", nil, stage)
+        extras.cells = {}
+        local _, myClass = UnitClass("player")
+        for i, reagent in ipairs(ns.CLASS_REAGENTS and ns.CLASS_REAGENTS[myClass] or {}) do
+            local cell = CreateFrame("Frame", nil, extras.reagents)
+            cell:SetSize(ns.Snap(16) + 30, ns.Snap(16))
+            cell:SetPoint("TOPLEFT", 0, -(i - 1) * (ns.Snap(16) + ns.Snap(4)))
+            local icon = cell:CreateTexture(nil, "ARTWORK")
+            icon:SetSize(ns.Snap(16), ns.Snap(16))
+            icon:SetPoint("LEFT")
+            local itemIcon = reagent.item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(reagent.item)
+            icon:SetTexture(ns.Readable(itemIcon) and itemIcon or 132382) -- arrows for ammunition
+            local text = ns.CreateText(cell, 13, "LEFT", "OUTLINE")
+            text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+            text:SetText(reagent.ammo and "1200" or tostring(12 + i * 3))
+            extras.cells[i] = cell
+        end
+        extras.reagents:SetSize(ns.Snap(16) + 30, math.max(#extras.cells * (ns.Snap(16) + ns.Snap(4)) - ns.Snap(4), 1))
+        extras.swing = ns.CreateBar(stage, ns.Snap(4))
+        extras.swing:SetMinMaxValues(0, 1)
+        extras.swing:SetValue(0.6)
+        PaintBar(extras.swing, 0.9, 0.9, 0.9)
+        extras.threat = ns.CreateBar(stage, ns.Snap(4))
+        extras.threat:SetMinMaxValues(0, 1)
+        extras.threat:SetValue(0.7)
+        PaintBar(extras.threat, 0.95, 0.45, 0.15)
+        Part(extras.cast, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
+        Part(extras.castIcon, L["Cast bar"], L["Cast bar"], nil, nil, "Player")
+        Part(extras.reagents, L["Class reagents"], L["Show class reagents"], nil, nil, "Player")
+        Part(extras.swing, L["Swing timer"], L["Show swing timer"], nil, 3, "Player")
+        Part(extras.threat, L["Threat bar"], L["Threat bar"], nil, 3, "Player")
         -- the slim frames' bar: boss size on the boss page, the others grow with player and target
         Part(single.health, L["Health bar"], unitView == "Boss" and L["Size of boss frames"] or L["Size of player and target"],
             nil, nil, unitView == "Boss" and "Boss" or "General")
@@ -714,8 +755,10 @@ BUILDERS.unitframes = {
                 b.text:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
             end
             local pair = unitView == "General" or unitView == "Player" or unitView == "Target"
-            player.frame:SetShown(pair)
-            target.frame:SetShown(pair)
+            local onlyPlayer, onlyTarget = unitView == "Player", unitView == "Target"
+            for _, region in ipairs({ extras.cast, extras.reagents, extras.swing, extras.threat }) do region:Hide() end
+            player.frame:SetShown(pair and not onlyTarget)
+            target.frame:SetShown(pair and not onlyPlayer)
             single.frame:SetShown(not pair)
             if not pair then return UpdateSlim(single, unitView, stage) end
             local width = ns.FrameWidth and ns.FrameWidth() or ns.Snap(235)
@@ -723,13 +766,68 @@ BUILDERS.unitframes = {
             local height = ns.Snap(UF.health * scale)
             local above = UpdateUnitSample(player, width, height)
             local _, below = UpdateUnitSample(target, width, height)
-            -- the pair centred in the box below the switch (buff row on top to debuff row at the bottom)
+            -- centred in the box below the switch (buff row on top to debuff row at the bottom); General
+            -- shows the pair, Player and Target their frame alone
             local SWITCH = 30
-            local top = math.floor((boxHeight - SWITCH - (above + height + below)) / 2 + SWITCH + above + 0.5)
+            local px = ns.PixelSize()
+            local extraHeight = 0
+            local castInFrame = not ns.CastbarAboveBars()
+            if onlyPlayer then
+                -- below the debuff row: cast bar above the action bars (if placed there), swing timer, threat bar
+                if not castInFrame then extraHeight = extraHeight + ns.Snap(8) + ns.Snap(18) end
+                if ns.IS_FOREVER and ns.db.swingTimer ~= false then extraHeight = extraHeight + ns.Snap(6) + ns.Snap(4) end
+                if (ns.db.threatBar or "group") ~= "hidden" then extraHeight = extraHeight + ns.Snap(6) + ns.Snap(4) end
+            end
+            local top = math.floor((boxHeight - SWITCH - (above + height + below + extraHeight)) / 2 + SWITCH + above + 0.5)
             player.frame:ClearAllPoints()
-            player.frame:SetPoint("TOPRIGHT", stage, "TOP", -UF_GAP / 2, -top)
             target.frame:ClearAllPoints()
-            target.frame:SetPoint("TOPLEFT", stage, "TOP", UF_GAP / 2, -top)
+            if onlyPlayer then
+                player.frame:SetPoint("TOP", stage, "TOP", 0, -top)
+            elseif onlyTarget then
+                target.frame:SetPoint("TOP", stage, "TOP", 0, -top)
+            else
+                player.frame:SetPoint("TOPRIGHT", stage, "TOP", -UF_GAP / 2, -top)
+                target.frame:SetPoint("TOPLEFT", stage, "TOP", UF_GAP / 2, -top)
+            end
+            if not onlyPlayer then return end
+            -- own cast bar: over the health bar (in the frame) or as its own bar below (above the bars)
+            local cast = extras.cast
+            cast:ClearAllPoints()
+            local y = top + height + below
+            if castInFrame then
+                cast:SetHeight(height)
+                cast:SetAllPoints(player.frame)
+                cast:SetFrameLevel(player.frame:GetFrameLevel() + 20)
+            else
+                y = y + ns.Snap(8)
+                cast:SetHeight(ns.Snap(18))
+                cast:SetPoint("TOPLEFT", stage, "TOP", -width / 2 + ns.Snap(18) + ns.Snap(6), -y)
+                cast:SetPoint("TOPRIGHT", stage, "TOP", width / 2, -y)
+                y = y + ns.Snap(18)
+            end
+            extras.castIcon:SetSize(cast:GetHeight(), cast:GetHeight())
+            cast:Show()
+            if ns.IS_FOREVER and ns.db.swingTimer ~= false then
+                y = y + ns.Snap(6)
+                extras.swing:ClearAllPoints()
+                extras.swing:SetPoint("TOPLEFT", stage, "TOP", -width / 2, -y)
+                extras.swing:SetPoint("TOPRIGHT", stage, "TOP", width / 2, -y)
+                extras.swing:Show()
+                y = y + ns.Snap(4)
+            end
+            if (ns.db.threatBar or "group") ~= "hidden" then
+                y = y + ns.Snap(6)
+                extras.threat:ClearAllPoints()
+                extras.threat:SetPoint("TOPLEFT", stage, "TOP", -width / 2, -y)
+                extras.threat:SetPoint("TOPRIGHT", stage, "TOP", width / 2, -y)
+                extras.threat:Show()
+            end
+            -- class reagents right of the frame (clear of its shell), vertically centred
+            if ns.IS_FOREVER and ns.db.ammoCounter ~= false and #extras.cells > 0 then
+                extras.reagents:ClearAllPoints()
+                extras.reagents:SetPoint("LEFT", player.frame, "RIGHT", ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px, 0)
+                extras.reagents:Show()
+            end
         end
     end,
 }
