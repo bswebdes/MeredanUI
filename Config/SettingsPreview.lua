@@ -636,6 +636,7 @@ end
 
 -- The unit frame preview's switch: player & target, or one of the other frames
 local UNIT_VIEWS = {
+    { key = "General", label = "General" },
     { key = "Player", label = "Player" },
     { key = "Target", label = "Target" },
     { key = "ToT", label = "Target of target" },
@@ -643,7 +644,7 @@ local UNIT_VIEWS = {
     { key = "Boss", label = "Boss frames" },
     { key = "BG", label = "Battleground" },
 }
-local unitView = "Player"
+local unitView = "General"
 -- the frame the unit frames page shows (its settings below follow it, Config/Options.lua)
 function Preview.UnitView() return unitView end
 function Preview.SetUnitView(view) unitView = view end
@@ -681,12 +682,12 @@ BUILDERS.unitframes = {
         -- big parts first: the small ones on top of them stay reachable
         for _, u in ipairs({ player, target }) do
             local view = u.unit == "player" and "Player" or "Target"
-            local auraLabel = u.unit == "player" and L["Player"] or L["Target"]
-            Part(u.health, L["Health bar"], L["Size of player and target"], nil, nil, view)
-            Part(u.power, L["Power bar"], L["Power text"], nil, nil, view)
-            Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"], nil, nil, view)
-            Part(u.healthText, L["Health text"], L["Health text"], nil, nil, view)
-            Part(u.powerText, L["Power text"], L["Power text"], nil, nil, view)
+            local auraLabel = L["Per row"]
+            Part(u.health, L["Health bar"], L["Size of player and target"], nil, nil, "General")
+            Part(u.power, L["Power bar"], L["Power text"], nil, nil, "General")
+            Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"], nil, nil, "General")
+            Part(u.healthText, L["Health text"], L["Health text"], nil, nil, "General")
+            Part(u.powerText, L["Power text"], L["Power text"], nil, nil, "General")
             Part(u.name, L["Name"], L["Names"])
             Part(u.buffs.holder, L["Buffs"], auraLabel, nil, nil, view)
             Part(u.debuffs.holder, L["Debuffs"], auraLabel, nil, nil, view)
@@ -696,14 +697,14 @@ BUILDERS.unitframes = {
         Part(target.execute, L["Execute line"], L["Execute line"], nil, 3, "Target")
         -- the slim frames' bar: boss size on the boss page, the others grow with player and target
         Part(single.health, L["Health bar"], unitView == "Boss" and L["Size of boss frames"] or L["Size of player and target"],
-            nil, nil, unitView == "Boss" and "Boss" or "Player")
+            nil, nil, unitView == "Boss" and "Boss" or "General")
         Part(single.name, L["Name"], L["Names"])
         -- one hit per frame for the aura row (the label decides which row lights up)
         for _, view in ipairs(UNIT_VIEWS) do
             local areas = single.rows[view.key]
             if areas then
-                Part(areas.debuffs, L["Debuffs"], L[view.label], nil, nil, view.key)
-                Part(areas.buffs, L["Buffs"], L[view.label], nil, nil, view.key)
+                Part(areas.debuffs, L["Debuffs"], L["Per row"], nil, nil, view.key)
+                Part(areas.buffs, L["Buffs"], L["Per row"], nil, nil, view.key)
             end
         end
         return function()
@@ -712,7 +713,7 @@ BUILDERS.unitframes = {
                 b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
                 b.text:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
             end
-            local pair = unitView == "Player" or unitView == "Target"
+            local pair = unitView == "General" or unitView == "Player" or unitView == "Target"
             player.frame:SetShown(pair)
             target.frame:SetShown(pair)
             single.frame:SetShown(not pair)

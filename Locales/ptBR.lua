@@ -2426,3 +2426,6 @@ L["The speech bubble at the chat opens one window for whispers in game and on Ba
 L["Player & target"] = "Jogador e alvo"
 L["Battleground"] = "Campo de batalha"
 L["All frames"] = "Todos os quadros"
+L["Player and target"] = "Jogador e alvo"
+L["All frames and the nameplates."] = "Todos os quadros e as placas de nome."
+L["Per row"] = "Por linha"
