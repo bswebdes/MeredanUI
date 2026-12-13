@@ -796,7 +796,13 @@ end
 function ns.AuraCountFor(frameKey, kind)
     local unit = ({ Player = "player", Target = "target", ToT = "targettarget", Focus = "focus", Boss = "boss1", BG = "arena1" })[frameKey]
     local _, debuffs, buffs = ns.AuraRowInfo(frameKey)
-    return unit and CountFor(unit, kind == "Buffs" and buffs or debuffs, kind) or (kind == "Buffs" and buffs or debuffs)
+    local count = unit and CountFor(unit, kind == "Buffs" and buffs or debuffs, kind) or (kind == "Buffs" and buffs or debuffs)
+    -- side frames share one row of at most 12: debuffs show what fits next to the buffs (the wish stays saved)
+    if SIDE_KEYS[frameKey] and kind == "Debuffs" then
+        local sideBuffs = math.min(math.max(ns.AuraCountFor(frameKey, "Buffs"), 0), SIDE_BUFFS)
+        count = math.max(math.min(count, 12 - sideBuffs), 1)
+    end
+    return count
 end
 
 local FLAG_COLORS = { Alliance = { 0.30, 0.55, 1 }, Horde = { 0.90, 0.22, 0.20 } }

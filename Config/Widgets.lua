@@ -1150,9 +1150,15 @@ function UI.Page(parent)
         local row = self:Row(24)
         RowLabel(row, label, opts, self)
 
+        -- opts.default: a reset arrow at the end, dimmed while the value is the default
+        local reset
+        if opts and opts.default ~= nil then
+            reset = UI.IconButton(row, "Reset", nil, 20)
+            reset:SetPoint("RIGHT")
+        end
         local button = CreateFrame("Button", nil, row)
         self:ControlLeft(button, row)
-        button:SetPoint("RIGHT")
+        button:SetPoint("RIGHT", reset and -26 or 0, 0)
         button:SetHeight(24)
         local bg = UI.Box(button)
         local current = UI.Text(button, 12, "LEFT")
@@ -1169,6 +1175,13 @@ function UI.Page(parent)
             for _, item in ipairs(items()) do
                 if item.value == value then current:SetText(item.label) end
             end
+            if reset then reset:SetAlpha(value == opts.default and 0.35 or 1) end
+        end
+        if reset then
+            ns.SetScript(reset, "OnClick", "OnClick Widgets.lua:DropdownReset", function()
+                set(opts.default)
+                row:Refresh()
+            end)
         end
         ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1173", function()
             UI.OpenList(button, items(), get(), function(value)
@@ -1223,9 +1236,16 @@ function UI.Page(parent)
         local row = self:Row(24)
         row.muiWide = self.columns -- two fields need the full width
         RowLabel(row, label, opts, self)
+        -- fields with isDefault/reset: a reset arrow at the end (dimmed while all are default)
+        local resettable = fields[1] and fields[1].reset
+        local reset
+        if resettable then
+            reset = UI.IconButton(row, "Reset", nil, 20)
+            reset:SetPoint("RIGHT")
+        end
         local area = CreateFrame("Frame", nil, row)
         self:ControlLeft(area, row)
-        area:SetPoint("RIGHT")
+        area:SetPoint("RIGHT", reset and -26 or 0, 0)
         area:SetHeight(24)
         local refreshers, previous = {}, nil
         for _, field in ipairs(fields) do
@@ -1254,7 +1274,23 @@ function UI.Page(parent)
             refreshers[#refreshers + 1] = Refresh
             previous = button
         end
-        function row:Refresh() for _, fn in ipairs(refreshers) do fn() end end
+        function row:Refresh()
+            for _, fn in ipairs(refreshers) do fn() end
+            if reset then
+                local default = true
+                for _, field in ipairs(fields) do
+                    if field.isDefault and not field.isDefault() then default = false end
+                end
+                reset:SetAlpha(default and 0.35 or 1)
+            end
+        end
+        if reset then
+            ns.SetScript(reset, "OnClick", "OnClick Widgets.lua:CountPairReset", function()
+                for _, field in ipairs(fields) do if field.reset then field.reset() end end
+                UI.SettingChanged()
+                row:Refresh()
+            end)
+        end
         return row
     end
 

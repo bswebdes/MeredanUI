@@ -162,6 +162,13 @@ local function Setter(key, after)
     end
 end
 local RELOAD = { reload = true }
+-- opts plus the profile's default value: dropdowns then show a reset arrow
+local function WithDefault(key, opts)
+    local copy = {}
+    for k, v in pairs(opts or {}) do copy[k] = v end
+    copy.default = ns.DEFAULTS and ns.DEFAULTS[key]
+    return copy
+end
 local function Help(text, reload) return { help = text, reload = reload } end
 -- Settings of a module another addon has taken over: greyed out, tooltip names the addon
 local function LockForOther(page, key, first, last)
@@ -416,11 +423,11 @@ local PAGES = {
                 end, function() return ns.db.nameFormat or "first" end, function(value)
                     ns.db.nameFormat = value
                     ns.UpdateNameTags()
-                end)
+                end, WithDefault("nameFormat"))
             end
             page:AddDropdown(L["Size of player and target"], FrameStageItems, Getter("frameSize"), Setter("frameSize"),
-                Help(L["Pet, target of target and focus grow with them."], true))
-            page:AddDropdown(L["Size of boss frames"], StageItems, Getter("bossSize"), Setter("bossSize"), RELOAD)
+                WithDefault("frameSize", Help(L["Pet, target of target and focus grow with them."], true)))
+            page:AddDropdown(L["Size of boss frames"], StageItems, Getter("bossSize"), Setter("bossSize"), WithDefault("bossSize", RELOAD))
             page:AddDropdown(L["Health text"], function()
                 return {
                     { value = "value", label = L["Value (941)"] },
@@ -429,21 +436,21 @@ local PAGES = {
                     { value = "max", label = L["Value / max"] },
                     { value = "off", label = L["Off"] },
                 }
-            end, Getter("healthText"), Setter("healthText", ns.ApplyUnitTexts), Help(L["Player and target."]))
+            end, Getter("healthText"), Setter("healthText", ns.ApplyUnitTexts), WithDefault("healthText", Help(L["Player and target."])))
             page:AddDropdown(L["Power text"], function()
                 return {
                     { value = "off", label = L["Off"] },
                     { value = "value", label = L["Value"] },
                     { value = "percent", label = L["Percent"] },
                 }
-            end, Getter("powerText"), Setter("powerText", ns.ApplyUnitTexts), Help(L["Mana, rage or energy, small in the corner of the health bar. Player and target."]))
+            end, Getter("powerText"), Setter("powerText", ns.ApplyUnitTexts), WithDefault("powerText", Help(L["Mana, rage or energy, small in the corner of the health bar. Player and target."])))
             page:AddDropdown(L["Power text colour"], function()
                 return { { value = "white", label = L["White"] }, { value = "power", label = L["Colour of the resource"] } }
-            end, Getter("powerTextColor"), Setter("powerTextColor", ns.ApplyUnitTexts))
+            end, Getter("powerTextColor"), Setter("powerTextColor", ns.ApplyUnitTexts), WithDefault("powerTextColor"))
             page:AddDropdown(L["Cast bar"], function()
                 return { { value = "simple", label = L["Simple"] }, { value = "full", label = L["Full"] } }
             end, Getter("castbar"), Setter("castbar"),
-                Help(L["Simple: just the bar. Full: with a global cooldown line and tick marks on channelled spells."]))
+                WithDefault("castbar", Help(L["Simple: just the bar. Full: with a global cooldown line and tick marks on channelled spells."])))
             page:AddDropdown(L["Cast bar position"], function()
                 return { { value = "frame", label = L["In the player frame"] }, { value = "bars", label = L["Above the action bars"] } }
             end, function() return ns.CastbarAboveBars() and "bars" or "frame" end,
@@ -474,7 +481,7 @@ local PAGES = {
             end,
                 function() return ns.db.threatBar or "group" end,
                 function(value) ns.db.threatBar = value; if ns.UpdateThreatBar then ns.UpdateThreatBar() end end,
-                Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."]))
+                WithDefault("threatBar", Help(L["Below the main bar, in combat only. The fuller and redder, the closer the aggro gets to the wrong player. Pulsing red: wrong aggro."])))
             -- Ammo & reagents only exist in Forever (preview everywhere)
             page:AddHeader(L["Class reagents"])
             if ns.IS_FOREVER then
@@ -525,6 +532,11 @@ local PAGES = {
                     return kind == "Buffs" and buffs or debuffs
                 end
                 return {
+                    isDefault = function() return ns.db["auraCount" .. kind .. key] == nil and ns.db["auraCount" .. key] == nil end,
+                    reset = function()
+                        ns.db["auraCount" .. kind .. key], ns.db["auraCount" .. key] = nil, nil
+                        if ns.ApplyAuraCounts then ns.ApplyAuraCounts() end
+                    end,
                     label = kind == "Buffs" and L["Buffs"] or L["Debuffs"],
                     items = function()
                         local top = last
@@ -547,11 +559,8 @@ local PAGES = {
                             ns.db["auraCount" .. key] = nil
                         end
                         ns.db["auraCount" .. kind .. key] = value ~= Auto() and value or nil
-                        -- more buffs on a shared row: the debuffs give way
-                        if shared and kind == "Buffs" and ns.AuraCountFor then
-                            local debuffs = ns.AuraCountFor(key, "Debuffs")
-                            if debuffs + value > ROW_MAX then ns.db["auraCountDebuffs" .. key] = ROW_MAX - value end
-                        end
+                        -- more buffs on a shared row: the debuffs show what fits, the saved wish stays
+                        -- (fewer buffs again bring it back)
                         if ns.ApplyAuraCounts then ns.ApplyAuraCounts() end -- live, no reload
                     end,
                 }
