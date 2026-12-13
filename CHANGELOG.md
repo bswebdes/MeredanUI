@@ -1,5 +1,15 @@
 # MeredanUI Changelog
 
+## v0.9.13
+- Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs
+- Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice
+- Healer layout: the frame border only lights up for debuffs you can remove, and the boss debuff in the middle is a bit smaller
+- Preview (/mui t): the group frames show the healer spots with sample HoTs
+- Whisper manager: new chat style Messenger, the conversation shows as speech bubbles. Settings > Chat & alerts > Whispers > Chat style. The window has the same height with the list on top or on the left
+- Whisper manager: Battle.net conversations are shared by all your characters
+- Fixed: HoTs and shields never showed on the group frames in the healer layout
+- Fixed: a Lua error in the quest tracker's Guide tab with a timed quest
+
 ## v0.9.12
 - New (BETA): whisper manager. A speech bubble at the chat opens one window for all whispers, in game and on Battle.net. Conversations show as cards with the player's initial, the window shows name, level and zone, and has its own input line. Detach it from the chat, pin it anywhere, and it keeps each conversation's history until you close it. Turn it on under Settings > Chat & alerts > Whispers
 - Chat: the input line has the same deep frame as the minimap and damage meter
