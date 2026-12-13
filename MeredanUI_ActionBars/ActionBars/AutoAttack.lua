@@ -9,7 +9,7 @@
 -- Addons can't read mana at click time, so this happens on every press, not only when out of mana.
 -- Spell names come from a list built out of combat (restricted code can't look names up); a spell
 -- missing from it simply keeps the normal button behaviour. Crowd control and utility spells (Sap,
--- Polymorph, Hunter's Mark ...) and the auto attack toggles themselves are never redirected.
+-- Polymorph, Hunter's Mark ...), stances/forms and the auto attack toggles themselves are never redirected.
 -- Hunters: autoRangedCombat makes /startattack switch between melee and Auto Shot (Blizzard's own
 -- gamepad bar relies on the same CVar).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
@@ -56,6 +56,13 @@ local function ExcludedNames()
     local names = {}
     for _, id in ipairs(NEVER) do
         local name = C_Spell.GetSpellName(id)
+        if name then names[name] = true end
+    end
+    -- stances and forms (warrior, druid, rogue stealth ...): Forever may flag them harmful, and a
+    -- stance on an action bar then started auto attack on every switch
+    for i = 1, GetNumShapeshiftForms() do
+        local spellID = select(4, GetShapeshiftFormInfo(i))
+        local name = spellID and C_Spell.GetSpellName(spellID)
         if name then names[name] = true end
     end
     return names
@@ -130,21 +137,22 @@ local pending
 local function BuildSoon()
     if pending then return end
     pending = true
-    ns.After("Timer AutoAttack.lua:133", 0.5, function()
+    ns.After("Timer AutoAttack.lua:140", 0.5, function()
         pending = false
         if Enabled() then BuildList() end
     end)
 end
 
-ns:On("PLAYER_LOGIN", "AutoAttack.lua:139", function()
+ns:On("PLAYER_LOGIN", "AutoAttack.lua:146", function()
     controller = CreateFrame("Frame", "MeredanUIAttackController", UIParent, "SecureHandlerBaseTemplate")
     -- after the bars are built (ActionBars.lua, also PLAYER_LOGIN)
-    ns.After("Timer AutoAttack.lua:142", 0, ns.ApplyAttackWithAbilities)
+    ns.After("Timer AutoAttack.lua:149", 0, ns.ApplyAttackWithAbilities)
     -- mouseover casting switched: the macro follows it
-    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:144", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
+    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:151", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
 end)
-ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:146", BuildSoon)
-ns:On("SPELLS_CHANGED", "AutoAttack.lua:147", BuildSoon)
-ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:148", BuildSoon)
-ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:149", BuildSoon)
-ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:150", BuildSoon)
+ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:153", BuildSoon)
+ns:On("SPELLS_CHANGED", "AutoAttack.lua:154", BuildSoon)
+ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:155", BuildSoon)
+ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:156", BuildSoon)
+ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:157", BuildSoon)
+ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:158", BuildSoon)

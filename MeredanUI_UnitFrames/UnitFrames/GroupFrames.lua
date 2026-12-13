@@ -19,14 +19,50 @@ local BOSS_SIZE, BOSS_MAX = 30, 2 -- boss/role debuffs, large and centered above
 -- max 2 - Blizzard's container adapts its width, so anchored at the center 1 or 2 stay centered
 local ICON_SIZE = 12        -- role, defensives, leader
 local STATUS_ICON = 14      -- status icons below the name
-local HOT_SIZE = 16          -- healer: own HoTs, bottom center
--- Own HoTs (all ranks, Classic IDs - verify in game): one fixed slot per group
-local HEALER_HOTS = {
-    { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315,              -- Renew
-      774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299 },         -- Rejuvenation
-    { 8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858 },                     -- Regrowth
-    { 17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901 },               -- Power Word: Shield
+local HEALER_BOSS_SIZE = 24 -- healer layout: smaller, the frame is busier
+local HOT_SIZE, HOT_SIZE_RAID = 16, 12 -- healer: own HoTs bottom right, marker top right
+-- Healer spots per class (Forever IDs, all ranks): "hots" = fixed spots bottom right, right to left;
+-- "marker" = one spot top right for the spell you keep on one person; "ownDebuff" = your own debuff
+-- shown grey under a spot ("marker" or a hot index): Weakened Soul under the shield, Forbearance
+-- under Blessing of Protection. Harmful auras on friends can't be matched by spell ID, so that slot
+-- takes any debuff you cast on them. A missing aura leaves its spot empty (nothing slides).
+-- IDs = the aura on the target (SpellEffect, Forever 1.60.1): some spells apply a different spell.
+local RENEW = { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315 }
+local REJUVENATION = { 774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299 }
+local HEALER_SPELLS = {
+    PRIEST = {
+        marker = { 17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901 },      -- Power Word: Shield
+        ownDebuff = "marker", ownDebuffIcon = 6788,                                     -- Weakened Soul
+        hots = {
+            RENEW,
+            { 401859, 401877, 1240848, 1240849 },               -- Prayer of Mending: aura on the target per rank
+            { 1277462, 1277634, 1277638, 1277639, 1277640,      -- Contingency Plan (racial): ward,
+              1277463, 1277464, 1277465, 1277466, 1277467,      -- then the shield
+              1277456, 1277457, 1277458, 1277459, 1277460 },    -- and the HoT once it triggers
+        },
+    },
+    DRUID = {
+        marker = { 2893 },                                                              -- Abolish Poison
+        hots = {
+            REJUVENATION,
+            { 8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858 },                   -- Regrowth
+            { 408120, 1238214, 1238215 },                                               -- Wild Growth
+        },
+    },
+    SHAMAN = {
+        hots = { { 408521, 1239242, 1239243 } },                                        -- Riptide
+    },
+    PALADIN = {
+        marker = { 1310911, 1310909, 1311593, 1311597 },     -- Light's Vigil (cast ID for the icon, then the auras)
+        ownDebuff = 2, ownDebuffIcon = 25771,                                           -- Forbearance
+        hots = {
+            { 1044 },                                                                   -- Blessing of Freedom
+            { 1022, 5599, 10278 },                                                      -- Blessing of Protection
+            { 6940, 20729 },                                                            -- Blessing of Sacrifice
+        },
+    },
 }
+local DISPEL_TYPES = { Magic = true, Curse = true, Disease = true, Poison = true }
 local LEADER_SIZE = 13      -- crown top left, same size as role icons (white: gold is hard to see this small)
 local POWER_HEIGHT = 4      -- healer mana bar (bottom of the frame)
 local BOSS_BAR_RESERVE = 260 -- kept free right of the raid for the boss timers left of the player frame
@@ -185,7 +221,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:188", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:224", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -245,10 +281,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:248", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:249", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:250", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:251", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:284", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:285", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:286", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:287", RefreshMissingBuffs)
 
 local function Style(self, unit)
     ns.SnapBarsOnUnitChange(self)
@@ -262,13 +298,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:265", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:301", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:271", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:307", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -389,20 +425,31 @@ local function Style(self, unit)
     local bottom = ns.Snap(POWER_HEIGHT) + 3
     -- Boss debuff at most half the frame height (flat raid frames: smaller), max BOSS_SIZE
     local bossSize = math.min(BOSS_SIZE, ns.Snap(math.floor(height * 0.5)))
+    if ns.LayoutFlag("healerGroups") then bossSize = math.min(HEALER_BOSS_SIZE, ns.Snap(math.floor(height * 0.4))) end
     self.muiBossSize = bossSize
     local bossWidth = BOSS_MAX * (bossSize + 2)
     local sideMax = math.max(1, math.min(DEBUFF_MAX, math.floor((width - bossWidth - 12) / 2 / (DEBUFF_SIZE + 2))))
+    local healer = ns.LayoutFlag("healerGroups")
+    local narrow = width < 80 -- raid frames
+    if healer then sideMax = narrow and 1 or 2 end -- leaves room for the HoTs bottom right
 
     local debuffs = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
-    debuffs:SetPoint("BOTTOMLEFT", 3, bottom)
-    debuffs:SetSize(sideMax * (DEBUFF_SIZE + 2), DEBUFF_SIZE)
-    debuffs.size = DEBUFF_SIZE
+    -- Healer: 1 px from the edge and the mana bar, like the HoTs opposite
+    local debuffX, debuffY = 3, bottom
+    if healer then debuffX, debuffY = px, px + ns.Snap(POWER_HEIGHT) + px end
+    self.muiDebuffSpot = { debuffX, debuffY } -- for the preview
+    debuffs:SetPoint("BOTTOMLEFT", debuffX, debuffY)
+    -- Healer: exactly the HoT size (raid smaller) and the same thin edge, so both icons match
+    local debuffSize = healer and (narrow and HOT_SIZE_RAID or HOT_SIZE) or DEBUFF_SIZE
+    self.muiDebuffSize = debuffSize -- for the preview
+    debuffs:SetSize(sideMax * (debuffSize + 2), debuffSize)
+    debuffs.size = debuffSize
     debuffs.elementSpacing = 2 * px
     debuffs.showCount = true
     debuffs.disableMouse = true
     debuffs.PostCreateButton = ns.StyleAuraButton
-    debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful",
-        candidateFilters = { isBossOrRoleAura = false } })
+    debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful", edge = healer and 1 or nil,
+        candidateFilters = { isBossOrRoleAura = false, includeDispelTypes = DISPEL_TYPES } })
 
     -- Boss/role debuffs large in the exact center, one level above the name (may cover it),
     -- border in dispel color
@@ -445,31 +492,68 @@ local function Style(self, unit)
     private.growthX = "LEFT"
     private.initialAnchor = "BOTTOMRIGHT"
     private.disableCooldownText = true
+    if healer then -- bottom right belongs to the HoTs
+        private:ClearAllPoints()
+        private:SetPoint("TOP", 0, -3)
+        private.initialAnchor, private.growthX = "TOPLEFT", "RIGHT"
+    end
     self.PrivateAuras = private
     self.muiAuraFrames = { debuffs, boss, defensives } -- for the preview (sample group); defensives is nil on Forever
 
-    if ns.LayoutFlag("healerGroups") then
-        -- Healer: own HoTs as small icons with remaining time, bottom center, in fixed order
-        -- (Renew/Rejuvenation, Regrowth, Power Word: Shield). Addons may filter helpful auras on
-        -- group members by spell ID, even in combat. Plus "Weakened Soul" as a test (priest's own
-        -- debuff, filter HARMFUL|PLAYER).
+    if healer then
+        -- Healer: own HoTs, marker and own debuff at fixed spots (see HEALER_SPELLS). Group members'
+        -- helpful auras may be matched by spell ID, even in combat.
+        local _, class = UnitClass("player")
+        local spells = HEALER_SPELLS[class] or HEALER_SPELLS.PRIEST
+        local size = narrow and HOT_SIZE_RAID or HOT_SIZE
+        local step = size + 2 * px
         local hots = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
-        hots:SetPoint("BOTTOM", 0, bottom)
-        hots:SetSize(4 * (HOT_SIZE + 2), HOT_SIZE)
+        local hotBottom = px + ns.Snap(POWER_HEIGHT) + px -- 1 px above the mana bar
+        hots:SetPoint("BOTTOMRIGHT", -px, hotBottom)
+        hots:SetSize(size, size)
         hots:SetFrameLevel(overlay:GetFrameLevel() + 1)
-        hots.size = HOT_SIZE
-        hots.elementSpacing = 2 * px
+        hots.size = size
         hots.showDuration = true
         hots.durationFormatter = ns.DurationFormatter
         hots.disableMouse = true
         hots.PostCreateButton = ns.StyleAuraButton
-        for _, ids in ipairs(HEALER_HOTS) do
-            local set = {}
-            for _, id in ipairs(ids) do set[id] = true end
-            hots:AddSlot("HELPFUL|PLAYER", { candidateFilters = { includeSpellIDs = set } })
+        -- Spots for live frames and the preview: point on this frame (or the role icon)
+        local spots = {}
+        -- Marker always in the corner, 1 px from the edge like the HoTs; it may cover the role icon
+        -- (the marker sits a frame level above the overlay)
+        local markerSpot = { "TOPRIGHT", self, "TOPRIGHT", -px, -px }
+        local function HotSpot(i) return { "BOTTOMRIGHT", self, "BOTTOMRIGHT", -px - (i - 1) * step, hotBottom } end -- 1 px from the edge
+        -- Blizzard's flow layout only places aura groups, never slots: a slot button has no anchor
+        -- and stays invisible until we pin it (the layout shrinks a container without groups to 0x0).
+        local function Add(filter, ids, spot, kind, icon, under)
+            local options = { desaturate = under or nil }
+            if ids then
+                local set = {}
+                for _, id in ipairs(ids) do set[id] = true end
+                options.candidateFilters = { includeSpellIDs = set }
+            end
+            local key = hots:AddSlot(filter, options)
+            -- Slot buttons deny tainted access while auras are secret (frame built mid-fight)
+            pcall(function()
+                local button = hots:GetAuraSlotFrame(key)
+                button:ClearAllPoints()
+                button:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
+                button:SetFrameLevel(hots:GetFrameLevel() + (under and 1 or 2)) -- own debuff below
+            end)
+            spots[#spots + 1] = { spot = spot, kind = kind, icon = icon, desat = under }
         end
-        hots:AddSlot("HARMFUL|PLAYER", { desaturate = true }) -- Weakened Soul (test)
+        local hotMax = narrow and 2 or 3
+        for i, ids in ipairs(spells.hots) do
+            if i > hotMax then break end
+            Add("HELPFUL|PLAYER", ids, HotSpot(i), i, ids[1])
+            if spells.ownDebuff == i then Add("HARMFUL|PLAYER", nil, HotSpot(i), "under", spells.ownDebuffIcon, true) end
+        end
+        if spells.marker then
+            Add("HELPFUL|PLAYER", spells.marker, markerSpot, "marker", spells.marker[1])
+            if spells.ownDebuff == "marker" then Add("HARMFUL|PLAYER", nil, markerSpot, "under", spells.ownDebuffIcon, true) end
+        end
         self.muiAuraFrames[#self.muiAuraFrames + 1] = hots
+        self.muiHealerSpots, self.muiHealerSpotSize = spots, size -- for the preview
 
         -- Missing health instead of the name (Classic healers pick spell ranks by it); the minus is
         -- a separate text to the left (never concatenate a secret number with text)
@@ -488,7 +572,7 @@ local function Style(self, unit)
     -- Healer: if you can dispel a debuff, the whole frame gets a 2 px border in the dispel color.
     -- Trick: an aura button the size of the frame with a hidden icon - Blizzard colors its border
     -- itself (works with secret values in combat). HARMFUL|RAID = only what YOU can remove.
-    if ns.LayoutFlag("healerGroups") then
+    if healer then
         local dispel = self:CreateAuras({ initialAnchor = "TOPLEFT", growthX = "RIGHT", growthY = "DOWN" })
         dispel:SetPoint("TOPLEFT")
         dispel:SetSize(width, height)
@@ -500,7 +584,15 @@ local function Style(self, unit)
             ns.StyleAuraButton(element, button, setmetatable({ plainBorder = true }, { __index = options }))
             button.Icon:SetAlpha(0)
         end
-        dispel:AddGroup("HARMFUL|RAID", { maxFrameCount = 1, dispelBand = "harmful" })
+        -- A slot pinned to the frame (a group drifted off the frame); only typed debuffs, so a
+        -- debuff you can't remove (Weakened Soul) never lights the frame
+        local key = dispel:AddSlot("HARMFUL|RAID", { dispelBand = "harmful",
+            candidateFilters = { includeDispelTypes = DISPEL_TYPES } })
+        pcall(function()
+            local button = dispel:GetAuraSlotFrame(key)
+            button:ClearAllPoints()
+            button:SetAllPoints(self)
+        end)
         self.muiAuraFrames[#self.muiAuraFrames + 1] = dispel
         self.muiDispelFrame = dispel
     end
@@ -692,12 +784,13 @@ local MAGIC, CURSE, POISON = 136071, 136139, 136007   -- sample icons (as in the
 local BOSS_ICON = 136113
 local DEMO_GROUP = {
     { name = "Brakk", class = "WARRIOR", role = "TANK", hp = { 92, 70, 85 }, absorb = { 0, 25, 10 },
-        target = { false, false, true } },
+        target = { false, false, true }, hots = { { 12, 9, 25, marker = 24 }, { 8, 5, 21, under = 11 }, { 4, marker = 6 } } },
     { name = "Lunara", class = "PRIEST", role = "HEALER", hp = { 100, 64, 100 }, mana = { 80, 55, 30 },
         aggro = { "red", "orange", nil } },
     { name = "Felyra", class = "MAGE", role = "DAMAGER", hp = { 100, 90, 100 }, mana = { 70, 35, 12 }, missing = { false, true, false },
-        debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } } },
+        debuff = { { MAGIC, "Magic" }, nil, { CURSE, "Curse" } }, hots = { nil, { 14, under = 40 }, { 10 } } },
     { name = "Kesh", class = "ROGUE", role = "DAMAGER", hp = { 75, 28, 60 }, boss = { { BOSS_ICON, "Magic" }, nil, { BOSS_ICON, "Disease" } },
+        hots = { { nil, 6 }, { 15, 12, 28, marker = 18 }, { under = 3 } },
         debuff = { nil, { POISON, "Poison" }, nil } },
     { name = "Thalor", class = "HUNTER", role = "DAMAGER", hp = { 100, 0, 100 }, mana = { 90, 0, 60 }, leader = true, dead = { false, true, false },
         offline = { false, false, true }, ready = { "waiting", nil, "ready" } },
@@ -744,8 +837,9 @@ local function ApplyDemo(button, data, phase)
             button.muiDemoLayer = layer
             local frames = button.muiAuraFrames or {}
             local bottom = ns.Snap(POWER_HEIGHT) + 3
-            button.muiDemoDebuff = DemoAura(button, frames[1], DEBUFF_SIZE)
-            button.muiDemoDebuff:SetPoint("BOTTOMLEFT", 3, bottom)
+            button.muiDemoDebuff = DemoAura(button, frames[1], button.muiDebuffSize or DEBUFF_SIZE)
+            local spot = button.muiDebuffSpot or { 3, bottom }
+            button.muiDemoDebuff:SetPoint("BOTTOMLEFT", spot[1], spot[2])
             button.muiDemoBoss = DemoAura(button, frames[2], button.muiBossSize or BOSS_SIZE, true)
             button.muiDemoBoss:SetPoint("CENTER", button, "CENTER", 0, 0)
             -- Healer: dispel-colored border around the whole frame
@@ -754,6 +848,18 @@ local function ApplyDemo(button, data, phase)
             dispelBorder.edges = ns.AddBorder(dispelBorder, true, 2)
             dispelBorder:Hide()
             button.muiDemoDispel = dispelBorder
+            -- Healer: HoTs, marker and own debuff at the same spots as in play
+            button.muiDemoHots = {}
+            for i, info in ipairs(button.muiHealerSpots or {}) do
+                local hot = DemoAura(button, frames[1], button.muiHealerSpotSize or HOT_SIZE)
+                local spot = info.spot
+                hot:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
+                hot:SetFrameLevel(layer:GetFrameLevel() + (info.desat and 1 or 2))
+                hot.Icon:SetTexture(C_Spell.GetSpellTexture(info.icon))
+                hot.Icon:SetDesaturated(info.desat or false)
+                hot.info = info
+                button.muiDemoHots[i] = hot
+            end
         end
         button.muiDemoLayer:Show()
     end
@@ -843,6 +949,13 @@ local function ApplyDemo(button, data, phase)
     end
     button.muiDemoDispel:SetShown(dispelColor and true or false)
     SetAura(button.muiDemoBoss, data.boss and data.boss[phase], button.colors)
+    -- data.hots[phase] = { spot 1, spot 2, spot 3, marker = s, under = s }
+    local hots = data.hots and data.hots[phase] or {}
+    for _, hot in ipairs(button.muiDemoHots or {}) do
+        local left = hots[hot.info.kind]
+        hot.Time:SetText(left and tostring(left) or "")
+        hot:SetShown(left ~= nil)
+    end
 end
 
 local function RestoreDemo(button)
@@ -884,7 +997,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:887", 0, function()
+    ns.After("Timer GroupFrames.lua:1000", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -900,7 +1013,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:903", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1016", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -962,4 +1075,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:965", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1078", function() ns.GroupDemoStop() end)

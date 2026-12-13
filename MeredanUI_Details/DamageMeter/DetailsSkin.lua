@@ -63,12 +63,18 @@ local function Border(instance)
     ns.HookScript(frame, "OnHide", "OnHide DetailsSkin.lua:63", Toasts)
 end
 
--- Window 1 while shown, top edge including Details' title bar (for the toast position)
+-- Window 1 while shown, with the top and right edge the toasts line up with (Toasts.lua)
 function ns.DetailsMeterFrame()
     local Details = _G.Details
     local instance = Details and Details.GetInstance and Details:GetInstance(1)
     local frame = instance and instance.baseframe
-    if frame and frame:IsVisible() and frame:GetTop() then return frame, frame:GetTop() + TITLE end
+    if not (frame and frame:IsVisible() and frame:GetTop()) then return end
+    -- the outer edge of mUI's plate (with its shell) is what the toasts line up with (IDEA-001)
+    local plate = frame.muiPlate
+    if plate and plate:IsVisible() and plate:GetTop() then
+        return frame, plate:GetTop() + ns.ShellReach(2), plate:GetRight() + ns.ShellReach(2)
+    end
+    return frame, frame:GetTop() + TITLE
 end
 
 local function SkinTable()
@@ -296,7 +302,7 @@ ns.SetOnUpdate(driver, "OnUpdate DetailsSkin.lua:fade", function(_, delta)
 end)
 ns:On("PLAYER_REGEN_ENABLED", "DetailsSkin.lua:combat", function() combatEnd = GetTime() end)
 
-ns:On("PLAYER_LOGIN", "DetailsSkin.lua:299", function()
+ns:On("PLAYER_LOGIN", "DetailsSkin.lua:305", function()
     if not C_AddOns.IsAddOnLoaded("Details") then return end
     -- Details finishes loading its windows a moment after login
     local tries = 0
@@ -306,8 +312,8 @@ ns:On("PLAYER_LOGIN", "DetailsSkin.lua:299", function()
         if Details and Details.IsLoaded and Details.IsLoaded() then
             ns.ApplyDetailsStyle()
         elseif tries < 20 then
-            ns.After("Timer DetailsSkin.lua:309", 1, Try)
+            ns.After("Timer DetailsSkin.lua:315", 1, Try)
         end
     end
-    ns.After("Timer DetailsSkin.lua:312", 1, Try)
+    ns.After("Timer DetailsSkin.lua:318", 1, Try)
 end)

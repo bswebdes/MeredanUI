@@ -526,9 +526,17 @@ local DEFAULTS = {
     chatInviteLinks = true,   -- "inv" in messages becomes a click-to-invite link
     chatSpamFilter = true,    -- same message from the same player in public channels only every 3 minutes
     chatLevels = true,        -- known levels after player names (not at max level)
+    whisperManager = false,   -- BETA: one window for all whispers at the chat (Chat/Whispers.lua, #186)
+    whisperList = "top",      -- whisper manager: conversations "top" (row) or "left" (column)
+    whisperView = "chat",     -- whisper manager: history as "chat" lines or "messenger" (speech bubbles)
+    whisperHideInChat = false, -- whisper manager: whispers only in its window, not in the chat
+    whisperFontSize = "medium", -- whisper manager: "small", "medium", "large" (like the chat)
+    whisperNames = "full",      -- whisper manager, names in the history: "full", "first", "initial", "initials"
+    whisperTimestamps = true,   -- whisper manager: time before each line
     -- Tooltip: position "corner" (bottom right) or "cursor"; player lines individually
     tooltipAnchor = "corner",
     tooltipHideInCombat = false, -- hide in combat (Shift still shows it)
+    tooltipCompareSwap = false, -- comparing: looked-at item beside, equipped one on the tooltip's spot (#179)
     tooltipItemLevel = true, tooltipMythic = true, tooltipTarget = true,
     tooltipClassIcon = true,     -- class icon in front of the level line
     tooltipClassification = true, -- "Rare" / "Elite" behind NPC names
@@ -556,6 +564,18 @@ local DEFAULTS = {
     trainerAdvice = true,        -- Forever: leveling advice per spell rank (trainer, spellbook, level-up)
     lootRolls = true,            -- custom loot roll frames (Loot/LootRoll.lua)
     lootWindow = true,           -- custom loot window (Loot/LootWindow.lua)
+    -- Automatic rolls (#168, Loot/AutoRoll.lua): Comfort, never on by itself (Core/Presets.lua)
+    autoRoll = false,
+    autoRollDelay = 3,           -- seconds of countdown in the roll window (0 = at once)
+    autoRollDungeons = true, autoRollRaids = true, autoRollWorld = false,
+    autoRollChat = true,         -- a chat line for each automatic roll
+    autoRollUpgrade = "manual",  -- upgrade for you: "need", "greed" or "manual" (left to you)
+    autoRollUpgradeMin = 0,      -- counts as upgrade from: any gain (0), +2 %, +5 %
+    autoRollEmptySlot = true,    -- an item for an empty gear slot counts as upgrade
+    autoRollWishlist = true, autoRollCollect = true, autoRollRecipes = true, autoRollQuest = true, -- left to you
+    autoRollUncommon = "greed", autoRollRare = "manual", autoRollEpic = "manual", -- greed/disenchant/pass/manual
+    autoRollDisenchant = true,   -- greed becomes disenchant where possible
+    autoRollBoP = false,         -- also bind on pickup (mUI confirms Blizzard's question)
     fastLoot = true,             -- loot instantly with auto-loot (Loot/FastLoot.lua)
     fishingBag = true,           -- Forever: fishing bag + logbook, opens with a fishing pole (Loot/Fishing.lua)
     fishingDoubleClick = false,  -- Forever: double right-click casts Fishing (Comfort)
@@ -583,7 +603,6 @@ local DEFAULTS = {
     ahTooltipPrice = true,       -- Comfort: cheapest auction price in item tooltips (AuctionHouse/AHScan.lua)
     altItemCount = true,         -- Comfort: item counts of all characters in item tooltips (Tooltip/AltItems.lua)
     questBestReward = true,      -- Comfort: coin on the choice reward with the highest vendor value (NPC/Quest.lua)
-    autoRole = true,             -- confirm role check with the spec role
     readyCheckReminder = true,   -- ready check: toast when food/flask/rune is missing
     durabilityWarning = true,    -- toast when an item drops below 20% durability
     achievementScreenshot = true, -- screenshot on new achievements
@@ -849,7 +868,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:852", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:871", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -994,7 +1013,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:997", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1016", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1094,7 +1113,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1097", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1116", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1127,8 +1146,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1130", function()
-    ns.After("Timer Core.lua:1131", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1149", function()
+    ns.After("Timer Core.lua:1150", 5, function()
         CheckModuleVersions()
     end)
 end)

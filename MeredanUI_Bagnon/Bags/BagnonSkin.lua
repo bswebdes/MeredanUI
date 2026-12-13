@@ -80,7 +80,7 @@ end
 
 local function ColorItem(b)
     if not b.muiEdges then return end
-    local r, g, bl = unpack(ns.ITEM_EDGE)
+    local r, g, bl
     local strong = false
     if b.IconBorder and b.IconBorder:IsShown() then
         local qr, qg, qb = b.IconBorder:GetVertexColor()
@@ -89,8 +89,8 @@ local function ColorItem(b)
             r, g, bl, strong = qr, qg, qb, true
         end
     end
-    local a = strong and 1 or (ns.ITEM_EDGE[4] or 1) -- plain edge: material alpha (Air: fine faint line)
-    for _, edge in ipairs(b.muiEdges) do edge:SetVertexColor(r, g, bl, a) end
+    if not strong then r, g, bl = nil, nil, nil end
+    ns.PaintItemEdges(b.muiEdges, r, g, bl, 1) -- plain: material edge
     -- inner edge only made for buttons that ever show a quality item (the bank has 100+ slots)
     if strong and not b.muiInner then
         local inner = CreateFrame("Frame", nil, b)
@@ -99,7 +99,7 @@ local function ColorItem(b)
         b.muiInner = ns.AddBorder(inner, true, 2)
     end
     for _, edge in ipairs(b.muiInner or {}) do
-        edge:SetVertexColor(r, g, bl, 1)
+        if strong then edge:SetVertexColor(r, g, bl, 1) end
         edge:SetShown(strong)
     end
 end

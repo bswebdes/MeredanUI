@@ -40,33 +40,33 @@ local STYLE_VALUES = {
         theme = "green", afkScreen = false, auraTime = "below",
         castbar = "simple", executeLine = false, ammoCounter = false, swingTimer = false, petHelper = false, buffHelper = false, aspectIndicator = false, attackWithAbilities = false, autoSpellRanks = false, autoPlaceSpells = false,
         threatBar = "hidden",
-        autoRole = false, readyCheckReminder = false,
+        readyCheckReminder = false,
         tooltipAuraSource = false, tooltipItemLevel = false, characterItemLevels = false, characterEnchants = false, upgrades = "off", emptySlots = false, mapReveal = false, mapZoneLevels = false, mapFadeMoving = false,
         barVariant = "stacked", spellRanks = false, microMenu = "always", mouseoverHeal = false,
         minimapExtras = "always", ["xpBar.quests"] = "none", flightTimer = false, ["infoBar.mode"] = "hidden",
         chatEmoji = false, chatReputation = false, chatBubbles = false, lfgHighlight = false, chatRoleWords = false, chatInviteLinks = false, chatSpamFilter = false, chatLevels = false,
         trainerReminder = false, trainerAdvice = false, professionReminder = false, weaponSkillReminder = false, professionCraftInfo = false, professionQueue = false, toastsGroupLoot = false, combatAlert = false,
         hideErrors = false,
-        bagsAutoJunk = false, bagsDeleteJunk = false, bagsBoE = false, fastLoot = false,
+        bagsAutoJunk = false, bagsDeleteJunk = false, bagsBoE = false, fastLoot = false, autoRoll = false,
         damageMeter = false,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = false,
-        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
+        autoSummon = false, autoResurrect = false, declineDuels = false, skipCinematics = false, buffReminder = false, altItemCount = false, tooltipCompareSwap = false, tooltipStatGains = false, ahTooltipPrice = false, sparkle = false, classQuestReminder = false,
     },
     comfort = {
         theme = "class", afkScreen = true, auraTime = "inside",
         castbar = "full", executeLine = true, ammoCounter = true, swingTimer = true, petHelper = true, buffHelper = true, aspectIndicator = true, attackWithAbilities = true, autoSpellRanks = true, autoPlaceSpells = true,
         threatBar = "group",
-        autoRole = true, readyCheckReminder = true,
+        readyCheckReminder = true,
         tooltipAuraSource = true, tooltipItemLevel = true, characterItemLevels = true, characterEnchants = true, upgrades = "damage", emptySlots = true, mapReveal = true, mapZoneLevels = true, mapFadeMoving = true,
         barVariant = "center", spellRanks = true, microMenu = "mouseover", mouseoverHeal = true,
         minimapExtras = "mouseover", ["xpBar.quests"] = "all", flightTimer = true, ["infoBar.mode"] = "always",
         chatEmoji = true, chatReputation = true, chatBubbles = true, lfgHighlight = true, chatRoleWords = true, chatInviteLinks = true, chatSpamFilter = true, chatLevels = true,
         trainerReminder = true, trainerAdvice = true, professionReminder = true, weaponSkillReminder = true, professionCraftInfo = true, professionQueue = true, toastsGroupLoot = true, combatAlert = true,
         hideErrors = true,
-        bagsAutoJunk = true, bagsDeleteJunk = true, bagsBoE = true, fastLoot = true,
+        bagsAutoJunk = true, bagsDeleteJunk = true, bagsBoE = true, fastLoot = true, autoRoll = true,
         damageMeter = true,
         questAutoAccept = false, questAutoTurnIn = false, questBestReward = true, -- auto quests: opt-in only
-        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
+        autoSummon = true, autoResurrect = true, declineDuels = true, skipCinematics = true, buffReminder = true, altItemCount = true, tooltipCompareSwap = true, tooltipStatGains = true, ahTooltipPrice = true, sparkle = true, classQuestReminder = true,
     },
 }
 
@@ -91,7 +91,8 @@ local TIER_OF = {
 -- never on by themselves, in no tier (offered in the setup's extras step)
 local OPTIONAL = {
     afkScreen = true, mapReveal = true, mouseoverHeal = true, chatEmoji = true, professionQueue = true,
-    questAutoAccept = true, questAutoTurnIn = true,
+    questAutoAccept = true, questAutoTurnIn = true, autoRoll = true, tooltipCompareSwap = true,
+    whisperManager = true,
 }
 -- looks that keep the vanilla style in Essentials although the setting shows there
 local ESSENTIALS_LOOK = { theme = "green", barVariant = "stacked" }
@@ -134,6 +135,7 @@ ns.SETUP_EXTRAS = {
     { key = "autoInvite", label = L["Accept invites from friends and guild"] },
     { key = "questAutoAccept", label = L["Accept quests automatically"] },
     { key = "questAutoTurnIn", label = L["Hand in quests automatically"] },
+    { key = "autoRoll", label = L["Roll automatically"] },
     { key = "mapReveal", label = L["Reveal the whole world map"] },
     { key = "chatSecond", label = L["Second chat window for Trade"] },
     { key = "chatBackground", label = L["Chat background"], value = 40 },

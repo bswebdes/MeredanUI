@@ -203,6 +203,24 @@ function ns.ApplyBigWigsProfile(force)
     if BigWigs.SendMessage then BigWigs:SendMessage("BigWigs_ProfileUpdate") end
 end
 
+-- The bars above the player frame follow it (the profile is written once, the player frame moves
+-- with the layout): only the normal bar spot and width
+local function FollowPlayer()
+    BigWigs = _G.BigWigs
+    if not Styled() or InCombatLockdown() or not BigWigs or (ns.char.bigwigsProfile or 0) == 0 then return end
+    local root = _G.BigWigsLoader and _G.BigWigsLoader.db
+    local db = root and root.GetNamespace and root:GetNamespace("BigWigs_Plugins_Bars", true)
+    local profile = db and db.profile
+    if not profile then return end -- plugins not loaded yet (BigWigs loads them on demand)
+    local old = profile.normalPosition and table.concat(profile.normalPosition, ",")
+    Positions(profile)
+    if profile.normalPosition and table.concat(profile.normalPosition, ",") ~= old and BigWigs.SendMessage then
+        BigWigs:SendMessage("BigWigs_ProfileUpdate")
+    end
+    return true
+end
+ns.OnLayout(function() ns.After("Timer BigWigsSkin.lua:FollowPlayer", 0.5, FollowPlayer) end)
+
 -- BigWigs loads its plugins on demand (in instances or with /bw): style and profile then
 ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
     if name == "BigWigs" or name == "BigWigs_Core" then RegisterStyle() end
@@ -217,6 +235,14 @@ ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
             ns.After("Timer BigWigsSkin.lua:217", 1, Try)
         end
         ns.After("Timer BigWigsSkin.lua:219", 0, Try)
+        -- the bar spot: the layout ran before the plugins existed, so follow the player frame now
+        local follows = 0
+        local function Follow()
+            follows = follows + 1
+            if FollowPlayer() or follows > 10 then return end
+            ns.After("Timer BigWigsSkin.lua:Follow", 1, Follow)
+        end
+        ns.After("Timer BigWigsSkin.lua:Follow", 1, Follow)
     end
 end)
 ns:On("PLAYER_LOGIN", "BigWigsSkin.lua:222", function()

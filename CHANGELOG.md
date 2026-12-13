@@ -1,5 +1,69 @@
 # MeredanUI Changelog
 
+## v0.9.13
+- Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs
+- Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice
+- Healer layout: the frame border only lights up for debuffs you can remove, and the boss debuff in the middle is a bit smaller
+- Preview (/mui t): the group frames show the healer spots with sample HoTs
+- Whisper manager: new chat style Messenger, the conversation shows as speech bubbles. Settings > Chat & alerts > Whispers > Chat style. The window has the same height with the list on top or on the left
+- Whisper manager: Battle.net conversations are shared by all your characters
+- Fixed: HoTs and shields never showed on the group frames in the healer layout
+- Fixed: a Lua error in the quest tracker's Guide tab with a timed quest
+
+## v0.9.12
+- New (BETA): whisper manager. A speech bubble at the chat opens one window for all whispers, in game and on Battle.net. Conversations show as cards with the player's initial, the window shows name, level and zone, and has its own input line. Detach it from the chat, pin it anywhere, and it keeps each conversation's history until you close it. Turn it on under Settings > Chat & alerts > Whispers
+- Chat: the input line has the same deep frame as the minimap and damage meter
+- Minimap: the mail icon lines up with the coordinates and sits in the corner while they are hidden. Texts and icons that show on mouseover fade in and out
+- Fixed: the minimap showed through the AFK screen
+- Fixed: a reagent in the professions window could show no name until the recipe was clicked again
+- Settings: the NEW label next to What's new sits right after the text
+
+## v0.9.11
+- Quest tracker: with a RestedXP guide, quests with a time limit stay on top of the Guide tab as a short line with their name and the time left
+- Fixed: a whisper tab could show another player's lines after a reload, or the name of a closed whisper tab. Whisper tabs no longer keep their lines over a reload, they stay in General
+
+## v0.9.10
+- Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more
+- Bags: items that start a quest show only the "!" on mUI's gold border, without a second yellow frame
+- Fonts: the heading font has Cyrillic letters, so Russian names no longer show as boxes
+- Dungeon maps: Excavation Site: Wetlands has a soft outline and boss pins with portraits for Saltspine, Shadetooth and the Relic Guardian. Highland Horror is no longer listed, he stands outside in the zone
+- Chat: spells with a rank (e.g. Thunder Clap) shift-clicked into chat arrive as links again. The game sent them with the rank in the name, which the server turned into plain text
+- Fixed: a stance or form on an action bar started auto attack
+
+## v0.9.9
+- Fixed: classes without totems (e.g. hunters) saw empty buttons from the shaman totem bar, above the action bars and at the top of the screen
+
+## v0.9.8
+- Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden
+
+## v0.9.7
+- mUI has a Discord server now. The settings window has a Discord button at the bottom right of the start page, a click shows the invite link ready to copy
+- Auction house: shift-click an item in your bags, a chat link or the professions window to search for it, like in Blizzard's auction house
+- Professions: the recipe icon shows how many items one craft makes, like "3" or "2-4"
+- Professions: at the top of your rank (e.g. 150/150), "Sort: Skill-up" groups recipes by their colour again and a hint says to learn the next rank at a trainer. The filter "Only with skill point" is gone, the sort covers it
+- Professions: skill bars show a bonus from gear or buffs in green, like "132 (+2) / 150"
+- Tooltip: new optional setting "Compared item on the tooltip's spot". When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off by default
+- Settings: Tooltip has its own tile in the settings window
+- Toasts line up with the damage meter frame again, both with mUI's meter and with Details
+- Minimap: its frame sits exactly on the screen margin now, in line with the tooltip, the damage meter and the toasts
+
+## v0.9.6
+- Mail: the address book only lists your own characters on the same realm and of the same faction, with their full name. The list starts fresh, so each character shows up again after its next login
+
+## v0.9.5
+- Mail: your own characters in the address book now show their first and last name, so sending to them works. Older entries are completed from mUI's character list
+
+## v0.9.4
+- Loot: automatic rolls (beta). mUI can roll on group loot for you, with greed, disenchant or pass by quality, after a short countdown in the roll window. Upgrades, wishlist items and things you haven't collected yet stay your choice. Off by default, under Settings > Loot > Rolls
+- Settings: features that are still being tested carry a BETA label
+
+## v0.9.3
+- Professions: the recipe has its own Queue line below Create, with "Add" for the amount you picked and "Add all". Add all queues as many as you can make, counting your bags first, then your bank, then reagents you can buy from vendors
+- Talents: while you have a free point, the advisor's next talent glows softly around its frame
+- World map: the full map also shows places the game only draws under the mouse, like Stormwind on the Elwynn Forest map
+- Fixed: role checks caused an "action blocked" error. The automatic role confirmation is gone, the game's role check window already picks your current role
+- Fixed: raid markers didn't show on friendly nameplates (NPCs and players you can't attack). They now sit above the name
+
 ## v0.9.2
 - World map: the mouse wheel zooms smoothly at the cursor, without fixed steps
 - RestedXP: without a chosen guide, the Guide tab in the quest tracker shows a Choose guide button with RestedXP's guide list in mUI's look. RestedXP only picks a guide by itself on level 1 characters

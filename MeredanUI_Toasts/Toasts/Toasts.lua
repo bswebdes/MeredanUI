@@ -48,15 +48,15 @@ local function PlaceHolder()
     holder:ClearAllPoints()
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     -- mUI meter (DamageMeter/DamageMeter.lua), else Details' first window, else Blizzard's
-    local meter, meterTop = ns.layoutFrames.damagemeter, nil
-    if not (meter and meter:IsVisible()) and ns.DetailsMeterFrame then meter, meterTop = ns.DetailsMeterFrame() end
+    local meter, meterTop, meterRight = ns.layoutFrames.damagemeter, nil, nil
+    if not (meter and meter:IsVisible()) and ns.DetailsMeterFrame then meter, meterTop, meterRight = ns.DetailsMeterFrame() end
     meter = meter or DamageMeterSessionWindow1
     -- only next to a visible meter; top edge keeps the screen margin
     -- the toast's small window frame counts: its outer edge lines up with the meter's / the margin
     local reach = ns.SmallFrameReach()
     if meter and meter:IsVisible() and meter:GetLeft() and meter:GetTop() then
         local top = math.min(meterTop or meter:GetTop(), UIParent:GetTop() - margin)
-        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", meter:GetRight() + ns.Snap(10) + reach, top - reach)
+        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (meterRight or meter:GetRight()) + ns.Snap(10) + reach, top - reach)
     else
         holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + reach, -margin - reach)
     end
@@ -292,9 +292,7 @@ local function Render(toast)
     toast.text:SetTextColor(r, g, b)
     -- Quality-coloured item frame only for Uncommon+ items, otherwise the material edge
     local colored = data.quality and data.quality >= Enum.ItemQuality.Uncommon
-    for _, edge in ipairs(toast.edges) do
-        if colored then edge:SetVertexColor(r, g, b, 1) else edge:SetVertexColor(unpack(ns.Material().item)) end
-    end
+    if colored then ns.PaintItemEdges(toast.edges, r, g, b, 1) else ns.PaintItemEdges(toast.edges) end
     local count = data.countText or (data.count and data.count > 1 and ("×" .. data.count)) or ""
     toast.count:SetText(count)
     -- text width: up to the count (or the right edge); extra lines make the toast taller
@@ -433,7 +431,7 @@ end
 
 -- Own loot from chat (mobs, chests, quest rewards): link and quantity parsed locale-independently,
 -- player via GUID. In instances the text may be a secret value -> skip.
-ns:On("CHAT_MSG_LOOT", "Toasts.lua:436", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
+ns:On("CHAT_MSG_LOOT", "Toasts.lua:434", function(_, text, _, _, _, _, _, _, _, _, _, _, guid)
     if not Enabled() or issecretvalue(text) or issecretvalue(guid) then return end
     local link = text:match("|c.-|Hitem:.-|h.-|h|r") or text:match("|Hitem:.-|h.-|h")
     if not link then return end
@@ -575,7 +573,7 @@ local function Quality(link)
     return Readable(quality) and quality or nil
 end
 
-ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:578", function(_, encounterID, lootListKey)
+ns:On("LOOT_HISTORY_UPDATE_DROP", "Toasts.lua:576", function(_, encounterID, lootListKey)
     if not GroupLootEnabled() or not C_LootHistory then return end
     local info = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
     if not info or not (info.winner or info.allPassed) or not Readable(info.itemHyperlink) then return end
@@ -602,7 +600,7 @@ end)
 function ns.GroupLootFromChat(link, guid)
     -- some loot lines (e.g. after rolls) come without a player GUID
     if not GroupLootEnabled() or not Readable(guid) or guid == "" then return end
-    ns.After("Timer Toasts.lua:605", 1.5, function()
+    ns.After("Timer Toasts.lua:603", 1.5, function()
         local won = wonLinks[link]
         if won and GetTime() - won < 15 then return end
         local quality = Quality(link)
@@ -624,8 +622,8 @@ local function MoneyText(copper)
     return C_CurrencyInfo.GetCoinTextureString(copper)
 end
 
-ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:627", function() lastMoney = GetMoney() end)
-ns:On("PLAYER_MONEY", "Toasts.lua:628", function()
+ns:On("PLAYER_ENTERING_WORLD", "Toasts.lua:625", function() lastMoney = GetMoney() end)
+ns:On("PLAYER_MONEY", "Toasts.lua:626", function()
     local money = GetMoney()
     local gain = lastMoney and money - lastMoney or 0
     lastMoney = money
@@ -638,7 +636,7 @@ ns:On("PLAYER_MONEY", "Toasts.lua:628", function()
 end)
 
 -- Currencies
-ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:641", function(_, currencyID, _, change)
+ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:639", function(_, currencyID, _, change)
     if not Enabled() or not currencyID or not change or change <= 0 then return end
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     if not info or info.isHeader or not info.discovered or not info.name or info.name == "" then return end
@@ -653,7 +651,7 @@ ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:641", function(_, currencyID, _, ch
     })
 end)
 
-ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:656", function(_, factionID, level)
+ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:654", function(_, factionID, level)
     if not Enabled() then return end
     local data = C_MajorFactions.GetMajorFactionData(factionID)
     if not data then return end
@@ -734,19 +732,19 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", "Toasts.lua:737", function() ns.After("Timer Toasts.lua:737", 0.5, Pump) end)
-ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:738", Pump)
+ns:On("ENCOUNTER_END", "Toasts.lua:735", function() ns.After("Timer Toasts.lua:735", 0.5, Pump) end)
+ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:736", Pump)
 
-ns:On("PLAYER_LOGIN", "Toasts.lua:740", function()
+ns:On("PLAYER_LOGIN", "Toasts.lua:738", function()
     if not Enabled() then return end
     PlaceHolder()
     if DamageMeterSessionWindow1 then
         -- Meter moved/resized -> toasts follow (position is only recomputed on show)
-        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:745", PlaceHolder)
+        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:743", PlaceHolder)
     end
     for _, event in ipairs(TAKEN_OVER) do
         if AlertFrame then AlertFrame:UnregisterEvent(event) end
-        ns:On(event, "Toasts.lua:749", function(_, ...) HANDLERS[event](...) end)
+        ns:On(event, "Toasts.lua:747", function(_, ...) HANDLERS[event](...) end)
     end
 end)
 
@@ -844,7 +842,7 @@ ns.ToastsDemo = {
         PlaceHolder()
         demoStep = 0
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer Toasts.lua:847", DEMO_STEP, DemoTick)
+        demoTicker = ns.NewTicker("Timer Toasts.lua:845", DEMO_STEP, DemoTick)
         DemoTick()
     end,
     Stop = function()
@@ -920,11 +918,11 @@ local function AnchorHidden(region)
 end
 
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:923", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:921", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:927", 0, function()
+        ns.After("Timer Toasts.lua:925", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)

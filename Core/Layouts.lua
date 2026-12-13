@@ -99,6 +99,8 @@ end
 
 function ns.SetLayout(id)
     if not byId[id] then return end
+    -- frames are protected in combat: no layout switch then (the window can still be open)
+    if InCombatLockdown() then return ns.Print(ns.L["Not possible in combat."]) end
     ns.db.layout = id
     if ns.char and ns.char.profile then
         ns.char.layouts = ns.char.layouts or {}
@@ -127,8 +129,15 @@ function ns.HealerGeometry()
     local bottom = (UIParent:GetBottom() or 0) + ns.Snap(ns.BottomMargin())
     local barsTop = bottom + 3 * ns.Snap(H.barSize) + 2 * barGap
     local castTop = barsTop + ns.Snap(H.castGap) + ns.Snap(H.castHeight)
-    local groupBottom = castTop + ns.Snap(H.groupGap)
-    local groupHeight = H.rows * ns.Snap(H.frameH) + (H.rows - 1) * ns.Snap(H.gap)
+    if ns.CastbarAboveBars() then
+        -- the cast bar's deep shell reaches out below (it sits that much higher) and above
+        castTop = castTop + 2 * ns.ShellReach(2)
+    end
+    -- the group frames' thin shell reaches out below their bottom edge
+    local groupBottom = castTop + ns.Snap(H.groupGap) + ns.ThinShellReach()
+    -- same row gap as the frames themselves (GroupFrames.lua FrameGap: gap plus both thin shells)
+    local rowGap = ns.Snap(H.gap) + 2 * ns.ThinShellReach()
+    local groupHeight = H.rows * ns.Snap(H.frameH) + (H.rows - 1) * rowGap
     local width = ns.Snap(H.groupWidth)
     return {
         groupTop = groupBottom + groupHeight, groupBottom = groupBottom, groupWidth = width,

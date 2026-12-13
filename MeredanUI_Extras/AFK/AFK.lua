@@ -82,6 +82,7 @@ local function UpdateTexts()
 end
 
 -- bars slide in/out while the UI fades the opposite way
+local minimapHidden -- we hid the minimap for the screen (IDEA-010)
 local function Layout()
     local height = screen:GetHeight() * BAR_RATIO
     topBar:SetHeight(height)
@@ -94,6 +95,18 @@ local function Layout()
     bottomBar:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, height * eased)
     bottomBar:SetPoint("TOPRIGHT", screen, "BOTTOMRIGHT", 0, height * eased)
     UIParent:SetAlpha((ns.RPModeAlpha and ns.RPModeAlpha() or 1) * (1 - progress)) -- respect RP mode alpha
+    -- The minimap draws its player arrow, blips and quest areas itself and ignores the UI's alpha
+    -- (IDEA-010): hide it while the screen is mostly in, show it again on the way out
+    if Minimap then
+        local hide = progress > 0.5
+        if hide and Minimap:IsShown() then
+            Minimap:Hide()
+            minimapHidden = true
+        elseif not hide and minimapHidden then
+            Minimap:Show()
+            minimapHidden = nil
+        end
+    end
 end
 
 local function OnUpdate(_, elapsed)
@@ -105,7 +118,7 @@ local function OnUpdate(_, elapsed)
     end
     Layout()
     if progress == target then
-        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:108", nil)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:121", nil)
         if progress == 0 then screen:Hide() end
     end
 end
@@ -148,7 +161,7 @@ local function Create()
     since:SetPoint("TOPRIGHT", bottomBar, "RIGHT", -MARGIN, -6)
 
     -- click hides the screen (AFK stays until the player moves)
-    ns.SetScript(screen, "OnMouseDown", "OnMouseDown AFK.lua:151", function() ns.StopAFKScreen() end)
+    ns.SetScript(screen, "OnMouseDown", "OnMouseDown AFK.lua:164", function() ns.StopAFKScreen() end)
 end
 
 local function FillCharacter()
@@ -172,11 +185,11 @@ local function Start()
     active, startTime, whispers = true, GetTime(), 0
     FillCharacter()
     UpdateTexts()
-    ticker = ns.NewTicker("Timer AFK.lua:175", 1, UpdateTexts)
+    ticker = ns.NewTicker("Timer AFK.lua:188", 1, UpdateTexts)
     screen:SetScale(UIParent:GetScale())
     screen:Show()
     target = 1
-    ns.SetOnUpdate(screen, "OnUpdate AFK.lua:179", OnUpdate)
+    ns.SetOnUpdate(screen, "OnUpdate AFK.lua:192", OnUpdate)
     MoveViewLeftStart(CAMERA_SPEED)
 end
 
@@ -189,23 +202,23 @@ function ns.StopAFKScreen(instant)
     if instant then -- combat: restore the UI immediately
         progress = 0
         Layout()
-        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:192", nil)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:205", nil)
         screen:Hide()
     else
-        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:195", OnUpdate)
+        ns.SetOnUpdate(screen, "OnUpdate AFK.lua:208", OnUpdate)
     end
 end
 
-ns:On("PLAYER_FLAGS_CHANGED", "AFK.lua:199", function(_, unit)
+ns:On("PLAYER_FLAGS_CHANGED", "AFK.lua:212", function(_, unit)
     if unit ~= "player" then return end
     local afk = UnitIsAFK("player")
     if issecretvalue(afk) then return end -- secret in battlegrounds
     if afk then Start() else ns.StopAFKScreen() end
 end)
-ns:On("PLAYER_REGEN_DISABLED", "AFK.lua:205", function() ns.StopAFKScreen(true) end)
-ns:On("PLAYER_LEAVING_WORLD", "AFK.lua:206", function() ns.StopAFKScreen(true) end)
+ns:On("PLAYER_REGEN_DISABLED", "AFK.lua:218", function() ns.StopAFKScreen(true) end)
+ns:On("PLAYER_LEAVING_WORLD", "AFK.lua:219", function() ns.StopAFKScreen(true) end)
 for _, event in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_BN_WHISPER" }) do
-    ns:On(event, "AFK.lua:208", function()
+    ns:On(event, "AFK.lua:221", function()
         if not active then return end
         whispers = whispers + 1
         UpdateTexts()

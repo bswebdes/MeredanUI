@@ -100,8 +100,8 @@ local function FillCard(card)
     card.icon:SetTexture(texture)
     card.icon:SetShown(texture ~= nil)
     card.count:SetText(count and count > 1 and count or "")
-    local edge = (texture and quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or ns.Material().item
-    for _, e in ipairs(card.border) do e:SetVertexColor(edge[1], edge[2], edge[3], 1) end
+    local edge = (texture and quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or {}
+    ns.PaintItemEdges(card.border, edge[1], edge[2], edge[3], 1)
     if card.id == ENCHANT and name then
         card.name:SetText(enchantment and ("|cff1eff00" .. enchantment .. "|r") or (TRADEFRAME_NOT_MODIFIED_TEXT or ""))
         card.name:SetTextColor(1, 1, 1)
