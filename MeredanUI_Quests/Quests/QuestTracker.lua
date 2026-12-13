@@ -1212,6 +1212,7 @@ end
 local MAX_HEIGHT = 500
 local TALL = 4000
 local WHEEL_STEP = 40
+local LEFT_ROOM = 50 -- room left of the tracker inside the clipping scroll frame
 local scroll, child, thumb, reparenting
 
 -- Boss fights hide the tracker by parking it here (see below)
@@ -1298,7 +1299,9 @@ local function Place()
     local tracker = ObjectiveTrackerFrame
     if not (tracker and tracker.SetPointBase and anchor and anchor:GetRight()) then return end
     if not scroll then CreateScroll(tracker) end
-    local width = tracker:GetWidth()
+    -- quest glyphs, type stripes, the hover backdrop and header frames reach out to the left of the
+    -- tracker: the scroll frame (which clips) extends that far, the tracker stays right-aligned
+    local width = tracker:GetWidth() * tracker:GetEffectiveScale() / scroll:GetEffectiveScale() + LEFT_ROOM
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPRIGHT", anchor, "TOPRIGHT")
     scroll:SetWidth(width)
