@@ -1248,7 +1248,7 @@ function UI.Page(parent)
             ns.SetScript(button, "OnClick", "OnClick Widgets.lua:CountPair", function()
                 UI.OpenList(button, field.items(), field.get(), function(value)
                     set(value)
-                    Refresh()
+                    row:Refresh() -- one field may change the other (shared row)
                 end)
             end)
             refreshers[#refreshers + 1] = Refresh

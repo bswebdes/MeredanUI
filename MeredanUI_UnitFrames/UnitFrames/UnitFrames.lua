@@ -204,6 +204,7 @@ local function ComputeSideAuras(S, unit)
     local autoTotal = AuraCount(S.width, S.auraSize)
     S.sideBuffs = math.min(math.max(CountFor(unit, SIDE_BUFFS, "Buffs"), 0), SIDE_BUFFS)
     S.sideDebuffs = math.max(CountFor(unit, math.max(autoTotal - SIDE_BUFFS, 1), "Debuffs"), 1)
+    S.sideDebuffs = math.max(math.min(S.sideDebuffs, 12 - S.sideBuffs), 1) -- one row of at most 12
     S.auraCount = S.sideDebuffs + S.sideBuffs
     S.aura, S.debuffInset = FitIcons(S.auraCount, S.width)
     -- height of one block in the column: frame + debuff row (boss spacing), shell above and below

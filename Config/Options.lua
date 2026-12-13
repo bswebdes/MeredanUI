@@ -514,8 +514,11 @@ local PAGES = {
                 { key = "BG", label = L["Battleground"], buffs = 3, own = true },
             }
             -- buffs and debuffs per row, each its own count; the fitting count stays "automatic" (nil)
+            -- side frames (focus, boss, battleground): buffs and debuffs share one row of at most 12
+            local ROW_MAX = 12
             local function Field(frame, kind, first, last)
                 local key = frame.key
+                local shared = frame.buffs == 3
                 local function Auto()
                     local _, debuffs, buffs = 0, 7, 7
                     if ns.AuraRowInfo then _, debuffs, buffs = ns.AuraRowInfo(key) end
@@ -524,8 +527,12 @@ local PAGES = {
                 return {
                     label = kind == "Buffs" and L["Buffs"] or L["Debuffs"],
                     items = function()
+                        local top = last
+                        if shared and kind == "Debuffs" and ns.AuraCountFor then
+                            top = math.min(last, ROW_MAX - ns.AuraCountFor(key, "Buffs"))
+                        end
                         local list = {}
-                        for n = first, last do list[#list + 1] = { value = n, label = tostring(n) } end
+                        for n = first, top do list[#list + 1] = { value = n, label = tostring(n) } end
                         return list
                     end,
                     get = function() return ns.AuraCountFor and ns.AuraCountFor(key, kind) or Auto() end,
@@ -540,6 +547,11 @@ local PAGES = {
                             ns.db["auraCount" .. key] = nil
                         end
                         ns.db["auraCount" .. kind .. key] = value ~= Auto() and value or nil
+                        -- more buffs on a shared row: the debuffs give way
+                        if shared and kind == "Buffs" and ns.AuraCountFor then
+                            local debuffs = ns.AuraCountFor(key, "Debuffs")
+                            if debuffs + value > ROW_MAX then ns.db["auraCountDebuffs" .. key] = ROW_MAX - value end
+                        end
                         if ns.ApplyAuraCounts then ns.ApplyAuraCounts() end -- live, no reload
                     end,
                 }
