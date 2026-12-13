@@ -26,6 +26,7 @@ local HOT_SIZE, HOT_SIZE_RAID = 16, 12 -- healer: own HoTs bottom right, marker 
 -- shown grey under a spot ("marker" or a hot index): Weakened Soul under the shield, Forbearance
 -- under Blessing of Protection. Harmful auras on friends can't be matched by spell ID, so that slot
 -- takes any debuff you cast on them. A missing aura leaves its spot empty (nothing slides).
+-- IDs = the aura on the target (SpellEffect, Forever 1.60.1): some spells apply a different spell.
 local RENEW = { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315 }
 local REJUVENATION = { 774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299 }
 local HEALER_SPELLS = {
@@ -34,8 +35,10 @@ local HEALER_SPELLS = {
         ownDebuff = "marker", ownDebuffIcon = 6788,                                     -- Weakened Soul
         hots = {
             RENEW,
-            { 401859, 1240826, 1240827, 41635 },                -- Prayer of Mending (+ Wrath aura ID)
-            { 1277462, 1277634, 1277638, 1277639, 1277640 },    -- Contingency Plan (racial)
+            { 401859, 401877, 1240848, 1240849 },               -- Prayer of Mending: aura on the target per rank
+            { 1277462, 1277634, 1277638, 1277639, 1277640,      -- Contingency Plan (racial): ward,
+              1277463, 1277464, 1277465, 1277466, 1277467,      -- then the shield
+              1277456, 1277457, 1277458, 1277459, 1277460 },    -- and the HoT once it triggers
         },
     },
     DRUID = {
@@ -50,7 +53,7 @@ local HEALER_SPELLS = {
         hots = { { 408521, 1239242, 1239243 } },                                        -- Riptide
     },
     PALADIN = {
-        marker = { 1310911, 1311590, 1311595 },                                         -- Light's Vigil
+        marker = { 1310911, 1310909, 1311593, 1311597 },     -- Light's Vigil (cast ID for the icon, then the auras)
         ownDebuff = 2, ownDebuffIcon = 25771,                                           -- Forbearance
         hots = {
             { 1044 },                                                                   -- Blessing of Freedom
