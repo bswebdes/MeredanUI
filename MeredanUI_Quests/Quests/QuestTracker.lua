@@ -673,7 +673,7 @@ local function UpdateMplusPanel(p, d)
         p.chest:SetText(chest)
     end
     p.forces:SetValue(math.min(d.forces or 0, 100))
-    p.forcesValue:SetText(d.forcesText or ("%.0f %%"):format(d.forces or 0))
+    p.forcesValue:SetText(("%.0f %%"):format(d.forces or 0)) -- like the draft: percent only
     for i, id in ipairs(d.affixes or {}) do
         local icon = AffixIcon(p, i)
         local _, _, fileID = C_ChallengeMode.GetAffixInfo(id)
@@ -690,6 +690,7 @@ local function UpdateMplusPanel(p, d)
         p.deaths:SetText("")
     end
     local showTimes = ns.db.mplusSplits ~= false
+    if p.noBosses then return end -- real key: Blizzard's own objective list stays below the plate
     for i, boss in ipairs(d.bosses or {}) do
         local row = BossRow(p, i)
         row.name:SetText(boss.name or "")
@@ -798,7 +799,7 @@ local function SkinStageBlock()
         KeepFace(self.Name, ns.UI.TEXT)
         if SkinDungeonStage then SkinDungeonStage(self) end
     end
-    ns.Hook("Hook QuestTracker.lua:801", block, "UpdateStageBlock", Restyle)
+    ns.Hook("Hook QuestTracker.lua:802", block, "UpdateStageBlock", Restyle)
     -- boss pips follow the criteria (kills)
     if ScenarioObjectiveTracker.UpdateCriteria then
         ns.Hook("Hook QuestTracker.lua:dungeonCriteria", ScenarioObjectiveTracker, "UpdateCriteria", function()
@@ -1111,7 +1112,7 @@ local function SkinScenarioHeaderWidget(widget)
     -- parts (affixes, lives) are created in Setup after this hook: own hook per widget
     if not skinnedParts[widget] and widget.Setup then
         skinnedParts[widget] = true
-        ns.Hook("Hook QuestTracker.lua:1114", widget, "Setup", SkinHeaderParts)
+        ns.Hook("Hook QuestTracker.lua:1115", widget, "Setup", SkinHeaderParts)
     end
     SkinHeaderParts(widget)
     widget.Frame:SetAlpha(0)
@@ -1125,7 +1126,7 @@ end
 local function SetupScenarioHeader()
     if ScenarioObjectiveTracker then SkinStageBlock() end
     if UIWidgetBaseScenarioHeaderTemplateMixin and UIWidgetBaseScenarioHeaderTemplateMixin.Setup then
-        ns.Hook("Hook QuestTracker.lua:1128", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
+        ns.Hook("Hook QuestTracker.lua:1129", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
     end
     -- existing header widgets (e.g. /reload inside a delve: Blizzard builds them before our hook and
     -- only rebuilds on the next change)
@@ -1138,9 +1139,9 @@ end
 
 local function SetupSplits()
     if not (ScenarioObjectiveTracker and ScenarioObjectiveTracker.UpdateCriteria) then return end
-    ns.Hook("Hook QuestTracker.lua:1141", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
+    ns.Hook("Hook QuestTracker.lua:1142", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
     if ObjectiveTrackerManager and ObjectiveTrackerManager.ReleaseFrame then
-        ns.Hook("Hook QuestTracker.lua:1143", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
+        ns.Hook("Hook QuestTracker.lua:1144", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
             if frame and frame.muiSplit then frame.muiSplit:Hide() end
         end)
     end
@@ -1151,8 +1152,8 @@ local function SetupSplits()
             if info and info.completed then splits[i] = true end
         end
     end
-    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:1154", function() wipe(splits) end)
-    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:1155", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:1155", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:1156", function() wipe(splits) end)
 end
 
 -- real key: our panel over Blizzard's header, timer block and objectives (made invisible, space kept)
@@ -1195,19 +1196,63 @@ local function MplusActive()
     return tracker and tracker.ChallengeModeBlock and tracker.ChallengeModeBlock:IsShown() and InChallengeMode()
 end
 
+-- Blizzard's objective list (bosses with kill times) stays and moves below our plate: the plate is
+-- taller than Blizzard's header + timer block, so the list is shifted by the difference (mplusExtra,
+-- measured once) and the module grows by it - both only geometry, Blizzard's numbers stay untouched.
+-- Its enemy forces line and bar are hidden (they are in the plate).
+local mplusExtra
+local shifting
+
+local function ForcesParts(tracker, alpha)
+    local block = tracker.ObjectivesBlock
+    local numCriteria = select(3, C_Scenario.GetStepInfo())
+    if issecretvalue(numCriteria) or type(numCriteria) ~= "number" then numCriteria = 0 end
+    for _, line in pairs(block.usedLines or {}) do line:SetAlpha(1) end
+    if alpha == 0 then
+        for i = 1, numCriteria do
+            local info = C_ScenarioInfo.GetCriteriaInfo(i)
+            if info and not issecretvalue(info.isWeightedProgress) and info.isWeightedProgress then
+                local line = block:GetExistingLine(i)
+                if line then line:SetAlpha(0) end
+            end
+        end
+    end
+    for _, bar in pairs(tracker.usedProgressBars or {}) do bar:SetAlpha(alpha) end
+end
+
+local function ShiftList(tracker)
+    local block = tracker.ObjectivesBlock
+    if shifting or not (mplusExtra and mplusExtra > 0 and MplusActive()) then return end
+    local point, rel, relPoint, x, y = block:GetPoint(1)
+    if not point then return end
+    shifting = true
+    block:ClearAllPoints()
+    block:SetPoint(point, rel, relPoint, x, (y or 0) - mplusExtra)
+    shifting = false
+end
+
+local function MeasureExtra(tracker)
+    if mplusExtra then return end
+    local top, listTop = tracker.Header:GetTop(), tracker.ObjectivesBlock:GetTop()
+    if not (top and listTop) then return end
+    mplusExtra = math.max(0, MP_HEIGHT + 8 - (top - listTop))
+    ShiftList(tracker)
+    tracker:SetHeight(tracker:GetHeight() + mplusExtra)
+end
+
 local function UpdateMplus()
     local tracker = ScenarioObjectiveTracker
     if not (tracker and mplusPanel) then return end
     local active = MplusActive() and true or false
-    -- Blizzard's three parts: invisible in a key (their space stays), back to normal otherwise
-    for _, part in ipairs({ tracker.Header, tracker.ChallengeModeBlock, tracker.ObjectivesBlock }) do
+    -- header and timer block invisible in a key (their space stays), back to normal otherwise
+    for _, part in ipairs({ tracker.Header, tracker.ChallengeModeBlock }) do
         if part then part:SetAlpha(active and 0 or 1) end
     end
+    ForcesParts(tracker, active and 0 or 1)
     mplusPanel:SetShown(active)
     if active then
         UpdateMplusPanel(mplusPanel, RealMplusData())
-    else
-        for _, row in ipairs(mplusPanel.bosses) do row:Hide() end
+        if not mplusExtra then ns.After("Timer QuestTracker.lua:mplusMeasure", 0, function() MeasureExtra(tracker) end) end
     end
 end
 
@@ -1219,7 +1264,20 @@ local function SetupChallengeBlock()
     mplusPanel:SetPoint("TOPLEFT", tracker.Header, "TOPLEFT", ns.Snap(4), 0)
     mplusPanel:SetPoint("RIGHT", tracker.Header, "RIGHT", -ns.Snap(4), 0)
     mplusPanel:SetFrameLevel(block:GetFrameLevel() + 5)
+    mplusPanel.noBosses = true
     mplusPanel:Hide()
+    -- Blizzard re-anchors the list and sets the module height on every layout pass
+    if tracker.AnchorBlock then
+        ns.Hook("Hook QuestTracker.lua:mplusAnchor", tracker, "AnchorBlock", function(self, b)
+            if b == self.ObjectivesBlock then ShiftList(self) end
+        end)
+    end
+    ns.Hook("Hook QuestTracker.lua:mplusHeight", tracker, "SetHeight", function(self, height)
+        if shifting or not (mplusExtra and mplusExtra > 0 and MplusActive()) then return end
+        shifting = true
+        self:SetHeight(height + mplusExtra)
+        shifting = false
+    end)
     -- every second while the key runs; on objective changes; on start/end
     ns.Hook("Hook QuestTracker.lua:mplusTime", block, "UpdateTime", UpdateMplus)
     if tracker.UpdateCriteria then ns.Hook("Hook QuestTracker.lua:mplusCriteria", tracker, "UpdateCriteria", UpdateMplus) end
@@ -1368,6 +1426,7 @@ local function ContentHeight(tracker)
     if count > 0 then
         height = height + (count - 1) * (tracker.moduleSpacing or 0) + (tracker.bottomModulePadding or 0)
     end
+    if mplusExtra and MplusActive() then height = height + mplusExtra end -- Mythic+ plate (see above)
     -- the tracker has its own scale (Edit Mode setting): convert to the scroll frame's units
     local ratio = tracker:GetEffectiveScale() / (child and child:GetEffectiveScale() or 1)
     return math.max(height * ratio, 1)
@@ -1478,7 +1537,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:1481", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1540", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -1488,8 +1547,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1491", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1492", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1550", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1551", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -1506,7 +1565,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1509", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1568", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -1518,8 +1577,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1521", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1522", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1580", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1581", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -1545,11 +1604,11 @@ local function Setup()
         ns.After("Timer QuestTracker.lua:parent", 0, Place)
     end)
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1548", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1607", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1552", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1552", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1611", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1611", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1563,5 +1622,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1566", function() ns.After("Timer QuestTracker.lua:1566", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1625", function() ns.After("Timer QuestTracker.lua:1625", 0.2, Setup) end)
 
