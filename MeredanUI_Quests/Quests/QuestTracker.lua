@@ -627,6 +627,8 @@ local function KeepFace(text, color)
     if color then text:SetTextColor(unpack(color)) end
 end
 
+local SkinDungeonStage -- dungeon header (draft D1), defined below with the delve header parts
+
 local function SkinStageBlock()
     local block = ScenarioObjectiveTracker.StageBlock
     if not block then return end
@@ -638,8 +640,15 @@ local function SkinStageBlock()
     local function Restyle(self)
         KeepFace(self.Stage, ns.UI.ACCENT)
         KeepFace(self.Name, ns.UI.TEXT)
+        if SkinDungeonStage then SkinDungeonStage(self) end
     end
-    ns.Hook("Hook QuestTracker.lua:642", block, "UpdateStageBlock", Restyle)
+    ns.Hook("Hook QuestTracker.lua:645", block, "UpdateStageBlock", Restyle)
+    -- boss pips follow the criteria (kills)
+    if ScenarioObjectiveTracker.UpdateCriteria then
+        ns.Hook("Hook QuestTracker.lua:dungeonCriteria", ScenarioObjectiveTracker, "UpdateCriteria", function()
+            if SkinDungeonStage then SkinDungeonStage(block) end
+        end)
+    end
     Restyle(block) -- already built (e.g. /reload inside a scenario)
 end
 
@@ -822,12 +831,145 @@ local function SkinDelveHeader(widget)
     UpdateHearts(widget, delve)
 end
 
+-- Dungeon header (canvas draft D1, 13.12.): same iron plate as the delve header, small "DUNGEON" over the
+-- name, difficulty as one letter on the bronze plate (Benny: "H", not "Heroic"), groove, one pip per boss
+-- (Surf Green = killed) and "Bosses 1/3". Only in normal/heroic/mythic 0 dungeons; Mythic+ and other
+-- scenarios keep their own look. Data: GetInstanceInfo and the scenario criteria (bosses = criteria
+-- without weighted progress).
+local DIFFICULTY_LETTER = { [1] = "N", [2] = "H", [23] = "M", [24] = "TW", [33] = "TW", [150] = "N", [173] = "N", [174] = "H" }
+local MAX_PIPS = 8
+
+local function InDungeon()
+    local _, instanceType, difficultyID = GetInstanceInfo()
+    if instanceType ~= "party" or difficultyID == 8 then return false end
+    if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive and C_ChallengeMode.IsChallengeModeActive() then return false end
+    return true, difficultyID
+end
+
+local function Bosses()
+    local step = C_ScenarioInfo and C_ScenarioInfo.GetStepInfo and C_ScenarioInfo.GetStepInfo()
+    local total, done = 0, 0
+    for i = 1, step and step.numCriteria or 0 do
+        local info = C_ScenarioInfo.GetCriteriaInfo(i)
+        if info and not issecretvalue(info.isWeightedProgress) and not info.isWeightedProgress then
+            total = total + 1
+            if not issecretvalue(info.completed) and info.completed then done = done + 1 end
+        end
+    end
+    return done, total
+end
+
+local function DungeonParts(block)
+    if block.muiDungeon then return block.muiDungeon end
+    local d = {}
+    local panel = CreateFrame("Frame", nil, block)
+    panel:SetPoint("TOP", block, "TOP", 0, -ns.Snap(2))
+    panel:SetPoint("BOTTOM", block, "BOTTOM", 0, ns.Snap(2))
+    local header = ScenarioObjectiveTracker.Header
+    panel:SetPoint("LEFT", header or block, "LEFT", ns.Snap(4), 0)
+    panel:SetPoint("RIGHT", header or block, "RIGHT", -ns.Snap(4), 0)
+    panel:SetFrameLevel(math.max(block:GetFrameLevel() - 1, 0))
+    local fill = Line(panel, "BACKGROUND", 1, 0.086, 0.075, 0.059, 1)
+    fill:SetAllPoints()
+    ns.AddDeepShell(panel, ns.Snap(2))
+    local dark = Line(panel, "ARTWORK", 1, 0, 0, 0, 0.9)
+    dark:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(10), -ns.Snap(46))
+    dark:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(10), -ns.Snap(46))
+    dark:SetHeight(ns.Snap(1))
+    local lit = Line(panel, "ARTWORK", 1, 0.23, 0.23, 0.24, 1)
+    lit:SetPoint("TOPLEFT", dark, "BOTTOMLEFT")
+    lit:SetPoint("TOPRIGHT", dark, "BOTTOMRIGHT")
+    lit:SetHeight(ns.Snap(1))
+
+    local kind = panel:CreateFontString(nil, "OVERLAY")
+    kind:SetFont(ns.DEFAULT_FONT or ns.STYLE.font, 9, "")
+    kind:SetTextColor(unpack(ns.UI.MUTED))
+    kind:SetShadowOffset(1, -1)
+    kind:SetText((L["Dungeon"]):upper())
+    kind:SetPoint("TOPLEFT", panel, "TOPLEFT", ns.Snap(12), -ns.Snap(7))
+
+    local plate = CreateFrame("Frame", nil, panel)
+    plate:SetSize(ns.Snap(32), ns.Snap(32))
+    plate:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ns.Snap(8), -ns.Snap(7))
+    local plateFill = plate:CreateTexture(nil, "BACKGROUND")
+    plateFill:SetAllPoints()
+    plateFill:SetColorTexture(1, 1, 1, 1)
+    plateFill:SetGradient("VERTICAL", CreateColor(0.08, 0.07, 0.06, 1), CreateColor(0.16, 0.14, 0.12, 1))
+    PlateRing(plate, 0, 0, 0, 0)
+    PlateRing(plate, ns.Snap(1), 0.38, 0.29, 0.18)
+    PlateRing(plate, ns.Snap(2), 0.54, 0.42, 0.27)
+    local letter = plate:CreateFontString(nil, "OVERLAY")
+    letter:SetFont(ns.DisplayFont and ns.DisplayFont() or (ns.DEFAULT_FONT or ns.STYLE.font), 16, "")
+    letter:SetTextColor(0.91, 0.83, 0.66)
+    letter:SetShadowOffset(1, -1)
+    letter:SetPoint("CENTER", plate, "CENTER", 0, 0)
+
+    local count = panel:CreateFontString(nil, "OVERLAY")
+    count:SetFont(ns.DEFAULT_FONT or ns.STYLE.font, 12, "")
+    count:SetShadowOffset(1, -1)
+    count:SetPoint("RIGHT", panel, "BOTTOMRIGHT", -ns.Snap(10), ns.Snap(17))
+
+    d.pips = {}
+    for i = 1, MAX_PIPS do
+        local pip = CreateFrame("Frame", nil, panel)
+        pip:SetSize(ns.Snap(11), ns.Snap(11))
+        pip:SetPoint("LEFT", panel, "BOTTOMLEFT", ns.Snap(12) + (i - 1) * ns.Snap(16), ns.Snap(17))
+        pip.fill = pip:CreateTexture(nil, "ARTWORK")
+        pip.fill:SetAllPoints()
+        for _, edge in ipairs(ns.AddBorder(pip, true)) do edge:SetVertexColor(unpack(ns.Material().item)) end
+        d.pips[i] = pip
+    end
+    d.panel, d.plate, d.letter, d.count = panel, plate, letter, count
+    block.muiDungeon = d
+    return d
+end
+
+SkinDungeonStage = function(block)
+    local inDungeon, difficultyID = InDungeon()
+    local d = block.muiDungeon
+    if not inDungeon then
+        if d then d.panel:Hide() end
+        if block.muiPanel then block.muiPanel:Show() end
+        if block.Stage then block.Stage:SetAlpha(1) end -- Blizzard re-anchors both on its next update
+        if block.Name then block.Name:SetAlpha(1) end
+        return
+    end
+    d = DungeonParts(block)
+    d.panel:Show()
+    if block.muiPanel then block.muiPanel:Hide() end
+    -- the dungeon name: Blizzard puts it into Stage (stage text suppressed) or into Name
+    local nameText = block.Name and block.Name:GetText()
+    local target = (nameText and nameText ~= "") and block.Name or block.Stage
+    local other = target == block.Name and block.Stage or block.Name
+    if other then other:SetAlpha(0) end
+    if target then
+        target:SetAlpha(1)
+        target:SetFont(ns.DisplayFont and ns.DisplayFont() or (ns.DEFAULT_FONT or ns.STYLE.font), 15, "")
+        target:SetTextColor(unpack(ns.UI.TEXT))
+        target:SetShadowOffset(1, -1)
+        target:ClearAllPoints()
+        target:SetPoint("TOPLEFT", d.panel, "TOPLEFT", ns.Snap(12), -ns.Snap(17))
+        target:SetPoint("RIGHT", d.plate, "LEFT", -ns.Snap(8), 0)
+        target:SetHeight(ns.Snap(24))
+        target:SetJustifyV("MIDDLE")
+    end
+    local _, _, _, difficultyName = GetInstanceInfo()
+    d.letter:SetText(DIFFICULTY_LETTER[difficultyID] or (difficultyName and difficultyName:sub(1, 1)) or "")
+    local done, total = Bosses()
+    for i, pip in ipairs(d.pips) do
+        pip:SetShown(i <= total)
+        if i <= done then pip.fill:SetColorTexture(unpack(ns.UI.ACCENT)) else pip.fill:SetColorTexture(0.04, 0.042, 0.046, 1) end
+    end
+    d.count:SetShown(total > 0)
+    d.count:SetText(("|cff999890%s|r %d/%d"):format(L["Bosses"], done, total))
+end
+
 local function SkinScenarioHeaderWidget(widget)
     if not widget or not widget.Frame then return end
     -- parts (affixes, lives) are created in Setup after this hook: own hook per widget
     if not skinnedParts[widget] and widget.Setup then
         skinnedParts[widget] = true
-        ns.Hook("Hook QuestTracker.lua:830", widget, "Setup", SkinHeaderParts)
+        ns.Hook("Hook QuestTracker.lua:972", widget, "Setup", SkinHeaderParts)
     end
     SkinHeaderParts(widget)
     widget.Frame:SetAlpha(0)
@@ -841,7 +983,7 @@ end
 local function SetupScenarioHeader()
     if ScenarioObjectiveTracker then SkinStageBlock() end
     if UIWidgetBaseScenarioHeaderTemplateMixin and UIWidgetBaseScenarioHeaderTemplateMixin.Setup then
-        ns.Hook("Hook QuestTracker.lua:844", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
+        ns.Hook("Hook QuestTracker.lua:986", UIWidgetBaseScenarioHeaderTemplateMixin, "Setup", SkinScenarioHeaderWidget)
     end
     -- existing header widgets (e.g. /reload inside a delve: Blizzard builds them before our hook and
     -- only rebuilds on the next change)
@@ -854,9 +996,9 @@ end
 
 local function SetupSplits()
     if not (ScenarioObjectiveTracker and ScenarioObjectiveTracker.UpdateCriteria) then return end
-    ns.Hook("Hook QuestTracker.lua:857", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
+    ns.Hook("Hook QuestTracker.lua:999", ScenarioObjectiveTracker, "UpdateCriteria", UpdateSplits)
     if ObjectiveTrackerManager and ObjectiveTrackerManager.ReleaseFrame then
-        ns.Hook("Hook QuestTracker.lua:859", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
+        ns.Hook("Hook QuestTracker.lua:1001", ObjectiveTrackerManager, "ReleaseFrame", function(_, frame)
             if frame and frame.muiSplit then frame.muiSplit:Hide() end
         end)
     end
@@ -867,16 +1009,16 @@ local function SetupSplits()
             if info and info.completed then splits[i] = true end
         end
     end
-    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:870", function() wipe(splits) end)
-    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:871", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_START", "QuestTracker.lua:1012", function() wipe(splits) end)
+    ns:On("CHALLENGE_MODE_RESET", "QuestTracker.lua:1013", function() wipe(splits) end)
 end
 
 local function SetupChallengeBlock()
     local block = ScenarioObjectiveTracker and ScenarioObjectiveTracker.ChallengeModeBlock
     if not block then return end
     SkinChallengeBlock(block, ScenarioObjectiveTracker.Header)
-    ns.Hook("Hook QuestTracker.lua:878", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
-    ns.Hook("Hook QuestTracker.lua:879", block, "SetUpAffixes", function(self, affixes)
+    ns.Hook("Hook QuestTracker.lua:1020", block, "UpdateTime", function(self, elapsed) UpdateTimer(self, elapsed, self.timeLimit) end)
+    ns.Hook("Hook QuestTracker.lua:1021", block, "SetUpAffixes", function(self, affixes)
         local frames = {}
         for affix in self.affixPool:EnumerateActive() do frames[#frames + 1] = affix end
         local order = {}
@@ -1201,7 +1343,7 @@ end
 
 local function SetupBossHiding()
     -- Blizzard reparents the tracker itself on updates: during the fight, move it back
-    ns.Hook("Hook QuestTracker.lua:1204", ObjectiveTrackerFrame, "SetParent", function(self, parent)
+    ns.Hook("Hook QuestTracker.lua:1346", ObjectiveTrackerFrame, "SetParent", function(self, parent)
         if savedParent and parent ~= hidden then
             savedParent = parent
             self:SetParent(hidden)
@@ -1211,8 +1353,8 @@ local function SetupBossHiding()
     -- (tracker would stay hidden afterwards)
     local watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", "if newstate == 1 then self:Hide() else self:Show() end")
-    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1214", HideForBoss)
-    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1215", ShowAfterBoss)
+    ns.SetScript(watcher, "OnHide", "OnHide QuestTracker.lua:1356", HideForBoss)
+    ns.SetScript(watcher, "OnShow", "OnShow QuestTracker.lua:1357", ShowAfterBoss)
     RegisterStateDriver(watcher, "muiboss",
         "[@arena1,exists][@arena2,exists][@arena3,exists][@arena4,exists][@arena5,exists]"
         .. "[@boss1,exists][@boss2,exists][@boss3,exists][@boss4,exists][@boss5,exists] 1;0")
@@ -1229,7 +1371,7 @@ local function Setup()
         local module = _G[name]
         if module then
             SkinHeader(module.Header, ns.UI.TEXT)
-            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1232", module, "AddBlock", OnAddBlock) end
+            if module.AddBlock then ns.Hook("Hook QuestTracker.lua:1374", module, "AddBlock", OnAddBlock) end
             -- existing blocks and bars (created before our hook, e.g. /reload inside a scenario);
             -- each part guarded: one error must not abort the rest of the setup
             local function Safe(fn, ...)
@@ -1241,8 +1383,8 @@ local function Setup()
             end
             for key in pairs(module.usedProgressBars or {}) do Safe(OnProgressBar, module, key) end
             for key in pairs(module.usedTimerBars or {}) do Safe(OnTimerBar, module, key) end
-            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1244", module, "GetProgressBar", OnProgressBar) end
-            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1245", module, "GetTimerBar", OnTimerBar) end
+            if module.GetProgressBar then ns.Hook("Hook QuestTracker.lua:1386", module, "GetProgressBar", OnProgressBar) end
+            if module.GetTimerBar then ns.Hook("Hook QuestTracker.lua:1387", module, "GetTimerBar", OnTimerBar) end
         end
     end
 
@@ -1268,11 +1410,11 @@ local function Setup()
         ns.After("Timer QuestTracker.lua:parent", 0, Place)
     end)
     -- Blizzard re-anchors the tracker on almost every update: restore our position afterwards
-    ns.Hook("Hook QuestTracker.lua:1271", tracker, "SetPoint", function() if not placing then Place() end end)
+    ns.Hook("Hook QuestTracker.lua:1413", tracker, "SetPoint", function() if not placing then Place() end end)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(math.max(tracker:GetWidth(), 200), ANCHOR_HEIGHT)
     -- moved or reset: tracker follows (next frame, once the position is settled)
-    ns.Hook("Hook QuestTracker.lua:1275", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1275", 0, Place) end)
+    ns.Hook("Hook QuestTracker.lua:1417", anchor, "SetPoint", function() ns.After("Timer QuestTracker.lua:1417", 0, Place) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
@@ -1286,5 +1428,5 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "QuestTracker.lua:1289", function() ns.After("Timer QuestTracker.lua:1289", 0.2, Setup) end)
+ns:On("PLAYER_LOGIN", "QuestTracker.lua:1431", function() ns.After("Timer QuestTracker.lua:1431", 0.2, Setup) end)
 
