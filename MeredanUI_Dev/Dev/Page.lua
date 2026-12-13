@@ -77,6 +77,15 @@ local function ModuleCount()
     return n
 end
 
+-- installed plugins with version and the API version they asked for (bug reports from plugin users)
+local function Plugins()
+    local parts = {}
+    for _, p in ipairs(ns.PluginList and ns.PluginList() or {}) do
+        parts[#parts + 1] = ("%s %s%s"):format(p.name, p.version or "", p.apiVersion and (" (API " .. p.apiVersion .. ")") or "")
+    end
+    return #parts > 0 and table.concat(parts, ", ") or "none"
+end
+
 function Dev.Report(parts)
     local version, _, _, interface = GetBuildInfo()
     local layout = ns.CurrentLayout and ns.CurrentLayout()
@@ -85,6 +94,7 @@ function Dev.Report(parts)
         "### mUI report",
         ("mUI %s (modules %d) · WoW %s (%s) · %s"):format(ns.VERSION or "?", ModuleCount(), version, interface, GetLocale()),
         ("Profile: %s · Layout: %s · Tier: %s"):format(ns.char and ns.char.profile or "?", layout and layout.name or "?", tier),
+        ("Plugin API %s · Plugins: %s"):format(MeredanUI_API and MeredanUI_API.VERSION or "?", Plugins()),
         ("Taken: %s · recording since %s"):format(date("%Y-%m-%d %H:%M"), Dev.Since() and date("%Y-%m-%d %H:%M", Dev.Since()) or "?"),
     }
     local function Entries(title, list)

@@ -88,13 +88,32 @@ function ns.TalentTooltipHandled(tooltip, talent)
     return false
 end
 
+-- The addon folder of the code that called an API function (from the call stack): names the plugin in
+-- error notes even where mUI only gets a function (hooks, timers, bag slots ...)
+local function CallerAddon()
+    local stack = debugstack(3, 3, 0) or ""
+    for folder in stack:gmatch("AddOns[/\\]([^/\\]+)[/\\]") do
+        if folder ~= "MeredanUI" then return folder end
+    end
+end
+
 -- A plugin function that mUI calls on its own (tooltips, bag slots, info bar): an error is reported
--- once, then the call quietly returns nil, so a broken plugin can't spam the chat or stop mUI.
+-- once in chat, then the call quietly returns nil, so a broken plugin can't spam the chat or stop mUI.
+-- Every error also goes to the error log of the Developer tools (with the call stack), as the game's
+-- own error handler never sees it.
 local function Safe(label, fn)
     local failed = false
+    local owner = CallerAddon()
+    if owner then label = owner .. ": " .. label end
+    local stack
+    local function Trace(err)
+        stack = debugstack(2)
+        return err
+    end
     return function(...)
-        local ok, result = pcall(fn, ...)
+        local ok, result = xpcall(fn, Trace, ...)
         if ok then return result end
+        if ns.Dev and ns.Dev.AddPluginError then ns.Dev.AddPluginError(label, result, stack) end
         if not failed then
             failed = true
             Report(label, result)
@@ -491,7 +510,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:487", 0, function()
+    ns.After("Timer Plugins.lua:513", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -517,7 +536,7 @@ function API.RegisterPlugin(def)
         return ok and value ~= "" and value or nil
     end
     local plugin = { name = def.name, title = def.title or def.name, defaults = def.defaults,
-        kind = KINDS[def.kind] and def.kind or "module",
+        kind = KINDS[def.kind] and def.kind or "module", apiVersion = tonumber(def.apiVersion) or 1,
         author = type(def.author) == "string" and def.author or Meta("Author"),
         version = type(def.version) == "string" and def.version or Meta("Version"),
         init = type(def.init) == "function" and def.init or nil,
@@ -533,7 +552,7 @@ function ns.PluginList()
     local list = {}
     for _, plugin in ipairs(order) do
         list[#list + 1] = { name = plugin.name, title = plugin.title, kind = plugin.kind,
-            author = plugin.author, version = plugin.version }
+            author = plugin.author, version = plugin.version, apiVersion = plugin.apiVersion }
     end
     return list
 end
@@ -572,7 +591,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:568", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:594", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)
