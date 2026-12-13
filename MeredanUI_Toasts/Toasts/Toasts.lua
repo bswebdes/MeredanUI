@@ -636,10 +636,13 @@ ns:On("PLAYER_MONEY", "Toasts.lua:626", function()
 end)
 
 -- Currencies
-ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:639", function(_, currencyID, _, change)
+local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
+ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:640", function(_, currencyID, _, change)
     if not Enabled() or not currencyID or not change or change <= 0 then return end
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     if not info or info.isHeader or not info.discovered or not info.name or info.name == "" then return end
+    -- hidden tracker currencies (Retail: "12.x Professions - Tracker - ...") have no icon of their own
+    if not info.iconFileID or info.iconFileID == QUESTION_MARK_ICON then return end
     Add({
         key = "currency:" .. currencyID, title = L["Currency"], text = info.name, icon = info.iconFileID,
         quality = info.quality, count = change, countText = "+" .. BreakUpLargeNumbers(change),
@@ -651,7 +654,7 @@ ns:On("CURRENCY_DISPLAY_UPDATE", "Toasts.lua:639", function(_, currencyID, _, ch
     })
 end)
 
-ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:654", function(_, factionID, level)
+ns:On("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "Toasts.lua:657", function(_, factionID, level)
     if not Enabled() then return end
     local data = C_MajorFactions.GetMajorFactionData(factionID)
     if not data then return end
@@ -732,19 +735,19 @@ local HANDLERS = {
 HANDLERS.TRANSMOG_COSMETIC_COLLECTION_SOURCE_ADDED = HANDLERS.TRANSMOG_COLLECTION_SOURCE_ADDED
 
 -- Flush held-back toasts after the encounter
-ns:On("ENCOUNTER_END", "Toasts.lua:735", function() ns.After("Timer Toasts.lua:735", 0.5, Pump) end)
-ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:736", Pump)
+ns:On("ENCOUNTER_END", "Toasts.lua:738", function() ns.After("Timer Toasts.lua:738", 0.5, Pump) end)
+ns:On("PLAYER_REGEN_ENABLED", "Toasts.lua:739", Pump)
 
-ns:On("PLAYER_LOGIN", "Toasts.lua:738", function()
+ns:On("PLAYER_LOGIN", "Toasts.lua:741", function()
     if not Enabled() then return end
     PlaceHolder()
     if DamageMeterSessionWindow1 then
         -- Meter moved/resized -> toasts follow (position is only recomputed on show)
-        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:743", PlaceHolder)
+        ns.HookScript(DamageMeterSessionWindow1, "OnShow", "OnShow Toasts.lua:746", PlaceHolder)
     end
     for _, event in ipairs(TAKEN_OVER) do
         if AlertFrame then AlertFrame:UnregisterEvent(event) end
-        ns:On(event, "Toasts.lua:747", function(_, ...) HANDLERS[event](...) end)
+        ns:On(event, "Toasts.lua:750", function(_, ...) HANDLERS[event](...) end)
     end
 end)
 
@@ -842,7 +845,7 @@ ns.ToastsDemo = {
         PlaceHolder()
         demoStep = 0
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer Toasts.lua:845", DEMO_STEP, DemoTick)
+        demoTicker = ns.NewTicker("Timer Toasts.lua:848", DEMO_STEP, DemoTick)
         DemoTick()
     end,
     Stop = function()
@@ -918,11 +921,11 @@ local function AnchorHidden(region)
 end
 
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:921", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:924", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:925", 0, function()
+        ns.After("Timer Toasts.lua:928", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)
