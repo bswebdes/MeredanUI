@@ -183,6 +183,18 @@ function ns.ApplyDBMProfile(force)
     SkinBars()
 end
 
+-- The bars above the player frame follow it: the profile is written once, but the player frame
+-- moves with the layout (e.g. the healer block above the cast bar). Only the normal bar spot.
+local function FollowPlayer()
+    if not Available() or not Styled() or InCombatLockdown() or DBM_UsedProfile ~= PROFILE then return end
+    local bars, options = {}, {}
+    Positions(bars, options)
+    if not bars.TimerY then return end
+    for _, key in ipairs({ "TimerPoint", "TimerX", "TimerY", "Width" }) do DBT:SetOption(key, bars[key], true) end
+    if DBT.Rearrange then DBT:Rearrange() end
+end
+ns.OnLayout(function() ns.After("Timer DBMSkin.lua:FollowPlayer", 0.5, FollowPlayer) end)
+
 -- DBM's bar object exists as soon as DBM-StatusBarTimers is loaded, its options only later: hook the
 -- bars right away, apply the profile once the options are there (a few tries)
 ns:On("PLAYER_LOGIN", "DBMSkin.lua:188", function()
