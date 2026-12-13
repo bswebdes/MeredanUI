@@ -431,7 +431,11 @@ local function Style(self, unit)
     if healer then sideMax = narrow and 1 or 2 end -- leaves room for the HoTs bottom right
 
     local debuffs = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
-    debuffs:SetPoint("BOTTOMLEFT", 3, bottom)
+    -- Healer: 1 px from the edge and the mana bar, like the HoTs opposite
+    local debuffX, debuffY = 3, bottom
+    if healer then debuffX, debuffY = px, px + ns.Snap(POWER_HEIGHT) + px end
+    self.muiDebuffSpot = { debuffX, debuffY } -- for the preview
+    debuffs:SetPoint("BOTTOMLEFT", debuffX, debuffY)
     debuffs:SetSize(sideMax * (DEBUFF_SIZE + 2), DEBUFF_SIZE)
     debuffs.size = DEBUFF_SIZE
     debuffs.elementSpacing = 2 * px
@@ -828,7 +832,8 @@ local function ApplyDemo(button, data, phase)
             local frames = button.muiAuraFrames or {}
             local bottom = ns.Snap(POWER_HEIGHT) + 3
             button.muiDemoDebuff = DemoAura(button, frames[1], DEBUFF_SIZE)
-            button.muiDemoDebuff:SetPoint("BOTTOMLEFT", 3, bottom)
+            local spot = button.muiDebuffSpot or { 3, bottom }
+            button.muiDemoDebuff:SetPoint("BOTTOMLEFT", spot[1], spot[2])
             button.muiDemoBoss = DemoAura(button, frames[2], button.muiBossSize or BOSS_SIZE, true)
             button.muiDemoBoss:SetPoint("CENTER", button, "CENTER", 0, 0)
             -- Healer: dispel-colored border around the whole frame
