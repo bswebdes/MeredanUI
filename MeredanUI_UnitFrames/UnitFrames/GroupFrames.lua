@@ -516,15 +516,9 @@ local function Style(self, unit)
         hots.PostCreateButton = ns.StyleAuraButton
         -- Spots for live frames and the preview: point on this frame (or the role icon)
         local spots = {}
-        -- Marker always in the corner, 1 px from the edge like the HoTs; the role icon moves next to
-        -- it (group: left, raid: below - the top row is too narrow there)
+        -- Marker always in the corner, 1 px from the edge like the HoTs; it may cover the role icon
+        -- (the marker sits a frame level above the overlay)
         local markerSpot = { "TOPRIGHT", self, "TOPRIGHT", -px, -px }
-        role:ClearAllPoints()
-        if narrow then
-            role:SetPoint("TOPRIGHT", self, "TOPRIGHT", -px, -(px + size + 2 * px))
-        else
-            role:SetPoint("TOPRIGHT", self, "TOPRIGHT", -(px + size + 2 * px), -px)
-        end
         local function HotSpot(i) return { "BOTTOMRIGHT", self, "BOTTOMRIGHT", -px - (i - 1) * step, hotBottom } end -- 1 px from the edge
         -- Blizzard's flow layout only places aura groups, never slots: a slot button has no anchor
         -- and stays invisible until we pin it (the layout shrinks a container without groups to 0x0).
