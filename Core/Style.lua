@@ -1618,7 +1618,8 @@ local function GCDOver()
 end
 
 local function UpdateGCD(bar)
-    if ns.db.castbar == "simple" then return bar:Hide() end -- "simple" castbar: no GCD line
+    -- "simple" castbar: no GCD line; Retail has its own cooldown displays (Cooldown Manager)
+    if ns.db.castbar == "simple" or ns.IS_RETAIL then return bar:Hide() end
     local over, duration = GCDOver()
     if not duration or (not issecretvalue(over) and over) then return bar:Hide() end
     bar:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.ElapsedTime)
