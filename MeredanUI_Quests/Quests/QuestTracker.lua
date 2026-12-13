@@ -517,7 +517,7 @@ local function BuildMplusPanel(parent)
 
     -- row 1: name left, key level on the bronze plate right (as high as the row)
     local plate = CreateFrame("Frame", nil, p)
-    plate:SetSize(ns.Snap(32), ns.Snap(28))
+    plate:SetSize(ns.Snap(30), ns.Snap(30)) -- square (Benny)
     plate:SetPoint("TOPRIGHT", p, "TOPRIGHT", -padX, -ns.Snap(MP_PAD_TOP))
     local plateFill = plate:CreateTexture(nil, "BACKGROUND")
     plateFill:SetAllPoints()
