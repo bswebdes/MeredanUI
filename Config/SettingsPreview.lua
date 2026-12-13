@@ -522,99 +522,115 @@ local function UpdateUnitSample(u, width, height)
     return above + buffSize, below + debuffSize
 end
 
--- Target of target, focus and boss: one frame with its aura row(s), drawn like the real ones
--- (ToT only debuffs below; focus and boss debuffs left, up to two buffs right on the same row)
-local SINGLE_DEBUFFS = { 172, 980, 348, 1160, 770, 8921, 589, 1978, 7386, 702, 2818, 5570 } -- first 5 = yours
-local SINGLE_BUFFS = { 134, 6673, 467 }
-local SINGLE_TIME = { "14", "9", "22", "1m", "5", "30", "12", "2m", "18", "7", "40", "3" }
-local function SingleSample(stage)
-    local s = { icons = {} }
-    local holder = CreateFrame("Frame", nil, stage)
-    s.holder = holder
-    s.name = ns.CreateText(holder, 16, "RIGHT", nil, "display")
-    local bar = CreateFrame("Frame", nil, holder)
-    UI.Groove(bar)
-    local fill = bar:CreateTexture(nil, "ARTWORK")
-    fill:SetPoint("TOPLEFT", ns.PixelSize(), -ns.PixelSize())
-    fill:SetPoint("BOTTOMLEFT", ns.PixelSize(), ns.PixelSize())
-    fill:SetTexture(ns.MEDIA .. "BarShade")
-    fill:SetVertexColor(0.79, 0.63, 0.48)
-    s.bar, s.fill = bar, fill
-    s.rows = {} -- the aura row per frame key, for the click (only the shown frame's row is drawn)
-    for _, key in ipairs({ "ToT", "Focus", "Boss", "BG" }) do s.rows[key] = CreateFrame("Frame", nil, holder) end
-    return s
-end
-local function SingleIcon(s, i)
-    if s.icons[i] then return s.icons[i] end
-    local f = CreateFrame("Frame", nil, s.holder)
-    f.tex = f:CreateTexture(nil, "ARTWORK")
-    f.tex:SetAllPoints()
-    f.edges = ns.AddItemFrame(f, 1, 2)
-    ns.InsetItemIcon(f, f.tex, 1, 2)
-    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    f.time = UI.Text(f, 11, "CENTER")
-    f.time:SetPoint("CENTER", ns.PixelSize() / 2, 0)
-    ns.SetFont(f.time, ns.STYLE.fontSize, "OUTLINE")
-    s.icons[i] = f
-    return f
-end
-local function UpdateSingle(s, key, stage)
+-- Target of target, focus, boss and battleground: slim frames like the real ones (SmallStyle /
+-- SideStyle in UnitFrames.lua): shaded bar(s) in the deep shell, name and percent inside the bar,
+-- one aura row below (ToT: debuffs; side frames: debuffs inside left, up to 3 buffs on the right).
+local SLIM_DEBUFFS = {
+    { 132302, "18", nil, nil, nil, true }, { 132297, "12", 2, nil, nil, true }, { 136139, "22", nil, "Curse", nil, true },
+    { 136007, "9", 3, nil, true }, { 135813, "5", nil, nil, true }, { 136071, "30", nil, nil, true },
+    { 132090, "14", nil, nil, true }, { 136118, "7", nil, nil, true }, { 132292, "40", nil, nil, true },
+    { 135848, "3", nil, nil, true }, { 136134, "11", nil, nil, true }, { 132336, "2m", nil, nil, true },
+}
+local SLIM_BUFFS = { { 132117, "9", nil, "Enrage", nil, true }, { 135940, "12" }, { 136090, "6" } }
+local SLIM_CLASS = { ToT = nil, BG = "ROGUE" } -- bar colour: ToT the player's class, BG an enemy rogue
+local function SlimSample(stage)
+    local u = { }
+    local f = CreateFrame("Frame", nil, stage)
+    u.frame = f
     local px = ns.PixelSize()
-    local side = key == "Focus" or key == "Boss" or key == "BG"
-    local width = ns.AuraRowInfo and ns.AuraRowInfo(key) or 235
+    u.shellPad = ns.Snap(UF.platePad)
+    u.plateOut = ns.AddDeepShell(f, u.shellPad)
+    u.health = ns.CreateBar(f, ns.Snap(22))
+    u.health:SetPoint("TOPLEFT")
+    u.health:SetPoint("TOPRIGHT")
+    u.health:SetMinMaxValues(0, 1)
+    u.health.isHealth = true
+    u.power = ns.CreateBar(f, ns.Snap(4))
+    u.power:SetPoint("TOPLEFT", u.health, "BOTTOMLEFT", 0, -px)
+    u.power:SetPoint("BOTTOMRIGHT")
+    u.power:SetMinMaxValues(0, 1)
+    local texts = CreateFrame("Frame", nil, f)
+    texts:SetAllPoints(u.health)
+    texts:SetFrameLevel(u.health:GetFrameLevel() + 5)
+    u.percent = ns.CreateText(texts, 12, "RIGHT", "OUTLINE")
+    u.name = ns.CreateText(texts, 12, "LEFT", "OUTLINE")
+    u.flag = f:CreateTexture(nil, "OVERLAY")
+    if ns.SetIcon then ns.SetIcon(u.flag, "Flag") end
+    u.debuffs = AuraRow(f, SLIM_DEBUFFS)
+    u.buffs = AuraRow(f, SLIM_BUFFS)
+    u.rows = {} -- the aura row per frame key, for the click (only the shown frame's row is drawn)
+    for _, key in ipairs({ "ToT", "Focus", "Boss", "BG" }) do u.rows[key] = CreateFrame("Frame", nil, f) end
+    return u
+end
+local function UpdateSlim(u, key, stage)
+    local m = ns.SlimFrameMetrics and ns.SlimFrameMetrics(key)
+    if not m then return end
+    local px, colors = ns.PixelSize(), Colors()
+    local tot = key == "ToT"
+    local f = u.frame
+    f:SetSize(m.width, m.health + (m.power > 0 and (px + m.power) or 0))
+    u.health:SetHeight(m.health)
+    u.health:SetReverseFill(tot) -- target of target sits below the target, mirrored like it
+    if ns.ShadeBar then ns.ShadeBar(u.health, tot) end
+    u.health:SetValue(tot and 1 or (key == "BG" and 0.48 or 0.62))
+    local r, g, b
+    local class = tot and PlayerClass() or SLIM_CLASS[key]
+    if class and colors.class and colors.class[class] then
+        r, g, b = Colour(colors.class[class])
+    else
+        r, g, b = Colour(colors.reaction and colors.reaction[2] or { 0.85, 0.1, 0.1 })
+    end
+    PaintBar(u.health, r, g, b)
+    u.power:SetShown(m.power > 0)
+    if m.power > 0 then
+        u.power:SetHeight(m.power)
+        u.power:SetValue(0.55)
+        PaintBar(u.power, Colour(colors.power and colors.power.MANA or ns.POWER_COLORS.MANA))
+    end
+    -- texts inside the bar: ToT mirrored (percent left, name right), side frames name left, percent right
+    local near, far = tot and "RIGHT" or "LEFT", tot and "LEFT" or "RIGHT"
+    local dir = tot and -1 or 1
+    ns.SetFont(u.percent, m.valueSize, "OUTLINE")
+    ns.SetFont(u.name, m.valueSize, "OUTLINE")
+    u.percent:SetJustifyH(far)
+    u.name:SetJustifyH(near)
+    u.percent:ClearAllPoints()
+    u.percent:SetPoint(far, u.health, far, -4 * dir, 0)
+    u.name:ClearAllPoints()
+    u.name:SetPoint(near, u.health, near, 4 * dir, 0)
+    u.name:SetPoint(far, u.percent, near, -4 * dir, 0)
+    u.percent:SetText(tot and "100%" or (key == "BG" and "48%" or "62%"))
+    u.name:SetText((tot and PlayerName()) or (key == "Boss" and "Gnarlpine Ambusher") or (key == "BG" and "Thalor")
+        or L["Defias Pillager"])
+    -- battleground: the carried flag outside left
+    u.flag:SetShown(key == "BG")
+    if key == "BG" then
+        local size = f:GetHeight()
+        u.flag:SetSize(size, size)
+        u.flag:ClearAllPoints()
+        u.flag:SetPoint("RIGHT", f, "LEFT", -(ns.Snap(4) + 2 * u.plateOut), 0)
+    end
+    -- aura row below: counts from the settings, the icon size fits debuffs and buffs together
+    local side = not tot
     local debuffs = math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Debuffs") or 7, 1)
-    local sideBuffs = side and math.min(math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Buffs") or 3, 0), 3) or 0
-    local count = debuffs + sideBuffs -- one row: the icon size fits both
-    local gap = 4 * px
-    local size = math.floor((width - (count - 1) * gap) / count / px) * px
+    local buffs = side and math.min(math.max(ns.AuraCountFor and ns.AuraCountFor(key, "Buffs") or 3, 0), 3) or 0
+    local size, inset = FitIcons(debuffs + buffs, m.width)
+    local y = -(m.auraOffset + u.plateOut)
     local ownOnly = ns.db["auraOwn" .. key] == true
-    for _, f in ipairs(s.icons) do f:Hide() end
-    local function Place(i, x, y, texture, mine, time)
-        local f = SingleIcon(s, i)
-        f:SetSize(size, size)
-        f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", s.holder, "TOPLEFT", x, y)
-        f.tex:SetTexture(texture or 134400)
-        f.tex:SetDesaturated(not mine)
-        if mine then ns.PaintItemEdges(f.edges) else ns.PaintItemEdges(f.edges, 0.35, 0.34, 0.32, 1) end
-        f.time:SetText(time or "")
-        f:Show()
-    end
-    s.name:ClearAllPoints()
-    s.name:SetPoint("TOPRIGHT", s.holder, "TOPRIGHT", 0, 0)
-    s.name:SetText((key == "Boss" and "GNARLPINE AMBUSHER") or (key == "BG" and "THALOR") or L["Defias Pillager"]:upper())
-    local y = -22
-    local barHeight = side and ns.Snap(22) or ns.Snap(28)
-    s.bar:ClearAllPoints()
-    s.bar:SetPoint("TOPLEFT", s.holder, "TOPLEFT", 0, y)
-    s.bar:SetSize(width, barHeight)
-    s.fill:SetWidth(math.max((width - 2 * px) * 0.7, 1))
-    y = y - barHeight - ns.Snap(6)
-    local slots = debuffs
-    local index, shown = 0, 0
-    for i = 1, #SINGLE_DEBUFFS do
-        local mine = i <= 5
-        if shown < slots and (mine or not ownOnly) then
-            shown, index = shown + 1, index + 1
-            Place(index, (shown - 1) * (size + gap), y, C_Spell.GetSpellTexture(SINGLE_DEBUFFS[i]), mine, SINGLE_TIME[i])
-        end
-    end
-    if side then
-        for i = 1, sideBuffs do
-            index = index + 1
-            Place(index, width - i * size - (i - 1) * gap, y, C_Spell.GetSpellTexture(SINGLE_BUFFS[i]), true)
-        end
-    end
-    for rowKey, row in pairs(s.rows) do
+    -- debuffs start inside (left), buffs at the far right growing in
+    PlaceAuraRow(u.debuffs, { frame = f, far = "LEFT", near = "RIGHT", dir = -1 }, size, inset, debuffs, false, y,
+        function(data) return ownOnly and data[5] end)
+    PlaceAuraRow(u.buffs, { frame = f, far = "RIGHT", near = "LEFT", dir = 1 }, size, inset, buffs, false, y)
+    for rowKey, row in pairs(u.rows) do
         row:SetShown(rowKey == key)
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", s.holder, "TOPLEFT", 0, y)
-        row:SetSize(width, size)
+        row:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, y)
+        row:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, y)
+        row:SetHeight(size)
     end
-    local height = -y + size
-    s.holder:ClearAllPoints()
-    s.holder:SetSize(width, height)
-    s.holder:SetPoint("CENTER", stage, "CENTER", 0, -15) -- below the switch
+    -- centred in the box below the switch
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", stage, "CENTER", 0, (-y + size) / 2 - 12)
 end
 
 -- The unit frame preview's switch: player & target, or one of the other frames
@@ -631,7 +647,7 @@ BUILDERS.unitframes = {
     module = "UnitFrames", height = 206,
     build = function(stage, Part, boxHeight)
         local player, target = UnitSample(stage, "player"), UnitSample(stage, "target")
-        local single = SingleSample(stage)
+        local single = SlimSample(stage)
         -- switch at the top left, above the click layer
         local switch = CreateFrame("Frame", nil, stage)
         switch:SetFrameLevel(stage:GetFrameLevel() + 120)
@@ -670,8 +686,8 @@ BUILDERS.unitframes = {
         Part(target.castbar, L["Cast bar"], L["Cast bar"])
         Part(target.castbar.Icon, L["Cast bar"], L["Cast bar"])
         Part(target.execute, L["Execute line"], L["Execute line"], nil, 3)
+        Part(single.health, L["Health bar"], { L["Size of player and target"], L["Size of boss frames"] })
         Part(single.name, L["Name"], L["Names"])
-        Part(single.bar, L["Health bar"], { L["Size of player and target"], L["Size of boss frames"] })
         -- one hit per frame for the aura row (the label decides which row lights up)
         for _, view in ipairs(UNIT_VIEWS) do
             if single.rows[view.key] then Part(single.rows[view.key], L["Debuffs"], L[view.label]) end
@@ -685,8 +701,8 @@ BUILDERS.unitframes = {
             local pair = unitView == "pair"
             player.frame:SetShown(pair)
             target.frame:SetShown(pair)
-            single.holder:SetShown(not pair)
-            if not pair then return UpdateSingle(single, unitView, stage) end
+            single.frame:SetShown(not pair)
+            if not pair then return UpdateSlim(single, unitView, stage) end
             local width = ns.FrameWidth and ns.FrameWidth() or ns.Snap(235)
             local scale = ns.FRAME_SCALES and ns.FRAME_SCALES[ns.db.frameSize] or 1
             local height = ns.Snap(UF.health * scale)
