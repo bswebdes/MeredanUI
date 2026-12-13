@@ -1318,8 +1318,10 @@ local PAGES = {
                     Setter("hideErrors", ns.ApplyErrorMessages),
                     Help(L["Red text like \"Not enough energy\", \"Out of range\", \"Not ready yet\" while pressing keys. All other messages (bags full, quest progress …) stay. The character's voice is Blizzard's setting: Audio > Error speech."]))
                 page:AddCheckbox(L["Skip cinematics you have seen"], Getter("skipCinematics"), Setter("skipCinematics"))
-                page:AddCheckbox(L["Hide NPC speech pop-ups"], On("hideTalkingHead"), Setter("hideTalkingHead"),
-                    Help(L["The talking head that appears during quests and in dungeons."]))
+                if ns.IS_RETAIL then -- WoW Forever has no talking head
+                    page:AddCheckbox(L["Hide NPC speech pop-ups"], On("hideTalkingHead"), Setter("hideTalkingHead"),
+                        Help(L["The talking head that appears during quests and in dungeons."]))
+                end
             end
         end,
     },
