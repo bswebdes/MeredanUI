@@ -19,6 +19,7 @@ local BOSS_SIZE, BOSS_MAX = 30, 2 -- boss/role debuffs, large and centered above
 -- max 2 - Blizzard's container adapts its width, so anchored at the center 1 or 2 stay centered
 local ICON_SIZE = 12        -- role, defensives, leader
 local STATUS_ICON = 14      -- status icons below the name
+local HEALER_BOSS_SIZE = 24 -- healer layout: smaller, the frame is busier
 local HOT_SIZE, HOT_SIZE_RAID = 16, 12 -- healer: own HoTs bottom right, marker top right
 -- Healer spots per class (Forever IDs, all ranks): "hots" = fixed spots bottom right, right to left;
 -- "marker" = one spot top right for the spell you keep on one person; "ownDebuff" = your own debuff
@@ -421,6 +422,7 @@ local function Style(self, unit)
     local bottom = ns.Snap(POWER_HEIGHT) + 3
     -- Boss debuff at most half the frame height (flat raid frames: smaller), max BOSS_SIZE
     local bossSize = math.min(BOSS_SIZE, ns.Snap(math.floor(height * 0.5)))
+    if ns.LayoutFlag("healerGroups") then bossSize = math.min(HEALER_BOSS_SIZE, ns.Snap(math.floor(height * 0.4))) end
     self.muiBossSize = bossSize
     local bossWidth = BOSS_MAX * (bossSize + 2)
     local sideMax = math.max(1, math.min(DEBUFF_MAX, math.floor((width - bossWidth - 12) / 2 / (DEBUFF_SIZE + 2))))
@@ -496,7 +498,8 @@ local function Style(self, unit)
         local size = narrow and HOT_SIZE_RAID or HOT_SIZE
         local step = size + 2 * px
         local hots = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
-        hots:SetPoint("BOTTOMRIGHT", -3, bottom)
+        local hotBottom = px + ns.Snap(POWER_HEIGHT) + px -- 1 px above the mana bar
+        hots:SetPoint("BOTTOMRIGHT", -px, hotBottom)
         hots:SetSize(size, size)
         hots:SetFrameLevel(overlay:GetFrameLevel() + 1)
         hots.size = size
@@ -509,7 +512,7 @@ local function Style(self, unit)
         local markerSpot = narrow
             and { "TOPRIGHT", self, "TOPRIGHT", -3, -(3 + ICON_SIZE + 2) } -- raid: below the role icon
             or { "TOPRIGHT", role, "TOPLEFT", -2, 0 }                        -- group: left of it
-        local function HotSpot(i) return { "BOTTOMRIGHT", self, "BOTTOMRIGHT", -3 - (i - 1) * step, bottom } end
+        local function HotSpot(i) return { "BOTTOMRIGHT", self, "BOTTOMRIGHT", -px - (i - 1) * step, hotBottom } end -- 1 px from the edge
         -- Blizzard's flow layout only places aura groups, never slots: a slot button has no anchor
         -- and stays invisible until we pin it (the layout shrinks a container without groups to 0x0).
         local function Add(filter, ids, spot, kind, icon, under)
