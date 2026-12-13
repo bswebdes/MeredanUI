@@ -211,12 +211,13 @@ local function FollowPlayer()
     local root = _G.BigWigsLoader and _G.BigWigsLoader.db
     local db = root and root.GetNamespace and root:GetNamespace("BigWigs_Plugins_Bars", true)
     local profile = db and db.profile
-    if not profile then return end
+    if not profile then return end -- plugins not loaded yet (BigWigs loads them on demand)
     local old = profile.normalPosition and table.concat(profile.normalPosition, ",")
     Positions(profile)
     if profile.normalPosition and table.concat(profile.normalPosition, ",") ~= old and BigWigs.SendMessage then
         BigWigs:SendMessage("BigWigs_ProfileUpdate")
     end
+    return true
 end
 ns.OnLayout(function() ns.After("Timer BigWigsSkin.lua:FollowPlayer", 0.5, FollowPlayer) end)
 
@@ -234,6 +235,14 @@ ns:On("ADDON_LOADED", "BigWigsSkin.lua:207", function(_, name)
             ns.After("Timer BigWigsSkin.lua:217", 1, Try)
         end
         ns.After("Timer BigWigsSkin.lua:219", 0, Try)
+        -- the bar spot: the layout ran before the plugins existed, so follow the player frame now
+        local follows = 0
+        local function Follow()
+            follows = follows + 1
+            if FollowPlayer() or follows > 10 then return end
+            ns.After("Timer BigWigsSkin.lua:Follow", 1, Follow)
+        end
+        ns.After("Timer BigWigsSkin.lua:Follow", 1, Follow)
     end
 end)
 ns:On("PLAYER_LOGIN", "BigWigsSkin.lua:222", function()

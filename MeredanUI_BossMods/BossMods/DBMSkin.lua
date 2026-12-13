@@ -204,7 +204,10 @@ ns:On("PLAYER_LOGIN", "DBMSkin.lua:188", function()
     local tries = 0
     local function Try()
         tries = tries + 1
-        if Available() then ns.ApplyDBMProfile() elseif tries < 15 then ns.After("Timer DBMSkin.lua:195", 1, Try) end
+        if Available() then
+            ns.ApplyDBMProfile()
+            FollowPlayer() -- the layout ran before DBM's options were there
+        elseif tries < 15 then ns.After("Timer DBMSkin.lua:195", 1, Try) end
     end
     ns.After("Timer DBMSkin.lua:197", 2, Try)
 end)
