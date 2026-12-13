@@ -898,7 +898,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:887", 0, function()
+    ns.After("Timer GroupFrames.lua:901", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -914,7 +914,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:903", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:917", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -976,4 +976,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:965", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:979", function() ns.GroupDemoStop() end)
