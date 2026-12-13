@@ -221,7 +221,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:188", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:224", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -281,10 +281,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:248", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:249", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:250", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:251", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:284", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:285", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:286", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:287", RefreshMissingBuffs)
 
 local function Style(self, unit)
     ns.SnapBarsOnUnitChange(self)
@@ -298,13 +298,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:265", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:301", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:271", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:307", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -997,7 +997,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:901", 0, function()
+    ns.After("Timer GroupFrames.lua:1000", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1013,7 +1013,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:917", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1016", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1075,4 +1075,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:979", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1078", function() ns.GroupDemoStop() end)
