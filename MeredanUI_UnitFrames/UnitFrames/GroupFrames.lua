@@ -744,6 +744,19 @@ oUF:Factory(function(self)
         end
     end)
     ns.layoutFrames.raidframes = raidAnchor
+    -- Healer: measure the real edges once laid out (DevLog, module mUI Dev) - cast bar vs group box
+    if healer and DevLog then
+        ns.OnLayout(function()
+            C_Timer.After(1, function()
+                local cb = ns.playerCastbar
+                local bar1 = ns.layoutFrames.bar1
+                DevLog("HealerFit", "castTop", cb and cb:GetTop(), "castShell", ns.ShellReach(2), "castAbove", ns.CastbarAboveBars(),
+                    "bar1Top", bar1 and bar1:GetTop(), "groupBottom", groupAnchor:GetBottom(),
+                    "raidBottom", raidAnchor:GetBottom(), "raid40Bottom", raid40Anchor:GetBottom(),
+                    "geoBottom", ns.HealerGeometry().groupBottom)
+            end)
+        end)
+    end
 
     self:SetActiveStyle("Meredan")
     ns.groupHeaders = { group = group, raid = raid, raid40 = raid40 }
