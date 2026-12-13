@@ -2,6 +2,16 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.13", items = {
+        "Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs",
+        "Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice",
+        "Healer layout: the frame border only lights up for debuffs you can remove, and the boss debuff in the middle is a bit smaller",
+        "Preview (/mui t): the group frames show the healer spots with sample HoTs",
+        "Whisper manager: new chat style Messenger, the conversation shows as speech bubbles. Settings > Chat & alerts > Whispers > Chat style. The window has the same height with the list on top or on the left",
+        "Whisper manager: Battle.net conversations are shared by all your characters",
+        "Fixed: HoTs and shields never showed on the group frames in the healer layout",
+        "Fixed: a Lua error in the quest tracker's Guide tab with a timed quest",
+    } },
     { version = "v0.9.12", items = {
         "New (BETA): whisper manager. A speech bubble at the chat opens one window for all whispers, in game and on Battle.net. Conversations show as cards with the player's initial, the window shows name, level and zone, and has its own input line. Detach it from the chat, pin it anywhere, and it keeps each conversation's history until you close it. Turn it on under Settings > Chat & alerts > Whispers",
         "Chat: the input line has the same deep frame as the minimap and damage meter",
@@ -27,16 +37,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.9.8", items = {
         "Shaman: the totem bar no longer sits between the action bars. It now shows where the stance bar is, above the Alt bar, and follows the stance bar setting (Settings > Action Bars), so it can be set to mouseover or hidden",
-    } },
-    { version = "v0.9.7", items = {
-        "mUI has a Discord server now. The settings window has a Discord button at the bottom right of the start page, a click shows the invite link ready to copy",
-        "Auction house: shift-click an item in your bags, a chat link or the professions window to search for it, like in Blizzard's auction house",
-        "Professions: the recipe icon shows how many items one craft makes, like \"3\" or \"2-4\"",
-        "Professions: at the top of your rank (e.g. 150/150), \"Sort: Skill-up\" groups recipes by their colour again and a hint says to learn the next rank at a trainer. The filter \"Only with skill point\" is gone, the sort covers it",
-        "Professions: skill bars show a bonus from gear or buffs in green, like \"132 (+2) / 150\"",
-        "Tooltip: new optional setting \"Compared item on the tooltip's spot\". When comparing, the item you look at moves aside and your equipped item takes the tooltip's spot. Off by default",
-        "Settings: Tooltip has its own tile in the settings window",
-        "Toasts line up with the damage meter frame again, both with mUI's meter and with Details",
-        "Minimap: its frame sits exactly on the screen margin now, in line with the tooltip, the damage meter and the toasts",
     } },
 }
