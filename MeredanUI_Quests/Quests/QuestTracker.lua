@@ -192,6 +192,7 @@ end
 -- Quest POI button before the title: glyph only (..., ?, !), slightly larger, desaturated gray; the
 -- tracked quest in Surf Green. World quest icons stay colored. Shield/circle/glow removed.
 local POI_SCALE = 1.3
+local POI_DROP = 3 -- glyph down to the title's middle (the button sits higher than the title)
 local STRIPE_WIDTH = 2
 local QUEST_TYPE_COLORS = { -- left stripe per quest type; none for normal and world quests
     [Enum.QuestClassification.Campaign] = { 1, 0.78, 0.2 },
@@ -227,6 +228,11 @@ local function FlattenPOI(button)
     local icon = button.Display and button.Display.Icon
     if not icon then return end
     button.Display:SetScale(POI_SCALE)
+    if not button.muiDropped then -- Display is centered on the button (POIButton.xml); offset in its own scale
+        button.muiDropped = true
+        button.Display:ClearAllPoints()
+        button.Display:SetPoint("CENTER", button, "CENTER", 0, -POI_DROP / POI_SCALE)
+    end
     -- tracked quest: Blizzard uses smaller brown dots - always use the normal ones
     if icon:GetAtlas() == "Quest-In-Progress-Icon-Brown" then icon:SetAtlas("Quest-In-Progress-Icon-yellow", true) end
     local style = button.GetStyle and button:GetStyle()
