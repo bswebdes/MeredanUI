@@ -1052,7 +1052,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap",
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = ns.IS_FOREVER and "0.9.15" or nil, -- flight map turn-ins (Forever)
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -1082,6 +1082,10 @@ local PAGES = {
                 Help(L["Shows the experience you would get from your quests as a lighter part of the bar."]))
             page:AddCheckbox(L["Show flight time"], On("flightTimer"), Setter("flightTimer"),
                 Help(L["Bar at the top centre while you fly: destination and time left. The first flight on a route counts up, mUI then remembers its duration (for all characters)."]))
+            if ns.IS_FOREVER and ns.ModuleLoaded("Map") then -- Map/FlightMap.lua
+                page:AddCheckbox(L["Quest turn-ins on the flight map"], function() return ns.db.flightTurnIns ~= false end,
+                    Setter("flightTurnIns"), { help = L["Finished quests show a question mark where you turn them in, so you know where to fly."], new = "0.9.15" })
+            end
             page:AddHeader(L["Info bar"])
             page:AddDropdown(L["Visibility"], VisibilityItems,
                 function() return ns.VisibilityMode(ns.db.infoBar.mode) end,
@@ -2183,7 +2187,7 @@ local TIERS = {
     actionbars_main = { comfort = { "Buttons" } },
     actionbars_extra = { comfort = { "Buttons" } },
     microbar = { comfort = { "Visibility" } },
-    minimap = { comfort = { "Texts and icons", "Quest XP", "Show flight time", "Visibility" } },
+    minimap = { comfort = { "Texts and icons", "Quest XP", "Show flight time", "Quest turn-ins on the flight map", "Visibility" } },
     chat = { comfort = { "Background", "Fade out after", "Class icons before names", "Level at names", "Timestamps (12:04)",
             "Reputation with a bar", "Highlight group searches", "Spam brake", "Arrow keys in the input line",
             "Faster scrolling", "Tooltip on links", "Clickable \"inv\"" },

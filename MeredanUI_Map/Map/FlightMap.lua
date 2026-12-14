@@ -60,6 +60,113 @@ local function PickMap()
     if DevLog then DevLog("FlightMap: keine Karte", candidates[1], candidates[2]) end
 end
 
+-- Quest turn-ins (#203): finished quests in the log get a "?" where they are turned in, so you can
+-- pick the right flight point. Blizzard's quest pins don't show on continent maps, so each zone's
+-- quest positions (C_QuestLog.GetQuestsOnMap: a finished quest sits at its turn-in) are converted
+-- to the flight map via world coordinates. Quests at the same spot share one pin.
+local TURNIN_SIZE = 22
+local TurnInProvider = CreateFromMixins(MapCanvasDataProviderMixin)
+
+local function FinishedQuests()
+    local done = {}
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(i)
+        if info and not info.isHeader and info.questID
+            and (C_QuestLog.ReadyForTurnIn(info.questID) or C_QuestLog.IsComplete(info.questID)) then
+            done[info.questID] = info.title or C_QuestLog.GetTitleForQuestID(info.questID) or ""
+        end
+    end
+    return done
+end
+
+-- { x, y, titles } on the flight map
+local function TurnInSpots(mapID)
+    local done = FinishedQuests()
+    if not next(done) then return {} end
+    local spots, placed = {}, {}
+    local zones = C_Map.GetMapChildrenInfo(mapID, Enum.UIMapType.Zone, true) or {}
+    for _, zone in ipairs(zones) do
+        for _, quest in ipairs(C_QuestLog.GetQuestsOnMap(zone.mapID) or {}) do
+            local title = done[quest.questID]
+            if title and not placed[quest.questID] and quest.x and quest.y then
+                local continent, world = C_Map.GetWorldPosFromMapPos(zone.mapID, CreateVector2D(quest.x, quest.y))
+                local _, pos
+                if continent and world then _, pos = C_Map.GetMapPosFromWorldPos(continent, world, mapID) end
+                local x, y
+                if pos then x, y = pos:GetXY() end
+                if x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+                    placed[quest.questID] = true
+                    local spot
+                    for _, other in ipairs(spots) do
+                        if math.abs(other.x - x) < 0.004 and math.abs(other.y - y) < 0.004 then spot = other break end
+                    end
+                    if not spot then
+                        spot = { x = x, y = y, titles = {} }
+                        spots[#spots + 1] = spot
+                    end
+                    spot.titles[#spot.titles + 1] = title
+                end
+            end
+        end
+    end
+    return spots
+end
+
+function TurnInProvider:RemoveAllData()
+    for _, pin in ipairs(self.pins or {}) do pin:Hide() end
+    self.used = 0
+end
+
+-- pins live in the canvas (zoom with it); counter-scaled to keep their size
+function TurnInProvider:Place()
+    local map = self:GetMap()
+    local child = map:GetCanvas()
+    local scale = map:GetCanvasScale()
+    for i = 1, self.used or 0 do
+        local pin = self.pins[i]
+        pin:SetScale(1 / scale)
+        pin:ClearAllPoints()
+        pin:SetPoint("CENTER", child, "TOPLEFT", pin.x * child:GetWidth() * scale, -pin.y * child:GetHeight() * scale)
+    end
+end
+function TurnInProvider:OnCanvasScaleChanged() self:Place() end
+function TurnInProvider:OnCanvasSizeChanged() self:Place() end
+
+function TurnInProvider:RefreshAllData()
+    self:RemoveAllData()
+    if not (ns.db and ns.db.flightTurnIns ~= false) then return end
+    local map = self:GetMap()
+    local mapID = map:GetMapID()
+    if not mapID then return end
+    self.pins = self.pins or {}
+    -- below the flight points: their tooltip and click stay on top where both overlap
+    local level = map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_FLIGHT_POINT") - 1
+    for _, spot in ipairs(TurnInSpots(mapID)) do
+        self.used = self.used + 1
+        local pin = self.pins[self.used]
+        if not pin then
+            pin = CreateFrame("Frame", nil, map:GetCanvas())
+            pin:SetSize(TURNIN_SIZE, TURNIN_SIZE)
+            pin.icon = pin:CreateTexture(nil, "ARTWORK")
+            pin.icon:SetAllPoints()
+            pin.icon:SetAtlas("questturnin")
+            pin:EnableMouse(true)
+            ns.SetScript(pin, "OnEnter", "OnEnter FlightMap.lua:TurnIn", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(L["Turn in here"], 1, 0.82, 0)
+                for _, title in ipairs(self.titles) do GameTooltip:AddLine(title, 1, 1, 1, true) end
+                GameTooltip:Show()
+            end)
+            ns.SetScript(pin, "OnLeave", "OnLeave FlightMap.lua:TurnIn", function() GameTooltip:Hide() end)
+            self.pins[self.used] = pin
+        end
+        pin:SetFrameLevel(math.max(level, 1))
+        pin.x, pin.y, pin.titles = spot.x, spot.y, spot.titles
+        pin:Show()
+    end
+    self:Place()
+end
+
 local function CreateCanvas(parent)
     local map = CreateFrame("Frame", "MeredanUIFlightCanvas", parent)
     map:SetPoint("CENTER")
@@ -87,6 +194,7 @@ local function CreateCanvas(parent)
     ns.SetScript(map, "OnHide", "OnHide FlightMap.lua:87", function(self) MapCanvasMixin.OnHide(self) end)
 
     map:AddDataProvider(CreateFromMixins(FlightMap_FlightPathDataProviderMixin))
+    map:AddDataProvider(CreateFromMixins(TurnInProvider))
     local levels = map:GetPinFrameLevelsManager()
     levels:AddFrameLevel("PIN_FRAME_LEVEL_FLIGHT_POINT")
     levels:AddFrameLevel("PIN_FRAME_LEVEL_MAP_HIGHLIGHT")
