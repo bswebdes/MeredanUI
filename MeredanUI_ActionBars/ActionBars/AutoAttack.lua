@@ -11,7 +11,11 @@
 -- missing from it simply keeps the normal button behaviour. Crowd control and utility spells (Sap,
 -- Polymorph, Hunter's Mark ...), stances/forms and the auto attack toggles themselves are never redirected.
 -- Hunters: autoRangedCombat makes /startattack switch between melee and Auto Shot (Blizzard's own
--- gamepad bar relies on the same CVar).
+-- gamepad bar relies on the same CVar). When a shot fails (cooldown, no mana) only /startattack ran,
+-- and that started melee at range (#195): shots (RANGED) also cast "!Auto Shot", which keeps it on
+-- and does nothing up close, where melee stays.
+-- Lists from the spell attributes of the Forever build (research/autoattack-flags: RANGED_SLOT =
+-- ranged shots; traps, no-threat spells and breakable crowd control = never).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 
@@ -30,7 +34,19 @@ local NEVER = {
     9484, 605, 453, 2096,           -- Shackle Undead, Mind Control, Mind Soothe, Mind Vision
     2878, 20066,                    -- Turn Undead, Repentance
     5246,                           -- Intimidating Shout
+    2480, 7919, 7918, 2764,         -- Shoot Bow/Crossbow/Gun, Throw: toggles
+    781, 1543, 1221404,             -- Disengage (stops attack), Flare, Enchanted Flare (no threat)
+    1499, 13809, 13795, 13813,      -- Freezing, Frost, Immolation, Explosive Trap (would pull)
+    28270, 8122, 5484, 1277331, 1277455, -- Polymorph: Cow, Psychic Scream, Howl of Terror, Chastise, Confounding Flash
 }
+
+-- Hunter shots (rank 1 IDs): start Auto Shot instead of melee
+local RANGED = {
+    19434, 3044, 3674, 5116, 14274, -- Aimed, Arcane, Black Arrow, Concussive, Distracting Shot
+    2643, 3043, 1978, 1310687,      -- Multi-Shot, Scorpid Sting, Serpent Sting, Sniper Shot
+    19801, 3034,                    -- Tranquilizing Shot, Viper Sting
+}
+local AUTO_SHOT = 75
 
 local controller
 local wrapped = setmetatable({}, { __mode = "k" })
@@ -47,8 +63,13 @@ local PRE = [[
     local name = string.match(owner:GetAttribute("spells") or "", ";" .. id .. "=([^;]+);")
     if not name or not PlayerCanAttack("target") then return end
     local cast = owner:GetAttribute("mouseover") and "/cast [@mouseover,harm,nodead][] " or "/cast "
+    local text = "/startattack [@target,harm,nodead,nostealth]\n"
+    local autoShot = owner:GetAttribute("autoshot")
+    if autoShot and string.match(owner:GetAttribute("ranged") or "", ";" .. id .. ";") then
+        text = text .. "/cast [@target,harm,nodead] !" .. autoShot .. "\n"
+    end
     self:SetAttribute("*type-muiattack", "macro")
-    self:SetAttribute("*macrotext-muiattack", "/startattack [@target,harm,nodead,nostealth]\n" .. cast .. name)
+    self:SetAttribute("*macrotext-muiattack", text .. cast .. name)
     return "muiattack"
 ]]
 
@@ -90,7 +111,12 @@ local function BuildList()
     if InCombatLockdown() then return ns.AfterCombat(BuildList) end
     if not controller then return end
     local excluded = ExcludedNames()
-    local parts, seen = { ";" }, {}
+    local rangedNames = {}
+    for _, id in ipairs(RANGED) do
+        local name = C_Spell.GetSpellName(id)
+        if name then rangedNames[name] = true end
+    end
+    local parts, ranged, seen = { ";" }, { ";" }, {}
     for slot = 1, MAX_SLOT do
         if C_ActionBar.HasAction(slot) then
             local kind, id = GetActionInfo(slot)
@@ -99,12 +125,18 @@ local function BuildList()
                 local name = C_Spell.GetSpellName(id)
                 if name and not excluded[name] and C_Spell.IsSpellHarmful(id) then
                     local cast = CastName(id)
-                    if cast then parts[#parts + 1] = id .. "=" .. cast .. ";" end
+                    if cast then
+                        parts[#parts + 1] = id .. "=" .. cast .. ";"
+                        if rangedNames[name] then ranged[#ranged + 1] = id .. ";" end
+                    end
                 end
             end
         end
     end
     controller:SetAttribute("spells", table.concat(parts))
+    controller:SetAttribute("ranged", table.concat(ranged))
+    local autoShot = select(2, UnitClass("player")) == "HUNTER" and C_Spell.GetSpellName(AUTO_SHOT)
+    controller:SetAttribute("autoshot", autoShot and not autoShot:find("[;\n]") and autoShot or nil)
 end
 
 local function WrapButtons()
