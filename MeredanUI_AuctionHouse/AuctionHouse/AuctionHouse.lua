@@ -716,7 +716,9 @@ function AH.Search()
     end
     local text = strtrim(buy.search:GetText() or "")
     local node = CategoryPath()
-    if text == "" and not node then
+    -- nothing to look for (Blizzard still searches when only a level range is set)
+    local levels = (buy.minLevel or 0) > 0 or (buy.maxLevel or 0) > 0
+    if text == "" and not node and not levels then
         AH.RefreshResults()
         return
     end
