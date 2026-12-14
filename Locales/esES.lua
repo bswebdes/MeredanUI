@@ -2415,3 +2415,6 @@ L["The speech bubble at the chat opens one window for whispers in game and on Ba
 L["Choose a price"] = "Elige un precio"
 L["Stop (%d / %d)"] = "Detener (%d / %d)"
 L["Reset filters"] = "Restablecer filtros"
+L["Riding"] = "Montar"
+L["%s while mounted"] = "%s al montar"
+L["Puts it on when you mount and your trinket back when you get off. In combat only after the fight."] = "Se equipa al montar y tu abalorio vuelve al desmontar. En combate, solo después del combate."
