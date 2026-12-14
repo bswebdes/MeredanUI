@@ -304,12 +304,22 @@ end
 -- virtual = only the visible rows exist and are filled (re-filled on scroll): for lists that can
 -- hold hundreds of entries (browse results). Callers whose fill collects state across all rows
 -- (selection, "first cheapest") use the plain mode.
+local LOAD_MORE_ROWS = 30 -- like Blizzard: ask for the next part this many rows before the end
+
 function AH.List(parent, columns, withIcon, virtual)
     local UI = ns.UI
     local list = { rows = {} }
     list.header = AH.Header(parent, columns)
     list.area = UI.ScrollArea(parent)
     list.area:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, -2)
+    -- list.onNearEnd: called when the view gets close to the last row (server results come in parts)
+    function list:CheckNearEnd()
+        local count = self.count or 0
+        if not self.onNearEnd or count == 0 then return end
+        local last = math.floor((self.area:GetVerticalScroll() + self.area:GetHeight()) / ROW_H)
+        if count - last < LOAD_MORE_ROWS then self.onNearEnd() end
+    end
+    ns.HookScript(list.area, "OnVerticalScroll", "OnVerticalScroll AuctionHouse.lua:near-end", function() list:CheckNearEnd() end)
     if virtual then
         function list:Render()
             local items, fill = self.items or {}, self.fill
@@ -342,6 +352,8 @@ function AH.List(parent, columns, withIcon, virtual)
             self.area.child:SetWidth(self.area:GetWidth())
             self.area:SetContentHeight(#items * ROW_H)
             self:Render()
+            self.count = #items
+            self:CheckNearEnd()
         end
         ns.HookScript(list.area, "OnVerticalScroll", "OnVerticalScroll AuctionHouse.lua:291", function() list:Render() end)
         ns.HookScript(list.area, "OnSizeChanged", "OnSizeChanged AuctionHouse.lua:292", function() list:Render() end)
@@ -365,6 +377,8 @@ function AH.List(parent, columns, withIcon, virtual)
         for i = #items + 1, #self.rows do self.rows[i]:Hide() end
         self.area.child:SetWidth(width)
         self.area:SetContentHeight(#items * ROW_H)
+        self.count = #items
+        self:CheckNearEnd()
     end
     return list
 end
@@ -1227,6 +1241,12 @@ local function CreateBuyView(view)
     buy.itemFrame = itemFrame
     local card = ItemHeader(itemFrame, item)
     item.list = AH.List(itemFrame, ItemColumns())
+    item.list.onNearEnd = function()
+        local key = buy.itemKey
+        if buy.mode == "item" and key and not C_AuctionHouse.HasFullItemSearchResults(key) then
+            C_AuctionHouse.RequestMoreItemSearchResults(key)
+        end
+    end
     item.list.header:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -8)
     item.list.header:SetPoint("RIGHT", -16, 0)
     item.list.area:SetPoint("BOTTOMRIGHT", -16, 44)
@@ -1278,6 +1298,12 @@ local function CreateBuyView(view)
     commodity.ladder.header:SetPoint("TOPRIGHT", -16, -38)
     commodity.ladder.header:SetWidth(ladderW - 16)
     commodity.ladder.area:SetPoint("BOTTOMRIGHT", -16, 0)
+    commodity.ladder.onNearEnd = function()
+        local itemID = buy.itemKey and buy.itemKey.itemID
+        if buy.mode == "commodity" and itemID and not C_AuctionHouse.HasFullCommoditySearchResults(itemID) then
+            C_AuctionHouse.RequestMoreCommoditySearchResults(itemID)
+        end
+    end
     commodity.empty = UI.Text(comFrame, 13, "CENTER", UI.MUTED)
     commodity.empty:SetPoint("TOP", commodity.ladder.header, "BOTTOM", 0, -40)
     commodity.empty:SetText(L["No offers right now."])

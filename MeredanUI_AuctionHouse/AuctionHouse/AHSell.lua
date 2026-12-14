@@ -172,9 +172,16 @@ local function UndercutHint()
     return pct and ("-%d %%"):format(pct) or ("-%s"):format(GetMoneyString(ItemStep(), true))
 end
 
-local function Suggest(lowest, ownLowest)
+local function Suggest(lowest, ownLowest, clicked)
     if sell.SetNoOffers then sell.SetNoOffers(not (lowest or ownLowest)) end
     if sell.touched then return end
+    -- the game's own setting: no price filled in (the undercut buttons still set one on click)
+    if not clicked and C_AuctionHouse.ShouldAutoPopulatePrice and not C_AuctionHouse.ShouldAutoPopulatePrice() then
+        sell.price:SetValue(0)
+        sell.hint:SetText(L["Choose a price"])
+        AH.UpdateSellSummary()
+        return
+    end
     local price
     if lowest then price = Undercut(lowest)
     elseif ownLowest then price = ownLowest
@@ -571,7 +578,7 @@ function AH.CreateSellView(view)
             SyncUndercut()
             if sell.entry then
                 sell.touched = false
-                Suggest(sell.lowest, sell.ownLowest)
+                Suggest(sell.lowest, sell.ownLowest, true)
             end
         end, 40)
         button:SetHeight(22)
