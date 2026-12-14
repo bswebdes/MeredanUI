@@ -106,3 +106,42 @@ ns:On("CINEMATIC_START", "Comfort.lua:98", function(_, canBeCancelled)
     end
     seen[key] = true
 end)
+
+-- Carrot on a Stick (#197, Forever, Comfort): equipped in a trinket slot when mounting, the trinket
+-- that was there goes back on when dismounting. Gear can't change in combat (knocked off the
+-- mount): then right after combat. The swapped trinket is kept per character (reload while riding).
+local CARROT = 11122
+local CARROT_SLOT = 14 -- second trinket slot, the first keeps its trinket
+
+local function CarrotSlot()
+    for _, slot in ipairs({ 13, 14 }) do
+        if GetInventoryItemID("player", slot) == CARROT then return slot end
+    end
+end
+
+local carrotQueued
+local function UpdateCarrot()
+    if not (ns.IS_FOREVER and On("carrotOnMount") and ns.char) then return end
+    if InCombatLockdown() then
+        if not carrotQueued then
+            carrotQueued = true
+            ns.AfterCombat(function() carrotQueued = false; UpdateCarrot() end)
+        end
+        return
+    end
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return end
+    if IsMounted() then
+        if CarrotSlot() or C_Item.GetItemCount(CARROT) == 0 then return end
+        ns.char.carrotSwap = { slot = CARROT_SLOT, link = GetInventoryItemLink("player", CARROT_SLOT) }
+        C_Item.EquipItemByName(CARROT, CARROT_SLOT)
+        return
+    end
+    local swap = ns.char.carrotSwap
+    if not swap then return end
+    ns.char.carrotSwap = nil
+    -- moved by hand meanwhile: leave the trinkets as they are
+    if CarrotSlot() ~= swap.slot or not swap.link then return end
+    if C_Item.GetItemCount(swap.link) > 0 then C_Item.EquipItemByName(swap.link, swap.slot) end
+end
+ns:On("PLAYER_MOUNT_DISPLAY_CHANGED", "Comfort.lua:Carrot", UpdateCarrot)
+ns:On("PLAYER_ENTERING_WORLD", "Comfort.lua:CarrotLogin", UpdateCarrot)

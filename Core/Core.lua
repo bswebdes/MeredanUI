@@ -598,6 +598,7 @@ local DEFAULTS = {
     autoResurrect = false,       -- Comfort: accept resurrections unless the caster is in combat
     declineDuels = false,        -- Comfort: decline duels (not from friends/guild)
     skipCinematics = false,      -- Comfort: skip movies/cinematics seen before
+    carrotOnMount = false,       -- Comfort, Forever: Carrot on a Stick while mounted (Core/Comfort.lua in Extras)
     buffReminder = true,         -- Comfort, Forever: missing/outdated class buffs, expired weapon enchant (Toasts/BuffReminder.lua)
     tooltipStatGains = true,     -- Comfort, Forever: what a stat brings behind item stat lines (Tooltip/StatGains.lua, #63)
     ahTooltipPrice = true,       -- Comfort: cheapest auction price in item tooltips (AuctionHouse/AHScan.lua)
