@@ -448,6 +448,24 @@ local function SendSlot(i)
     return slot
 end
 
+-- Subject from the attachments (#196): first item's name, "+2" for two more. Only while the
+-- subject is empty or still the one we wrote; a typed subject stays.
+local function AutoSubject()
+    local current = send.subject:GetText() or ""
+    if current ~= "" and current ~= send.autoSubject then return end
+    local first, n = nil, 0
+    for i = 1, MAX_SEND do
+        local name = GetSendMailItem(i)
+        if name then
+            n = n + 1
+            first = first or name
+        end
+    end
+    local text = first and (n > 1 and ("%s +%d"):format(first, n - 1) or first) or ""
+    send.autoSubject = text ~= "" and text or nil
+    if text ~= current then send.subject:SetText(text) end
+end
+
 local function LayoutSend()
     for i = 1, MAX_SEND do
         local slot = SendSlot(i)
@@ -457,6 +475,7 @@ local function LayoutSend()
         local edge = (name and quality and quality >= Enum.ItemQuality.Uncommon) and { C_Item.GetItemQualityColor(quality) } or {}
         ns.PaintItemEdges(slot.border, edge[1], edge[2], edge[3], 1)
     end
+    AutoSubject()
     send.price:SetText(L["Postage"] .. " |cffe8e6de" .. GetMoneyString(GetSendMailPrice() or 0, true) .. "|r")
     send.gold:SetText(GetMoneyString(GetMoney(), true))
     send.codTick:SetShown(send.cod)
@@ -472,6 +491,7 @@ end
 local function ResetSend()
     send.to:SetText("")
     send.subject:SetText("")
+    send.autoSubject = nil
     send.body:SetText("")
     for _, box in ipairs(send.coins) do box:SetText("") end
     send.cod = false
