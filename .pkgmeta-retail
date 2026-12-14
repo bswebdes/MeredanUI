@@ -12,6 +12,7 @@ move-folders:
   MeredanUI/MeredanUI_UnitFrames: MeredanUI_UnitFrames
   MeredanUI/MeredanUI_ActionBars: MeredanUI_ActionBars
   MeredanUI/MeredanUI_Bags: MeredanUI_Bags
+  MeredanUI/MeredanUI_Map: MeredanUI_Map
   MeredanUI/MeredanUI_Quests: MeredanUI_Quests
   MeredanUI/MeredanUI_Chat: MeredanUI_Chat
   MeredanUI/MeredanUI_Minimap: MeredanUI_Minimap
@@ -62,7 +63,6 @@ ignore:
   - MeredanUI_Character
   - MeredanUI_Professions
   - MeredanUI_NPC
-  - MeredanUI_Map
   - README.md
   - .luarc.json
   - tests

@@ -6,6 +6,7 @@
 --   3. Dungeon entrance pins (see below).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+if not ns.IS_FOREVER then return end -- Retail: Forever-only (own dungeon maps, reveal data, weapon masters, TaxiFrame)
 
 -- Level ranges per uiMapID (Classic Era IDs, same in Forever; cities have none). Sources: warcraft.wiki.gg
 -- "Zones by level (original)", Forever minimum levels from warcrafttavern.com (Searing Gorge from 43).

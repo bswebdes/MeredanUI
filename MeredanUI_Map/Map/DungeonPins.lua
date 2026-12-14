@@ -9,6 +9,7 @@
 -- map art (0..1), per instance and floor. Display only, nothing protected.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
+if not ns.IS_FOREVER then return end -- Retail: Forever-only (own dungeon maps, reveal data, weapon masters, TaxiFrame)
 local L = ns.L
 
 local P = {}

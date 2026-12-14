@@ -41,7 +41,7 @@ local pinMode = false
 local pendingLog
 
 local function Enabled()
-    return ns.IS_FOREVER and ns.ModuleOn("mapWindow") and MapCanvasMixin and WorldMapFrame
+    return (ns.IS_FOREVER or ns.IS_RETAIL) and ns.ModuleOn("mapWindow") and MapCanvasMixin and WorldMapFrame
 end
 
 -- Map canvas ---------------------------------------------------------------------------------------
@@ -127,10 +127,42 @@ local function AddProviders(map)
     Add(SuperTrackWaypointDataProviderMixin)
     map.areaLabelProvider = Add(AreaLabelDataProviderMixin, function(p) p:SetOffsetY(-10) end) -- offset must be set before adding
     Add(GroupMembersDataProviderMixin)
+    -- Retail: the rest of Blizzard's world map layers (Blizzard_WorldMap.lua, AddDataProviders), so
+    -- nothing the original map shows is missing (world quests, delves, invasions, tracked content ...)
+    if ns.IS_RETAIL then
+        for _, mixin in ipairs({ ScenarioDataProviderMixin, ContentTrackingDataProviderMixin, InvasionDataProviderMixin,
+            GarrisonPlotDataProviderMixin, DelveEntranceDataProviderMixin, BannerDataProvider,
+            ContributionCollectorDataProviderMixin, QuestSessionDataProviderMixin, DragonridingRaceDataProviderMixin,
+            NeighborhoodMapDataProviderMixin, EncounterJournalDataProviderMixin }) do
+            Add(mixin)
+        end
+        Add(WorldMap_WorldQuestDataProviderMixin, function(p)
+            p:SetMatchWorldMapFilters(true)
+            p:SetUsesSpellEffect(true)
+            p:SetCheckBounties(true)
+        end)
+    end
 
     -- layer order as in Blizzard's world map (Blizzard_WorldMap.lua)
     local levels = map:GetPinFrameLevelsManager()
-    for _, entry in ipairs({
+    local retail = ns.IS_RETAIL and {
+        "PIN_FRAME_LEVEL_MAP_EXPLORATION", "PIN_FRAME_LEVEL_EVENT_OVERLAY", "PIN_FRAME_LEVEL_GARRISON_PLOT",
+        "PIN_FRAME_LEVEL_FOG_OF_WAR", "PIN_FRAME_LEVEL_QUEST_BLOB", "PIN_FRAME_LEVEL_SCENARIO_BLOB",
+        "PIN_FRAME_LEVEL_MAP_HIGHLIGHT", "PIN_FRAME_LEVEL_DIG_SITE", "PIN_FRAME_LEVEL_DUNGEON_ENTRANCE",
+        "PIN_FRAME_LEVEL_DELVE_ENTRANCE", "PIN_FRAME_LEVEL_FLIGHT_POINT", "PIN_FRAME_LEVEL_NEIGHBORHOOD_MAP_OBJECTS",
+        "PIN_FRAME_LEVEL_INVASION", "PIN_FRAME_LEVEL_PET_TAMER", "PIN_FRAME_LEVEL_SELECTABLE_GRAVEYARD",
+        "PIN_FRAME_LEVEL_DRAGONRIDING_RACE", "PIN_FRAME_LEVEL_AREA_POI", "PIN_FRAME_LEVEL_GOSSIP",
+        "PIN_FRAME_LEVEL_MAP_LINK", "PIN_FRAME_LEVEL_ENCOUNTER", "PIN_FRAME_LEVEL_CONTRIBUTION_COLLECTOR",
+        { "PIN_FRAME_LEVEL_VIGNETTE", 200 },
+        { "PIN_FRAME_LEVEL_QUEST_OFFER", QuestOfferDataProviderMixin and QuestOfferDataProviderMixin.PIN_LEVEL_RANGE },
+        "PIN_FRAME_LEVEL_SCENARIO", "PIN_FRAME_LEVEL_BONUS_OBJECTIVE", { "PIN_FRAME_LEVEL_WORLD_QUEST", 500 },
+        "PIN_FRAME_LEVEL_AREA_POI_EVENT", "PIN_FRAME_LEVEL_QUEST_PING", "PIN_FRAME_LEVEL_TRACKED_CONTENT",
+        { "PIN_FRAME_LEVEL_ACTIVE_QUEST", C_QuestLog.GetMaxNumQuests() },
+        "PIN_FRAME_LEVEL_SUPER_TRACKED_CONTENT", "PIN_FRAME_LEVEL_SUPER_TRACKED_QUEST",
+        "PIN_FRAME_LEVEL_VEHICLE_BELOW_GROUP_MEMBER", "PIN_FRAME_LEVEL_BATTLEFIELD_FLAG",
+        "PIN_FRAME_LEVEL_WAYPOINT_LOCATION", "PIN_FRAME_LEVEL_GROUP_MEMBER",
+        "PIN_FRAME_LEVEL_VEHICLE_ABOVE_GROUP_MEMBER", "PIN_FRAME_LEVEL_CORPSE", "PIN_FRAME_LEVEL_AREA_POI_BANNER" }
+    for _, entry in ipairs(retail or {
         "PIN_FRAME_LEVEL_MAP_EXPLORATION", "PIN_FRAME_LEVEL_EVENT_OVERLAY", "PIN_FRAME_LEVEL_FOG_OF_WAR",
         "PIN_FRAME_LEVEL_QUEST_BLOB", "PIN_FRAME_LEVEL_SCENARIO_BLOB", "PIN_FRAME_LEVEL_MAP_HIGHLIGHT",
         "PIN_FRAME_LEVEL_DIG_SITE", "PIN_FRAME_LEVEL_DUNGEON_ENTRANCE", "PIN_FRAME_LEVEL_FLIGHT_POINT",
@@ -256,10 +288,11 @@ local function CreateCanvas(parent)
     map:SetShouldZoomInOnClick(false)
     map:SetShouldPanOnClick(false)
     map:SetGlobalPinScale(1)
-    -- right-click: one level up, but not beyond World (Forever ends there)
+    -- right-click: one level up, but not beyond World (Forever ends there; Retail goes up to Cosmic)
+    local top = ns.IS_RETAIL and Enum.UIMapType.Cosmic or Enum.UIMapType.World
     function map:NavigateToParentMap()
         local info = C_Map.GetMapInfo(self:GetMapID())
-        if info and info.mapType and info.mapType > Enum.UIMapType.World and (info.parentMapID or 0) > 0 then
+        if info and info.mapType and info.mapType > top and (info.parentMapID or 0) > 0 then
             self:SetMapID(info.parentMapID)
         end
     end
@@ -1551,6 +1584,13 @@ local function CreateWindow()
     logList:SetPoint("BOTTOMRIGHT", -PAD - 8, 40)
     logList.child:SetWidth(LOG_W - 8)
     if ns.DungeonPanel then ns.DungeonPanel.Attach(logPane, logSearch, logList, { logSearch, filterButton, cleanButton, logCount, trackAll, logList }) end
+    -- Retail: side tabs Quests / Events / Legend (Map/RetailPanes.lua), in the quest log's place
+    if ns.AttachRetailTabs then
+        local area = CreateFrame("Frame", nil, logPane)
+        area:SetPoint("TOPLEFT", holder, "TOPRIGHT", 14, 0)
+        area:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 40)
+        ns.AttachRetailTabs(window, logPane, area, { logSearch, filterButton, cleanButton, logCount, trackAll, logList }, canvas)
+    end
 
     footer = UI.Text(logPane, 12, "LEFT", UI.MUTED)
     footer:SetPoint("BOTTOMLEFT", PAD, 14)
