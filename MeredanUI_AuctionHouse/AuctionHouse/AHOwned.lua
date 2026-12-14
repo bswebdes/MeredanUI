@@ -80,6 +80,17 @@ local function ItemName(itemKey, link)
     end
 end
 
+-- Bidder names of own auctions: the list only says "" until the name is requested
+local bidderNames = {}
+local function BidderName(a)
+    if not a.bidder then return nil end
+    if a.bidder ~= "" then return a.bidder end
+    if not bidderNames[a.auctionID] and C_AuctionHouse.RequestOwnedAuctionBidderInfo then
+        bidderNames[a.auctionID] = C_AuctionHouse.RequestOwnedAuctionBidderInfo(a.auctionID)
+    end
+    return bidderNames[a.auctionID]
+end
+
 local function Rows()
     local rows = {}
     if owned.mode == "auctions" then
@@ -137,8 +148,15 @@ function AH.RefreshOwned()
             if not a.itemLink then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(a.itemLink)
+            -- own auction: highest bidder or buyer (Blizzard's tooltip line; the name comes on request)
+            local bidder = owned.mode == "auctions" and BidderName(a)
+            if bidder then
+                local format = a.status == Enum.AuctionStatus.Sold and AUCTION_HOUSE_BUYER_FORMAT or AUCTION_HOUSE_HIGH_BIDDER_FORMAT
+                if format then GameTooltip_AddNormalLine(GameTooltip, format:format(bidder), true) end
+            end
             GameTooltip:Show()
         end
+        row.auctionID = a.auctionID
         ns.SetScript(row, "OnClick", "OnClick AHOwned.lua:142", function()
             owned.selected = a.auctionID
             owned.bidTouched = false
@@ -499,6 +517,11 @@ ns:On("AUCTION_HOUSE_CLOSED", "AHOwned.lua:498", function()
     if check.running then check.running = false check.current = nil end
     owned.status = {}
     check.doneAt = nil
+end)
+ns:On("OWNED_AUCTION_BIDDER_INFO_RECEIVED", "AHOwned.lua:bidder", function(_, auctionID, name)
+    bidderNames[auctionID] = name
+    local owner = GameTooltip:GetOwner()
+    if owner and owner.auctionID == auctionID and owner.OnHover and owner:IsMouseOver() then owner:OnHover() end
 end)
 ns:On("BIDS_UPDATED", "AHOwned.lua:503", function() if Visible() then AH.RefreshOwned() end end)
 ns:On("BID_ADDED", "AHOwned.lua:504", function() if Visible() then Query() end end)

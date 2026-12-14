@@ -2418,3 +2418,4 @@ L["Puts it on when you mount and your trinket back when you get off. In combat o
 L["Turn in here"] = "Entregar aquí"
 L["Quest turn-ins on the flight map"] = "Entregas de misiones en el mapa de vuelo"
 L["Finished quests show a question mark where you turn them in, so you know where to fly."] = "Las misiones terminadas muestran un signo de interrogación donde se entregan, para saber adónde volar."
+L["Choose a price"] = "Elige un precio"
