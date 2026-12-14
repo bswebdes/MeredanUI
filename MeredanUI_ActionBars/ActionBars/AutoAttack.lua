@@ -10,10 +10,11 @@
 -- Spell names come from a list built out of combat (restricted code can't look names up); a spell
 -- missing from it simply keeps the normal button behaviour. Crowd control and utility spells (Sap,
 -- Polymorph, Hunter's Mark ...), stances/forms and the auto attack toggles themselves are never redirected.
--- Hunters: autoRangedCombat makes /startattack switch between melee and Auto Shot (Blizzard's own
--- gamepad bar relies on the same CVar). When a shot fails (cooldown, no mana) only /startattack ran,
--- and that started melee at range (#195): shots (RANGED) also cast "!Auto Shot", which keeps it on
--- and does nothing up close, where melee stays.
+-- Hunter shots (RANGED) are never redirected (#195): a failed shot let /startattack switch melee on
+-- at range, which stops Auto Shot, and "/cast !Auto Shot" restarts its aiming on every press (logged:
+-- spamming a shot on cooldown sent Auto Shot 7 times in 1.3 s without a single shot). Restricted code
+-- can't tell whether Auto Shot already runs, so the hunter starts it once and shots leave it alone.
+-- Melee abilities (Raptor Strike, Wing Clip ...) still start melee.
 -- Lists from the spell attributes of the Forever build (research/autoattack-flags: RANGED_SLOT =
 -- ranged shots; traps, no-threat spells and breakable crowd control = never).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
@@ -40,13 +41,12 @@ local NEVER = {
     28270, 8122, 5484, 1277331, 1277455, -- Polymorph: Cow, Psychic Scream, Howl of Terror, Chastise, Confounding Flash
 }
 
--- Hunter shots (rank 1 IDs): start Auto Shot instead of melee
+-- Hunter shots (rank 1 IDs): never redirected, Auto Shot keeps running (see the header)
 local RANGED = {
     19434, 3044, 3674, 5116, 14274, -- Aimed, Arcane, Black Arrow, Concussive, Distracting Shot
     2643, 3043, 1978, 1310687,      -- Multi-Shot, Scorpid Sting, Serpent Sting, Sniper Shot
     19801, 3034,                    -- Tranquilizing Shot, Viper Sting
 }
-local AUTO_SHOT = 75
 
 local controller
 local wrapped = setmetatable({}, { __mode = "k" })
@@ -63,11 +63,9 @@ local PRE = [[
     local name = string.match(owner:GetAttribute("spells") or "", ";" .. id .. "=([^;]+);")
     if not name or not PlayerCanAttack("target") then return end
     local cast = owner:GetAttribute("mouseover") and "/cast [@mouseover,harm,nodead][] " or "/cast "
+    -- hunter shots: normal button, see the header
+    if string.match(owner:GetAttribute("ranged") or "", ";" .. id .. ";") then return end
     local text = "/startattack [@target,harm,nodead,nostealth]\n"
-    local autoShot = owner:GetAttribute("autoshot")
-    if autoShot and string.match(owner:GetAttribute("ranged") or "", ";" .. id .. ";") then
-        text = text .. "/cast [@target,harm,nodead] !" .. autoShot .. "\n"
-    end
     self:SetAttribute("*type-muiattack", "macro")
     self:SetAttribute("*macrotext-muiattack", text .. cast .. name)
     return "muiattack"
@@ -135,8 +133,6 @@ local function BuildList()
     end
     controller:SetAttribute("spells", table.concat(parts))
     controller:SetAttribute("ranged", table.concat(ranged))
-    local autoShot = select(2, UnitClass("player")) == "HUNTER" and C_Spell.GetSpellName(AUTO_SHOT)
-    controller:SetAttribute("autoshot", autoShot and not autoShot:find("[;\n]") and autoShot or nil)
 end
 
 local function WrapButtons()
@@ -188,30 +184,3 @@ ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:155", BuildSoon)
 ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:156", BuildSoon)
 ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:157", BuildSoon)
 ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:158", BuildSoon)
-
--- developer log only (DevLog is never in a release): what Auto Shot, melee and the shots do per press
--- (#195: spamming a shot on cooldown seemed to restart Auto Shot every time)
-if DevLog and select(2, UnitClass("player")) == "HUNTER" then
-    local function Log(...) DevLog("AutoAttack", ("%.3f"):format(GetTime()), ...) end
-    local watch = CreateFrame("Frame")
-    for _, event in ipairs({ "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "PLAYER_ENTER_COMBAT", "PLAYER_LEAVE_COMBAT", "UI_ERROR_MESSAGE" }) do
-        watch:RegisterEvent(event)
-    end
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
-    watch:SetScript("OnEvent", function(_, event, ...)
-        if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED" then
-            local _, _, spellID = ...
-            Log(event, spellID, C_Spell.GetSpellName(spellID) or "?")
-        elseif event == "UNIT_SPELLCAST_SENT" then
-            local _, _, _, spellID = ...
-            Log(event, spellID, C_Spell.GetSpellName(spellID) or "?")
-        elseif event == "UI_ERROR_MESSAGE" then
-            local _, message = ...
-            Log(event, message)
-        else
-            Log(event)
-        end
-    end)
-end
