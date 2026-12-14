@@ -1320,7 +1320,7 @@ local PAGES = {
         end,
     },
     {
-        key = "bags", label = L["Bags"], group = L["Windows"], module = "Bags",
+        key = "bags", label = L["Bags"], group = L["Windows"], module = "Bags", new = ns.IS_FOREVER and "0.9.15" or nil, -- carrot on a stick (Forever)
         build = function(page)
             page:AddTitle(L["Bags"], L["One window for all bags, sorted into sections."])
             page:AddCheckbox(ModuleLabel(L["mUI bags"], "bags"), On("bags"), Setter("bags"), RELOAD)
@@ -1371,6 +1371,7 @@ local PAGES = {
                 local carrot = C_Item.GetItemNameByID and C_Item.GetItemNameByID(11122) or "Carrot on a Stick"
                 local carrotHelp = Help(L["Puts it on when you mount and your trinket back when you get off. In combat only after the fight."])
                 carrotHelp.tier = "comfort" -- the label carries the item name, so TIERS can't match it
+                carrotHelp.new = "0.9.15"
                 page:AddCheckbox(L["%s while mounted"]:format(carrot), Getter("carrotOnMount"), Setter("carrotOnMount"), carrotHelp)
             end
             -- Restock at vendors (Forever only: ammo and reagents only exist there)
@@ -1527,7 +1528,7 @@ local PAGES = {
         end,
     },
     {
-        key = "lootrolls", label = L["Rolls"], module = "Loot", beta = true,
+        key = "lootrolls", label = L["Rolls"], module = "Loot", beta = true, new = "0.9.15",
         build = function(page)
             page:AddTitle(L["Rolls"], L["What mUI rolls on group loot for you, and when."])
             -- left column: when mUI rolls, and what it always leaves to you; right: upgrades, the rest
@@ -1567,7 +1568,7 @@ local PAGES = {
             page:AddDropdown(L["Recipes you can learn"], function()
                 return { { value = "need", label = NEED or "Need" }, { value = "greed", label = GREED or "Greed" },
                     { value = "manual", label = L["Leave to me"] } }
-            end, Getter("autoRollRecipeAction"), Setter("autoRollRecipeAction"))
+            end, Getter("autoRollRecipeAction"), Setter("autoRollRecipeAction"), { new = "0.9.15" })
             for _, quality in ipairs({ { Enum.ItemQuality.Uncommon, "autoRollUncommon" }, { Enum.ItemQuality.Rare, "autoRollRare" },
                 { Enum.ItemQuality.Epic, "autoRollEpic" } }) do
                 local color = ITEM_QUALITY_COLORS[quality[1]]
@@ -2280,7 +2281,17 @@ function ShowPage(area, key)
         if entry.page then entry.page:SetShown(selected) end
         if area.tabButtons and area.tabButtons[tabKey] then area.tabButtons[tabKey]:SetActive(selected) end
         if selected then
-            local page = EnsurePage(entry)
+            local page = EnsurePage(entry) -- built first: its NEW labels show this one time
+            if entry.new then
+                ns.MarkNewSeen(tabKey)
+                local tab = area.tabButtons and area.tabButtons[tabKey]
+                if tab and tab.newBadge then
+                    tab.newBadge:Hide()
+                    tab.newBadge, tab.extra = nil, nil
+                    tab:Fit()
+                end
+                if area.newTileBadge and not area.HasNew() then area.newTileBadge:Hide() end
+            end
             page:Show()
             page:Refresh()
             window.scroll:SetContentHeight(page.y)
@@ -2365,12 +2376,26 @@ local function Tile(parent, area, onClick)
     for _, key in ipairs(area.tabs or {}) do
         if pageByKey[key] and pageByKey[key].beta then betaKeys[#betaKeys + 1] = key end
     end
+    local function AreaHasNew()
+        for _, key in ipairs(area.tabs or {}) do
+            local entry = pageByKey[key]
+            if entry and not entry.beta and ns.NewBadgeShows(entry.new, key) then return true end
+        end
+        return false
+    end
     if #betaKeys > 0 then
         local badge = BetaBadge(tile)
         title:ClearAllPoints()
         title:SetPoint("TOPLEFT", 12, -11)
         title:SetWidth(math.ceil(title:GetUnboundedStringWidth()) + 2)
         badge:SetPoint("LEFT", title, "RIGHT", BETA_GAP, 0)
+    elseif AreaHasNew() then
+        local badge = UI.NewBadge(tile, 0.8)
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", 12, -11)
+        title:SetWidth(math.ceil(title:GetUnboundedStringWidth()) + 2)
+        badge:SetPoint("LEFT", title, "RIGHT", BETA_GAP, 0)
+        area.newTileBadge, area.HasNew = badge, AreaHasNew
     end
     if area.badge then
         -- small count after the name (new errors); the name gives it room while it shows
@@ -2895,6 +2920,12 @@ local function CreateWindow()
                     badge:SetPoint("LEFT", tab.text, "RIGHT", BETA_GAP, 0)
                     tab.extra = BetaWidth(badge)
                     tab:Fit()
+                elseif ns.NewBadgeShows(pageByKey[key].new, key) then -- BETA wins: never both
+                    local badge = UI.NewBadge(tab, 0.8)
+                    badge:SetPoint("LEFT", tab.text, "RIGHT", BETA_GAP, 0)
+                    tab.extra = BetaWidth(badge)
+                    tab:Fit()
+                    tab.newBadge = badge
                 end
                 if prev then tab:SetPoint("LEFT", prev, "RIGHT", 4, 0) else tab:SetPoint("LEFT") end
                 area.tabButtons[key] = tab

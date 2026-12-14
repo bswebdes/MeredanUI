@@ -464,6 +464,33 @@ function UI.BetaBadge(parent, scale)
 end
 function UI.BetaGap(scale) return 6 / (scale or 1) - 20 end
 
+-- NEW: Blizzard's own label on settings added in a version (opts.new / page entry new = "0.9.15").
+-- It shows until the player has opened the page once, and at the latest until the next big step
+-- (0.9.x -> 0.10): ns.root.seenNew[pageKey] = true once seen.
+function UI.NewBadge(parent, scale)
+    local b = CreateFrame("Frame", nil, parent, "NewFeatureLabelTemplate")
+    b:SetScale(scale or 1)
+    b:Show()
+    return b
+end
+local function MajorMinor(version)
+    local major, minor = tostring(version or ""):match("(%d+)%.(%d+)")
+    return tonumber(major), tonumber(minor)
+end
+function ns.NewBadgeShows(version, pageKey)
+    if not version then return false end
+    if pageKey and ns.root and ns.root.seenNew and ns.root.seenNew[pageKey] then return false end
+    local major, minor = MajorMinor(version)
+    local curMajor, curMinor = MajorMinor(ns.VERSION)
+    if not (major and curMajor) then return true end -- dev build: always show
+    return curMajor < major or (curMajor == major and curMinor <= minor)
+end
+function ns.MarkNewSeen(pageKey)
+    if not (pageKey and ns.root) then return end
+    ns.root.seenNew = ns.root.seenNew or {}
+    ns.root.seenNew[pageKey] = true
+end
+
 function UI.Button(parent, label, onClick, width)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(width or 160, 26)
@@ -736,7 +763,7 @@ function UI.Page(parent)
 
     -- Extras after a label: "Reload" badge (gold) and an "i" with an explanation tooltip.
     -- opts = { reload = true, help = "..." }
-    local function Decorate(row, after, opts)
+    local function Decorate(row, after, opts, page)
         if not opts then return end
         local anchor = after
         if opts.reload then
@@ -764,6 +791,12 @@ function UI.Page(parent)
                 i:SetTextColor(unpack(UI.MUTED))
                 UI.HideHelp()
             end)
+            anchor = info
+        end
+        if opts.new and ns.NewBadgeShows(opts.new, page and page.key) then
+            local badge = UI.NewBadge(row, 0.8)
+            badge:SetPoint("LEFT", anchor, "RIGHT", UI.BetaGap(0.8), 0)
+            badge:SetFrameLevel(row:GetFrameLevel() + 10)
         end
     end
 
@@ -815,7 +848,7 @@ function UI.Page(parent)
         name:SetText(label)
         if page and page.columns then
             -- the control starts in the middle of the column: a long name wraps instead of running into it
-            local room = math.floor(page:ColumnWidth() * LABEL_SHARE) - 12 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
+            local room = math.floor(page:ColumnWidth() * LABEL_SHARE) - 12 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0) - ((opts and opts.new) and 34 or 0)
             name:SetWordWrap(true)
             name:SetWidth(math.min(name:GetUnboundedStringWidth() + 2, room))
             FitHeight(page, row, name, row:GetHeight())
@@ -823,7 +856,7 @@ function UI.Page(parent)
             name:SetWordWrap(false)
             name:SetWidth(math.min(name:GetStringWidth() + 2, 300))
         end
-        Decorate(row, name, opts)
+        Decorate(row, name, opts, page)
         return name
     end
 
@@ -1015,14 +1048,14 @@ function UI.Page(parent)
         text:SetPoint("LEFT", box, "RIGHT", 8, 0)
         text:SetText(label)
         if self.columns then
-            local room = self:ColumnWidth() - 26 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0)
+            local room = self:ColumnWidth() - 26 - ((opts and opts.reload) and 12 or 0) - ((opts and opts.help) and 20 or 0) - ((opts and opts.new) and 34 or 0)
             text:SetWordWrap(true)
             text:SetWidth(math.min(text:GetUnboundedStringWidth() + 2, room))
             FitHeight(self, row, text, 20)
         else
             text:SetWidth(math.min(text:GetStringWidth() + 2, half and 300 or 440))
         end
-        Decorate(button, text, opts)
+        Decorate(button, text, opts, self)
         local function Refresh() check:SetShown(get() and true or false) end
         row.refreshers = row.refreshers or {}
         row.refreshers[#row.refreshers + 1] = Refresh
