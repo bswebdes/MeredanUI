@@ -2413,3 +2413,5 @@ L["Nothing is lost. When you write again, it is back with its history."] = "No s
 L["All whispers in one place"] = "Todos los susurros en un solo lugar"
 L["The speech bubble at the chat opens one window for whispers in game and on Battle.net. Each conversation keeps its history until you close it. Settings > Chat & alerts > Whispers."] = "El bocadillo junto al chat abre una ventana para los susurros en el juego y de Battle.net. Cada conversación conserva su historial hasta que la cierres. Configuración > Chat y avisos > Susurros."
 L["Choose a price"] = "Elige un precio"
+L["Stop (%d / %d)"] = "Detener (%d / %d)"
+L["Reset filters"] = "Restablecer filtros"
