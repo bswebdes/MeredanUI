@@ -188,30 +188,3 @@ ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:155", BuildSoon)
 ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:156", BuildSoon)
 ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:157", BuildSoon)
 ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:158", BuildSoon)
-
--- developer log only (DevLog is never in a release): what Auto Shot, melee and the shots do per press
--- (#195: spamming a shot on cooldown seemed to restart Auto Shot every time)
-if DevLog and select(2, UnitClass("player")) == "HUNTER" then
-    local function Log(...) DevLog("AutoAttack", ("%.3f"):format(GetTime()), ...) end
-    local watch = CreateFrame("Frame")
-    for _, event in ipairs({ "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "PLAYER_ENTER_COMBAT", "PLAYER_LEAVE_COMBAT", "UI_ERROR_MESSAGE" }) do
-        watch:RegisterEvent(event)
-    end
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
-    watch:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
-    watch:SetScript("OnEvent", function(_, event, ...)
-        if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED" then
-            local _, _, spellID = ...
-            Log(event, spellID, C_Spell.GetSpellName(spellID) or "?")
-        elseif event == "UNIT_SPELLCAST_SENT" then
-            local _, _, _, spellID = ...
-            Log(event, spellID, C_Spell.GetSpellName(spellID) or "?")
-        elseif event == "UI_ERROR_MESSAGE" then
-            local _, message = ...
-            Log(event, message)
-        else
-            Log(event)
-        end
-    end)
-end
