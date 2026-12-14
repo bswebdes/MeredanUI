@@ -1330,6 +1330,7 @@ local function CreateBuyView(view)
         box:SetJustifyH("CENTER")
         ns.HookScript(box, "OnTextChanged", "OnTextChanged AuctionHouse.lua:level", function(self)
             buy[key] = tonumber(self:GetText()) or 0
+            AH.UpdateFilterClear()
         end)
         ns.SetScript(box, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:level", function() SubmitSearch() end)
         return box
@@ -1341,6 +1342,17 @@ local function CreateBuyView(view)
     dash:SetPoint("RIGHT", maxLevel, "LEFT", -4, 0)
     local minLevel = LevelBox("minLevel")
     minLevel:SetPoint("RIGHT", dash, "LEFT", -4, 0)
+    buy.levelBoxes = { minLevel, maxLevel }
+    buy.filterClear = UI.IconButton(view, "Close", function() AH.ClearFilters() end, 14)
+    buy.filterClear:SetPoint("CENTER", filter, "TOPRIGHT", -2, -2)
+    buy.filterClear:SetFrameLevel(filter:GetFrameLevel() + 5)
+    buy.filterClear:Hide()
+    ns.HookScript(buy.filterClear, "OnEnter", "OnEnter AuctionHouse.lua:filter-clear", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Reset filters"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    ns.HookScript(buy.filterClear, "OnLeave", "OnLeave AuctionHouse.lua:filter-clear", function() GameTooltip:Hide() end)
     local levelLabel = UI.Text(view, 13, "RIGHT", UI.MUTED)
     levelLabel:SetText(L["Level"])
     levelLabel:SetPoint("RIGHT", minLevel, "LEFT", -8, 0)
@@ -1534,7 +1546,23 @@ function AH.ShowBuyMode()
     if buy.mode ~= "commodity" then CloseDialog() end
 end
 
--- Filter menu: levels, usable, rarity (like Blizzard's filter)
+-- Like Blizzard's filter button: a small X shows while a filter differs from the default and resets it
+local function FiltersActive()
+    return buy.usableOnly or buy.uncollectedOnly or (buy.hideQuality and next(buy.hideQuality) ~= nil)
+        or (buy.minLevel or 0) > 0 or (buy.maxLevel or 0) > 0
+end
+function AH.UpdateFilterClear()
+    if buy.filterClear then buy.filterClear:SetShown(FiltersActive() and true or false) end
+end
+function AH.ClearFilters()
+    buy.usableOnly, buy.uncollectedOnly, buy.hideQuality = nil, nil, nil
+    for _, box in ipairs(buy.levelBoxes or {}) do box:SetText("") end -- our own boxes (sets min/maxLevel to 0)
+    buy.minLevel, buy.maxLevel = 0, 0
+    ns.UI.CloseList()
+    AH.UpdateFilterClear()
+end
+
+-- Filter menu: usable, uncollected, rarity (like Blizzard's filter; levels sit next to the search)
 function AH.OpenFilter(owner)
     local items = {
         { value = "usable", label = (buy.usableOnly and (Tick() .. "  ") or "      ") .. (AUCTION_HOUSE_FILTER_USABLE_ONLY or L["Usable only"]) },
@@ -1553,7 +1581,9 @@ function AH.OpenFilter(owner)
         else
             buy.hideQuality = buy.hideQuality or {}
             buy.hideQuality[value] = not buy.hideQuality[value] or nil
+            if not next(buy.hideQuality) then buy.hideQuality = nil end
         end
+        AH.UpdateFilterClear()
         ns.After("Timer AuctionHouse.lua:1294", 0, function() AH.OpenFilter(owner) end)
     end)
 end
