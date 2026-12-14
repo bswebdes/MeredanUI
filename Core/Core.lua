@@ -669,6 +669,7 @@ local DEFAULTS = {
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)
     flightTimer = true,          -- flight timer bar top center (Minimap/FlightTimer.lua)
+    flightTurnIns = true,        -- Forever: "?" at quest turn-ins on the mUI flight map (Map/FlightMap.lua)
     swingTimer = true,           -- Forever: swing timer below the main bar
     threatBar = "group", -- threat bar: "group" (in group or with pet), "always", "hidden"
     barVariant = "center",       -- bar arrangement: "center" (centered 2x6) or "stacked" (3 x 12 at the bottom)

@@ -2355,3 +2355,6 @@ L["The speech bubble at the chat opens one window for whispers in game and on Ba
 L["Riding"] = "Monture"
 L["%s while mounted"] = "%s sur la monture"
 L["Puts it on when you mount and your trinket back when you get off. In combat only after the fight."] = "S'équipe quand vous montez, votre bijou revient quand vous descendez. En combat, seulement après le combat."
+L["Turn in here"] = "À rendre ici"
+L["Quest turn-ins on the flight map"] = "Quêtes à rendre sur la carte de vol"
+L["Finished quests show a question mark where you turn them in, so you know where to fly."] = "Les quêtes terminées affichent un point d'interrogation là où vous les rendez, pour savoir où voler."
