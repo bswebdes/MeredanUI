@@ -100,6 +100,28 @@ function AH.MoneyInput(parent, onChange)
     return frame
 end
 
+-- Tab moves on to the next visible field, Shift-Tab back (WoW has no automatic tab order; Blizzard
+-- wires each form). Money inputs count as their gold, silver and copper boxes.
+function AH.TabChain(...)
+    local list = {}
+    for _, field in ipairs({ ... }) do
+        if field.boxes then
+            for _, box in ipairs(field.boxes) do list[#list + 1] = box end
+        else
+            list[#list + 1] = field
+        end
+    end
+    for i, box in ipairs(list) do
+        ns.SetScript(box, "OnTabPressed", "OnTabPressed AuctionHouse.lua:chain", function()
+            local step, j = IsShiftKeyDown() and -1 or 1, i
+            for _ = 1, #list - 1 do
+                j = (j - 1 + step) % #list + 1
+                if list[j]:IsVisible() then list[j]:SetFocus() return end
+            end
+        end)
+    end
+end
+
 -- Which auction house the data belongs to. Forever has no classic realms: one AH per ruleset
 -- (the technical realm name, e.g. "CAMWOW EU5 Realm 10 RP") and faction.
 function AH.Scope()
@@ -144,9 +166,17 @@ end
 
 local function SeenLinks() return AH.ScopeTable("ahLinks") end
 
+-- Bonus IDs in a link (item:id:enchant:gem1-4:suffix:unique:level:spec:modifiers:context:numBonus).
+-- Forever keeps the random stats there ("of the Whale" = item:9747::::::::31:1491:::1:12719),
+-- not in the suffix field.
+local function BonusCount(link)
+    local fields = { strsplit(":", link:match("item:[^|]+") or "") }
+    return tonumber(fields[14]) or 0
+end
+
 -- Remember links of random-stat gear only: plain items get their link from the item ID
 function AH.RememberLink(link)
-    if type(link) ~= "string" or SuffixOf(link) == 0 then return end
+    if type(link) ~= "string" or (SuffixOf(link) == 0 and BonusCount(link) == 0) then return end
     local itemID = C_Item.GetItemInfoInstant(link)
     local name = LinkName(link)
     if not (itemID and name) then return end
@@ -162,6 +192,9 @@ function AH.ResultLink(itemKey, info)
     local baseName, baseLink = C_Item.GetItemInfo(itemKey.itemID)
     if not (info and info.itemName and baseName) then return nil, (itemKey.itemSuffix or 0) ~= 0 end
     if info.itemName == baseName and (itemKey.itemSuffix or 0) == 0 then return baseLink, false end
+    -- Blizzard's own result tooltip: a real link of one auction of this key (random stats included)
+    local sample = C_AuctionHouse.GetItemKeySampleLink and C_AuctionHouse.GetItemKeySampleLink(itemKey)
+    if sample then return sample, true end
     local seen = SeenLinks()[itemKey.itemID]
     if seen and seen[info.itemName] then return seen[info.itemName], true end
     if (itemKey.itemSuffix or 0) ~= 0 then
@@ -208,12 +241,14 @@ local function PlaceColumns(frame, columns, place)
 end
 AH.PlaceColumns = PlaceColumns
 
--- Table header with columns { title, width (nil = rest), align }
+-- Table header with columns { title, width (nil = rest), align, sort }. Columns with a sort key
+-- are clickable: header.onSort(key) runs, header:ShowSort(key, reverse) draws the arrow (#202).
 function AH.Header(parent, columns)
     local UI = ns.UI
     local header = CreateFrame("Frame", nil, parent)
     header:SetHeight(26)
     UI.Card(header)
+    header.arrows = {}
     PlaceColumns(header, columns, function(i, side, x, width, right)
         local column = columns[i]
         local text = UI.Text(header, 12, column.align or "LEFT", UI.MUTED)
@@ -228,7 +263,32 @@ function AH.Header(parent, columns)
             text:SetWidth(width - 8)
         end
         text:SetText(column.title)
+        if not column.sort then return end
+        local button = CreateFrame("Button", nil, header)
+        button:SetPoint("TOPLEFT", text, "TOPLEFT", -4, 4)
+        button:SetPoint("BOTTOMRIGHT", text, "BOTTOMRIGHT", 4, -4)
+        local arrow = UI.Icon(button, "ChevronDown", 10, UI.ACCENT)
+        -- next to the title, on the side the title is aligned to
+        local w = text:GetUnboundedStringWidth() or 0
+        if column.align == "RIGHT" then
+            arrow:SetPoint("RIGHT", text, "RIGHT", -w - 4, 0)
+        else
+            arrow:SetPoint("LEFT", text, "LEFT", w + 4, 0)
+        end
+        arrow:Hide()
+        header.arrows[column.sort] = arrow
+        ns.SetScript(button, "OnEnter", "OnEnter AuctionHouse.lua:Header", function() text:SetTextColor(unpack(UI.TEXT)) end)
+        ns.SetScript(button, "OnLeave", "OnLeave AuctionHouse.lua:Header", function() text:SetTextColor(unpack(UI.MUTED)) end)
+        ns.SetScript(button, "OnClick", "OnClick AuctionHouse.lua:Header", function()
+            if header.onSort then header.onSort(column.sort) end
+        end)
     end)
+    function header:ShowSort(key, reverse)
+        for k, arrow in pairs(self.arrows) do
+            arrow:SetShown(k == key)
+            arrow:SetRotation(reverse and 0 or math.pi) -- up = normal order, down = reversed
+        end
+    end
     return header
 end
 
@@ -293,12 +353,22 @@ end
 -- virtual = only the visible rows exist and are filled (re-filled on scroll): for lists that can
 -- hold hundreds of entries (browse results). Callers whose fill collects state across all rows
 -- (selection, "first cheapest") use the plain mode.
+local LOAD_MORE_ROWS = 30 -- like Blizzard: ask for the next part this many rows before the end
+
 function AH.List(parent, columns, withIcon, virtual)
     local UI = ns.UI
     local list = { rows = {} }
     list.header = AH.Header(parent, columns)
     list.area = UI.ScrollArea(parent)
     list.area:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, -2)
+    -- list.onNearEnd: called when the view gets close to the last row (server results come in parts)
+    function list:CheckNearEnd()
+        local count = self.count or 0
+        if not self.onNearEnd or count == 0 then return end
+        local last = math.floor((self.area:GetVerticalScroll() + self.area:GetHeight()) / ROW_H)
+        if count - last < LOAD_MORE_ROWS then self.onNearEnd() end
+    end
+    ns.HookScript(list.area, "OnVerticalScroll", "OnVerticalScroll AuctionHouse.lua:near-end", function() list:CheckNearEnd() end)
     if virtual then
         function list:Render()
             local items, fill = self.items or {}, self.fill
@@ -331,6 +401,8 @@ function AH.List(parent, columns, withIcon, virtual)
             self.area.child:SetWidth(self.area:GetWidth())
             self.area:SetContentHeight(#items * ROW_H)
             self:Render()
+            self.count = #items
+            self:CheckNearEnd()
         end
         ns.HookScript(list.area, "OnVerticalScroll", "OnVerticalScroll AuctionHouse.lua:291", function() list:Render() end)
         ns.HookScript(list.area, "OnSizeChanged", "OnSizeChanged AuctionHouse.lua:292", function() list:Render() end)
@@ -354,6 +426,8 @@ function AH.List(parent, columns, withIcon, virtual)
         for i = #items + 1, #self.rows do self.rows[i]:Hide() end
         self.area.child:SetWidth(width)
         self.area:SetContentHeight(#items * ROW_H)
+        self.count = #items
+        self:CheckNearEnd()
     end
     return list
 end
@@ -584,7 +658,24 @@ AH.RefreshCategories = LayoutCategories
 
 -- Buy: search and results ----------------------------------------------------------------------------
 
-local SORT = { { sortOrder = 0, reverseSort = false }, { sortOrder = 1, reverseSort = false } } -- price, name
+-- Result order (#202): name, level and price are sorted by the server (new query), upgrade here
+-- over the loaded results (the server sends price order). Kept per account in ns.root.ahSort.
+local SERVER_SORT = { price = 0, name = 1, level = 2 }
+local function SortState()
+    local state = ns.root.ahSort
+    if type(state) ~= "table" or not (SERVER_SORT[state.key] or state.key == "upgrade") then
+        state = { key = "price", reverse = false }
+        ns.root.ahSort = state
+    end
+    return state
+end
+local function Sorts()
+    local state = SortState()
+    local primary = SERVER_SORT[state.key]
+    if not primary then return { { sortOrder = 0, reverseSort = false }, { sortOrder = 1, reverseSort = false } } end
+    local second = primary == 0 and 1 or 0
+    return { { sortOrder = primary, reverseSort = state.reverse and true or false }, { sortOrder = second, reverseSort = false } }
+end
 
 local function DefaultFilters()
     local list = {}
@@ -631,7 +722,7 @@ function AH.Search()
     AH.ShowBuyMode()
     LayoutCategories()
     if buy.favorites then
-        C_AuctionHouse.SearchForFavorites(SORT)
+        C_AuctionHouse.SearchForFavorites(Sorts())
         AH.SetFooter(L["Loading …"])
         return
     end
@@ -641,13 +732,15 @@ function AH.Search()
             AH.RefreshResults()
             return
         end
-        C_AuctionHouse.SearchForItemKeys(shopping.items, SORT)
+        C_AuctionHouse.SearchForItemKeys(shopping.items, Sorts())
         AH.SetFooter(L["Loading …"])
         return
     end
     local text = strtrim(buy.search:GetText() or "")
     local node = CategoryPath()
-    if text == "" and not node then
+    -- nothing to look for (Blizzard still searches when only a level range is set)
+    local levels = (buy.minLevel or 0) > 0 or (buy.maxLevel or 0) > 0
+    if text == "" and not node and not levels then
         AH.RefreshResults()
         return
     end
@@ -655,7 +748,7 @@ function AH.Search()
     if node and node.implicitFilter then filters[#filters + 1] = node.implicitFilter end
     C_AuctionHouse.SendBrowseQuery({
         searchString = text,
-        sorts = SORT,
+        sorts = Sorts(),
         filters = filters,
         itemClassFilters = node and node.filters or nil,
         minLevel = buy.minLevel or 0,
@@ -686,10 +779,11 @@ end
 local RESULT_COLUMNS
 local function ResultColumns()
     RESULT_COLUMNS = RESULT_COLUMNS or {
-        { title = L["Item"] },
-        { title = L["Level"], width = 60 },
+        { title = L["Item"], sort = "name" },
+        { title = L["Upgrade"], width = 90, sort = "upgrade" },
+        { title = L["Level"], width = 60, sort = "level" },
         { title = L["Available"], width = 90 },
-        { title = L["From price"], width = 150, align = "RIGHT" },
+        { title = L["From price"], width = 150, align = "RIGHT", sort = "price" },
     }
     return RESULT_COLUMNS
 end
@@ -717,6 +811,94 @@ local function ItemMenu(owner, key, name, withFavorite)
 end
 AH.ItemMenu = ItemMenu
 
+-- Upgrade column (#201): the same rating as bags and tooltips (MeredanUI_Upgrades), for the row's
+-- real link (AH.ResultLink). { kind = "up" | "fill" | "later", pct }, nil = no upgrade or unknown.
+local LATER_COLOR = { 0.35, 0.65, 1 } -- like the tooltip's "usable at level" gain
+local upgradeCache = {}
+function AH.ClearUpgradeCache() wipe(upgradeCache) end
+local function UpgradeOf(itemKey, info)
+    if not ns.UpgradePercent then return end
+    local link = AH.ResultLink(itemKey, info)
+    if not link then return end
+    local cached = upgradeCache[link]
+    if cached ~= nil then return cached or nil end
+    if not C_Item.GetItemInfo(link) then return end -- still loading: rate it later
+    local result
+    if ns.FillsEmptySlot and ns.FillsEmptySlot(link) then
+        result = { kind = "fill" }
+    else
+        local pct = ns.UpgradePercent(link)
+        if pct and pct > 0 then
+            result = { kind = "up", pct = pct }
+        else
+            pct = ns.UpgradePercentLater and ns.UpgradePercentLater(link)
+            if pct and pct > 0 then result = { kind = "later", pct = pct } end
+        end
+    end
+    upgradeCache[link] = result or false
+    return result
+end
+local RANK = { up = 3, fill = 2, later = 1 }
+
+local function SortByUpgrade(results, reverse)
+    local keyed = {}
+    for i, r in ipairs(results) do
+        local up = not r.missing and UpgradeOf(r.itemKey) or nil
+        keyed[i] = { r = r, i = i, rank = up and RANK[up.kind] or 0, pct = up and up.pct or 0 }
+    end
+    table.sort(keyed, function(a, b)
+        if a.rank ~= b.rank then
+            if reverse then return a.rank < b.rank end
+            return a.rank > b.rank
+        end
+        if a.pct ~= b.pct then
+            if reverse then return a.pct < b.pct end
+            return a.pct > b.pct
+        end
+        return a.i < b.i -- server order (price) for equal ratings
+    end)
+    local sorted = {}
+    for i, k in ipairs(keyed) do sorted[i] = k.r end
+    return sorted
+end
+
+local function FillUpgrade(row, itemKey, info, missing)
+    local cell = row.cells[2]
+    if not row.upIcon then
+        row.upIcon = ns.UI.Icon(row, "Upgrade", 14, ns.UPGRADE_COLOR)
+        row.upIcon:SetPoint("LEFT", cell, "LEFT", 0, 0)
+        row.upText = ns.UI.Text(row, 12, "LEFT")
+        row.upText:SetPoint("LEFT", row.upIcon, "RIGHT", 3, 0)
+        row.upText:SetPoint("RIGHT", cell, "RIGHT", 0, 0)
+        row.upText:SetWordWrap(false)
+    end
+    cell:SetText("")
+    local up = not missing and UpgradeOf(itemKey, info) or nil
+    if not up then
+        row.upIcon:Hide()
+        row.upText:SetText("")
+        return
+    end
+    if up.kind == "fill" then
+        row.upIcon:Hide()
+        row.upText:ClearAllPoints()
+        row.upText:SetPoint("LEFT", cell, "LEFT", 0, 0)
+        row.upText:SetPoint("RIGHT", cell, "RIGHT", 0, 0)
+        row.upText:SetText(L["Empty slot"])
+        row.upText:SetTextColor(unpack(ns.UI.ACCENT))
+        return
+    end
+    local color = up.kind == "later" and LATER_COLOR or ns.UPGRADE_COLOR
+    row.upIcon:SetVertexColor(unpack(color))
+    row.upIcon:Show()
+    row.upText:ClearAllPoints()
+    row.upText:SetPoint("LEFT", row.upIcon, "RIGHT", 3, 0)
+    row.upText:SetPoint("RIGHT", cell, "RIGHT", 0, 0)
+    -- tiny gains (a bit more armor) show the arrow only
+    row.upText:SetText(up.pct >= 0.05 and ns.FormatUpgradePercent and ns.FormatUpgradePercent(up.pct) or "")
+    row.upText:SetTextColor(unpack(color))
+end
+
 function AH.RefreshResults()
     if buy.mode ~= "browse" or not buy.list then return end
     local UI = ns.UI
@@ -740,6 +922,9 @@ function AH.RefreshResults()
             end
         end
     end
+    local state = SortState()
+    if state.key == "upgrade" then results = SortByUpgrade(results, state.reverse) end
+    buy.list.header:ShowSort(state.key, state.reverse)
     buy.list:Fill(results, function(row, result)
         local info = AH.KeyInfo(result.itemKey)
         if info then
@@ -752,13 +937,14 @@ function AH.RefreshResults()
             row.cells[1]:SetTextColor(unpack(UI.MUTED))
         end
         local level = C_AuctionHouse.GetItemKeyRequiredLevel and C_AuctionHouse.GetItemKeyRequiredLevel(result.itemKey)
-        row.cells[2]:SetText(level and level > 1 and level or "")
+        FillUpgrade(row, result.itemKey, info, result.missing)
+        row.cells[3]:SetText(level and level > 1 and level or "")
         if result.missing or (result.totalQuantity or 0) == 0 then
-            row.cells[3]:SetText("|cff99978f–|r")
-            row.cells[4]:SetText("|cff99978f" .. L["not listed"] .. "|r")
+            row.cells[4]:SetText("|cff99978f–|r")
+            row.cells[5]:SetText("|cff99978f" .. L["not listed"] .. "|r")
         else
-            row.cells[3]:SetText(result.totalQuantity or "")
-            row.cells[4]:SetText(AH.Money(result.minPrice))
+            row.cells[4]:SetText(result.totalQuantity or "")
+            row.cells[5]:SetText(AH.Money(result.minPrice))
         end
         row:SetSelected(false)
         row.OnHover = function(self)
@@ -790,7 +976,6 @@ function AH.RefreshResults()
     end)
     local count = #results
     buy.empty:SetShown(count == 0)
-    buy.more:SetShown(count > 0 and not C_AuctionHouse.HasFullBrowseResults())
     if shopping and count == 0 then
         buy.empty:SetText(L["This list is empty. Right-click an item in the results: Add to list."])
     else
@@ -1159,10 +1344,47 @@ local function CreateBuyView(view)
         GameTooltip:Show()
     end)
     ns.HookScript(filter, "OnLeave", "OnLeave AuctionHouse.lua:1106", function() GameTooltip:Hide() end)
+    -- level range (Blizzard keeps it in the filter menu; Classic's auction house had it next to the search)
+    local function LevelBox(key)
+        local box = UI.EditBox(view, 30)
+        box:SetFont(ns.STYLE.font, ns.FontPx(13), "")
+        box:SetNumeric(true)
+        box:SetMaxLetters(2)
+        box:SetWidth(40)
+        box:SetJustifyH("CENTER")
+        ns.HookScript(box, "OnTextChanged", "OnTextChanged AuctionHouse.lua:level", function(self)
+            buy[key] = tonumber(self:GetText()) or 0
+            AH.UpdateFilterClear()
+        end)
+        ns.SetScript(box, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:level", function() SubmitSearch() end)
+        return box
+    end
+    local maxLevel = LevelBox("maxLevel")
+    maxLevel:SetPoint("RIGHT", filter, "LEFT", -6, 0)
+    local dash = UI.Text(view, 13, "CENTER", UI.MUTED)
+    dash:SetText("–")
+    dash:SetPoint("RIGHT", maxLevel, "LEFT", -4, 0)
+    local minLevel = LevelBox("minLevel")
+    minLevel:SetPoint("RIGHT", dash, "LEFT", -4, 0)
+    buy.levelBoxes = { minLevel, maxLevel }
+    buy.filterClear = UI.IconButton(view, "Close", function() AH.ClearFilters() end, 14)
+    buy.filterClear:SetPoint("CENTER", filter, "TOPRIGHT", -2, -2)
+    buy.filterClear:SetFrameLevel(filter:GetFrameLevel() + 5)
+    buy.filterClear:Hide()
+    ns.HookScript(buy.filterClear, "OnEnter", "OnEnter AuctionHouse.lua:filter-clear", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Reset filters"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    ns.HookScript(buy.filterClear, "OnLeave", "OnLeave AuctionHouse.lua:filter-clear", function() GameTooltip:Hide() end)
+    local levelLabel = UI.Text(view, 13, "RIGHT", UI.MUTED)
+    levelLabel:SetText(L["Level"])
+    levelLabel:SetPoint("RIGHT", minLevel, "LEFT", -8, 0)
     buy.search = UI.EditBox(view, 30)
     buy.search:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     buy.search:SetPoint("LEFT", favButton, "RIGHT", 6, 0)
-    buy.search:SetPoint("RIGHT", filter, "LEFT", -6, 0)
+    buy.search:SetPoint("RIGHT", levelLabel, "LEFT", -10, 0)
+    AH.TabChain(buy.search, minLevel, maxLevel)
     ns.SetScript(buy.search, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1111", function() SubmitSearch() end)
     local hint = UI.Text(buy.search, 13, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)
@@ -1199,15 +1421,26 @@ local function CreateBuyView(view)
     buy.list = AH.List(area, ResultColumns(), true, true)
     buy.list.header:SetPoint("TOPLEFT")
     buy.list.header:SetPoint("TOPRIGHT", -16, 0)
-    buy.list.area:SetPoint("BOTTOMRIGHT", -16, 30)
+    buy.list.area:SetPoint("BOTTOMRIGHT", -16, 0)
+    buy.list.header.onSort = function(key)
+        local state = SortState()
+        if state.key == key then state.reverse = not state.reverse else state.key, state.reverse = key, false end
+        buy.list.header:ShowSort(state.key, state.reverse)
+        -- upgrade order is ours: re-sort what is loaded; the others need a new query
+        if key == "upgrade" or not (buy.mode == "browse" and #(buy.results or {}) > 0) then
+            AH.RefreshResults()
+        else
+            AH.Search()
+        end
+    end
+    buy.list.onNearEnd = function() -- like Blizzard: the next part of the results loads while scrolling
+        if buy.mode == "browse" and not C_AuctionHouse.HasFullBrowseResults() then C_AuctionHouse.RequestMoreBrowseResults() end
+    end
     buy.empty = UI.Text(area, 13, "CENTER", UI.MUTED)
     buy.empty:SetPoint("TOP", 0, -80)
     buy.empty:SetWidth(460)
     buy.empty:SetWordWrap(true)
     buy.empty:SetText(L["Search for something or pick a category. Right-click adds favorites – they show up right away when you open the auction house."])
-    buy.more = UI.Button(area, L["Load more"], function() C_AuctionHouse.RequestMoreBrowseResults() end, 140)
-    buy.more:SetHeight(26)
-    buy.more:SetPoint("BOTTOM", 0, 0)
 
     -- single item
     local itemFrame = CreateFrame("Frame", nil, view)
@@ -1216,6 +1449,12 @@ local function CreateBuyView(view)
     buy.itemFrame = itemFrame
     local card = ItemHeader(itemFrame, item)
     item.list = AH.List(itemFrame, ItemColumns())
+    item.list.onNearEnd = function()
+        local key = buy.itemKey
+        if buy.mode == "item" and key and not C_AuctionHouse.HasFullItemSearchResults(key) then
+            C_AuctionHouse.RequestMoreItemSearchResults(key)
+        end
+    end
     item.list.header:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -8)
     item.list.header:SetPoint("RIGHT", -16, 0)
     item.list.area:SetPoint("BOTTOMRIGHT", -16, 44)
@@ -1267,6 +1506,12 @@ local function CreateBuyView(view)
     commodity.ladder.header:SetPoint("TOPRIGHT", -16, -38)
     commodity.ladder.header:SetWidth(ladderW - 16)
     commodity.ladder.area:SetPoint("BOTTOMRIGHT", -16, 0)
+    commodity.ladder.onNearEnd = function()
+        local itemID = buy.itemKey and buy.itemKey.itemID
+        if buy.mode == "commodity" and itemID and not C_AuctionHouse.HasFullCommoditySearchResults(itemID) then
+            C_AuctionHouse.RequestMoreCommoditySearchResults(itemID)
+        end
+    end
     commodity.empty = UI.Text(comFrame, 13, "CENTER", UI.MUTED)
     commodity.empty:SetPoint("TOP", commodity.ladder.header, "BOTTOM", 0, -40)
     commodity.empty:SetText(L["No offers right now."])
@@ -1326,7 +1571,23 @@ function AH.ShowBuyMode()
     if buy.mode ~= "commodity" then CloseDialog() end
 end
 
--- Filter menu: levels, usable, rarity (like Blizzard's filter)
+-- Like Blizzard's filter button: a small X shows while a filter differs from the default and resets it
+local function FiltersActive()
+    return buy.usableOnly or buy.uncollectedOnly or (buy.hideQuality and next(buy.hideQuality) ~= nil)
+        or (buy.minLevel or 0) > 0 or (buy.maxLevel or 0) > 0
+end
+function AH.UpdateFilterClear()
+    if buy.filterClear then buy.filterClear:SetShown(FiltersActive() and true or false) end
+end
+function AH.ClearFilters()
+    buy.usableOnly, buy.uncollectedOnly, buy.hideQuality = nil, nil, nil
+    for _, box in ipairs(buy.levelBoxes or {}) do box:SetText("") end -- our own boxes (sets min/maxLevel to 0)
+    buy.minLevel, buy.maxLevel = 0, 0
+    ns.UI.CloseList()
+    AH.UpdateFilterClear()
+end
+
+-- Filter menu: usable, uncollected, rarity (like Blizzard's filter; levels sit next to the search)
 function AH.OpenFilter(owner)
     local items = {
         { value = "usable", label = (buy.usableOnly and (Tick() .. "  ") or "      ") .. (AUCTION_HOUSE_FILTER_USABLE_ONLY or L["Usable only"]) },
@@ -1345,7 +1606,9 @@ function AH.OpenFilter(owner)
         else
             buy.hideQuality = buy.hideQuality or {}
             buy.hideQuality[value] = not buy.hideQuality[value] or nil
+            if not next(buy.hideQuality) then buy.hideQuality = nil end
         end
+        AH.UpdateFilterClear()
         ns.After("Timer AuctionHouse.lua:1294", 0, function() AH.OpenFilter(owner) end)
     end)
 end
@@ -1513,6 +1776,7 @@ ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1454", function()
     ns:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "AuctionHouse.lua:1458", function(_, kind)
         if kind ~= Enum.PlayerInteractionType.Auctioneer then return end
         if not window then CreateWindow() end
+        AH.ClearUpgradeCache() -- weights or upgrade settings may have changed since
         Park()
         window:SetNpc("npc")
         window:Show()
@@ -1533,6 +1797,14 @@ ns:On("PLAYER_LOGIN", "AuctionHouse.lua:1454", function()
     ns:On("AUCTION_HOUSE_BROWSE_FAILURE", "AuctionHouse.lua:1478", function()
         AH.SetFooter("|cffe65050" .. (ERR_AUCTION_DATABASE_ERROR or L["Search failed."]) .. "|r")
     end)
+    -- item links for the upgrade column arrive later (AH.ResultLink)
+    ns:On("GET_ITEM_INFO_RECEIVED", "AuctionHouse.lua:ItemInfo", function()
+        if not (window and window:IsShown() and AH.current == "buy" and buy.mode == "browse") then return end
+        AH.Coalesce("buyInfo", AH.RefreshResults)
+    end)
+    for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
+        ns:On(event, "AuctionHouse.lua:UpgradeCache", function() AH.ClearUpgradeCache() end)
+    end
     ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", "AuctionHouse.lua:1481", function()
         AH.Coalesce("buyInfo", function()
             if window and window:IsShown() and AH.current == "buy" then AH.RefreshResults() end

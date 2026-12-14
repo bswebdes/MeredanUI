@@ -242,6 +242,7 @@ function ns.UpdateAddonBar()
     bar.muiMouseover = ns.VisibilityMode(ns.db.addonBar) == "mouseover"
     Layout()
     Place()
+    if ns.UpdateAddonCompartment then ns.UpdateAddonCompartment() end
 end
 
 local function Setup()

@@ -35,14 +35,15 @@ local function Place(frame, point, x, y, scale)
     frame:SetPoint(point, holder, point, x, y)
     if placed[frame] then -- placed again (new position): the keeper reads the current values
         placed[frame].point, placed[frame].x, placed[frame].y = point, x, y
+        frame:SetParent(placed[frame].parent)
         return
     end
-    local spot = { point = point, x = x, y = y }
+    local spot = { point = point, x = x, y = y, parent = holder }
     placed[frame] = spot
     ns.KeepPlaced(function()
-        return frame:GetParent() == holder and ns.IsAnchored(frame, spot.point, holder, spot.point, spot.x, spot.y)
+        return frame:GetParent() == spot.parent and ns.IsAnchored(frame, spot.point, holder, spot.point, spot.x, spot.y)
     end, function()
-        frame:SetParent(holder)
+        frame:SetParent(spot.parent)
         frame:ClearAllPoints()
         frame:SetPoint(spot.point, holder, spot.point, spot.x, spot.y)
     end)
@@ -50,6 +51,15 @@ end
 
 local function Hide(frame)
     if frame then frame:SetParent(hidden) end
+end
+
+-- Blizzard's addon compartment ("AddOns" menu): our addon bar already shows all of its entries,
+-- so the menu only stays while that bar is turned off (BUG-007)
+function ns.UpdateAddonCompartment()
+    local spot = AddonCompartmentFrame and placed[AddonCompartmentFrame]
+    if not spot then return end
+    spot.parent = ns.VisibilityMode(ns.db.addonBar) == "hidden" and holder or hidden
+    AddonCompartmentFrame:SetParent(spot.parent)
 end
 
 -- Set size and square mask (on setup and when Blizzard's HybridMinimap loads)
@@ -449,6 +459,7 @@ local function Setup()
     Hide(MinimapCluster.InstanceDifficulty) -- replaced by our own display (CreateDifficulty)
     Place(AddonCompartmentFrame, "TOPRIGHT", -inset, -ns.Snap(24))
     Skin(AddonCompartmentFrame, "Addons")
+    ns.UpdateAddonCompartment()
     local indicators = MinimapCluster.IndicatorFrame
     Place(indicators, "BOTTOMLEFT", inset, ns.Snap(20)) -- above the coordinates
     Skin(indicators and indicators.MailFrame, "Mail")

@@ -1067,7 +1067,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap",
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = ns.IS_FOREVER and "0.9.15" or nil, -- flight map turn-ins (Forever)
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -1097,6 +1097,10 @@ local PAGES = {
                 Help(L["Shows the experience you would get from your quests as a lighter part of the bar."]))
             page:AddCheckbox(L["Show flight time"], On("flightTimer"), Setter("flightTimer"),
                 Help(L["Bar at the top centre while you fly: destination and time left. The first flight on a route counts up, mUI then remembers its duration (for all characters)."]))
+            if ns.IS_FOREVER and ns.ModuleLoaded("Map") then -- Map/FlightMap.lua
+                page:AddCheckbox(L["Quest turn-ins on the flight map"], function() return ns.db.flightTurnIns ~= false end,
+                    Setter("flightTurnIns"), { help = L["Finished quests show a question mark where you turn them in, so you know where to fly."], new = "0.9.15" })
+            end
             page:AddHeader(L["Info bar"])
             page:AddDropdown(L["Visibility"], VisibilityItems,
                 function() return ns.VisibilityMode(ns.db.infoBar.mode) end,
@@ -1331,7 +1335,7 @@ local PAGES = {
         end,
     },
     {
-        key = "bags", label = L["Bags"], group = L["Windows"], module = "Bags",
+        key = "bags", label = L["Bags"], group = L["Windows"], module = "Bags", new = ns.IS_FOREVER and "0.9.15" or nil, -- carrot on a stick (Forever)
         build = function(page)
             page:AddTitle(L["Bags"], L["One window for all bags, sorted into sections."])
             page:AddCheckbox(ModuleLabel(L["mUI bags"], "bags"), On("bags"), Setter("bags"), RELOAD)
@@ -1375,6 +1379,15 @@ local PAGES = {
                 page:AddCheckbox(L["Double-click to cast"],
                     function() return ns.db.fishingDoubleClick == true end, Setter("fishingDoubleClick"),
                     { help = L["Double right-click in the world casts Fishing while a pole is equipped (out of combat)."] })
+            end
+            if ns.IS_FOREVER and ns.ModuleLoaded("Extras") then -- Core/Comfort.lua
+                page:AddHeader(L["Riding"])
+                -- the game's own item name (client language); English until the item data is loaded
+                local carrot = C_Item.GetItemNameByID and C_Item.GetItemNameByID(11122) or "Carrot on a Stick"
+                local carrotHelp = Help(L["Puts it on when you mount and your trinket back when you get off. In combat only after the fight."])
+                carrotHelp.tier = "comfort" -- the label carries the item name, so TIERS can't match it
+                carrotHelp.new = "0.9.15"
+                page:AddCheckbox(L["%s while mounted"]:format(carrot), Getter("carrotOnMount"), Setter("carrotOnMount"), carrotHelp)
             end
             -- Restock at vendors (Forever only: ammo and reagents only exist there)
             if ns.IS_FOREVER then
@@ -1530,7 +1543,7 @@ local PAGES = {
         end,
     },
     {
-        key = "lootrolls", label = L["Rolls"], module = "Loot", beta = true,
+        key = "lootrolls", label = L["Rolls"], module = "Loot", beta = true, new = "0.9.15",
         build = function(page)
             page:AddTitle(L["Rolls"], L["What mUI rolls on group loot for you, and when."])
             -- left column: when mUI rolls, and what it always leaves to you; right: upgrades, the rest
@@ -1561,13 +1574,16 @@ local PAGES = {
             page:AddCheckbox(L["On your wishlist"], On("autoRollWishlist"), Setter("autoRollWishlist"))
             page:AddCheckbox(L["Not collected yet"], On("autoRollCollect"), Setter("autoRollCollect"),
                 Help(L["Mounts, pets and toys you don't have yet."]))
-            page:AddCheckbox(L["Recipes you can learn"], On("autoRollRecipes"), Setter("autoRollRecipes"))
             page:AddCheckbox(L["Quest items"], On("autoRollQuest"), Setter("autoRollQuest"))
             page:AddHeader(L["Everything else"]).muiColumn = 2
             local function Actions()
                 return { { value = "greed", label = GREED or "Greed" }, { value = "disenchant", label = ROLL_DISENCHANT or "Disenchant" },
                     { value = "pass", label = PASS or "Pass" }, { value = "manual", label = L["Leave to me"] } }
             end
+            page:AddDropdown(L["Recipes you can learn"], function()
+                return { { value = "need", label = NEED or "Need" }, { value = "greed", label = GREED or "Greed" },
+                    { value = "manual", label = L["Leave to me"] } }
+            end, Getter("autoRollRecipeAction"), Setter("autoRollRecipeAction"), { new = "0.9.15" })
             for _, quality in ipairs({ { Enum.ItemQuality.Uncommon, "autoRollUncommon" }, { Enum.ItemQuality.Rare, "autoRollRare" },
                 { Enum.ItemQuality.Epic, "autoRollEpic" } }) do
                 local color = ITEM_QUALITY_COLORS[quality[1]]
@@ -2193,7 +2209,7 @@ local TIERS = {
     actionbars_main = { comfort = { "Buttons" } },
     actionbars_extra = { comfort = { "Buttons" } },
     microbar = { comfort = { "Visibility" } },
-    minimap = { comfort = { "Texts and icons", "Quest XP", "Show flight time", "Visibility" } },
+    minimap = { comfort = { "Texts and icons", "Quest XP", "Show flight time", "Quest turn-ins on the flight map", "Visibility" } },
     chat = { comfort = { "Background", "Fade out after", "Class icons before names", "Level at names", "Timestamps (12:04)",
             "Reputation with a bar", "Highlight group searches", "Spam brake", "Arrow keys in the input line",
             "Faster scrolling", "Tooltip on links", "Clickable \"inv\"" },
@@ -2287,7 +2303,17 @@ function ShowPage(area, key)
         if entry.page then entry.page:SetShown(selected) end
         if area.tabButtons and area.tabButtons[tabKey] then area.tabButtons[tabKey]:SetActive(selected) end
         if selected then
-            local page = EnsurePage(entry)
+            local page = EnsurePage(entry) -- built first: its NEW labels show this one time
+            if entry.new then
+                ns.MarkNewSeen(tabKey)
+                local tab = area.tabButtons and area.tabButtons[tabKey]
+                if tab and tab.newBadge then
+                    tab.newBadge:Hide()
+                    tab.newBadge, tab.extra = nil, nil
+                    tab:Fit()
+                end
+                if area.newTileBadge and not area.HasNew() then area.newTileBadge:Hide() end
+            end
             page:Show()
             page:Refresh()
             window.scroll:SetContentHeight(page.y)
@@ -2372,12 +2398,26 @@ local function Tile(parent, area, onClick)
     for _, key in ipairs(area.tabs or {}) do
         if pageByKey[key] and pageByKey[key].beta then betaKeys[#betaKeys + 1] = key end
     end
+    local function AreaHasNew()
+        for _, key in ipairs(area.tabs or {}) do
+            local entry = pageByKey[key]
+            if entry and not entry.beta and ns.NewBadgeShows(entry.new, key) then return true end
+        end
+        return false
+    end
     if #betaKeys > 0 then
         local badge = BetaBadge(tile)
         title:ClearAllPoints()
         title:SetPoint("TOPLEFT", 12, -11)
         title:SetWidth(math.ceil(title:GetUnboundedStringWidth()) + 2)
         badge:SetPoint("LEFT", title, "RIGHT", BETA_GAP, 0)
+    elseif AreaHasNew() then
+        local badge = UI.NewBadge(tile, 0.8)
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", 12, -11)
+        title:SetWidth(math.ceil(title:GetUnboundedStringWidth()) + 2)
+        badge:SetPoint("LEFT", title, "RIGHT", BETA_GAP, 0)
+        area.newTileBadge, area.HasNew = badge, AreaHasNew
     end
     if area.badge then
         -- small count after the name (new errors); the name gives it room while it shows
@@ -2902,6 +2942,12 @@ local function CreateWindow()
                     badge:SetPoint("LEFT", tab.text, "RIGHT", BETA_GAP, 0)
                     tab.extra = BetaWidth(badge)
                     tab:Fit()
+                elseif ns.NewBadgeShows(pageByKey[key].new, key) then -- BETA wins: never both
+                    local badge = UI.NewBadge(tab, 0.8)
+                    badge:SetPoint("LEFT", tab.text, "RIGHT", BETA_GAP, 0)
+                    tab.extra = BetaWidth(badge)
+                    tab:Fit()
+                    tab.newBadge = badge
                 end
                 if prev then tab:SetPoint("LEFT", prev, "RIGHT", 4, 0) else tab:SetPoint("LEFT") end
                 area.tabButtons[key] = tab

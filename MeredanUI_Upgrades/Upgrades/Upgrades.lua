@@ -279,6 +279,12 @@ function ns.UpgradePercent(link)
     return (score - replaced) * 100
 end
 
+-- Forever: gain once the required level is reached (nil elsewhere and when usable now)
+function ns.UpgradePercentLater(link)
+    if not ns.IS_FOREVER or ns.UpgradeMode() == "off" or not link or not Readable(link) then return end
+    return ns.ForeverUpgradePercentLater and ns.ForeverUpgradePercentLater(link)
+end
+
 -- Empty gear slots (common while leveling): items that would fill one get a bag marker and a
 -- "Fills empty slot: ..." tooltip line. Only wearable items (no red tooltip lines: class, armor
 -- type, level). Shirt, tabard, ammo and bags don't count; off hand only without a two-hander.

@@ -120,11 +120,20 @@ function AH.UpdateSellSummary()
     elseif sell.buyoutMode then
         valid = valid and price > 0
     else
-        valid = valid and bid > 0 and (price == 0 or price >= bid)
+        valid = valid and bid > 0 and (price == 0 or price > bid)
     end
+    -- like Blizzard: a buyout at or below the bid is refused, the price label turns red
+    local priceError = not sell.commodity and not sell.buyoutMode and price > 0 and bid > 0 and price <= bid
+    sell.priceLabel:SetTextColor(unpack(priceError and { 0.9, 0.31, 0.31 } or ns.UI.MUTED))
     valid = valid and GetMoney() >= deposit
     -- like Blizzard: only once the AH accepts requests again (briefly throttled after searches)
     local ready = C_AuctionHouse.IsThrottledMessageSystemReady()
+    if sell.multisell then -- several single auctions are being created: the button stops it
+        sell.post:SetEnabled(true)
+        sell.post:SetAlpha(1)
+        sell.post.Text:SetText(L["Stop (%d / %d)"]:format(sell.multisell.done, sell.multisell.total))
+        return
+    end
     sell.post:SetEnabled(valid and ready)
     sell.post:SetAlpha((valid and ready) and 1 or 0.45)
     sell.post.Text:SetText(ready and L["Create auction"] or L["One moment …"])
@@ -172,9 +181,16 @@ local function UndercutHint()
     return pct and ("-%d %%"):format(pct) or ("-%s"):format(GetMoneyString(ItemStep(), true))
 end
 
-local function Suggest(lowest, ownLowest)
+local function Suggest(lowest, ownLowest, clicked)
     if sell.SetNoOffers then sell.SetNoOffers(not (lowest or ownLowest)) end
     if sell.touched then return end
+    -- the game's own setting: no price filled in (the undercut buttons still set one on click)
+    if not clicked and C_AuctionHouse.ShouldAutoPopulatePrice and not C_AuctionHouse.ShouldAutoPopulatePrice() then
+        sell.price:SetValue(0)
+        sell.hint:SetText(L["Choose a price"])
+        AH.UpdateSellSummary()
+        return
+    end
     local price
     if lowest then price = Undercut(lowest)
     elseif ownLowest then price = ownLowest
@@ -372,6 +388,10 @@ StaticPopupDialogs["MEREDANUI_AH_POST_WARNING"] = {
 }
 
 local function Post()
+    if sell.multisell then
+        if C_AuctionHouse.CancelSell then C_AuctionHouse.CancelSell() end
+        return
+    end
     if not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
     local entry = sell.entry
     if not entry or not C_Item.DoesItemExist(sell.location) then return end
@@ -404,13 +424,9 @@ ns:On("AUCTION_HOUSE_POST_ERROR", "AHSell.lua:402", function()
         UIErrorsFrame:AddExternalErrorMessage(AUCTION_POSTING_ERROR_TEXT or L["The auction could not be created."])
     end
 end)
-ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:407", function(_, auctionID)
-    if not (AH.window and AH.window:IsShown()) then return end
-    ChatFrameUtil.AddSystemMessage(ERR_AUCTION_STARTED)
-    PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN or SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
-    if pending and AH.RecordPosted then AH.RecordPosted(auctionID, pending) end
-    pending = nil
-    -- same item still there? Keep it selected, otherwise clear
+-- Several single auctions at once (quantity > 1 of a non-stackable item): the server creates them one
+-- by one and reports progress (Blizzard shows a progress bar with a cancel button)
+local function AfterPosting()
     ns.After("Timer AHSell.lua:414", 0.3, function()
         if AH.current ~= "sell" then return end
         local entry = sell.entry
@@ -421,6 +437,42 @@ ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:407", function(_, auctionID)
             RefreshBags()
         end
     end)
+end
+local function EndMultisell()
+    sell.multisell = nil
+    pending = nil
+    AH.UpdateSellSummary()
+    AfterPosting()
+end
+ns:On("AUCTION_MULTISELL_START", "AHSell.lua:multisell", function(_, total)
+    sell.multisell = { done = 0, total = total or 0 }
+    AH.UpdateSellSummary()
+end)
+ns:On("AUCTION_MULTISELL_UPDATE", "AHSell.lua:multisell", function(_, done, total)
+    if not sell.multisell then return end
+    sell.multisell.done, sell.multisell.total = done or 0, total or sell.multisell.total
+    if sell.multisell.done >= sell.multisell.total then EndMultisell() else AH.UpdateSellSummary() end
+end)
+ns:On("AUCTION_MULTISELL_FAILURE", "AHSell.lua:multisell", function()
+    if sell.multisell then EndMultisell() end
+end)
+
+ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:407", function(_, auctionID)
+    if not (AH.window and AH.window:IsShown()) then return end
+    ChatFrameUtil.AddSystemMessage(ERR_AUCTION_STARTED)
+    PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN or SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
+    if sell.multisell and pending then -- one of several: record it as a single auction, keep going
+        if AH.RecordPosted then
+            local one = CopyTable(pending)
+            one.qty, one.deposit = 1, math.floor((pending.deposit or 0) / math.max(pending.qty or 1, 1))
+            AH.RecordPosted(auctionID, one)
+        end
+        return
+    end
+    if pending and AH.RecordPosted then AH.RecordPosted(auctionID, pending) end
+    pending = nil
+    -- same item still there? Keep it selected, otherwise clear
+    AfterPosting()
 end)
 
 -- Setup -----------------------------------------------------------------------------------------
@@ -571,7 +623,7 @@ function AH.CreateSellView(view)
             SyncUndercut()
             if sell.entry then
                 sell.touched = false
-                Suggest(sell.lowest, sell.ownLowest)
+                Suggest(sell.lowest, sell.ownLowest, true)
             end
         end, 40)
         button:SetHeight(22)
@@ -668,6 +720,7 @@ function AH.CreateSellView(view)
     sell.post:SetHeight(32)
     sell.post:SetPoint("BOTTOM", 0, 16)
     sell.post:SetMotionScriptsWhileDisabled(true)
+    AH.TabChain(sell.quantity, sell.price, sell.bid)
 
     SelectDuration(ns.db.ahDuration or 2)
 end

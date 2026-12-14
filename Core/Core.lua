@@ -572,7 +572,8 @@ local DEFAULTS = {
     autoRollUpgrade = "manual",  -- upgrade for you: "need", "greed" or "manual" (left to you)
     autoRollUpgradeMin = 0,      -- counts as upgrade from: any gain (0), +2 %, +5 %
     autoRollEmptySlot = true,    -- an item for an empty gear slot counts as upgrade
-    autoRollWishlist = true, autoRollCollect = true, autoRollRecipes = true, autoRollQuest = true, -- left to you
+    autoRollWishlist = true, autoRollCollect = true, autoRollQuest = true, -- left to you
+    autoRollRecipeAction = "manual", -- recipes you can learn: "need", "greed" or "manual" (left to you)
     autoRollUncommon = "greed", autoRollRare = "manual", autoRollEpic = "manual", -- greed/disenchant/pass/manual
     autoRollDisenchant = true,   -- greed becomes disenchant where possible
     autoRollBoP = false,         -- also bind on pickup (mUI confirms Blizzard's question)
@@ -598,6 +599,7 @@ local DEFAULTS = {
     autoResurrect = false,       -- Comfort: accept resurrections unless the caster is in combat
     declineDuels = false,        -- Comfort: decline duels (not from friends/guild)
     skipCinematics = false,      -- Comfort: skip movies/cinematics seen before
+    carrotOnMount = false,       -- Comfort, Forever: Carrot on a Stick while mounted (Core/Comfort.lua in Extras)
     buffReminder = true,         -- Comfort, Forever: missing/outdated class buffs, expired weapon enchant (Toasts/BuffReminder.lua)
     tooltipStatGains = true,     -- Comfort, Forever: what a stat brings behind item stat lines (Tooltip/StatGains.lua, #63)
     ahTooltipPrice = true,       -- Comfort: cheapest auction price in item tooltips (AuctionHouse/AHScan.lua)
@@ -667,6 +669,7 @@ local DEFAULTS = {
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)
     flightTimer = true,          -- flight timer bar top center (Minimap/FlightTimer.lua)
+    flightTurnIns = true,        -- Forever: "?" at quest turn-ins on the mUI flight map (Map/FlightMap.lua)
     swingTimer = true,           -- Forever: swing timer below the main bar
     threatBar = "group", -- threat bar: "group" (in group or with pet), "always", "hidden"
     barVariant = "center",       -- bar arrangement: "center" (centered 2x6) or "stacked" (3 x 12 at the bottom)
