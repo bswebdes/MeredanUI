@@ -129,6 +129,49 @@ function AH.KeyInfo(itemKey)
     return itemKey and C_AuctionHouse.GetItemKeyInfo(itemKey)
 end
 
+-- A real item link for a browse row (#200). Items with random stats ("of the Monkey") are one
+-- group per suffix; GameTooltip:SetItemKey shows only the base item there (no Agility etc.), and
+-- the upgrade rating then scores the missing stats. Sources, best first: links seen in the full
+-- scan or in an item's auction list (keyed by itemID + displayed name), then a link built from
+-- the key's suffix, kept only when the game names it like the group.
+local function LinkName(link) return link and link:match("|h%[(.-)%]|h") end
+
+local function SuffixOf(link)
+    -- item:id:enchant:gem1:gem2:gem3:gem4:suffix
+    local suffix = link and link:match("item:%-?%d+:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:(%-?%d+)")
+    return suffix and tonumber(suffix) or 0
+end
+
+local function SeenLinks() return AH.ScopeTable("ahLinks") end
+
+-- Remember links of random-stat gear only: plain items get their link from the item ID
+function AH.RememberLink(link)
+    if type(link) ~= "string" or SuffixOf(link) == 0 then return end
+    local itemID = C_Item.GetItemInfoInstant(link)
+    local name = LinkName(link)
+    if not (itemID and name) then return end
+    local seen = SeenLinks()
+    seen[itemID] = seen[itemID] or {}
+    seen[itemID][name] = link
+end
+
+-- link, randomStats; nil while the item data is still loading
+function AH.ResultLink(itemKey, info)
+    if not (itemKey and itemKey.itemID) then return end
+    info = info or AH.KeyInfo(itemKey)
+    local baseName, baseLink = C_Item.GetItemInfo(itemKey.itemID)
+    if not (info and info.itemName and baseName) then return nil, (itemKey.itemSuffix or 0) ~= 0 end
+    if info.itemName == baseName and (itemKey.itemSuffix or 0) == 0 then return baseLink, false end
+    local seen = SeenLinks()[itemKey.itemID]
+    if seen and seen[info.itemName] then return seen[info.itemName], true end
+    if (itemKey.itemSuffix or 0) ~= 0 then
+        local built = ("item:%d:0:0:0:0:0:%d"):format(itemKey.itemID, itemKey.itemSuffix)
+        local name, link = C_Item.GetItemInfo(built)
+        if name == info.itemName and link then return link, true end
+    end
+    return nil, true
+end
+
 function AH.TimeLeftText(band)
     local E = Enum.AuctionHouseTimeLeftBand
     if band == E.Short then return "|cffe65050" .. (TIME_LEFT_SHORT or "Kurz") .. "|r" end
@@ -235,6 +278,7 @@ function AH.Row(parent, columns, withIcon)
     end)
     ns.SetScript(row, "OnLeave", "OnLeave AuctionHouse.lua:236", function(self)
         if not self.selected then self.bg:SetColorTexture(0, 0, 0, 0) end
+        if ns.noUpgradeTooltipOwner == self then ns.noUpgradeTooltipOwner = nil end
         GameTooltip:Hide()
     end)
     function row:SetSelected(on)
@@ -719,7 +763,15 @@ function AH.RefreshResults()
         row:SetSelected(false)
         row.OnHover = function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetItemKey(result.itemKey.itemID, result.itemKey.itemLevel, result.itemKey.itemSuffix)
+            local link, randomStats = AH.ResultLink(result.itemKey, info)
+            if link and randomStats then
+                GameTooltip:SetHyperlink(link)
+            else
+                -- group tooltip without the right stats: no upgrade rating (it would score the base item)
+                ns.noUpgradeTooltipOwner = randomStats and self or nil
+                GameTooltip:SetItemKey(result.itemKey.itemID, result.itemKey.itemLevel, result.itemKey.itemSuffix)
+                if randomStats then GameTooltip:AddLine(L["Click to see each auction's stats"], 0.6, 0.59, 0.56, true) end
+            end
             GameTooltip:Show()
         end
         ns.SetScript(row, "OnClick", "OnClick AuctionHouse.lua:725", function(_, button)
@@ -768,7 +820,10 @@ function AH.RefreshItem()
     local rows = {}
     for i = 1, C_AuctionHouse.GetNumItemSearchResults(key) do
         local result = C_AuctionHouse.GetItemSearchResultInfo(key, i)
-        if result then rows[#rows + 1] = result end
+        if result then
+            rows[#rows + 1] = result
+            AH.RememberLink(result.itemLink)
+        end
     end
     if not buy.selectedAuction and rows[1] then buy.selectedAuction = rows[1].auctionID end
     local selected

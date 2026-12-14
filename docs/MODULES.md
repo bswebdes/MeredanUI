@@ -91,8 +91,18 @@ Errors in `init`, `build` and on your settings page are caught and reported in t
 | `api.UI.Button(parent, label, onClick, width)` | mUI button |
 | `api.UI.IconButton(parent, icon, onClick, size)` | icon button (mUI icon names like `"Close"` or `"Edit"`) |
 | `api.UI.AddClearButton(editBox, onClear)` | the X that clears a search box |
+| `api.UI.Title(parent, size, justify)` (API 4) | a heading in mUI's heading font |
+| `api.UI.EditBox(parent, height)` (API 4) | a flat input; focus shows the accent border |
+| `api.UI.ArrowButton(parent, "left" or "right", onClick, size)` (API 4) | arrow button for paging, greyed out while disabled |
+| `api.UI.LabelCheck(parent, label, onClick)` (API 4) | checkbox with text; `onClick(button, checked)`, `button:SetChecked(on)`, `button:GetChecked()` |
+| `api.UI.OpenList(owner, items, selected, onSelect, opts)` (API 4) | mUI's dropdown list below `owner`; `items = { { value, label, icon, color, separator } }`, `onSelect(value)`; `opts.menu = true` opens it at the cursor as a context menu, `opts.title` adds a heading. A second call on the same owner closes it |
+| `api.UI.CloseList()` (API 4) | closes that list |
+| `api.UI.ScrollArea(parent)` (API 4) | area with mouse wheel and mUI's scrollbar: build into `area.child`, then `area:SetContentHeight(h)` |
+| `api.UI.Card(frame)` (API 4) | a list entry plate (like the merchant's item cards) |
+| `api.UI.CardTint(card)`, `api.UI.CardTintState(tint, selected, hover)` (API 4) | the light tint over a card for hover and selection |
+| `api.UI.ShowHelp(owner, text)`, `api.UI.HideHelp()` (API 4) | mUI's help tooltip (the "i" in the settings) |
 | `api.Font(role)` | font file, `"body"` or `"display"` |
-| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, `panel` (the window background) as `{ r, g, b, a }`; from API 3 also `frameLine` (dividers in the frame material) and `itemEdge` (edge of item frames) |
+| `api.Colors()` | `accent`, `text`, `muted`, `heading` as `{ r, g, b }`, `panel` (the window background) as `{ r, g, b, a }`; from API 3 also `frameLine` (dividers in the frame material) and `itemEdge` (edge of item frames); from API 4 `field` (fill of buttons and inputs) and `hover` |
 | `api.Snap(value)` (API 3) | rounds a size to whole screen pixels, at least one: use it for lines and borders |
 | `api.PixelSize()` (API 3) | one screen pixel in UI units |
 | `api.AddBorder(frame, inside, thickness)` (API 3) | mUI's 1 px border; `inside` draws it within the frame (clipped lists keep it); returns the four edges |

@@ -14,7 +14,7 @@
 local _, ns = ...
 local L = ns.L
 
-local API = { VERSION = 3 } -- 2: SetTalentTooltipHandler; 3: style helpers, Hook/HookScript/After, SetTemporaryCVar, item button decorations, merchant filters, unit frames, action buttons, nameplate info, ToastShown, chat anchor
+local API = { VERSION = 4 } -- 2: SetTalentTooltipHandler; 3: style helpers, Hook/HookScript/After, SetTemporaryCVar, item button decorations, merchant filters, unit frames, action buttons, nameplate info, ToastShown, chat anchor; 4: the rest of the window parts in API.UI, field/hover colours
 _G.MeredanUI_API = API
 
 local plugins, order = {}, {}
@@ -373,7 +373,20 @@ API.UI = {
     IconButton = function(...) return ns.UI.IconButton(...) end, -- (parent, iconName, onClick, size)
     Icon = function(...) return ns.UI.Icon(...) end,             -- (parent, iconName, size, color)
     Box = function(...) return ns.UI.Box(...) end,               -- (frame, Colors().panel, true): window background
-    AddClearButton = function(...) return ns.UI.AddClearButton(...) end, -- X inside a search box
+    AddClearButton = function(...) return ns.UI.AddClearButton(...) end, -- (editBox, onClear): X inside a search box
+    -- (API 4) the rest of mUI's window parts
+    Title = function(...) return ns.UI.Title(...) end,           -- (parent, size, justify): heading font
+    EditBox = function(...) return ns.UI.EditBox(...) end,       -- (parent, height): flat input
+    ArrowButton = function(...) return ns.UI.ArrowButton(...) end, -- (parent, direction, onClick, size): arrow button for paging, direction "left" or "right"
+    LabelCheck = function(...) return ns.UI.LabelCheck(...) end, -- (parent, label, onClick): checkbox with text, onClick(button, checked)
+    OpenList = function(...) return ns.UI.OpenList(...) end,     -- (owner, items, selected, onSelect, opts): dropdown list, items = { { value, label } }, onSelect(value)
+    CloseList = function(...) return ns.UI.CloseList(...) end,   -- (): closes the dropdown list
+    ScrollArea = function(...) return ns.UI.ScrollArea(...) end, -- (parent): scroll area, build into area.child, then area:SetContentHeight(h)
+    Card = function(...) return ns.UI.Card(...) end,             -- (frame): list entry plate
+    CardTint = function(...) return ns.UI.CardTint(...) end,     -- (card): returns a tint for hover and selection
+    CardTintState = function(...) return ns.UI.CardTintState(...) end, -- (tint, selected, hover): shows the tint for that state
+    ShowHelp = function(...) return ns.UI.ShowHelp(...) end,     -- (owner, text): mUI's help tooltip
+    HideHelp = function(...) return ns.UI.HideHelp(...) end,     -- (): hides the help tooltip
 }
 -- deep mUI window frame around a frame (the material the player chose)
 function API.RuneFrame(frame, opts) return ns.RuneFrame(frame, opts) end
@@ -387,7 +400,8 @@ function API.Font(role) return ns.FontFor(role or "body") end
 function API.Colors()
     local UI = ns.UI
     return { accent = UI.ACCENT, text = UI.TEXT, muted = UI.MUTED, heading = UI.HEADING,
-        panel = ns.STYLE and ns.STYLE.panelColor, frameLine = ns.BRONZE, itemEdge = ns.ITEM_EDGE }
+        panel = ns.STYLE and ns.STYLE.panelColor, frameLine = ns.BRONZE, itemEdge = ns.ITEM_EDGE,
+        field = UI.FIELD, hover = UI.HOVER } -- (API 4) fill of buttons and inputs, and on hover
 end
 
 -- (API 3) Pixel-exact sizes: Snap(value) rounds a size to whole screen pixels (at least one pixel),

@@ -390,6 +390,8 @@ function ns.AddUpgradeLine(tooltip, data)
     -- main tooltips only, like mUI's other item lines: other addons' tooltips are often hidden
     -- scanners that read every line of their own (StatLogic), and the divider failed on StatLogic's
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    -- auction group of a random-stat item (base stats only, MeredanUI_AuctionHouse): nothing to rate
+    if ns.noUpgradeTooltipOwner and tooltip:GetOwner() == ns.noUpgradeTooltipOwner then return end
     -- Like TooltipUtil.GetDisplayedItem: bag items only carry the GUID
     local link
     if Readable(data.guid) and data.guid then link = C_Item.GetItemLinkByGUID(data.guid) end

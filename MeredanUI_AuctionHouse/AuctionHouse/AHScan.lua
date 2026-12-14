@@ -86,6 +86,7 @@ local function Process()
         local last = math.min(index + BATCH, total) - 1
         for i = index, last do -- replicate indices are 0-based
             local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(i)
+            if itemID then AH.RememberLink(C_AuctionHouse.GetReplicateItemLink(i)) end
             if itemID and buyout and buyout > 0 then
                 local unit = math.floor(buyout / math.max(count or 1, 1))
                 if not best[itemID] or unit < best[itemID] then best[itemID] = unit end
