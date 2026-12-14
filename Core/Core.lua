@@ -572,7 +572,8 @@ local DEFAULTS = {
     autoRollUpgrade = "manual",  -- upgrade for you: "need", "greed" or "manual" (left to you)
     autoRollUpgradeMin = 0,      -- counts as upgrade from: any gain (0), +2 %, +5 %
     autoRollEmptySlot = true,    -- an item for an empty gear slot counts as upgrade
-    autoRollWishlist = true, autoRollCollect = true, autoRollRecipes = true, autoRollQuest = true, -- left to you
+    autoRollWishlist = true, autoRollCollect = true, autoRollQuest = true, -- left to you
+    autoRollRecipeAction = "manual", -- recipes you can learn: "need", "greed" or "manual" (left to you)
     autoRollUncommon = "greed", autoRollRare = "manual", autoRollEpic = "manual", -- greed/disenchant/pass/manual
     autoRollDisenchant = true,   -- greed becomes disenchant where possible
     autoRollBoP = false,         -- also bind on pickup (mUI confirms Blizzard's question)

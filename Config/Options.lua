@@ -1546,13 +1546,16 @@ local PAGES = {
             page:AddCheckbox(L["On your wishlist"], On("autoRollWishlist"), Setter("autoRollWishlist"))
             page:AddCheckbox(L["Not collected yet"], On("autoRollCollect"), Setter("autoRollCollect"),
                 Help(L["Mounts, pets and toys you don't have yet."]))
-            page:AddCheckbox(L["Recipes you can learn"], On("autoRollRecipes"), Setter("autoRollRecipes"))
             page:AddCheckbox(L["Quest items"], On("autoRollQuest"), Setter("autoRollQuest"))
             page:AddHeader(L["Everything else"]).muiColumn = 2
             local function Actions()
                 return { { value = "greed", label = GREED or "Greed" }, { value = "disenchant", label = ROLL_DISENCHANT or "Disenchant" },
                     { value = "pass", label = PASS or "Pass" }, { value = "manual", label = L["Leave to me"] } }
             end
+            page:AddDropdown(L["Recipes you can learn"], function()
+                return { { value = "need", label = NEED or "Need" }, { value = "greed", label = GREED or "Greed" },
+                    { value = "manual", label = L["Leave to me"] } }
+            end, Getter("autoRollRecipeAction"), Setter("autoRollRecipeAction"))
             for _, quality in ipairs({ { Enum.ItemQuality.Uncommon, "autoRollUncommon" }, { Enum.ItemQuality.Rare, "autoRollRare" },
                 { Enum.ItemQuality.Epic, "autoRollEpic" } }) do
                 local color = ITEM_QUALITY_COLORS[quality[1]]
