@@ -170,6 +170,9 @@ function AH.ResultLink(itemKey, info)
     local baseName, baseLink = C_Item.GetItemInfo(itemKey.itemID)
     if not (info and info.itemName and baseName) then return nil, (itemKey.itemSuffix or 0) ~= 0 end
     if info.itemName == baseName and (itemKey.itemSuffix or 0) == 0 then return baseLink, false end
+    -- Blizzard's own result tooltip: a real link of one auction of this key (random stats included)
+    local sample = C_AuctionHouse.GetItemKeySampleLink and C_AuctionHouse.GetItemKeySampleLink(itemKey)
+    if sample then return sample, true end
     local seen = SeenLinks()[itemKey.itemID]
     if seen and seen[info.itemName] then return seen[info.itemName], true end
     if (itemKey.itemSuffix or 0) ~= 0 then
@@ -909,17 +912,8 @@ function AH.RefreshResults()
         row.OnHover = function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             local link, randomStats = AH.ResultLink(result.itemKey, info)
-            if DevLog and not link then DevLog("AH", "no link", result.itemKey.itemID, info and info.itemName, tostring(randomStats)) end
             if link and randomStats then
-                GameTooltip:SetHyperlink(link:match("|H(item:[^|]+)|h") or link) -- plain item string: Forever's quality-colored links aren't taken whole
-                if DevLog then
-                    local lines = {}
-                    for i = 1, math.min(GameTooltip:NumLines(), 8) do
-                        local left = _G["GameTooltipTextLeft" .. i]
-                        lines[#lines + 1] = left and left:GetText() or "-"
-                    end
-                    DevLog("AH", "tooltip", (link:gsub("|", "||")), table.concat(lines, " / "))
-                end
+                GameTooltip:SetHyperlink(link)
             else
                 -- group tooltip without the right stats: no upgrade rating (it would score the base item)
                 ns.noUpgradeTooltipOwner = randomStats and self or nil
