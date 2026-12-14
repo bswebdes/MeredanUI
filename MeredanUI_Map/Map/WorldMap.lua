@@ -301,6 +301,7 @@ local function CreateCanvas(parent)
         if ns.DungeonMapView then ns.DungeonMapView.Hide() end
         C_QuestLog.SetMapForQuestPOIs(self:GetMapID())
         if self.RefreshReveal then self:RefreshReveal() end
+        if self.RefreshOverlays then self.RefreshOverlays() end -- Retail map buttons (Map/RetailPanes.lua)
         if OnMapChanged then OnMapChanged() end
     end
     -- one probe per event: the stutter recorder then names the event that made a layer refresh
@@ -380,6 +381,7 @@ local function CreateCanvas(parent)
     if ns.AttachWeaponMasters then ns.AttachWeaponMasters(map) end -- #51, Map/WeaponMasters.lua
     if ns.AttachPluginPins then ns.AttachPluginPins(map) end -- MeredanUI_API.AddMapPin, Map/PluginPins.lua
     if ns.AttachSmoothZoom then ns.AttachSmoothZoom(map) end -- stepless wheel zoom, Map/SmoothZoom.lua
+    if ns.AttachRetailOverlays then ns.AttachRetailOverlays(map) end -- Retail: Blizzard's map buttons
     return map
 end
 
@@ -1471,7 +1473,7 @@ local function CreateWindow()
     if ns.DungeonMapView then ns.DungeonMapView.Attach(holder, function() OnMapChanged() end) end
     coords = CreateFrame("Frame", nil, holder)
     coords:SetHeight(22)
-    coords:SetPoint("BOTTOMLEFT", 12, 12)
+    if ns.IS_RETAIL then coords:SetPoint("BOTTOMRIGHT", -34, 12) else coords:SetPoint("BOTTOMLEFT", 12, 12) end
     coords:SetFrameLevel(9000) -- above all map pins and revealed areas (Map/MapExtras.lua)
     UI.Box(coords, { 0, 0, 0, 0.6 })
     coords.text = UI.Text(coords, 12, "LEFT")

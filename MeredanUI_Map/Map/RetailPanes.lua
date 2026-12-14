@@ -520,6 +520,44 @@ local function CreatePartySync(parent, area)
     return bar
 end
 
+-- Map buttons (Blizzard_WorldMap.lua, AddOverlayFrames) ----------------------------------------------
+-- Blizzard's own overlay templates on our canvas: floor dropdown, map filter (tracking options),
+-- zone timer, bounty board, activity tracker, threat. They talk to their parent like to the world
+-- map (GetMapID/SetMapID, callbacks), plus the few world map methods added here. Blizzard refreshes
+-- them on every map change (RefreshOverlayFrames) - so do we (canvas.RefreshOverlays). Left out:
+-- WorldMapActionButton (casts a spell from the map) and the nav bar / coords / side panel toggle,
+-- which mUI has itself.
+function ns.AttachRetailOverlays(canvas)
+    if not (WorldMapMixin and canvas) then return end
+    canvas.ShouldCombineMapAndQuestMenu = function() return false end
+    canvas.SetOverlayFrameLocation = WorldMapMixin.SetOverlayFrameLocation
+    canvas.SetNextMapForThreat = WorldMapMixin.SetNextMapForThreat
+    canvas.overlayFrames = {}
+    local function Add(template, kind, point, x, y)
+        local ok, frame = pcall(CreateFrame, kind, nil, canvas, template)
+        if not ok or not frame then return end
+        if point then frame:SetPoint(point, canvas, point, x, y) end
+        frame.relativeFrame = canvas
+        frame:SetFrameLevel(canvas:GetFrameLevel() + 8000) -- above every pin layer
+        canvas.overlayFrames[#canvas.overlayFrames + 1] = frame
+        return frame
+    end
+    local floor = Add("WorldMapFloorNavigationFrameTemplate", "DropdownButton", "TOPLEFT", 46, -10) -- right of mUI's pin button
+    if floor then floor:SetWidth(160) end
+    -- below the small map's enlarge/close bar
+    Add("WorldMapTrackingOptionsButtonTemplate", "DropdownButton", "TOPRIGHT", -8, -44)
+    Add("WorldMapBountyBoardTemplate", "Frame")
+    Add("WorldMapZoneTimerTemplate", "Frame", "BOTTOM", 0, 20)
+    Add("WorldMapThreatFrameTemplate", "Frame", "BOTTOMLEFT", 12, 40)
+    Add("WorldMapActivityTrackerTemplate", "Button", "BOTTOMLEFT", 12, 40)
+    function canvas.RefreshOverlays()
+        for _, frame in ipairs(canvas.overlayFrames) do
+            if frame.Refresh then pcall(frame.Refresh, frame) end
+            if frame.PostRefresh then pcall(frame.PostRefresh, frame) end
+        end
+    end
+end
+
 -- Tabs ---------------------------------------------------------------------------------------------
 
 -- window = the map window, parent = the quest log pane (hidden with the small map, so are the tabs),
