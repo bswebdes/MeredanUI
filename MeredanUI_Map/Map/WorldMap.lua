@@ -1782,6 +1782,18 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1644", function()
         local point = C_Map.GetUserWaypoint()
         Open(point and point.uiMapID)
     end
+    -- Gap check (Retail): every known way to Blizzard's map is redirected above. Should Blizzard's
+    -- world map still open, the path goes to the DevLog (call stack) and our map takes over.
+    if ns.IS_RETAIL and WorldMapFrame then
+        ns.HookScript(WorldMapFrame, "OnShow", "OnShow WorldMap.lua:GapCheck", function(frame)
+            if not Enabled() then return end
+            if DevLog then DevLog("Map", "Blizzard world map opened", debugstack(3, 6, 0)) end
+            if InCombatLockdown() then return end -- HideUIPanel may be refused for the panel in combat
+            local mapID = frame:GetMapID()
+            HideUIPanel(frame)
+            Open(mapID)
+        end)
+    end
 
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
         "QUEST_TURNED_IN", "SUPER_TRACKING_CHANGED", "UNIT_QUEST_LOG_CHANGED" }) do

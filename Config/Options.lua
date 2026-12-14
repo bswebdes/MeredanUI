@@ -218,11 +218,16 @@ local WINDOWS = {
 }
 local WINDOW_BY_KEY = {}
 for _, entry in ipairs(WINDOWS) do WINDOW_BY_KEY[entry[1]] = entry end
--- Retail only has these (all other windows and skins are built for Forever)
-local RETAIL_WINDOWS = { delvesSkin = true }
+-- Retail has these ("retail" = only there, "both" = both games); all other windows and skins are
+-- built for Forever
+local RETAIL_WINDOWS = { delvesSkin = "retail", mapWindow = "both" }
 local function ForThisGame(key)
-    if ns.IS_RETAIL then return RETAIL_WINDOWS[key] == true end
-    return not RETAIL_WINDOWS[key]
+    if ns.IS_RETAIL then return RETAIL_WINDOWS[key] ~= nil end
+    return RETAIL_WINDOWS[key] ~= "retail"
+end
+-- Retail: some map addons only work on Blizzard's world map - the switch is the way back to it
+if ns.IS_RETAIL and WINDOW_BY_KEY.mapWindow then
+    WINDOW_BY_KEY.mapWindow[3] = "World map with Blizzard's markers, quest log, events and legend. Turn it off to use Blizzard's map, for example for map addons that only work there."
 end
 -- mUI's own windows (own logic, Blizzard's window is replaced): Modules page. Pure looks for
 -- Blizzard's windows (functions stay Blizzard's): Skins page. (Benny 05.12.2026: the map is a module)
