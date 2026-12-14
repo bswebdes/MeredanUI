@@ -446,6 +446,8 @@ local function Percent(link, mode)
 end
 
 function ns.ForeverUpgradePercent(link) return Percent(link) end
+-- gain once the player reaches the item's required level (auction house results)
+function ns.ForeverUpgradePercentLater(link) return Percent(link, "later") end
 
 -- Weapon the class could use after learning its skill: skill name, then percent (or main, off).
 -- Only for the tooltip - never a bag arrow.
