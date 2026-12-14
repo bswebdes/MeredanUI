@@ -815,7 +815,6 @@ function AH.RefreshResults()
     end)
     local count = #results
     buy.empty:SetShown(count == 0)
-    buy.more:SetShown(count > 0 and not C_AuctionHouse.HasFullBrowseResults())
     if shopping and count == 0 then
         buy.empty:SetText(L["This list is empty. Right-click an item in the results: Add to list."])
     else
@@ -1224,15 +1223,15 @@ local function CreateBuyView(view)
     buy.list = AH.List(area, ResultColumns(), true, true)
     buy.list.header:SetPoint("TOPLEFT")
     buy.list.header:SetPoint("TOPRIGHT", -16, 0)
-    buy.list.area:SetPoint("BOTTOMRIGHT", -16, 30)
+    buy.list.area:SetPoint("BOTTOMRIGHT", -16, 0)
+    buy.list.onNearEnd = function() -- like Blizzard: the next part of the results loads while scrolling
+        if buy.mode == "browse" and not C_AuctionHouse.HasFullBrowseResults() then C_AuctionHouse.RequestMoreBrowseResults() end
+    end
     buy.empty = UI.Text(area, 13, "CENTER", UI.MUTED)
     buy.empty:SetPoint("TOP", 0, -80)
     buy.empty:SetWidth(460)
     buy.empty:SetWordWrap(true)
     buy.empty:SetText(L["Search for something or pick a category. Right-click adds favorites – they show up right away when you open the auction house."])
-    buy.more = UI.Button(area, L["Load more"], function() C_AuctionHouse.RequestMoreBrowseResults() end, 140)
-    buy.more:SetHeight(26)
-    buy.more:SetPoint("BOTTOM", 0, 0)
 
     -- single item
     local itemFrame = CreateFrame("Frame", nil, view)
