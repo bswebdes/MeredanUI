@@ -170,6 +170,9 @@ function AH.ResultLink(itemKey, info)
     local baseName, baseLink = C_Item.GetItemInfo(itemKey.itemID)
     if not (info and info.itemName and baseName) then return nil, (itemKey.itemSuffix or 0) ~= 0 end
     if info.itemName == baseName and (itemKey.itemSuffix or 0) == 0 then return baseLink, false end
+    -- Blizzard's own result tooltip: a real link of one auction of this key (random stats included)
+    local sample = C_AuctionHouse.GetItemKeySampleLink and C_AuctionHouse.GetItemKeySampleLink(itemKey)
+    if sample then return sample, true end
     local seen = SeenLinks()[itemKey.itemID]
     if seen and seen[info.itemName] then return seen[info.itemName], true end
     if (itemKey.itemSuffix or 0) ~= 0 then
