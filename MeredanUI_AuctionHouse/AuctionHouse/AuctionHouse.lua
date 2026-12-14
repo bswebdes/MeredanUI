@@ -145,16 +145,7 @@ end
 local function SeenLinks() return AH.ScopeTable("ahLinks") end
 
 -- Remember links of random-stat gear only: plain items get their link from the item ID
-local loggedLinks = 0
 function AH.RememberLink(link)
-    if DevLog and type(link) == "string" and loggedLinks < 30 and LinkName(link) then
-        local id = C_Item.GetItemInfoInstant(link)
-        local base = id and C_Item.GetItemInfo(id)
-        if base and LinkName(link) ~= base then -- name differs from the base item: random stats
-            loggedLinks = loggedLinks + 1
-            DevLog("AH", "random link", SuffixOf(link), (link:gsub("|", "||")))
-        end
-    end
     if type(link) ~= "string" or SuffixOf(link) == 0 then return end
     local itemID = C_Item.GetItemInfoInstant(link)
     local name = LinkName(link)
@@ -773,11 +764,6 @@ function AH.RefreshResults()
         row.OnHover = function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             local link, randomStats = AH.ResultLink(result.itemKey, info)
-            if DevLog then
-                local key = result.itemKey
-                DevLog("AH", "hover", key.itemID, key.itemSuffix, key.itemLevel, info and info.itemName,
-                    tostring(randomStats), link and (link:gsub("|", "||")) or "no link")
-            end
             if link and randomStats then
                 GameTooltip:SetHyperlink(link)
             else
