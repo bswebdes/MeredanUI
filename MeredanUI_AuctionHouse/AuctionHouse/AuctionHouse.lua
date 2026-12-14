@@ -144,9 +144,17 @@ end
 
 local function SeenLinks() return AH.ScopeTable("ahLinks") end
 
+-- Bonus IDs in a link (item:id:enchant:gem1-4:suffix:unique:level:spec:modifiers:context:numBonus).
+-- Forever keeps the random stats there ("of the Whale" = item:9747::::::::31:1491:::1:12719),
+-- not in the suffix field.
+local function BonusCount(link)
+    local fields = { strsplit(":", link:match("item:[^|]+") or "") }
+    return tonumber(fields[14]) or 0
+end
+
 -- Remember links of random-stat gear only: plain items get their link from the item ID
 function AH.RememberLink(link)
-    if type(link) ~= "string" or SuffixOf(link) == 0 then return end
+    if type(link) ~= "string" or (SuffixOf(link) == 0 and BonusCount(link) == 0) then return end
     local itemID = C_Item.GetItemInfoInstant(link)
     local name = LinkName(link)
     if not (itemID and name) then return end
