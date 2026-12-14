@@ -100,6 +100,28 @@ function AH.MoneyInput(parent, onChange)
     return frame
 end
 
+-- Tab moves on to the next visible field, Shift-Tab back (WoW has no automatic tab order; Blizzard
+-- wires each form). Money inputs count as their gold, silver and copper boxes.
+function AH.TabChain(...)
+    local list = {}
+    for _, field in ipairs({ ... }) do
+        if field.boxes then
+            for _, box in ipairs(field.boxes) do list[#list + 1] = box end
+        else
+            list[#list + 1] = field
+        end
+    end
+    for i, box in ipairs(list) do
+        ns.SetScript(box, "OnTabPressed", "OnTabPressed AuctionHouse.lua:chain", function()
+            local step, j = IsShiftKeyDown() and -1 or 1, i
+            for _ = 1, #list - 1 do
+                j = (j - 1 + step) % #list + 1
+                if list[j]:IsVisible() then list[j]:SetFocus() return end
+            end
+        end)
+    end
+end
+
 -- Which auction house the data belongs to. Forever has no classic realms: one AH per ruleset
 -- (the technical realm name, e.g. "CAMWOW EU5 Realm 10 RP") and faction.
 function AH.Scope()
@@ -1362,6 +1384,7 @@ local function CreateBuyView(view)
     buy.search:SetFont(ns.STYLE.font, ns.FontPx(13), "")
     buy.search:SetPoint("LEFT", favButton, "RIGHT", 6, 0)
     buy.search:SetPoint("RIGHT", levelLabel, "LEFT", -10, 0)
+    AH.TabChain(buy.search, minLevel, maxLevel)
     ns.SetScript(buy.search, "OnEnterPressed", "OnEnterPressed AuctionHouse.lua:1111", function() SubmitSearch() end)
     local hint = UI.Text(buy.search, 13, "LEFT", { 0.47, 0.46, 0.43 })
     hint:SetPoint("LEFT", 10, 0)

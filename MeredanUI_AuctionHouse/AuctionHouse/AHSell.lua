@@ -720,6 +720,7 @@ function AH.CreateSellView(view)
     sell.post:SetHeight(32)
     sell.post:SetPoint("BOTTOM", 0, 16)
     sell.post:SetMotionScriptsWhileDisabled(true)
+    AH.TabChain(sell.quantity, sell.price, sell.bid)
 
     SelectDuration(ns.db.ahDuration or 2)
 end
