@@ -1361,6 +1361,14 @@ local PAGES = {
                     function() return ns.db.fishingDoubleClick == true end, Setter("fishingDoubleClick"),
                     { help = L["Double right-click in the world casts Fishing while a pole is equipped (out of combat)."] })
             end
+            if ns.IS_FOREVER and ns.ModuleLoaded("Extras") then -- Core/Comfort.lua
+                page:AddHeader(L["Riding"])
+                -- the game's own item name (client language); English until the item data is loaded
+                local carrot = C_Item.GetItemNameByID and C_Item.GetItemNameByID(11122) or "Carrot on a Stick"
+                local carrotHelp = Help(L["Puts it on when you mount and your trinket back when you get off. In combat only after the fight."])
+                carrotHelp.tier = "comfort" -- the label carries the item name, so TIERS can't match it
+                page:AddCheckbox(L["%s while mounted"]:format(carrot), Getter("carrotOnMount"), Setter("carrotOnMount"), carrotHelp)
+            end
             -- Restock at vendors (Forever only: ammo and reagents only exist there)
             if ns.IS_FOREVER then
                 page:AddHeader(L["Restock at merchants"])
