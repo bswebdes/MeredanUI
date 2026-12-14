@@ -332,6 +332,194 @@ local function CreateLegend(pane, canvas)
     ns.HookScript(pane, "OnShow", "OnShow RetailPanes.lua:Legend", Build)
 end
 
+-- Quest log extras (used by Map/WorldMap.lua) -------------------------------------------------------
+
+-- Quest type like Blizzard's quest icons; nil = normal quest (WorldMap keeps its difficulty colour)
+local KIND
+function ns.RetailQuestKind(questID)
+    local C = Enum.QuestClassification
+    if not (C and C_QuestInfoSystem and C_QuestInfoSystem.GetQuestClassification) then return end
+    KIND = KIND or {
+        [C.Campaign] = { sign = "!", color = { 0.94, 0.78, 0.36 } },
+        [C.Important] = { sign = "!", color = { 0.79, 0.55, 0.88 } },
+        [C.Legendary] = { sign = "!", color = { 1, 0.5, 0 } },
+        [C.Meta] = { sign = "!", color = { 0.44, 0.72, 0.88 } },
+        [C.Recurring] = { sign = "!", color = { 0.44, 0.72, 0.88 } },
+        [C.Calling] = { sign = "!", color = { 0.44, 0.72, 0.88 } },
+    }
+    return KIND[C_QuestInfoSystem.GetQuestClassification(questID)]
+end
+
+local function CampaignProgress(campaignID)
+    local campaign = CampaignCache and CampaignCache:Get(campaignID)
+    if not campaign then return end
+    local total = campaign:GetChapterCount()
+    local done = campaign:GetCompletedChapterCount()
+    local current = campaign:GetCurrentChapterID()
+    local chapter = current and C_CampaignInfo.GetCampaignChapterInfo(current)
+    return campaign, done, total, chapter and chapter.name
+end
+
+-- Campaign header card in the quest log: name, chapter x/y with a bar, current chapter, "Story"
+local cards, usedCards = {}, 0
+function ns.CampaignHeader(parent, campaignID, onClick)
+    local UI = ns.UI
+    usedCards = usedCards + 1
+    local card = cards[usedCards]
+    if not card then
+        card = CreateFrame("Button", nil, parent)
+        card:SetHeight(64)
+        UI.Card(card)
+        card.name = UI.Heading(card, 14, "LEFT")
+        card.name:SetPoint("TOPLEFT", 10, -8)
+        card.name:SetTextColor(0.94, 0.84, 0.55)
+        card.count = UI.Text(card, 12, "RIGHT", { 0.79, 0.72, 0.54 })
+        card.count:SetPoint("TOPRIGHT", -10, -10)
+        card.bar = CreateFrame("StatusBar", nil, card)
+        card.bar:SetPoint("TOPLEFT", 10, -30)
+        card.bar:SetPoint("TOPRIGHT", -10, -30)
+        card.bar:SetHeight(5)
+        card.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+        card.bar:SetStatusBarColor(0.85, 0.7, 0.36)
+        local back = card.bar:CreateTexture(nil, "BACKGROUND")
+        back:SetAllPoints()
+        back:SetColorTexture(0.055, 0.043, 0.024, 1)
+        card.chapter = UI.Text(card, 12, "LEFT", UI.MUTED)
+        card.chapter:SetPoint("TOPLEFT", 10, -42)
+        card.chapter:SetPoint("RIGHT", -70, 0)
+        card.chapter:SetWordWrap(false)
+        card.story = CreateFrame("Button", nil, card)
+        card.story:SetSize(56, 18)
+        card.story:SetPoint("BOTTOMRIGHT", -8, 6)
+        card.story.text = UI.Text(card.story, 12, "RIGHT", UI.ACCENT)
+        card.story.text:SetPoint("RIGHT")
+        card.story.text:SetText(L["Story"] .. " ›")
+        ns.SetScript(card.story, "OnClick", "OnClick RetailPanes.lua:Story", function(self)
+            if ns.ShowCampaignStory then ns.ShowCampaignStory(self:GetParent().campaignID) end
+        end)
+        cards[usedCards] = card
+    end
+    card:SetParent(parent)
+    card.campaignID = campaignID
+    local campaign, done, total, chapterName = CampaignProgress(campaignID)
+    card.name:SetText(campaign and campaign.name or "")
+    card.count:SetText(total and total > 0 and L["Chapter %d/%d"]:format(math.min(done + 1, total), total) or "")
+    card.bar:SetMinMaxValues(0, math.max(total or 1, 1))
+    card.bar:SetValue(done or 0)
+    card.chapter:SetText(chapterName or "")
+    ns.SetScript(card, "OnClick", "OnClick RetailPanes.lua:Campaign", onClick)
+    return card
+end
+function ns.CampaignHeaderDone()
+    for i = usedCards + 1, #cards do cards[i]:Hide() end
+    usedCards = 0
+end
+
+-- Story page of a campaign (Blizzard: CampaignOverview): chapters with done / current / later
+local function CreateStory(pane, onBack)
+    local UI = ns.UI
+    local story = {}
+    local back = UI.Button(pane, "‹ " .. (BACK or L["Back"]), onBack, 90)
+    back:SetHeight(26)
+    back:SetPoint("TOPLEFT")
+    story.title = UI.Heading(pane, 17, "LEFT")
+    story.title:SetPoint("TOPLEFT", back, "BOTTOMLEFT", 2, -14)
+    story.title:SetPoint("RIGHT", -8, 0)
+    story.title:SetTextColor(0.94, 0.84, 0.55)
+    story.bar = CreateFrame("StatusBar", nil, pane)
+    story.bar:SetPoint("TOPLEFT", story.title, "BOTTOMLEFT", 0, -8)
+    story.bar:SetPoint("RIGHT", -8, 0)
+    story.bar:SetHeight(5)
+    story.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+    story.bar:SetStatusBarColor(0.85, 0.7, 0.36)
+    local barBack = story.bar:CreateTexture(nil, "BACKGROUND")
+    barBack:SetAllPoints()
+    barBack:SetColorTexture(0.055, 0.043, 0.024, 1)
+    story.count = UI.Text(pane, 12, "LEFT", UI.MUTED)
+    story.count:SetPoint("TOPLEFT", story.bar, "BOTTOMLEFT", 0, -6)
+    story.desc = UI.Text(pane, 13, "LEFT", { 0.79, 0.78, 0.75 })
+    story.desc:SetPoint("TOPLEFT", story.count, "BOTTOMLEFT", 0, -10)
+    story.desc:SetPoint("RIGHT", -8, 0)
+    story.desc:SetSpacing(2)
+    story.lines = {}
+    function story.Show(campaignID)
+        local campaign, done, total = CampaignProgress(campaignID)
+        if not campaign then return end
+        story.title:SetText(campaign.name or "")
+        story.bar:SetMinMaxValues(0, math.max(total, 1))
+        story.bar:SetValue(done)
+        story.count:SetText(L["%d of %d chapters"]:format(done, total))
+        story.desc:SetText(campaign.description or "")
+        local current = campaign:GetCurrentChapterID()
+        local prev = story.desc
+        for i, chapterID in ipairs(campaign.chapterIDs or {}) do
+            local line = story.lines[i]
+            if not line then
+                line = CreateFrame("Frame", nil, pane)
+                line:SetHeight(22)
+                line.mark = UI.Icon(line, "Check", 12, UI.ACCENT)
+                line.mark:SetPoint("LEFT", 2, 0)
+                line.text = UI.Text(line, 13, "LEFT")
+                line.text:SetPoint("LEFT", 22, 0)
+                line.text:SetPoint("RIGHT")
+                line.text:SetWordWrap(false)
+                story.lines[i] = line
+            end
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", i == 1 and 0 or 0, i == 1 and -12 or 0)
+            line:SetPoint("RIGHT", pane, "RIGHT", -8, 0)
+            local info = C_CampaignInfo.GetCampaignChapterInfo(chapterID)
+            local isDone = CampaignChapterCache and CampaignChapterCache:Get(chapterID):IsComplete()
+            local isNow = chapterID == current
+            line.text:SetText(info and info.name or "")
+            line.mark:SetShown(isDone and true or false)
+            line.text:SetTextColor(unpack(isDone and UI.ACCENT or isNow and { 0.94, 0.84, 0.55 } or UI.MUTED))
+            line:Show()
+            prev = line
+        end
+        for i = #(campaign.chapterIDs or {}) + 1, #story.lines do story.lines[i]:Hide() end
+    end
+    return story
+end
+
+-- Party Sync (Blizzard: QuestSessionManagement), only in a group
+local function CreatePartySync(parent, area)
+    local UI = ns.UI
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(30)
+    bar:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT")
+    bar:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT")
+    UI.Card(bar)
+    local icon = UI.Icon(bar, "Friends", 14, UI.ACCENT)
+    icon:SetPoint("LEFT", 8, 0)
+    local label = UI.Text(bar, 12, "LEFT", UI.TEXT)
+    label:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+    label:SetText(QUEST_SESSION_FRAME_TITLE or L["Party Sync"])
+    local button = UI.Button(bar, "", function()
+        if not C_QuestSession then return end
+        if C_QuestSession.Exists() then
+            if C_QuestSession.CanStop() then C_QuestSession.RequestSessionStop() end
+        elseif C_QuestSession.CanStart() then
+            C_QuestSession.RequestSessionStart()
+        end
+    end, 80)
+    button:SetHeight(22)
+    button:SetPoint("RIGHT", -4, 0)
+    function bar.Update()
+        local show = IsInGroup() and C_QuestSession ~= nil
+        bar:SetShown(show)
+        if not show then return end
+        local running = C_QuestSession.Exists()
+        button:SetText(running and (STOP or L["Stop"]) or (START or L["Start"]))
+        button:SetEnabled(running and C_QuestSession.CanStop() or (not running and C_QuestSession.CanStart()))
+    end
+    for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "QUEST_SESSION_CREATED", "QUEST_SESSION_DESTROYED",
+        "QUEST_SESSION_JOINED", "QUEST_SESSION_LEFT" }) do
+        ns:On(event, "RetailPanes.lua:PartySync", function() if bar:IsVisible() or IsInGroup() then bar.Update() end end)
+    end
+    return bar
+end
+
 -- Tabs ---------------------------------------------------------------------------------------------
 
 -- window = the map window, parent = the quest log pane (hidden with the small map, so are the tabs),
@@ -349,14 +537,26 @@ function ns.AttachRetailTabs(window, parent, area, questWidgets, canvas)
     end
     panes.events = MakePane()
     panes.legend = MakePane()
+    panes.story = MakePane()
     CreateEvents(panes.events)
     CreateLegend(panes.legend, canvas)
+    local logList = questWidgets[#questWidgets]
+    local sync = CreatePartySync(parent, area)
+    -- the quest list ends above the Party Sync bar while that shows
+    local function FitList()
+        logList:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -8, sync:IsShown() and 36 or 0)
+    end
+    ns.HookScript(sync, "OnShow", "OnShow RetailPanes.lua:Sync", FitList)
+    ns.HookScript(sync, "OnHide", "OnHide RetailPanes.lua:Sync", FitList)
 
+    local story
     local function Select(key)
         current = key
         for _, w in ipairs(questWidgets) do w:SetShown(key == "quests") end
         panes.events:SetShown(key == "events")
         panes.legend:SetShown(key == "legend")
+        panes.story:Hide()
+        if key == "quests" then sync.Update() else sync:Hide() end
         for _, b in ipairs(buttons) do
             local on = b.def.key == key
             for _, e in ipairs(b.active) do e:SetShown(on) end
@@ -408,6 +608,14 @@ function ns.AttachRetailTabs(window, parent, area, questWidgets, canvas)
     window.extraRight = TAB_STEP
     ns.HookScript(window, "OnShow", "OnShow RetailPanes.lua:Tabs", function() Layout() Select(current) end)
     window.SelectTab = Select
+    story = CreateStory(panes.story, function() Select("quests") end)
+    -- "Story" on a campaign card: the story page takes the quest log's place (Quests tab stays active)
+    function ns.ShowCampaignStory(campaignID)
+        for _, w in ipairs(questWidgets) do w:Hide() end
+        sync:Hide()
+        panes.story:Show()
+        story.Show(campaignID)
+    end
     window.SetTabsShown = function(on) for _, b in ipairs(buttons) do b:SetShown(on and (not b.def.available or b.def.available())) end end
     Layout()
     Select("quests")

@@ -697,6 +697,18 @@ local function FillActions(row, anchor, questID)
             QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(questActions.questID))
         end)
         questActions.share:SetPoint("RIGHT", questActions.abandon, "LEFT", -6, 0)
+        if ns.IS_RETAIL then
+            -- like Blizzard's path button on the quest details page: the map shows the next waypoint
+            questActions.way = ActionButton(questActions, "Navigation", { 1, 0.82, 0 }, QUEST_WAYPOINT_ROUTE or L["Show the way"], function()
+                local id = questActions.questID
+                C_SuperTrack.SetSuperTrackedQuestID(id)
+                local mapID = C_QuestLog.GetNextWaypoint and C_QuestLog.GetNextWaypoint(id)
+                if mapID and mapID > 0 then canvas:SetMapID(mapID) end
+                EventRegistry:TriggerEvent("MapCanvas.PingQuestID", id)
+            end)
+            questActions.way:SetPoint("RIGHT", questActions.share, "LEFT", -6, 0)
+            questActions:SetWidth(78)
+        end
     end
     questActions.questID = questID
     questActions:SetParent(row)
@@ -751,6 +763,21 @@ local function Row(i)
     row.track:SetPoint("TOPRIGHT", -6, -8)
     UI.CheckBg(row.track)
     row.tick = UI.CheckFill(row.track) -- filled box when on, like the settings
+    if ns.IS_RETAIL then
+        -- done on another character of the account (Blizzard: AccountCompletedNotice)
+        row.account = CreateFrame("Frame", nil, row)
+        row.account:SetSize(16, 16)
+        row.account:SetPoint("RIGHT", row.track, "LEFT", -6, 0)
+        UI.Icon(row.account, "Check", 12, UI.ACCENT):SetPoint("CENTER")
+        row.account:EnableMouse(true)
+        ns.SetScript(row.account, "OnEnter", "OnEnter WorldMap.lua:Account", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(ACCOUNT_COMPLETED_QUEST_NOTICE or L["Already done on your account"], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        ns.SetScript(row.account, "OnLeave", "OnLeave WorldMap.lua:Account", function() GameTooltip:Hide() end)
+        row.title:SetPoint("RIGHT", -46, 0)
+    end
     ns.SetScript(row.track, "OnClick", "OnClick WorldMap.lua:721", function()
         if C_QuestLog.GetQuestWatchType(row.questID) then C_QuestLog.RemoveQuestWatch(row.questID) else C_QuestLog.AddQuestWatch(row.questID) end
     end)
@@ -882,7 +909,18 @@ local function LayoutLog()
     for _, info in ipairs(entries) do
         if info.isHeader then
             zone, zoneKey = info.title, info.title
-            if query == "" and zone ~= "" then
+            if query == "" and zone ~= "" and ns.IS_RETAIL and info.campaignID and info.campaignID > 0 and ns.CampaignHeader then
+                -- Retail campaign: card with chapter progress and "Story" (Map/RetailPanes.lua)
+                local card = ns.CampaignHeader(logList.child, info.campaignID, function()
+                    collapsedZones[zoneKey] = not collapsedZones[zoneKey] or nil
+                    window.RefreshLog()
+                end)
+                card:ClearAllPoints()
+                card:SetPoint("TOPLEFT", 0, -y - (y > 0 and 6 or 0))
+                card:SetWidth(width)
+                card:Show()
+                y = y + card:GetHeight() + (y > 0 and 6 or 0) + ROW_GAP
+            elseif query == "" and zone ~= "" then
                 h = h + 1
                 local header = Header(h)
                 header.key = zoneKey
@@ -906,6 +944,16 @@ local function LayoutLog()
                 row.ready:SetShown(complete)
                 -- sign and level like the tracker (difficulty color, "+" for elite)
                 row.sign:SetTextColor(unpack(complete and { 1, 0.82, 0 } or { color.r, color.g, color.b }))
+                if ns.IS_RETAIL then
+                    -- Retail quest types like Blizzard's icons: campaign, important, meta, recurring, legendary
+                    local kind = not complete and ns.RetailQuestKind and ns.RetailQuestKind(info.questID)
+                    if kind then
+                        row.sign:SetText(kind.sign)
+                        row.sign:SetTextColor(unpack(kind.color))
+                    end
+                    local onAccount = C_QuestLog.IsQuestFlaggedCompletedOnAccount and C_QuestLog.IsQuestFlaggedCompletedOnAccount(info.questID)
+                    row.account:SetShown(onAccount and true or false)
+                end
                 row.title:SetText(ns.QuestLevelText(info, color) .. (info.title or ""))
                 row.title:SetTextColor(color.r, color.g, color.b)
                 if info.questID == superTracked then row.title:SetTextColor(1, 1, 1) end
@@ -950,6 +998,7 @@ local function LayoutLog()
     if questActions and not anyExpanded then questActions:Hide() end
     for i = r + 1, #rows do rows[i]:Hide() end
     for i = h + 1, #headers do headers[i]:Hide() end
+    if ns.CampaignHeaderDone then ns.CampaignHeaderDone() end -- hides cards not used this pass
     logList:SetContentHeight(y)
     if targetY then logList:ScrollTo(targetY - 6) end
     scrollToQuest = nil
