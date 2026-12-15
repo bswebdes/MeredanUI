@@ -309,6 +309,7 @@ L["Drag them into your own order."] = "Arrástralas en tu propio orden."
 L["Drag a category by its handle"] = "Arrastra una categoría por su asa"
 L["Lock in place"] = "Fijar en su sitio"
 L["Keeps its place, also when other categories come and go."] = "Mantiene su sitio aunque otras categorías aparezcan o desaparezcan."
+L["Back to the default order. Locked categories stay where they are."] = "Vuelve al orden predeterminado. Las categorías fijadas se quedan donde están."
 L["Remove from category"] = "Quitar de la categoría"
 -- What's new v0.6
 L["Macro templates"] = "Plantillas de macro"
