@@ -771,13 +771,15 @@ end
 
 ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
     SaveMoney()
-    bar = CreateFrame("Frame", "MeredanUIInfoBar", UIParent)
-    bar:SetSize(ns.ExtraBarWidth(), ns.Snap(HEIGHT))
-    bar:SetFrameStrata("LOW")
+    -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
+    -- there is a bar, the loop below would then add a second one (BUG-008)
     for _, field in ipairs(ns.pluginInfoFields or {}) do
         if not fieldByKey[field.key] then AddField(field) end
     end
     ScanBrokers()
+    bar = CreateFrame("Frame", "MeredanUIInfoBar", UIParent)
+    bar:SetSize(ns.ExtraBarWidth(), ns.Snap(HEIGHT))
+    bar:SetFrameStrata("LOW")
     for _, field in ipairs(FIELDS) do cells[#cells + 1] = CreateCell(field) end
 
     -- Bottom center, intentionally without the 25 px margin
@@ -788,11 +790,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:791", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:793", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:795", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:797", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -801,5 +803,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:804", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:806", function() Refresh() end)
 end
