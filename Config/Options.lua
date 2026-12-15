@@ -2059,7 +2059,7 @@ if ns.IS_FOREVER then
     local index = #PAGES + 1
     for i, entry in ipairs(PAGES) do if entry.key == "minimap" then index = i + 1 end end
     table.insert(PAGES, index, {
-        key = "quests", label = L["Quests"], module = "Quests",
+        key = "quests", label = L["Quests"], module = "Quests", new = "0.9.16", -- tracker position
         build = function(page)
             page:AddTitle(L["Quests"], L["The quest tracker at the screen edge."])
             page:AddHeader(L["Quest tracker"])
