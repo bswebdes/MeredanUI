@@ -1642,7 +1642,10 @@ local PAGES = {
                 page:AddCheckbox(L["Second window"], On("damageMeterSecond"), Setter("damageMeterSecond", function()
                     if ns.RelayoutDamageMeter then ns.RelayoutDamageMeter() end
                 end))
-                LockForOther(page, "damageMeter", secondRow, secondRow)
+                page:AddCheckbox(L["Hide while solo"], Getter("damageMeterSolo"), Setter("damageMeterSolo", function()
+                    if ns.UpdateDamageMeterShown then ns.UpdateDamageMeterShown() end
+                end), { help = L["Shows up again as soon as you join a group."], new = "0.9.16" })
+                LockForOther(page, "damageMeter", secondRow, secondRow + 1)
             end -- Combat module
             if not ns.IS_FOREVER then -- Forever has no Mythic+
                 page:AddHeader(L["Mythic+"])
@@ -2220,7 +2223,7 @@ local TIERS = {
     character = { comfort = { "Item levels on the equipment slots", "Mark items for empty slots", "Count missing enchants" } },
     loot = { comfort = { "Fast loot" } },
     professions = { comfort = { "Status, sources and profit" }, complete = { "Crafting queue" } },
-    dungeons = { comfort = { "mUI damage meter", "Hide out of combat" }, complete = { "Second window" } },
+    dungeons = { comfort = { "mUI damage meter", "Hide out of combat" }, complete = { "Second window", "Hide while solo" } },
 }
 -- pages with rows in Comfort/Complete (and grids/blocks that pass a tier): they get the view switch
 local function TierLabels(key)
