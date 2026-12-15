@@ -1222,7 +1222,7 @@ local function UpdateQueue(profession)
         local isOpen = step.skill == openSkill
         local info = isOpen and C_TradeSkillUI.GetRecipeInfo(step.id) or nil
         local outputID = ns.Craft.Output(step.id)
-        local name = info and info.name or (outputID and C_Item.GetItemNameByID(outputID)) or ""
+        local name = info and info.name or (outputID and KnownName(outputID)) or ""
         local craftable = isOpen and Has("GetCraftableCount") and C_TradeSkillUI.GetCraftableCount(step.id) or 0
         local canNow = step.ready and craftable > 0 and info and not info.disabled
         local elsewhere = step.ready and not isOpen and #step.missing == 0 and ProfessionOf(step.skill)
