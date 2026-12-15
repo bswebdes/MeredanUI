@@ -1100,8 +1100,11 @@ function Layout()
     local items, empties, free, special = Collect()
     local width, height = LayoutCategories(items, empties, special)
     ns.HideUnplacedBagButtons(buttons)
+    -- arranging: the window shrinks to the blocks; the faded item buttons below are cut off
+    -- (clipping also stops their mouse input), so nothing invisible stays clickable
+    content:SetClipsChildren(arranging)
     if arranging then
-        height = math.max(height, ArrangeLayout(width))
+        height = ArrangeLayout(width)
         arrangeLayer:SetSize(width, height)
     end
 
