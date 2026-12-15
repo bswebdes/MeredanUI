@@ -308,6 +308,8 @@ L["Arrange categories"] = "Kategorien anordnen"
 L["Arrange categories…"] = "Kategorien anordnen …"
 L["Drag them into your own order."] = "Zieh sie in deine eigene Reihenfolge."
 L["Drag a category by its handle"] = "Zieh eine Kategorie am Griff"
+L["Lock in place"] = "Fest an diesem Platz"
+L["Keeps its place, also when other categories come and go."] = "Behält seinen Platz, auch wenn andere Kategorien kommen und gehen."
 L["Remove from category"] = "Aus Kategorie entfernen"
 -- What's new v0.6
 L["Macro templates"] = "Makro-Vorlagen"
