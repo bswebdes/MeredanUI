@@ -1,5 +1,17 @@
 # MeredanUI Changelog
 
+## v0.9.16
+- Quests: the quest tracker can sit on the left, right below the damage meter, with the quest items to the right of it. Settings > Quests > Position
+- Quests: on the left the tracker moves up when the damage meter is off, and toasts stay next to it
+- Info bar: can sit at the top of the screen. Settings > Minimap & info bar > Position
+- Info bar: never gets wider than the screen, long fields of other addons get shortened and show the full text in the tooltip
+- Info bar: click the spec field to switch your spec (dual spec in Forever, spec menu in Retail)
+- Damage meter: option to hide it while you play solo, it shows up again as soon as you join a group
+- Settings: NEW shows again on pages that got new settings since you last opened them
+- Changelog: hotfix versions are marked as such
+- Fixed: fields from other addons showed up twice in the info bar
+- Fixed: reagent names in the professions window stayed empty until you clicked the recipe again
+
 ## v0.9.15
 - Auction house: results show upgrades for your character. An arrow with the gain in percent, blue when it becomes an upgrade at a higher level, or "Empty slot"
 - Auction house: sort the results by clicking the column headers (name, level, price or upgrade)

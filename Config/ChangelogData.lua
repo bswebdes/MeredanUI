@@ -2,6 +2,18 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.16", items = {
+        "Quests: the quest tracker can sit on the left, right below the damage meter, with the quest items to the right of it. Settings > Quests > Position",
+        "Quests: on the left the tracker moves up when the damage meter is off, and toasts stay next to it",
+        "Info bar: can sit at the top of the screen. Settings > Minimap & info bar > Position",
+        "Info bar: never gets wider than the screen, long fields of other addons get shortened and show the full text in the tooltip",
+        "Info bar: click the spec field to switch your spec (dual spec in Forever, spec menu in Retail)",
+        "Damage meter: option to hide it while you play solo, it shows up again as soon as you join a group",
+        "Settings: NEW shows again on pages that got new settings since you last opened them",
+        "Changelog: hotfix versions are marked as such",
+        "Fixed: fields from other addons showed up twice in the info bar",
+        "Fixed: reagent names in the professions window stayed empty until you clicked the recipe again",
+    } },
     { version = "v0.9.15", items = {
         "Auction house: results show upgrades for your character. An arrow with the gain in percent, blue when it becomes an upgrade at a higher level, or \"Empty slot\"",
         "Auction house: sort the results by clicking the column headers (name, level, price or upgrade)",
@@ -56,13 +68,5 @@ ns.CHANGELOG = {
     { version = "v0.9.11", items = {
         "Quest tracker: with a RestedXP guide, quests with a time limit stay on top of the Guide tab as a short line with their name and the time left",
         "Fixed: a whisper tab could show another player's lines after a reload, or the name of a closed whisper tab. Whisper tabs no longer keep their lines over a reload, they stay in General",
-    } },
-    { version = "v0.9.10", items = {
-        "Item and button frames catch the light like the window frames: lit at the top, darker at the bottom. This covers action bars, bags, character, mail, merchant, loot, toasts and more",
-        "Bags: items that start a quest show only the \"!\" on mUI's gold border, without a second yellow frame",
-        "Fonts: the heading font has Cyrillic letters, so Russian names no longer show as boxes",
-        "Dungeon maps: Excavation Site: Wetlands has a soft outline and boss pins with portraits for Saltspine, Shadetooth and the Relic Guardian. Highland Horror is no longer listed, he stands outside in the zone",
-        "Chat: spells with a rank (e.g. Thunder Clap) shift-clicked into chat arrive as links again. The game sent them with the rank in the name, which the server turned into plain text",
-        "Fixed: a stance or form on an action bar started auto attack",
     } },
 }
