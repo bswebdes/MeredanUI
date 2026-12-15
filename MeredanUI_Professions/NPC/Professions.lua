@@ -327,7 +327,7 @@ local function Recipes()
 end
 
 -- Item name, or nil while the client doesn't know the item yet. GetItemNameByID alone never asks the
--- server: request it, GET_ITEM_INFO_RECEIVED then refreshes the window (BUG-004, a reagent without
+-- server: request it, ITEM_DATA_LOAD_RESULT then refreshes the window (BUG-004, a reagent without
 -- a name until the recipe was clicked again).
 local function KnownName(itemID)
     local name = C_Item.GetItemNameByID(itemID)
@@ -2545,19 +2545,23 @@ ns:On("PLAYER_LOGIN", "Professions.lua:2474", function()
         "SKILL_LINES_CHANGED", "UPDATE_TRADESKILL_CAST_STOPPED" }) do
         ns:On(event, "Professions.lua:2546", function() if window:IsShown() then Refresh() end end)
     end
-    -- item data arrives in bursts (dozens per second in cities): one refresh once it settles
+    -- item data arrives in bursts (dozens per second in cities): one refresh once it settles.
+    -- RequestLoadItemDataByID (KnownName) answers with ITEM_DATA_LOAD_RESULT, not GET_ITEM_INFO_RECEIVED -
+    -- listening to the latter only left reagent names empty (BUG-004 again)
     local itemInfoPending
-    ns:On("GET_ITEM_INFO_RECEIVED", "Professions.lua:2550", function()
+    local function ItemDataArrived()
         if itemInfoPending or not window:IsShown() then return end
         itemInfoPending = true
-        ns.After("Timer Professions.lua:2553", 0.3, function()
+        ns.After("Timer Professions.lua:2555", 0.3, function()
             itemInfoPending = nil
             if window:IsShown() then Refresh() end
         end)
-    end)
+    end
+    ns:On("GET_ITEM_INFO_RECEIVED", "Professions.lua:2560", ItemDataArrived)
+    ns:On("ITEM_DATA_LOAD_RESULT", "Professions.lua:2550b", ItemDataArrived)
     -- After combat the state driver shows the spell layer again - resync with the window
-    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2559", function()
-        ns.After("Timer Professions.lua:2560", 0, SyncSpellLayer)
+    ns:On("PLAYER_REGEN_ENABLED", "Professions.lua:2563", function()
+        ns.After("Timer Professions.lua:2564", 0, SyncSpellLayer)
         if window:IsShown() then Refresh() end
     end)
 end)
