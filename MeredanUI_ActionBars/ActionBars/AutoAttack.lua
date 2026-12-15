@@ -165,22 +165,22 @@ local pending
 local function BuildSoon()
     if pending then return end
     pending = true
-    ns.After("Timer AutoAttack.lua:140", 0.5, function()
+    ns.After("Timer AutoAttack.lua:168", 0.5, function()
         pending = false
         if Enabled() then BuildList() end
     end)
 end
 
-ns:On("PLAYER_LOGIN", "AutoAttack.lua:146", function()
+ns:On("PLAYER_LOGIN", "AutoAttack.lua:174", function()
     controller = CreateFrame("Frame", "MeredanUIAttackController", UIParent, "SecureHandlerBaseTemplate")
     -- after the bars are built (ActionBars.lua, also PLAYER_LOGIN)
-    ns.After("Timer AutoAttack.lua:149", 0, ns.ApplyAttackWithAbilities)
+    ns.After("Timer AutoAttack.lua:177", 0, ns.ApplyAttackWithAbilities)
     -- mouseover casting switched: the macro follows it
-    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:151", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
+    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:179", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
 end)
-ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:153", BuildSoon)
-ns:On("SPELLS_CHANGED", "AutoAttack.lua:154", BuildSoon)
-ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:155", BuildSoon)
-ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:156", BuildSoon)
-ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:157", BuildSoon)
-ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:158", BuildSoon)
+ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:181", BuildSoon)
+ns:On("SPELLS_CHANGED", "AutoAttack.lua:182", BuildSoon)
+ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:183", BuildSoon)
+ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:184", BuildSoon)
+ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:185", BuildSoon)
+ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:186", BuildSoon)

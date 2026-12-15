@@ -439,7 +439,7 @@ local function Rebuild()
     end
     if pending then return end
     pending = true
-    ns.After("Timer Upgrades.lua:434", 0.3, function()
+    ns.After("Timer Upgrades.lua:442", 0.3, function()
         pending = false
         if not ns.IS_FOREVER then BuildWeights() end
         if ns.RefreshBags then ns.RefreshBags() end
@@ -447,7 +447,7 @@ local function Rebuild()
 end
 -- Save memory: keep only the player's class specs (the table holds ~40 specs with ~70 trinkets
 -- each); the rest is garbage collected
-ns:On("PLAYER_LOGIN", "Upgrades.lua:442", function()
+ns:On("PLAYER_LOGIN", "Upgrades.lua:450", function()
     local _, _, classID = UnitClass("player")
     if not classID or ns.IS_FOREVER then return end
     local keep = {}
@@ -462,15 +462,15 @@ ns:On("PLAYER_LOGIN", "Upgrades.lua:442", function()
         if not key:find("^" .. classID .. "%-") then DATA.fallback[key] = nil end
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:457", Rebuild)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:458", Rebuild)
-ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:459", Rebuild)
+ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:465", Rebuild)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:466", Rebuild)
+ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:467", Rebuild)
 -- item data arrives in bursts (chat links, other addons, inspect): rescore the bags once it settles
 local bagsPending
-ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:462", function()
+ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:470", function()
     if bagsPending or not ns.RefreshBags then return end
     bagsPending = true
-    ns.After("Timer Upgrades.lua:465", 0.3, function()
+    ns.After("Timer Upgrades.lua:473", 0.3, function()
         bagsPending = nil
         ns.RefreshBags()
     end)
