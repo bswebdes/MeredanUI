@@ -520,11 +520,44 @@ local LIVE = { fps = true, time = true }
 -- next to short values). Fields that tick every second reserve the width of a sample text, so
 -- their neighbours do not jump.
 local GAP = 40
+local MIN_TEXT = 60 -- a shortened field of another addon keeps at least this much text
+
+-- Widest text a field of another addon may have so the bar fits the screen (nil = no limit).
+-- Only those fields get shorter (with "..."), the longest first; mUI's own fields stay whole.
+local function TextCap(shown, natural)
+    local total, extra = 0, {}
+    for i, cell in ipairs(shown) do
+        total = total + natural[i] + (cell.icon and 17 or 0) + (i > 1 and ns.Snap(GAP) or 0)
+        if cell.field.extra then extra[#extra + 1] = natural[i] end
+    end
+    local room = UIParent:GetWidth() - 2 * ns.Snap(ns.SCREEN_MARGIN)
+    if total <= room or #extra == 0 then return end
+    -- largest cap that saves enough: sum of min(width, cap) over the extra fields
+    local need = total - room
+    local low, high = MIN_TEXT, math.max(unpack(extra))
+    for _ = 1, 20 do
+        local mid = (low + high) / 2
+        local saved = 0
+        for _, w in ipairs(extra) do saved = saved + math.max(w - mid, 0) end
+        if saved >= need then low = mid else high = mid end
+    end
+    return math.floor(low)
+end
+
 local function Layout()
     local shown = bar.muiShown or {}
+    local natural = {}
+    for i, cell in ipairs(shown) do natural[i] = cell.text:GetUnboundedStringWidth() end
+    local cap = TextCap(shown, natural)
     local x = 0
-    for _, cell in ipairs(shown) do
-        local width = cell.text:GetUnboundedStringWidth()
+    for i, cell in ipairs(shown) do
+        local width = natural[i]
+        cell.muiCut = nil
+        if cap and cell.field.extra and width > cap then
+            width = cap
+            cell.muiCut = true
+        end
+        cell.text:SetWidth(cell.muiCut and width or 0) -- fixed width + no wrap = "..." at the end
         if cell.field.sample then
             cell.sizer:SetText(cell.field.sample)
             width = math.max(width, cell.sizer:GetUnboundedStringWidth())
@@ -574,6 +607,29 @@ function ns.InfoBarFieldOn(key)
     return value and true or false
 end
 
+-- Bottom or top centre (setting infoBar.position), intentionally without the 25 px margin: the bar
+-- has the strip at the screen edge to itself
+local function AtTop() return ns.db.infoBar.position == "top" end
+function ns.PlaceInfoBar()
+    if not bar then return end
+    local edge = UIParent:GetHeight() / 2 - 4 * ns.PixelSize()
+    bar:ClearAllPoints()
+    if AtTop() then
+        ns.PlaceFromCenter(bar, "TOP", 0, edge)
+    else
+        ns.PlaceFromCenter(bar, "BOTTOM", 0, -edge)
+    end
+end
+
+-- Tooltips open away from the screen edge
+function ns.InfoBarTooltipOwner(cell)
+    if AtTop() then
+        GameTooltip:SetOwner(cell, "ANCHOR_BOTTOM", 0, -4)
+    else
+        GameTooltip:SetOwner(cell, "ANCHOR_TOP", 0, 4)
+    end
+end
+
 -- Lay out visible fields evenly across the bar
 function ns.UpdateInfoBar()
     if not bar then return end
@@ -595,6 +651,7 @@ local function CreateCell(field)
     local cell = CreateFrame("Button", nil, bar)
     cell.field = field
     cell.text = ns.CreateText(cell, 12, "CENTER", "OUTLINE")
+    cell.text:SetWordWrap(false)
     -- Icon left of the value; both centered together in the cell
     if field.icon then
         cell.icon = ns.UI.Icon(cell, field.icon, 12, ClassColor())
@@ -614,23 +671,34 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:617", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:674", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
-        if field.onEnter then return field.onEnter(self) end -- broker: draws its own tooltip
+        if field.onEnter then -- broker: draws its own tooltip
+            field.onEnter(self)
+            if self.muiCut and GameTooltip:IsOwned(self) then -- shortened: full text on top
+                GameTooltip:AddLine(self.text:GetText(), 1, 1, 1, true)
+                GameTooltip:Show()
+            elseif self.muiCut then
+                ns.InfoBarTooltipOwner(self)
+                GameTooltip:SetText(self.text:GetText(), 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+            return
+        end
         if field.tooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
+            ns.InfoBarTooltipOwner(self)
             field.tooltip(GameTooltip)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:626", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:694", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:633", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:701", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
         end)
     end
@@ -649,18 +717,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:652", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:720", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:658", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:726", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:663", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:731", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -722,7 +790,7 @@ local function AddBroker(name, object)
             if object.OnEnter then
                 pcall(object.OnEnter, cell)
             elseif object.OnTooltipShow then
-                GameTooltip:SetOwner(cell, "ANCHOR_TOP", 0, 4)
+                ns.InfoBarTooltipOwner(cell)
                 pcall(object.OnTooltipShow, GameTooltip)
                 GameTooltip:Show()
             end
@@ -769,7 +837,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:840", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -783,18 +851,16 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
     for _, field in ipairs(FIELDS) do cells[#cells + 1] = CreateCell(field) end
 
     -- Bottom center, intentionally without the 25 px margin
-    ns.OnLayout(function()
-        ns.PlaceFromCenter(bar, "BOTTOM", 0, -UIParent:GetHeight() / 2 + 4 * ns.PixelSize())
-    end)
+    ns.OnLayout(ns.PlaceInfoBar)
     ns.layoutFrames.infobar = bar
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:793", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:859", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:797", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:863", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -803,5 +869,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:806", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:872", function() Refresh() end)
 end
