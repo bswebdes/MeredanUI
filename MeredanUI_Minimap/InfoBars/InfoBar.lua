@@ -321,6 +321,7 @@ local function OtherSpecGroup()
 end
 
 local function SwitchSpec(cell)
+    if ns.IS_FOREVER and not OtherSpecGroup() then return end -- no dual spec: nothing to switch
     if InCombatLockdown() then
         UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT or L["Not in combat"], 1, 0.1, 0.1)
         return
