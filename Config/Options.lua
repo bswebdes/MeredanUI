@@ -1597,7 +1597,7 @@ local PAGES = {
         end,
     },
     {
-        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" },
+        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" }, new = "0.9.16", -- meter hide while solo
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
             page:AddTitle(L["Dungeons & raids"], not ns.ModuleLoaded("Combat") and L["Boss timers"]
