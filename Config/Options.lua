@@ -1090,7 +1090,7 @@ local PAGES = {
             page:AddDropdown(L["Visibility"], VisibilityItems,
                 function() return ns.VisibilityMode(ns.db.infoBar.mode) end,
                 function(value) ns.db.infoBar.mode = value; ns.UpdateInfoBar() end)
-            page:AddDropdown(L["Position"], { { value = "bottom", label = L["Bottom"] }, { value = "top", label = L["Top"] } },
+            page:AddDropdown(L["Position"], function() return { { value = "bottom", label = L["Bottom"] }, { value = "top", label = L["Top"] } } end,
                 function() return ns.db.infoBar.position == "top" and "top" or "bottom" end,
                 function(value)
                     ns.db.infoBar.position = value
