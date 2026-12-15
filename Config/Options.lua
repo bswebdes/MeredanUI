@@ -2068,7 +2068,7 @@ if ns.IS_FOREVER then
                 { value = "left", label = L["On the left"] },
             } end, function() return ns.db.trackerSide or "right" end,
                 Setter("trackerSide", function() if ns.PlaceQuestTracker then ns.PlaceQuestTracker() end end),
-                Help(L["On the left: below the damage meter, quest items to the right of it."]))
+                { help = L["On the left: below the damage meter, quest items to the right of it."], new = "0.9.16" })
             page:AddDropdown(L["Sort"], SortItems, function() return ns.db.trackerSort or "level" end, TrackerSetter("trackerSort"),
                 Help(L["The focus quest always stays on top."]))
             page:AddCheckbox(L["Track new quests automatically"], function() return GetCVarBool("autoQuestWatch") end,
