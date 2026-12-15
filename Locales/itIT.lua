@@ -1451,6 +1451,7 @@ L["NPCs"] = "PNG"
 L["Social"] = "Social"
 L["What changed in the latest versions. Same text as on CurseForge."] = "Cosa è cambiato nelle ultime versioni. Lo stesso testo di CurseForge."
 L["installed"] = "installata"
+L["Hotfix"] = "Correzione rapida"
 
 -- Setup wizard and styles (Config/Setup.lua, Core/Presets.lua)
 L["A few short questions and everything is in place. Takes less than a minute and can be repeated anytime."] = "Poche domande brevi e tutto è al suo posto. Richiede meno di un minuto e si può ripetere in qualsiasi momento."

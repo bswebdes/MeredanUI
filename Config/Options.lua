@@ -1918,7 +1918,8 @@ local PAGES = {
             page:AddTitle(L["Changelog"], L["What changed in the latest versions. Same text as on CurseForge."])
             for _, release in ipairs(ns.CHANGELOG or {}) do
                 local current = release.version == ns.VERSION or ns.VERSION:find("^" .. release.version:gsub("%p", "%%%0") .. "%+")
-                page:AddHeader(release.version .. (current and ("   |cff8ecbb4" .. L["installed"] .. "|r") or ""))
+                page:AddHeader(release.version .. (release.hotfix and ("  · " .. L["Hotfix"]) or "")
+                    .. (current and ("   |cff8ecbb4" .. L["installed"] .. "|r") or ""))
                 for _, item in ipairs(release.items) do page:AddNote("•  " .. item) end
             end
         end,
