@@ -2063,10 +2063,10 @@ if ns.IS_FOREVER then
         build = function(page)
             page:AddTitle(L["Quests"], L["The quest tracker at the screen edge."])
             page:AddHeader(L["Quest tracker"])
-            page:AddDropdown(L["Position"], {
+            page:AddDropdown(L["Position"], function() return {
                 { value = "right", label = L["On the right"] },
                 { value = "left", label = L["On the left"] },
-            }, function() return ns.db.trackerSide or "right" end,
+            } end, function() return ns.db.trackerSide or "right" end,
                 Setter("trackerSide", function() if ns.PlaceQuestTracker then ns.PlaceQuestTracker() end end),
                 Help(L["On the left: below the damage meter, quest items to the right of it."]))
             page:AddDropdown(L["Sort"], SortItems, function() return ns.db.trackerSort or "level" end, TrackerSetter("trackerSort"),
