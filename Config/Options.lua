@@ -1052,7 +1052,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = ns.IS_FOREVER and "0.9.15" or nil, -- flight map turn-ins (Forever)
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.16", -- info bar position
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -1603,7 +1603,7 @@ local PAGES = {
         end,
     },
     {
-        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" },
+        key = "dungeons", label = L["Dungeons & raids"], group = L["Combat"], module = { "Combat", "BossMods" }, new = "0.9.16", -- meter hide while solo
         build = function(page)
             local function Live(key) return Setter(key, ns.RefreshMythicPlusDemo) end
             page:AddTitle(L["Dungeons & raids"], not ns.ModuleLoaded("Combat") and L["Boss timers"]
@@ -2069,7 +2069,7 @@ if ns.IS_FOREVER then
     local index = #PAGES + 1
     for i, entry in ipairs(PAGES) do if entry.key == "minimap" then index = i + 1 end end
     table.insert(PAGES, index, {
-        key = "quests", label = L["Quests"], module = "Quests",
+        key = "quests", label = L["Quests"], module = "Quests", new = "0.9.16", -- tracker position
         build = function(page)
             page:AddTitle(L["Quests"], L["The quest tracker at the screen edge."])
             page:AddHeader(L["Quest tracker"])
@@ -2299,7 +2299,7 @@ function ShowPage(area, key)
         if selected then
             local page = EnsurePage(entry) -- built first: its NEW labels show this one time
             if entry.new then
-                ns.MarkNewSeen(tabKey)
+                ns.MarkNewSeen(tabKey, entry.new)
                 local tab = area.tabButtons and area.tabButtons[tabKey]
                 if tab and tab.newBadge then
                     tab.newBadge:Hide()
