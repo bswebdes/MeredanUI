@@ -1183,7 +1183,8 @@ oUF:Factory(function(self)
     -- boss frames and shows instance quests only (Quests/Tracker.lua).
     local function PlaceBossAnchor()
         local cx = UIParent:GetCenter()
-        local quest = _G["MeredanUIQuestAnchor"]
+        -- the tracker's right spot, also when the tracker sits on the left (Quests/Tracker.lua)
+        local quest = _G["MeredanUIQuestSpot"] or _G["MeredanUIQuestAnchor"]
         local left = ns.sideFrames.focus:GetLeft() or (cx + ns.Snap(INNER_X + SIZE.width + 70))
         left = ns.Snap(left)
         bossAnchor:ClearAllPoints()

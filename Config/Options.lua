@@ -2061,8 +2061,14 @@ if ns.IS_FOREVER then
     table.insert(PAGES, index, {
         key = "quests", label = L["Quests"], module = "Quests",
         build = function(page)
-            page:AddTitle(L["Quests"], L["The quest tracker on the right."])
+            page:AddTitle(L["Quests"], L["The quest tracker at the screen edge."])
             page:AddHeader(L["Quest tracker"])
+            page:AddDropdown(L["Position"], {
+                { value = "right", label = L["On the right"] },
+                { value = "left", label = L["On the left"] },
+            }, function() return ns.db.trackerSide or "right" end,
+                Setter("trackerSide", function() if ns.PlaceQuestTracker then ns.PlaceQuestTracker() end end),
+                Help(L["On the left: below the damage meter, quest items to the right of it."]))
             page:AddDropdown(L["Sort"], SortItems, function() return ns.db.trackerSort or "level" end, TrackerSetter("trackerSort"),
                 Help(L["The focus quest always stays on top."]))
             page:AddCheckbox(L["Track new quests automatically"], function() return GetCVarBool("autoQuestWatch") end,
@@ -2200,7 +2206,7 @@ local TIERS = {
     bags = { comfort = { "Bag width", "Sell junk and repair at merchants", "Protect profession tools",
             "Sparkle on herbs, ore and quest objects", "Fishing bag", "Restock ammunition and reagents" },
         complete = { "Repair from the guild bank", "Also other objects (benches, chests, mailboxes)", "Double-click to cast" } },
-    quests = { comfort = { "Sort", "Show quest level", "Mark the most valuable reward", "Remind me of class quests",
+    quests = { comfort = { "Position", "Sort", "Show quest level", "Mark the most valuable reward", "Remind me of class quests",
             "Guide tab in the tracker", "Next objective with distance", "Direction arrow", "Turn-in NPC", "Quest items from Questie" },
         complete = { "Group by zone", "Hide finished objectives", "Collapse finished quests", "Collapse in combat",
             "Accept quests automatically", "Hand in quests automatically" } },

@@ -37,7 +37,10 @@ local IsElite = ns.IsEliteQuest -- Core/Shared.lua (quest helpers shared with th
 
 if not ns.IS_FOREVER then return end
 
-local tracker, anchor, itemLayer, scroll, content, thumb
+local tracker, anchor, spot, itemLayer, scroll, content, thumb
+-- Setting trackerSide: "left" = below the damage meter (IDEA-002), items to the right of the tracker
+local function OnLeft() return ns.db.trackerSide == "left" end
+ns.TrackerOnLeft = OnLeft
 local headers, rows, bossLines, itemButtons, zoneLabels = {}, {}, {}, {}, {}
 local instanceBlock
 local pending, itemsPending = false, false
@@ -510,14 +513,14 @@ local function ItemButton(i)
     hover:SetColorTexture(1, 1, 1, 0.15)
     ns.SetScript(button, "OnEnter", "OnEnter Tracker.lua:511", function(self)
         if self.rxpTarget then -- RestedXP target: its name, green friendly, red enemy
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetOwner(self, OnLeft() and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
             local friendly = self.rxpTarget == "friendly"
             GameTooltip:SetText(self.rxpName or "", friendly and 0.3 or 1, friendly and 1 or 0.3, 0.3)
             GameTooltip:Show()
             return
         end
         if not (self.logIndex or self.itemID) then return end
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetOwner(self, OnLeft() and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
         if self.logIndex then GameTooltip:SetQuestLogSpecialItem(self.logIndex) else GameTooltip:SetItemByID(self.itemID) end
         local title = self.questID and C_QuestLog.GetTitleForQuestID(self.questID)
         if title then GameTooltip:AddLine(title, DONE[1], DONE[2], DONE[3]) end
@@ -893,8 +896,15 @@ end
 -- Bottom limit for the tracker: screen edge, but in the melee DPS layout (16:9) above the focus frame
 -- when it sits below the tracker
 local FOCUS_GAP = 20
+local CHAT_GAP = 40 -- room for the chat tabs above the chat
 local function BottomLimit()
     local limit = (UIParent:GetBottom() or 0) + ns.SCREEN_MARGIN
+    if OnLeft() then
+        -- left: stop above the chat (its tabs sit on top of it)
+        local chat = ChatFrame1
+        if chat and chat:IsShown() and chat:GetTop() then limit = math.max(limit, chat:GetTop() + ns.Snap(CHAT_GAP)) end
+        return limit
+    end
     if not (ns.LayoutFlag and ns.LayoutFlag("questlogAboveFocus")) then return limit end
     local player, focus = ns.frames and ns.frames.player, ns.sideFrames and ns.sideFrames.focus
     local focusLeft = ns.RightOfTargetEdge and ns.RightOfTargetEdge()
@@ -1436,8 +1446,10 @@ local function UpdateTimers()
     end
 end
 
--- Position: right edge left of the inner right bar, top edge level with that bar (at most below the buffs)
-local function PlaceAnchorDefault()
+-- Right spot: right edge left of the inner right bar, top edge level with that bar (at most below
+-- the buffs). The spot frame stays there even with the tracker on the left: the boss frames line up
+-- with it (UnitFrames.lua).
+local function PlaceSpot()
     local margin, gap = ns.Snap(ns.SCREEN_MARGIN), ns.Snap(GAP)
     -- without right bars: flush with the minimap's map, not its frame (the tracker has no frame)
     local right = UIParent:GetRight() - margin - ns.MinimapFrameReach()
@@ -1455,7 +1467,37 @@ local function PlaceAnchorDefault()
     -- top edge flush with the right action bars, but never above the buffs/minimap
     if bar and bar:GetTop() then top = math.min(top, bar:GetTop()) end
     local cx, cy = UIParent:GetCenter()
-    ns.PlaceFromCenter(anchor, "TOPRIGHT", right - cx, top - cy)
+    ns.PlaceFromCenter(spot, "TOPRIGHT", right - cx, top - cy)
+end
+
+-- Left: below the damage meter (mUI's, else Details' first window), else in the top left corner;
+-- left edge on the screen margin like the meter's frame
+local METER_GAP = 10
+local function LeftTop()
+    local margin = ns.Snap(ns.SCREEN_MARGIN)
+    local top = UIParent:GetTop() - margin
+    local meter = ns.layoutFrames and ns.layoutFrames.damagemeter
+    if meter and meter:IsShown() and meter:GetBottom() then return meter:GetBottom() - ns.Snap(METER_GAP) end
+    local details = ns.DetailsMeterFrame and ns.DetailsMeterFrame()
+    if details and details:GetBottom() then
+        local plate = details.muiPlate
+        local bottom = (plate and plate:IsVisible() and plate:GetBottom()) and (plate:GetBottom() - ns.ShellReach(2))
+            or details:GetBottom()
+        return bottom - ns.Snap(METER_GAP)
+    end
+    return top
+end
+
+local function PlaceAnchorDefault()
+    PlaceSpot()
+    local cx, cy = UIParent:GetCenter()
+    if OnLeft() then
+        local left = UIParent:GetLeft() + ns.Snap(ns.SCREEN_MARGIN)
+        ns.PlaceFromCenter(anchor, "TOPLEFT", left - cx, LeftTop() - cy)
+    else
+        anchor:ClearAllPoints()
+        anchor:SetPoint("TOPRIGHT", spot, "TOPRIGHT")
+    end
 end
 
 -- Bosses and arenas: hide (instances only - Forever reports boss units outdoors too).
@@ -1518,6 +1560,8 @@ local function Setup()
         ns.KeepPlaced(function() return ObjectiveTrackerFrame:GetParent() == hidden end, Park)
     end
 
+    spot = CreateFrame("Frame", "MeredanUIQuestSpot", UIParent)
+    spot:SetSize(WIDTH, 200)
     anchor = CreateFrame("Frame", "MeredanUIQuestAnchor", UIParent)
     anchor:SetSize(WIDTH, 200)
     tracker = CreateFrame("Frame", "MeredanUITracker", UIParent)
@@ -1580,16 +1624,31 @@ local function Setup()
     -- the tracker was moved ("Invalid 'self' frame handle"). Position is synced out of combat.
     local function SyncItemLayer()
         if InCombatLockdown() then return ns.AfterCombat(SyncItemLayer) end
-        local left, top = anchor:GetLeft(), anchor:GetTop()
+        local left, right, top = anchor:GetLeft(), anchor:GetRight(), anchor:GetTop()
         if not (left and top) then return end
         itemLayer:ClearAllPoints()
-        itemLayer:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left - 12, top)
+        if OnLeft() then -- items to the right of the tracker
+            itemLayer:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right + 12, top)
+        else
+            itemLayer:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left - 12, top)
+        end
     end
     SyncItemLayer()
 
     ns.Hook("Hook Tracker.lua:1590", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1590", 0, function() SyncItemLayer() Refresh() end) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
+    -- left: follow the damage meter (on/off, more rows in raids)
+    local function Follow() if OnLeft() then PlaceAnchorDefault() end end
+    local meter = ns.layoutFrames.damagemeter
+    if meter then
+        for _, script in ipairs({ "OnShow", "OnHide", "OnSizeChanged" }) do
+            ns.HookScript(meter, script, script .. " Tracker.lua (meter)", Follow)
+        end
+    end
+    if ns.PlaceToastHolder then ns.Hook("Hook Tracker.lua (toasts)", ns, "PlaceToastHolder", Follow) end
+    -- setting changed (Config/Options.lua)
+    ns.PlaceQuestTracker = function() PlaceAnchorDefault(); SyncItemLayer(); Refresh() end
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
     ns.ClampQuestlogHeight = Refresh
     if ns.TestMode then
