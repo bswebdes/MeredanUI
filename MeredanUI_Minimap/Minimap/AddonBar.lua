@@ -278,16 +278,16 @@ local function Setup()
     -- The compartment fills on entering the world; later registrations go through UpdateDisplay
     AdoptCompartment()
     if AddonCompartmentFrame then
-        ns.Hook("Hook AddonBar.lua:280", AddonCompartmentFrame, "UpdateDisplay", function()
+        ns.Hook("Hook AddonBar.lua:281", AddonCompartmentFrame, "UpdateDisplay", function()
             AdoptCompartment()
             ns.UpdateAddonBar()
         end)
     end
 
     -- Toggling the bag buttons moves the bar
-    if ns.UpdateMicroMenu then ns.Hook("Hook AddonBar.lua:287", ns, "UpdateMicroMenu", ns.UpdateAddonBar) end -- ActionBars module
+    if ns.UpdateMicroMenu then ns.Hook("Hook AddonBar.lua:288", ns, "UpdateMicroMenu", ns.UpdateAddonBar) end -- ActionBars module
     ns.OnLayout(ns.UpdateAddonBar)
 end
 
 -- After the micro menu (which sets itself up one frame after login)
-ns:On("PLAYER_LOGIN", "AddonBar.lua:292", function() ns.After("Timer AddonBar.lua:292", 0.1, Setup) end)
+ns:On("PLAYER_LOGIN", "AddonBar.lua:293", function() ns.After("Timer AddonBar.lua:293", 0.1, Setup) end)

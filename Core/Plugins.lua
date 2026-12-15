@@ -524,7 +524,7 @@ local function RunInit(plugin)
     if not plugin.init or plugin.started then return end
     if plugin.kind == "skin" and not SkinEnabled(plugin) then return end
     plugin.started = true
-    ns.After("Timer Plugins.lua:513", 0, function()
+    ns.After("Timer Plugins.lua:527", 0, function()
         ns.AfterCombat(function()
             local ok, err = pcall(plugin.init, API)
             if not ok then Report(plugin.name, err) end
@@ -605,7 +605,7 @@ function ns.PluginPages()
     return pages
 end
 
-ns:On("PLAYER_LOGIN", "Plugins.lua:594", function()
+ns:On("PLAYER_LOGIN", "Plugins.lua:608", function()
     loggedIn = true
     for _, plugin in ipairs(order) do RunInit(plugin) end
 end)

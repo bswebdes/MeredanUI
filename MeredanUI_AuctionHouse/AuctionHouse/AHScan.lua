@@ -116,7 +116,7 @@ function AH.StartScan()
     C_AuctionHouse.ReplicateItems()
     -- no answer at all (server busy): give up after a minute instead of hanging at 0 %
     if timeout then timeout:Cancel() end
-    timeout = ns.NewTimer("Timer AHScan.lua:118", 60, function()
+    timeout = ns.NewTimer("Timer AHScan.lua:119", 60, function()
         timeout = nil
         if not scan.waiting then return end
         scan.waiting, scan.running = false, false
@@ -132,14 +132,14 @@ end
 -- Start on the first update: the row count, item IDs and buyouts are there right away. Later
 -- updates only follow item data loading (names, icons) - waiting for them to go quiet took minutes
 -- in a full auction house.
-ns:On("REPLICATE_ITEM_LIST_UPDATE", "AHScan.lua:134", function()
+ns:On("REPLICATE_ITEM_LIST_UPDATE", "AHScan.lua:135", function()
     if not scan.waiting then return end
     scan.waiting = false
     if timeout then timeout:Cancel() timeout = nil end
     Process()
 end)
 
-ns:On("AUCTION_HOUSE_CLOSED", "AHScan.lua:141", function()
+ns:On("AUCTION_HOUSE_CLOSED", "AHScan.lua:142", function()
     if scan.waiting then scan.waiting, scan.running = false, false ShowProgress(nil) end
     if timeout then timeout:Cancel() timeout = nil end
 end)
@@ -151,7 +151,7 @@ function AH.CreateScanButton(view)
     button:SetHeight(28)
     button:SetPoint("RIGHT", AH.footerRight, "RIGHT", 0, 0)
     button:SetMotionScriptsWhileDisabled(true)
-    ns.HookScript(button, "OnEnter", "OnEnter AHScan.lua:153", function(self)
+    ns.HookScript(button, "OnEnter", "OnEnter AHScan.lua:154", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Scan auction house"], 1, 1, 1)
         GameTooltip:AddLine(L["Saves the cheapest price of every item for tooltips. Blizzard allows it every 15 minutes."], 0.8, 0.8, 0.8, true)
@@ -161,7 +161,7 @@ function AH.CreateScanButton(view)
         end
         GameTooltip:Show()
     end)
-    ns.HookScript(button, "OnLeave", "OnLeave AHScan.lua:163", function() GameTooltip:Hide() end)
+    ns.HookScript(button, "OnLeave", "OnLeave AHScan.lua:164", function() GameTooltip:Hide() end)
     scan.button = button
     local bar = CreateFrame("StatusBar", nil, view)
     bar:SetHeight(18)
@@ -173,12 +173,12 @@ function AH.CreateScanButton(view)
     bar.text = UI.Text(bar, 11, "CENTER")
     bar.text:SetPoint("CENTER")
     -- footer text makes room while the bar is visible (also when switching tabs mid-scan)
-    ns.SetScript(bar, "OnShow", "OnShow AHScan.lua:175", function() if AH.footerText then AH.footerText:Hide() end end)
-    ns.SetScript(bar, "OnHide", "OnHide AHScan.lua:176", function() if AH.footerText then AH.footerText:Show() end end)
+    ns.SetScript(bar, "OnShow", "OnShow AHScan.lua:176", function() if AH.footerText then AH.footerText:Hide() end end)
+    ns.SetScript(bar, "OnHide", "OnHide AHScan.lua:177", function() if AH.footerText then AH.footerText:Show() end end)
     bar:Hide()
     scan.bar = bar
-    ns.HookScript(view, "OnShow", "OnShow AHScan.lua:179", UpdateButton)
-    ns.NewTicker("Timer AHScan.lua:180", 20, function() if button:IsVisible() then UpdateButton() end end)
+    ns.HookScript(view, "OnShow", "OnShow AHScan.lua:180", UpdateButton)
+    ns.NewTicker("Timer AHScan.lua:181", 20, function() if button:IsVisible() then UpdateButton() end end)
     UpdateButton()
 end
 
@@ -195,7 +195,7 @@ local function StackCount(data)
     return okCount and count or 1
 end
 
-ns:On("PLAYER_LOGIN", "AHScan.lua:197", function()
+ns:On("PLAYER_LOGIN", "AHScan.lua:198", function()
     if not ns.IS_FOREVER then return end
     ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
         if not (ns.db and ns.db.ahTooltipPrice ~= false) or not data then return end

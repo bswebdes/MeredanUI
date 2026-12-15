@@ -478,7 +478,7 @@ local function ResetSoon(keepPools)
     if not keepPools then resetPools = true end
     if resetPending then return end
     resetPending = true
-    ns.After("Timer ForeverPawn.lua:479", 0.3, function()
+    ns.After("Timer ForeverPawn.lua:481", 0.3, function()
         resetPending = false
         local pools = resetPools
         resetPools = false
@@ -488,7 +488,7 @@ end
 -- Druid bear/cat switch (tracked in Core/Shared.lua): score as tank or damage from now on
 if ns.OnDruidFormChanged then ns.OnDruidFormChanged(function() Reset() end) end
 
-ns:On("PLAYER_LOGIN", "ForeverPawn.lua:489", function()
+ns:On("PLAYER_LOGIN", "ForeverPawn.lua:491", function()
     if not ns.IS_FOREVER then return end
     -- the character entry can change at login (Core.lua): read weights and source again
     weights, source, gearTotal = nil, nil, nil

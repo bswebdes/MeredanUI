@@ -135,7 +135,7 @@ function ns.AutoRollBegin(rollID)
     local delay = ns.db.autoRollDelay or 3
     pending[rollID] = { kind = kind, at = GetTime() + delay, delay = delay, link = link, upgrade = upgrade }
     if delay <= 0 then return Roll(rollID) end
-    ns.After("Timer AutoRoll.lua:131", delay, function() Roll(rollID) end)
+    ns.After("Timer AutoRoll.lua:138", delay, function() Roll(rollID) end)
 end
 
 -- The countdown of a roll for the roll window: kind, seconds left, total, or nil
@@ -154,8 +154,8 @@ function ns.AutoRollCancel(rollID)
     end
 end
 
-ns:On("START_LOOT_ROLL", "AutoRoll.lua:150", function(_, rollID) ns.AutoRollBegin(rollID) end)
-ns:On("CANCEL_LOOT_ROLL", "AutoRoll.lua:151", function(_, rollID)
+ns:On("START_LOOT_ROLL", "AutoRoll.lua:157", function(_, rollID) ns.AutoRollBegin(rollID) end)
+ns:On("CANCEL_LOOT_ROLL", "AutoRoll.lua:158", function(_, rollID)
     pending[rollID], rolled[rollID] = nil, nil
 end)
 
@@ -167,5 +167,5 @@ local function Confirm(_, rollID, rollType)
     ConfirmLootRoll(rollID, rollType)
     StaticPopup_Hide("CONFIRM_LOOT_ROLL", rollID)
 end
-ns:On("CONFIRM_LOOT_ROLL", "AutoRoll.lua:163", Confirm)
-ns:On("CONFIRM_DISENCHANT_ROLL", "AutoRoll.lua:164", Confirm)
+ns:On("CONFIRM_LOOT_ROLL", "AutoRoll.lua:170", Confirm)
+ns:On("CONFIRM_DISENCHANT_ROLL", "AutoRoll.lua:171", Confirm)
