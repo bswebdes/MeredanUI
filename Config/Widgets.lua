@@ -466,12 +466,22 @@ function UI.BetaGap(scale) return 6 / (scale or 1) - 20 end
 
 -- NEW: Blizzard's own label on settings added in a version (opts.new / page entry new = "0.9.15").
 -- It shows until the player has opened the page once, and at the latest until the next big step
--- (0.9.x -> 0.10): ns.root.seenNew[pageKey] = true once seen.
+-- (0.9.x -> 0.10): ns.root.seenNew[pageKey] = the page's new version once seen, so a later
+-- version's settings on the same page show NEW again (old saves hold true = seen 0.9.15).
 function UI.NewBadge(parent, scale)
     local b = CreateFrame("Frame", nil, parent, "NewFeatureLabelTemplate")
     b:SetScale(scale or 1)
     b:Show()
     return b
+end
+local function Newer(a, b) -- a > b, "0.9.16" style
+    local x, y = {}, {}
+    for n in tostring(a):gmatch("%d+") do x[#x + 1] = tonumber(n) end
+    for n in tostring(b):gmatch("%d+") do y[#y + 1] = tonumber(n) end
+    for i = 1, math.max(#x, #y) do
+        if (x[i] or 0) ~= (y[i] or 0) then return (x[i] or 0) > (y[i] or 0) end
+    end
+    return false
 end
 local function MajorMinor(version)
     local major, minor = tostring(version or ""):match("(%d+)%.(%d+)")
@@ -479,16 +489,18 @@ local function MajorMinor(version)
 end
 function ns.NewBadgeShows(version, pageKey)
     if not version then return false end
-    if pageKey and ns.root and ns.root.seenNew and ns.root.seenNew[pageKey] then return false end
+    local seen = pageKey and ns.root and ns.root.seenNew and ns.root.seenNew[pageKey]
+    if seen == true then seen = "0.9.15" end
+    if seen and not Newer(version, seen) then return false end
     local major, minor = MajorMinor(version)
     local curMajor, curMinor = MajorMinor(ns.VERSION)
     if not (major and curMajor) then return true end -- dev build: always show
     return curMajor < major or (curMajor == major and curMinor <= minor)
 end
-function ns.MarkNewSeen(pageKey)
+function ns.MarkNewSeen(pageKey, version)
     if not (pageKey and ns.root) then return end
     ns.root.seenNew = ns.root.seenNew or {}
-    ns.root.seenNew[pageKey] = true
+    ns.root.seenNew[pageKey] = version or true
 end
 
 function UI.Button(parent, label, onClick, width)

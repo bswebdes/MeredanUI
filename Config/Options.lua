@@ -2284,7 +2284,7 @@ function ShowPage(area, key)
         if selected then
             local page = EnsurePage(entry) -- built first: its NEW labels show this one time
             if entry.new then
-                ns.MarkNewSeen(tabKey)
+                ns.MarkNewSeen(tabKey, entry.new)
                 local tab = area.tabButtons and area.tabButtons[tabKey]
                 if tab and tab.newBadge then
                     tab.newBadge:Hide()
