@@ -1052,7 +1052,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = ns.IS_FOREVER and "0.9.15" or nil, -- flight map turn-ins (Forever)
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.16", -- info bar position
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
