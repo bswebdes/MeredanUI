@@ -312,6 +312,54 @@ local function TalentTooltip()
     end
 end
 
+-- Click on the spec field (IDEA-017): Forever switches to the other talent spec (dual spec),
+-- Retail opens a menu with the class's specs. Switching is a cast: not in combat.
+local function OtherSpecGroup()
+    local groups = GetNumSpecGroups and GetNumSpecGroups() or 1
+    if groups < 2 or not C_SpecializationInfo.GetActiveSpecGroup then return end
+    return C_SpecializationInfo.GetActiveSpecGroup() == 1 and 2 or 1
+end
+
+local function SwitchSpec(cell)
+    if InCombatLockdown() then
+        UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT or L["Not in combat"], 1, 0.1, 0.1)
+        return
+    end
+    if ns.IS_FOREVER then
+        local other = OtherSpecGroup()
+        if other then C_SpecializationInfo.SetActiveSpecGroup(other) end
+        return
+    end
+    local count = GetNumSpecializations and GetNumSpecializations() or 0
+    if count == 0 then return end
+    GameTooltip:Hide()
+    MenuUtil.CreateContextMenu(cell, function(_, root)
+        root:CreateTitle(L["Spec"])
+        for i = 1, count do
+            local _, name, _, icon = C_SpecializationInfo.GetSpecializationInfo(i)
+            if name then
+                local label = icon and ("|T%s:14:14:0:0:64:64:5:59:5:59|t %s"):format(icon, name) or name
+                root:CreateRadio(label, function(index) return C_SpecializationInfo.GetSpecialization() == index end,
+                    function(index)
+                        if C_SpecializationInfo.GetSpecialization() ~= index then C_SpecializationInfo.SetSpecialization(index) end
+                    end, i)
+            end
+        end
+    end)
+end
+
+local function SpecClickHint()
+    if ns.IS_FOREVER then
+        local other = OtherSpecGroup()
+        if not other then return end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Click: switch to %s"]:format(other == 1 and L["Primary"] or L["Secondary"]), 0.56, 0.8, 0.71)
+    else
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Click: change specialization"], 0.56, 0.8, 0.71)
+    end
+end
+
 -- Fields: text() returns the content, tooltip/click optional -------------------------------
 
 local FIELDS = {
@@ -398,12 +446,17 @@ local FIELDS = {
             return name or "–"
         end,
         tooltip = function()
-            if ns.IS_FOREVER then return TalentTooltip() end
-            local loot = GetLootSpecialization and GetLootSpecialization() or 0
-            local lootName = loot > 0 and select(2, GetSpecializationInfoByID(loot)) or L["Current specialization"]
-            Heading(L["Spec"])
-            Line(L["Loot specialization"], lootName or "–")
+            if ns.IS_FOREVER then
+                TalentTooltip()
+            else
+                local loot = GetLootSpecialization and GetLootSpecialization() or 0
+                local lootName = loot > 0 and select(2, GetSpecializationInfoByID(loot)) or L["Current specialization"]
+                Heading(L["Spec"])
+                Line(L["Loot specialization"], lootName or "–")
+            end
+            SpecClickHint()
         end,
+        click = SwitchSpec,
     },
     {
         key = "guild", label = L["Guild"], icon = "Guild",
@@ -614,7 +667,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:617", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:670", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.onEnter then return field.onEnter(self) end -- broker: draws its own tooltip
         if field.tooltip then
@@ -623,14 +676,14 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:626", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:679", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:633", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:686", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
         end)
     end
@@ -649,18 +702,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:652", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:705", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:658", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:711", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:663", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:716", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -769,7 +822,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:825", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -790,11 +843,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:772", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:793", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:846", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:797", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:850", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -803,5 +856,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:806", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:859", function() Refresh() end)
 end
