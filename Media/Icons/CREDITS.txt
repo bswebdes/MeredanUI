@@ -124,6 +124,7 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Flight.tga          mdi:airplane
   Copy.tga             mdi:content-copy
   Sort.tga             mdi:sort-variant
+  Move.tga             mdi:cursor-move
   Leader.tga           mdi:crown
   Assistant.tga        mdi:crown-outline
   Offline.tga          mdi:power-plug-off
