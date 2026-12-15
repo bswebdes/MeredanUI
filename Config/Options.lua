@@ -1090,7 +1090,7 @@ local PAGES = {
             page:AddDropdown(L["Visibility"], VisibilityItems,
                 function() return ns.VisibilityMode(ns.db.infoBar.mode) end,
                 function(value) ns.db.infoBar.mode = value; ns.UpdateInfoBar() end)
-            page:AddDropdown(L["Position"], { { value = "bottom", label = L["Bottom"] }, { value = "top", label = L["Top"] } },
+            page:AddDropdown(L["Position"], function() return { { value = "bottom", label = L["Bottom"] }, { value = "top", label = L["Top"] } } end,
                 function() return ns.db.infoBar.position == "top" and "top" or "bottom" end,
                 function(value)
                     ns.db.infoBar.position = value
@@ -2073,10 +2073,10 @@ if ns.IS_FOREVER then
         build = function(page)
             page:AddTitle(L["Quests"], L["The quest tracker at the screen edge."])
             page:AddHeader(L["Quest tracker"])
-            page:AddDropdown(L["Position"], {
+            page:AddDropdown(L["Position"], function() return {
                 { value = "right", label = L["On the right"] },
                 { value = "left", label = L["On the left"] },
-            }, function() return ns.db.trackerSide or "right" end,
+            } end, function() return ns.db.trackerSide or "right" end,
                 Setter("trackerSide", function() if ns.PlaceQuestTracker then ns.PlaceQuestTracker() end end),
                 Help(L["On the left: below the damage meter, quest items to the right of it."]))
             page:AddDropdown(L["Sort"], SortItems, function() return ns.db.trackerSort or "level" end, TrackerSetter("trackerSort"),
