@@ -93,7 +93,8 @@ function Dev.Report(parts)
     local lines = {
         "### mUI report",
         ("mUI %s (modules %d) · WoW %s (%s) · %s"):format(ns.VERSION or "?", ModuleCount(), version, interface, GetLocale()),
-        ("Profile: %s · Layout: %s · Tier: %s"):format(ns.char and ns.char.profile or "?", layout and layout.name or "?", tier),
+        ("Profile: %s · Layout: %s · Tier: %s"):format(tostring(ns.char and ns.char.profile or "?"),
+            tostring(layout and layout.name or "?"), tostring(tier)),
         ("Plugin API %s · Plugins: %s"):format(MeredanUI_API and MeredanUI_API.VERSION or "?", Plugins()),
         ("Taken: %s · recording since %s"):format(date("%Y-%m-%d %H:%M"), Dev.Since() and date("%Y-%m-%d %H:%M", Dev.Since()) or "?"),
     }
@@ -102,7 +103,8 @@ function Dev.Report(parts)
         lines[#lines + 1] = ("## %s (%d)"):format(title, #list)
         for i = #list, 1, -1 do
             local e = list[i]
-            lines[#lines + 1] = ("[%d×] %s  (%s, %s)"):format(e.count or 1, Short(e.msg), e.where or "", date("%H:%M", e.time))
+            lines[#lines + 1] = ("[%s×] %s  (%s, %s)"):format(tostring(e.count or 1), Short(e.msg), tostring(e.where or ""),
+                type(e.time) == "number" and date("%H:%M", e.time) or "?")
             local n = 0
             for line in Short(e.stack):gmatch("[^\n]+") do
                 n = n + 1
@@ -164,13 +166,24 @@ local function ReportWindow()
     close:SetPoint("TOPRIGHT", -12, -12)
 
     local parts = { errors = true, blocked = true, stutters = true, addons = true }
-    local box -- below
+    local box, scroll -- below
     local function Fill()
-        w.text = Dev.Report(parts)
+        -- never an empty box (BUG-015): an error while building the report is shown in its place
+        local ok, text = pcall(Dev.Report, parts)
+        if not ok then text = "### mUI report\nThe report could not be built:\n" .. tostring(text) end
+        -- a lone "|" starts an escape code in an edit box and can hide the whole text
+        w.text = tostring(text):gsub("|", "||")
+        -- like the chat's copy window (which works): width from the window, no letter limit, text,
+        -- focus, select all; the text height is only known a frame later
+        box:SetWidth(w:GetWidth() - 72)
+        box:SetMaxLetters(0)
         box:SetText(w.text)
-        box:SetCursorPosition(0)
-        box:HighlightText()
         box:SetFocus()
+        box:HighlightText()
+        ns.After("Timer Page.lua:report", 0, function()
+            scroll:SetContentHeight(box:GetHeight())
+            scroll:SetVerticalScroll(0)
+        end)
     end
     local checks = {
         { "errors", L["Lua errors"] }, { "blocked", L["Blocked actions"] },
@@ -191,7 +204,7 @@ local function ReportWindow()
     inset:SetPoint("TOPLEFT", 20, -80)
     inset:SetPoint("BOTTOMRIGHT", -20, 56)
     UI.Inset(inset)
-    local scroll = UI.ScrollArea(inset)
+    scroll = UI.ScrollArea(inset)
     scroll:SetPoint("TOPLEFT", 10, -8)
     scroll:SetPoint("BOTTOMRIGHT", -22, 8)
     box = CreateFrame("EditBox", nil, scroll.child)
@@ -208,11 +221,6 @@ local function ReportWindow()
         scroll:SetContentHeight(self:GetHeight())
     end)
     box:SetScript("OnSizeChanged", function(self) scroll:SetContentHeight(self:GetHeight()) end)
-    box:SetScript("OnCursorChanged", function(_, _, y, _, h)
-        local top = -y
-        if top < scroll:GetVerticalScroll() then scroll:ScrollTo(top)
-        elseif top + h > scroll:GetVerticalScroll() + scroll:GetHeight() then scroll:ScrollTo(top + h - scroll:GetHeight()) end
-    end)
     inset:EnableMouse(true)
     inset:SetScript("OnMouseDown", function() box:SetFocus() box:HighlightText() end)
 
@@ -228,6 +236,14 @@ local function ReportWindow()
     return w
 end
 function Dev.ShowReport()
+    -- the chat's copy window shows long texts reliably: the report goes there when the chat module
+    -- is on (BUG-015: the own report box stayed empty)
+    if ns.ShowCopyWindow then
+        local ok, text = pcall(Dev.Report, { errors = true, blocked = true, stutters = true, addons = true })
+        if not ok then text = "### mUI report\nThe report could not be built:\n" .. tostring(text) end
+        ns.ShowCopyWindow(L["mUI report"], (tostring(text):gsub("|", "||")))
+        return
+    end
     local w = ReportWindow()
     if w:IsShown() then w:Hide() end
     w:Show()
