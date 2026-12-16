@@ -1104,15 +1104,33 @@ local function AnswerIn(key)
     -- a key without a letter (F5, mouse button) sends no char: forget it right after this frame
     ns.After("Timer Whispers.lua:1105", 0, function() input.dropKeyChar = nil end)
 end
+-- Keybinds "Next whisper" / "Previous whisper" (Options > Keybindings > MeredanUI): the next or
+-- previous tab, window open, cursor in the input. Bindings don't fire while you type in a field.
+function MeredanUI_CycleWhispers(dir)
+    if not Enabled() then return end
+    local list = OpenList()
+    if #list == 0 then return end
+    local at = 0
+    local selected = Store().selected
+    for i, key in ipairs(list) do if key == selected then at = i end end
+    -- closed window: the key first opens the tab you were on
+    if at == 0 then
+        at = dir > 0 and 1 or #list
+    elseif window and window:IsShown() then
+        at = (at - 1 + dir) % #list + 1
+    end
+    AnswerIn(list[at])
+end
+
 if ChatFrameUtil and ChatFrameUtil.ReplyTell then
-    ns.Hook("Hook Whispers.lua:1108", ChatFrameUtil, "ReplyTell", function() AnswerIn(lastInbound) end)
+    ns.Hook("Hook Whispers.lua:1126", ChatFrameUtil, "ReplyTell", function() AnswerIn(lastInbound) end)
 end
 if ChatFrameUtil and ChatFrameUtil.ReplyTell2 then
-    ns.Hook("Hook Whispers.lua:1111", ChatFrameUtil, "ReplyTell2", function() AnswerIn(lastOutbound) end)
+    ns.Hook("Hook Whispers.lua:1129", ChatFrameUtil, "ReplyTell2", function() AnswerIn(lastOutbound) end)
 end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1113", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:1114", function()
-    ns.After("Timer Whispers.lua:1115", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1131", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:1132", function()
+    ns.After("Timer Whispers.lua:1133", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved

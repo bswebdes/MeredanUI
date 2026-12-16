@@ -756,6 +756,8 @@ L["%s can be learned at the trainer"] = "%s se puede aprender en el instructor"
 -- RP mode
 L["RP mode"] = "Modo rol"
 L["Toggle RP mode"] = "Modo rol sí/no"
+L["Next whisper"] = "Susurro siguiente"
+L["Previous whisper"] = "Susurro anterior"
 L["Hides everything except chat and emotes. Again to show it all. Also: /rp"] = "Oculta todo excepto el chat y las emociones. Púlsalo otra vez para mostrarlo todo. También: /rp"
 L["Ended – you are in combat."] = "Terminado: estás en combate."
 L["Turn on RP mode"] = "Activar modo rol"

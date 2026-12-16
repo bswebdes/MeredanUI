@@ -736,6 +736,8 @@ L["One notification when you can learn the next rank of a profession at the trai
 L["%s can be learned at the trainer"] = "%s peut être appris chez le maître"
 L["RP mode"] = "Mode RP"
 L["Toggle RP mode"] = "Basculer le mode RP"
+L["Next whisper"] = "Chuchotement suivant"
+L["Previous whisper"] = "Chuchotement précédent"
 L["Hides everything except chat and emotes. Again to show it all. Also: /rp"] = "Masque tout sauf la discussion et les émotes. Une seconde fois pour tout réafficher. Aussi : /rp"
 L["Ended – you are in combat."] = "Terminé – vous êtes en combat."
 L["Turn on RP mode"] = "Activer le mode RP"

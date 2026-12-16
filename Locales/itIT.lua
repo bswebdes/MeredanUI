@@ -754,6 +754,8 @@ L["%s can be learned at the trainer"] = "%s si può imparare dall'istruttore"
 -- RP mode
 L["RP mode"] = "Modalità GdR"
 L["Toggle RP mode"] = "Modalità GdR sì/no"
+L["Next whisper"] = "Sussurro successivo"
+L["Previous whisper"] = "Sussurro precedente"
 L["Hides everything except chat and emotes. Again to show it all. Also: /rp"] = "Nasconde tutto tranne chat ed emote. Di nuovo per mostrare tutto. Anche: /rp"
 L["Ended – you are in combat."] = "Terminata – sei in combattimento."
 L["Turn on RP mode"] = "Attiva modalità GdR"
