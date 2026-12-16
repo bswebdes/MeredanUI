@@ -93,7 +93,8 @@ function Dev.Report(parts)
     local lines = {
         "### mUI report",
         ("mUI %s (modules %d) · WoW %s (%s) · %s"):format(ns.VERSION or "?", ModuleCount(), version, interface, GetLocale()),
-        ("Profile: %s · Layout: %s · Tier: %s"):format(ns.char and ns.char.profile or "?", layout and layout.name or "?", tier),
+        ("Profile: %s · Layout: %s · Tier: %s"):format(tostring(ns.char and ns.char.profile or "?"),
+            tostring(layout and layout.name or "?"), tostring(tier)),
         ("Plugin API %s · Plugins: %s"):format(MeredanUI_API and MeredanUI_API.VERSION or "?", Plugins()),
         ("Taken: %s · recording since %s"):format(date("%Y-%m-%d %H:%M"), Dev.Since() and date("%Y-%m-%d %H:%M", Dev.Since()) or "?"),
     }
@@ -102,7 +103,8 @@ function Dev.Report(parts)
         lines[#lines + 1] = ("## %s (%d)"):format(title, #list)
         for i = #list, 1, -1 do
             local e = list[i]
-            lines[#lines + 1] = ("[%d×] %s  (%s, %s)"):format(e.count or 1, Short(e.msg), e.where or "", date("%H:%M", e.time))
+            lines[#lines + 1] = ("[%s×] %s  (%s, %s)"):format(tostring(e.count or 1), Short(e.msg), tostring(e.where or ""),
+                type(e.time) == "number" and date("%H:%M", e.time) or "?")
             local n = 0
             for line in Short(e.stack):gmatch("[^\n]+") do
                 n = n + 1
@@ -166,7 +168,11 @@ local function ReportWindow()
     local parts = { errors = true, blocked = true, stutters = true, addons = true }
     local box -- below
     local function Fill()
-        w.text = Dev.Report(parts)
+        -- never an empty box (BUG-015): an error while building the report is shown in its place
+        local ok, text = pcall(Dev.Report, parts)
+        if not ok then text = "### mUI report\nThe report could not be built:\n" .. tostring(text) end
+        -- a lone "|" starts an escape code in an edit box and can hide the whole text
+        w.text = tostring(text):gsub("|", "||")
         box:SetText(w.text)
         box:SetCursorPosition(0)
         box:HighlightText()
