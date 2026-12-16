@@ -926,13 +926,24 @@ local function Build()
         Send()
     end)
     ns.SetScript(input, "OnEscapePressed", "OnEscapePressed Whispers.lua:928", function(self) self:ClearFocus() end)
+    -- focused by the Reply key: that key's letter arrives as the first char, Blizzard's own line
+    -- never sees it, ours does - take it out again
+    input:HookScript("OnChar", function(self, char)
+        if not self.dropKeyChar then return end
+        self.dropKeyChar = nil
+        local text, pos = self:GetText(), self:GetCursorPosition()
+        if pos >= #char and text:sub(pos - #char + 1, pos) == char then
+            self:SetText(text:sub(1, pos - #char) .. text:sub(pos + 1))
+            self:SetCursorPosition(pos - #char)
+        end
+    end)
     window.input, window.send = input, send
     history:SetPoint("BOTTOM", input, "TOP", 0, 8)
 
     -- Shift-click on an item (bags, chat, professions ...) while typing here puts the link into
     -- this line. Blizzard only fills its own chat lines: we follow after it, when none of them took it.
     if ChatFrameUtil and ChatFrameUtil.InsertLink then
-        ns.Hook("Hook Whispers.lua:935", ChatFrameUtil, "InsertLink", function(link)
+        ns.Hook("Hook Whispers.lua:946", ChatFrameUtil, "InsertLink", function(link)
             if type(link) == "string" and input:HasFocus() then input:Insert(link) end
         end)
     end
@@ -1017,19 +1028,19 @@ local function BuildBubble()
     bubble.badge.text:SetTextColor(0.1, 0.07, 0.02)
     bubble.badge.text:SetShadowOffset(0, 0)
     bubble.badge:Hide()
-    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:1020", function(self)
+    ns.SetScript(bubble, "OnEnter", "OnEnter Whispers.lua:1031", function(self)
         self.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText(L["Whisper"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:1026", function()
+    ns.SetScript(bubble, "OnLeave", "OnLeave Whispers.lua:1037", function()
         GameTooltip:Hide()
         UpdateBubble()
     end)
-    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:1030", function() ns.ToggleWhispers() end)
+    ns.SetScript(bubble, "OnClick", "OnClick Whispers.lua:1041", function() ns.ToggleWhispers() end)
     -- follow the chat tabs' fade, but stay while unread or open
-    ns.NewTicker("Timer Whispers.lua:1032", 0.1, function()
+    ns.NewTicker("Timer Whispers.lua:1043", 0.1, function()
         if not bubble:IsShown() then return end
         local tabs = GeneralDockManager and GeneralDockManager:GetAlpha() or 1
         local want = (TotalUnread() > 0 or (window and window:IsShown())) and 1 or tabs
@@ -1074,7 +1085,7 @@ function ns.ApplyWhispers()
     Refresh()
 end
 
-for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:1077", OnWhisper) end
+for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:1088", OnWhisper) end
 
 -- Reply (R) and Re-Whisper (Shift-R) with the manager on: answer in our window, on the tab of
 -- that person, so you always see who you write to. Blizzard opens its chat line first (if it
@@ -1087,17 +1098,21 @@ local function AnswerIn(key)
     convo.closed = nil
     ns.ToggleWhispers(true)
     Select(key)
-    window.input:SetFocus()
+    local input = window.input
+    input.dropKeyChar = true
+    input:SetFocus()
+    -- a key without a letter (F5, mouse button) sends no char: forget it right after this frame
+    ns.After("Timer Whispers.lua:1105", 0, function() input.dropKeyChar = nil end)
 end
 if ChatFrameUtil and ChatFrameUtil.ReplyTell then
-    ns.Hook("Hook Whispers.lua:1093", ChatFrameUtil, "ReplyTell", function() AnswerIn(lastInbound) end)
+    ns.Hook("Hook Whispers.lua:1108", ChatFrameUtil, "ReplyTell", function() AnswerIn(lastInbound) end)
 end
 if ChatFrameUtil and ChatFrameUtil.ReplyTell2 then
-    ns.Hook("Hook Whispers.lua:1096", ChatFrameUtil, "ReplyTell2", function() AnswerIn(lastOutbound) end)
+    ns.Hook("Hook Whispers.lua:1111", ChatFrameUtil, "ReplyTell2", function() AnswerIn(lastOutbound) end)
 end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1098", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:1099", function()
-    ns.After("Timer Whispers.lua:1100", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1113", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:1114", function()
+    ns.After("Timer Whispers.lua:1115", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved
