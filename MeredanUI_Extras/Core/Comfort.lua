@@ -130,6 +130,10 @@ local function UpdateCarrot()
         return
     end
     if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return end
+    -- gear can't change while casting: a Hearthstone used on the mount dismounts and casts at
+    -- once (BUG-011) - wait until the cast is over (UNIT_SPELLCAST_STOP below)
+    local cast, channel = UnitCastingInfo("player"), UnitChannelInfo("player")
+    if issecretvalue(cast) or issecretvalue(channel) or cast or channel then return end
     if IsMounted() then
         if CarrotSlot() or C_Item.GetItemCount(CARROT) == 0 then return end
         ns.char.carrotSwap = { slot = CARROT_SLOT, link = GetInventoryItemLink("player", CARROT_SLOT) }
@@ -144,4 +148,9 @@ local function UpdateCarrot()
     if C_Item.GetItemCount(swap.link) > 0 then C_Item.EquipItemByName(swap.link, swap.slot) end
 end
 ns:On("PLAYER_MOUNT_DISPLAY_CHANGED", "Comfort.lua:Carrot", UpdateCarrot)
+for _, event in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
+    ns:On(event, "Comfort.lua:CarrotCast", function(_, unit)
+        if unit == "player" and ns.char and (ns.char.carrotSwap or IsMounted()) then UpdateCarrot() end
+    end)
+end
 ns:On("PLAYER_ENTERING_WORLD", "Comfort.lua:CarrotLogin", UpdateCarrot)
