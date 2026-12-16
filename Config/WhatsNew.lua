@@ -94,7 +94,7 @@ ns.WHATS_NEW = {
       text = "The speech bubble at the chat opens one window for whispers in game and on Battle.net. Each conversation keeps its history until you close it. Settings > Chat & alerts > Whispers.",
       apply = function() if ns.ApplyWhispers then ns.ApplyWhispers() end end },
     -- v0.9.17
-    { id = "bag-arrange", image = "BagArrange", title = "Your own bag order", draft = true,
+    { id = "bag-arrange", image = "BagArrange", title = "Your own bag order",
       text = "The four arrows in the bag header let you drag the categories into your own order, junk at the top or ammo at the bottom. Right-click one to lock its place." },
 }
 
