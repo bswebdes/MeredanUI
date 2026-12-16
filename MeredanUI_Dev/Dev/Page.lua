@@ -236,6 +236,14 @@ local function ReportWindow()
     return w
 end
 function Dev.ShowReport()
+    -- the chat's copy window shows long texts reliably: the report goes there when the chat module
+    -- is on (BUG-015: the own report box stayed empty)
+    if ns.ShowCopyWindow then
+        local ok, text = pcall(Dev.Report, { errors = true, blocked = true, stutters = true, addons = true })
+        if not ok then text = "### mUI report\nThe report could not be built:\n" .. tostring(text) end
+        ns.ShowCopyWindow(L["mUI report"], (tostring(text):gsub("|", "||")))
+        return
+    end
     local w = ReportWindow()
     if w:IsShown() then w:Hide() end
     w:Show()
