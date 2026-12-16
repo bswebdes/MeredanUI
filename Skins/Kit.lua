@@ -54,11 +54,24 @@ function Kit.FadeButtonArt(button)
 end
 
 -- Hover watcher ------------------------------------------------------------------------------------
-local watched = {} -- widget -> { fn, hover }
+local watched = {} -- widget -> { fn, hover, uncovered }
+-- Another window lies over the widget where the mouse is: the frame under the mouse is neither the
+-- world nor part of the widget (IsMouseOver alone sees through windows on top)
+local function Covered(widget)
+    local focus = GetMouseFoci and GetMouseFoci()[1]
+    if not focus or focus == WorldFrame or focus == UIParent then return false end
+    local frame = focus
+    while frame do
+        if frame == widget then return false end
+        if frame.IsForbidden and frame:IsForbidden() then return true end
+        frame = frame:GetParent()
+    end
+    return true
+end
 local watcher = CreateFrame("Frame")
 local elapsedSince = 0
 watcher:Hide()
-ns.SetOnUpdate(watcher, "OnUpdate Kit.lua:61", function(self, elapsed)
+ns.SetOnUpdate(watcher, "OnUpdate Kit.lua:74", function(self, elapsed)
     elapsedSince = elapsedSince + elapsed
     if elapsedSince < 0.03 then return end
     elapsedSince = 0
@@ -67,6 +80,7 @@ ns.SetOnUpdate(watcher, "OnUpdate Kit.lua:61", function(self, elapsed)
         if widget:IsVisible() then
             any = true
             local hover = widget:IsMouseOver() and (not widget.IsEnabled or widget:IsEnabled()) or false
+            if hover and entry.uncovered and Covered(widget) then hover = false end
             if entry.hover ~= hover then
                 entry.hover = hover
                 entry.fn(widget, hover)
@@ -80,10 +94,11 @@ ns.SetOnUpdate(watcher, "OnUpdate Kit.lua:61", function(self, elapsed)
 end)
 
 -- fn(widget, hover) runs whenever the mouse enters or leaves the widget (also on hide)
-function Kit.WatchHover(widget, fn)
-    watched[widget] = { fn = fn, hover = false }
+-- uncovered: no hover while another window lies over the widget under the mouse
+function Kit.WatchHover(widget, fn, uncovered)
+    watched[widget] = { fn = fn, hover = false, uncovered = uncovered }
     fn(widget, false)
-    ns.HookScript(widget, "OnShow", "OnShow Kit.lua:86", function() watcher:Show() end)
+    ns.HookScript(widget, "OnShow", "OnShow Kit.lua:101", function() watcher:Show() end)
     if widget:IsVisible() then watcher:Show() end
 end
 
@@ -156,8 +171,8 @@ function Kit.Field(target, focus)
         e:Hide()
         edges[i] = e
     end
-    ns.HookScript(focus, "OnEditFocusGained", "OnEditFocusGained Kit.lua:159", function() for _, e in ipairs(edges) do e:Show() end end)
-    ns.HookScript(focus, "OnEditFocusLost", "OnEditFocusLost Kit.lua:160", function() for _, e in ipairs(edges) do e:Hide() end end)
+    ns.HookScript(focus, "OnEditFocusGained", "OnEditFocusGained Kit.lua:174", function() for _, e in ipairs(edges) do e:Show() end end)
+    ns.HookScript(focus, "OnEditFocusLost", "OnEditFocusLost Kit.lua:175", function() for _, e in ipairs(edges) do e:Hide() end end)
     return fill
 end
 
@@ -218,8 +233,8 @@ function Kit.EditField(box, l, t, r, b, from, to)
         e:Hide()
         focus[i] = e
     end
-    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained Kit.lua:221", function() for _, e in ipairs(focus) do e:Show() end end)
-    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Kit.lua:222", function() for _, e in ipairs(focus) do e:Hide() end end)
+    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained Kit.lua:236", function() for _, e in ipairs(focus) do e:Show() end end)
+    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Kit.lua:237", function() for _, e in ipairs(focus) do e:Hide() end end)
     return area
 end
 
@@ -375,7 +390,7 @@ function Kit.ScrollBar(bar)
         local on = not bar.HasScrollableExtent or bar:HasScrollableExtent()
         for _, part in ipairs(parts) do part:SetShown(on and true or false) end
     end
-    if bar.Update then ns.Hook("Hook Kit.lua:378", bar, "Update", Refresh) end
+    if bar.Update then ns.Hook("Hook Kit.lua:393", bar, "Update", Refresh) end
     Refresh()
 end
 
