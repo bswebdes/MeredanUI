@@ -142,12 +142,21 @@ local function UpdateCarrot()
     end
     local swap = ns.char.carrotSwap
     if not swap then return end
-    ns.char.carrotSwap = nil
-    -- moved by hand meanwhile: leave the trinkets as they are
-    if CarrotSlot() ~= swap.slot or not swap.link then return end
-    if C_Item.GetItemCount(swap.link) > 0 then C_Item.EquipItemByName(swap.link, swap.slot) end
+    -- the carrot is no longer in its slot: swapped back, or moved by hand - done either way.
+    -- The swap is only forgotten here, so a swap the game refused is tried again later.
+    if CarrotSlot() ~= swap.slot or not swap.link or C_Item.GetItemCount(swap.link) == 0 then
+        ns.char.carrotSwap = nil
+        return
+    end
+    C_Item.EquipItemByName(swap.link, swap.slot)
 end
-ns:On("PLAYER_MOUNT_DISPLAY_CHANGED", "Comfort.lua:Carrot", UpdateCarrot)
+-- Dismounting waits a moment: the Hearthstone's cast starts right after the dismount
+ns:On("PLAYER_MOUNT_DISPLAY_CHANGED", "Comfort.lua:Carrot", function()
+    if IsMounted() then UpdateCarrot() else ns.After("Timer Comfort.lua:Carrot", 0.3, UpdateCarrot) end
+end)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Comfort.lua:CarrotGear", function()
+    if ns.char and ns.char.carrotSwap and not IsMounted() then UpdateCarrot() end
+end)
 for _, event in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
     ns:On(event, "Comfort.lua:CarrotCast", function(_, unit)
         if unit == "player" and ns.char and (ns.char.carrotSwap or IsMounted()) then UpdateCarrot() end
