@@ -701,6 +701,14 @@ function ns.PlaceInfoBar()
     else
         ns.PlaceFromCenter(bar, "BOTTOM", 0, -edge)
     end
+    if ns.PlaceXPBar then ns.PlaceXPBar() end -- it moves below the bar at the top (BUG-013)
+end
+
+-- Space the info bar takes at the top of the screen (0 at the bottom or hidden): the XP bar starts
+-- below it
+function ns.InfoBarTopReserve()
+    if not (bar and AtTop() and bar:IsShown()) then return 0 end
+    return 4 * ns.PixelSize() + bar:GetHeight() + ns.Snap(4)
 end
 
 -- Tooltips open away from the screen edge
@@ -718,6 +726,7 @@ function ns.UpdateInfoBar()
     local mode = ns.VisibilityMode(ns.db.infoBar.mode)
     bar:SetShown(mode ~= "hidden")
     bar.muiMouseover = mode == "mouseover"
+    if ns.PlaceXPBar then ns.PlaceXPBar() end
     local shown = {}
     for _, cell in ipairs(cells) do
         local on = ns.InfoBarFieldOn(cell.field.key)
@@ -753,7 +762,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:756", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:765", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.onEnter then -- broker: draws its own tooltip
             field.onEnter(self)
@@ -773,14 +782,14 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:776", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:785", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.wheel then
         cell:EnableMouseWheel(true)
-        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:783", function(self, delta)
+        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:792", function(self, delta)
             field.wheel(delta)
             Refresh(true)
             if GameTooltip:IsOwned(self) and field.tooltip then -- the value in the tooltip follows
@@ -792,7 +801,7 @@ local function CreateCell(field)
     end
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:795", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:804", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
             if field.wheel then -- volume: show the new state at once
                 Refresh(true)
@@ -817,18 +826,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:820", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:829", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:826", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:835", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:831", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:840", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -937,7 +946,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:940", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:949", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -956,11 +965,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:940", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:959", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:968", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:963", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:972", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -969,5 +978,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:972", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:981", function() Refresh() end)
 end
