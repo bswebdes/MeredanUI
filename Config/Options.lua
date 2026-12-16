@@ -1052,7 +1052,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.16", -- info bar position
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.17", -- volume field
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -1099,12 +1099,12 @@ local PAGES = {
             local fields = {}
             for _, entry in ipairs({
                 { "gold", L["Gold"] }, { "bags", L["Bags"] }, { "durability", L["Durability"] }, { "fps", "FPS" },
-                { "spec", L["Spec"] }, { "guild", L["Guild"] }, { "friends", L["Friends"] }, { "time", L["Time"] },
+                { "spec", L["Spec"] }, { "guild", L["Guild"] }, { "friends", L["Friends"] }, { "time", L["Time"] }, { "volume", L["Volume"], "0.9.17" },
                 ns.IS_FOREVER and { "weaponskill", L["Weapon skill"] } or nil,
             }) do
                 local key = entry[1]
                 fields[#fields + 1] = {
-                    label = entry[2],
+                    label = entry[2], new = entry[3],
                     get = function() return ns.db.infoBar.fields[key] end,
                     set = function(value) ns.db.infoBar.fields[key] = value; ns.UpdateInfoBar() end,
                 }

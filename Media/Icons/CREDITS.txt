@@ -46,6 +46,8 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Gold.tga        mdi:circle-multiple
   FPS.tga         mdi:speedometer
   Clock.tga       mdi:clock-outline
+  Volume.tga      mdi:volume-high
+  VolumeOff.tga   mdi:volume-off
   MicroCharacter.tga   mdi:account
   MicroProfession.tga  mdi:anvil
   MicroSpells.tga      mdi:book-open-variant

@@ -976,15 +976,21 @@ local function Setup()
     ns.OnLayout(PlaceMainChat) -- also on resolution/scale changes
     -- Guard: if anything else moves the chat (seen after a level-up), move it back and log the
     -- caller to DevLog. Not in Edit Mode; at most every 0.5s (no ping-pong with Blizzard).
-    local lastFix = 0
-    ns.Hook("Hook ChatStyle.lua:980", ChatFrame1, "SetPoint", function()
+    -- A second move inside the 0.5s must not be dropped (the chat would stay where Blizzard put
+    -- it): it waits for the rest of the 0.5s instead.
+    local lastFix, fixPending = 0, false
+    local function FixChat()
+        fixPending = false
+        lastFix = GetTime()
+        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else PlaceMainChat() end
+    end
+    ns.Hook("Hook ChatStyle.lua:987", ChatFrame1, "SetPoint", function()
         if placingChat then return end
         if EditModeManagerFrame and EditModeManagerFrame:IsEditModeActive() then return end
         if DevLog then DevLog("MeredanUI", "Chat verschoben von: " .. (debugstack(2, 3, 0) or "?"):gsub("\n", " | ")) end
-        local now = GetTime()
-        if now - lastFix < 0.5 then return end
-        lastFix = now
-        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else ns.After("Timer ChatStyle.lua:987", 0, PlaceMainChat) end
+        if fixPending then return end
+        fixPending = true
+        ns.After("Timer ChatStyle.lua:993", math.max(0, lastFix + 0.5 - GetTime()), FixChat)
     end)
     ns.ApplyChatTimestamps()
     -- Edit box only while typing (Blizzard's "IM" style instead of "Classic")
@@ -1015,11 +1021,11 @@ end
 
 HookCombatLog = function()
     if not Blizzard_CombatLog_Update_QuickButtons then return end
-    ns.Hook("Hook ChatStyle.lua:1018", "Blizzard_CombatLog_Update_QuickButtons", StyleCombatLogButtons)
+    ns.Hook("Hook ChatStyle.lua:1024", "Blizzard_CombatLog_Update_QuickButtons", StyleCombatLogButtons)
     StyleCombatLogButtons()
 end
 
-ns:On("ADDON_LOADED", "ChatStyle.lua:1022", function(_, name)
+ns:On("ADDON_LOADED", "ChatStyle.lua:1028", function(_, name)
     if name == "Blizzard_CombatLog" then HookCombatLog() end
 end)
 
@@ -1048,7 +1054,7 @@ local function OnMention(_, message, author, ...)
     lastMentionSound = GetTime()
     PlaySound(SOUNDKIT.TELL_MESSAGE, "Master")
 end
-for _, event in ipairs(MENTION_EVENTS) do ns:On(event, "ChatStyle.lua:1051", OnMention) end
+for _, event in ipairs(MENTION_EVENTS) do ns:On(event, "ChatStyle.lua:1057", OnMention) end
 
 -- Conversations: event -> message group; all tabs showing that group pulse
 local CONVERSATION = {
@@ -1059,7 +1065,7 @@ local CONVERSATION = {
     CHAT_MSG_WHISPER = "WHISPER", CHAT_MSG_BN_WHISPER = "BN_WHISPER",
 }
 for event, group in pairs(CONVERSATION) do
-    ns:On(event, "ChatStyle.lua:1062", function()
+    ns:On(event, "ChatStyle.lua:1068", function()
         for _, frame in ipairs(ChatFrames()) do
             if frame:ContainsMessageGroup(group) then FlashTab(frame) end
         end
@@ -1091,12 +1097,12 @@ ns.ChatDemo = {
     IsActive = function() return false end,
 }
 
-ns:On("PLAYER_LOGIN", "ChatStyle.lua:1094", Setup)
+ns:On("PLAYER_LOGIN", "ChatStyle.lua:1100", Setup)
 -- Blizzard restores saved chat positions on entering the world: place after that
-ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1096", function() ns.After("Timer ChatStyle.lua:1096", 1, PlaceMainChat) end)
+ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1102", function() ns.After("Timer ChatStyle.lua:1102", 1, PlaceMainChat) end)
 -- Blizzard applies its chat position when Edit Mode closes: reapply ours shortly after,
 -- outside Blizzard's call chain
-EventRegistry:RegisterCallback("EditMode.Exit", function() ns.After("Timer ChatStyle.lua:1099", 0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
+EventRegistry:RegisterCallback("EditMode.Exit", function() ns.After("Timer ChatStyle.lua:1105", 0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
 
 -- Chat setup (Settings > Chat) ------------------------------------------------------------
 -- No custom tabs: Blizzard's default (General + Combat Log) plus MUI channel colors.
@@ -1139,8 +1145,8 @@ local function ApplyChannelColors()
         end
     end
 end
-ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1142", function() ns.After("Timer ChatStyle.lua:1142", 0.5, ApplyChannelColors) end)
-ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1143", function() ns.After("Timer ChatStyle.lua:1143", 3, ApplyChannelColors) end)
+ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1148", function() ns.After("Timer ChatStyle.lua:1148", 0.5, ApplyChannelColors) end)
+ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1149", function() ns.After("Timer ChatStyle.lua:1149", 3, ApplyChannelColors) end)
 
 function ns.SetupChat()
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end
