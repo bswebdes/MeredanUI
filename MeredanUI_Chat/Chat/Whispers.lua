@@ -192,24 +192,31 @@ local function PlayerKey(name)
     return "p:" .. name
 end
 
+local lastInbound -- key of who whispered you last (R answers there); nil = leave R to Blizzard
+
 local function OnWhisper(event, text, sender, _, _, _, _, _, _, _, _, _, guid, bnID)
     if not Enabled() or demo then return end
+    local inbound = event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_BN_WHISPER"
+    -- a whisper we can't store (secret, odd sender) is the newest one: then R stays Blizzard's
+    if inbound then lastInbound = nil end
     if issecretvalue(text) or issecretvalue(sender) then return end
     if not text or not sender or sender == "" then return end
-    local inbound = event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_BN_WHISPER"
     if event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_WHISPER_INFORM" then
         local class
         if guid and not issecretvalue(guid) and guid ~= "" then
             local _, file = GetPlayerInfoByGUID(guid)
             class = file
         end
-        Record(PlayerKey(sender), { name = sender, class = class, bn = false }, inbound, text)
+        local key = PlayerKey(sender)
+        Record(key, { name = sender, class = class, bn = false }, inbound, text)
+        if inbound then lastInbound = key end
     else
         if not bnID or issecretvalue(bnID) then return end
         local info = C_BattleNet.GetAccountInfoByID(bnID)
         local tag = info and info.battleTag
         if not tag or issecretvalue(tag) then return end
         Record("b:" .. tag, { name = tag:match("^([^#]+)") or tag, tag = tag, bn = true }, inbound, text)
+        if inbound then lastInbound = "b:" .. tag end
     end
 end
 
@@ -1066,6 +1073,21 @@ function ns.ApplyWhispers()
 end
 
 for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:1068", OnWhisper) end
+
+-- R (Blizzard's Reply key) with the manager on: answer in our window, on the tab of who wrote
+-- last, so you always see who you write to. Blizzard opens its chat line first; taking the focus
+-- closes it again. Unknown sender (secret, never stored): Blizzard's line stays.
+if ChatFrameUtil and ChatFrameUtil.ReplyTell then
+    ns.Hook("Hook Whispers.lua:1070", ChatFrameUtil, "ReplyTell", function()
+        if not Enabled() or not lastInbound then return end
+        local convo = Convos()[lastInbound]
+        if not convo then return end
+        convo.closed = nil
+        ns.ToggleWhispers(true)
+        Select(lastInbound)
+        window.input:SetFocus()
+    end)
+end
 ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1069", function() if window and window:IsShown() then ShowConvo() end end)
 ns:On("PLAYER_LOGIN", "Whispers.lua:1070", function()
     ns.After("Timer Whispers.lua:1071", 0, ns.ApplyWhispers) -- after the chat's anchor exists
