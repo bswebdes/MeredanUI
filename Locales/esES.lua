@@ -1550,6 +1550,8 @@ L["Addon list in the mUI look: search, groups, this character or all, reload mar
 L["mUI ready check"] = "¿Listos? de mUI"
 L["Ready check in the mUI look: who asked, time bar, ready / not ready."] = "¿Listos? al estilo mUI: quién lo pidió, barra de tiempo, listo / no listo."
 L["Dressing room in mUI look"] = "Probador al estilo mUI"
+L["Transmogrify in mUI look"] = "Transfiguración con estilo mUI"
+L["Blizzard's transmogrify window in the mUI look: outfits, slots and appearances with bronze frames; size, place and functions stay Blizzard's."] = "La ventana de transfiguración de Blizzard con el estilo mUI: conjuntos, ranuras y apariencias con marcos de bronce; tamaño, posición y funciones siguen siendo de Blizzard."
 L["Blizzard's dressing room in the mUI look, at the fixed window spot next to the other windows; functions stay Blizzard's."] = "El probador de Blizzard al estilo mUI, en la posición fija de ventana junto a las demás ventanas; las funciones siguen siendo de Blizzard."
 L["Group finder in mUI look"] = "Buscar grupo al estilo mUI"
 L["Macros in mUI look"] = "Macros al estilo mUI"
