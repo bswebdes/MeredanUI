@@ -1,5 +1,18 @@
 # MeredanUI Changelog
 
+## v0.9.17
+- Bags: arrange the categories yourself. The four arrows in the bag header (or a right-click on a category name) let you drag them into your own order, a right-click locks one in place. Settings > Bags > Arrange button
+- Info bar: new Volume field. Mouse wheel makes it louder or quieter, a click mutes all sound. Settings > Minimap & info bar
+- Whisper manager: R (Reply) and Shift-R (Re-Whisper) open the whisper window on the right conversation, with the cursor in the input
+- Whisper manager: new keybinds Next whisper and Previous whisper switch between conversations. Options > Keybindings > MeredanUI
+- Quest log: Shift-click a quest to track or untrack it, while typing it still links the quest
+- Quest log: at the limit of 25 tracked quests a click says so, empty boxes turn gray and Track all shows the count
+- Fixed: Track all could never be switched off with more quests than the tracking limit
+- Fixed: with "Only in the whisper window" R and Tab in the normal chat did not work
+- Fixed: the chat window could stay a bit too high after being moved twice in a row
+- Fixed: Carrot on a Stick did not swap your trinket back after using the Hearthstone while mounted
+- Fixed: the friends list showed "Lvl 0" when Battle.net sends no level
+
 ## v0.9.16
 - Quests: the quest tracker can sit on the left, right below the damage meter, with the quest items to the right of it. Settings > Quests > Position
 - Quests: on the left the tracker moves up when the damage meter is off, and toasts stay next to it
