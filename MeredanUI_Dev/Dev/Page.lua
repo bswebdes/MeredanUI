@@ -166,17 +166,24 @@ local function ReportWindow()
     close:SetPoint("TOPRIGHT", -12, -12)
 
     local parts = { errors = true, blocked = true, stutters = true, addons = true }
-    local box -- below
+    local box, scroll -- below
     local function Fill()
         -- never an empty box (BUG-015): an error while building the report is shown in its place
         local ok, text = pcall(Dev.Report, parts)
         if not ok then text = "### mUI report\nThe report could not be built:\n" .. tostring(text) end
         -- a lone "|" starts an escape code in an edit box and can hide the whole text
         w.text = tostring(text):gsub("|", "||")
+        -- like the chat's copy window (which works): width from the window, no letter limit, text,
+        -- focus, select all; the text height is only known a frame later
+        box:SetWidth(w:GetWidth() - 72)
+        box:SetMaxLetters(0)
         box:SetText(w.text)
-        box:SetCursorPosition(0)
-        box:HighlightText()
         box:SetFocus()
+        box:HighlightText()
+        ns.After("Timer Page.lua:report", 0, function()
+            scroll:SetContentHeight(box:GetHeight())
+            scroll:SetVerticalScroll(0)
+        end)
     end
     local checks = {
         { "errors", L["Lua errors"] }, { "blocked", L["Blocked actions"] },
@@ -197,12 +204,11 @@ local function ReportWindow()
     inset:SetPoint("TOPLEFT", 20, -80)
     inset:SetPoint("BOTTOMRIGHT", -20, 56)
     UI.Inset(inset)
-    local scroll = UI.ScrollArea(inset)
+    scroll = UI.ScrollArea(inset)
     scroll:SetPoint("TOPLEFT", 10, -8)
     scroll:SetPoint("BOTTOMRIGHT", -22, 8)
     box = CreateFrame("EditBox", nil, scroll.child)
     box:SetMultiLine(true)
-    box:SetMaxLetters(0) -- no limit: the edit box's default refused the long report (BUG-015)
     box:SetAutoFocus(false)
     box:SetFont(ns.STYLE.font, ns.FontPx(11), "")
     box:SetTextColor(unpack(UI.TEXT))
@@ -215,11 +221,6 @@ local function ReportWindow()
         scroll:SetContentHeight(self:GetHeight())
     end)
     box:SetScript("OnSizeChanged", function(self) scroll:SetContentHeight(self:GetHeight()) end)
-    box:SetScript("OnCursorChanged", function(_, _, y, _, h)
-        local top = -y
-        if top < scroll:GetVerticalScroll() then scroll:ScrollTo(top)
-        elseif top + h > scroll:GetVerticalScroll() + scroll:GetHeight() then scroll:ScrollTo(top + h - scroll:GetHeight()) end
-    end)
     inset:EnableMouse(true)
     inset:SetScript("OnMouseDown", function() box:SetFocus() box:HighlightText() end)
 
