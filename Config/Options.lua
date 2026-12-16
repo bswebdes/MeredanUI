@@ -1346,9 +1346,9 @@ local PAGES = {
                     { value = "wide", label = L["Wide"] },
                 }
             end, function() return ns.db.bagWidth or "narrow" end, Setter("bagWidth", function() if ns.RefreshBags then ns.RefreshBags() end end))
-            local arrangeHelp = Help(L["The four arrows in the bag header (or a right-click on a category name) let you drag the categories into your own order."])
+            local arrangeHelp = Help(L["The four arrows in the bag header let you drag the categories into your own order. Hidden, your order stays and a right-click on a category name still opens it."])
             arrangeHelp.new = "0.9.17"
-            page:AddCheckbox(L["Arrange categories"], On("bagArrange"), Setter("bagArrange", function() if ns.ApplyBagArrange then ns.ApplyBagArrange() end end), arrangeHelp)
+            page:AddCheckbox(L["Arrange button"], On("bagArrange"), Setter("bagArrange", function() if ns.ApplyBagArrange then ns.ApplyBagArrange() end end), arrangeHelp)
             page:AddCheckbox(L["Sell junk and repair at merchants"], On("bagsAutoJunk"), Setter("bagsAutoJunk"))
             page:AddCheckbox(L["Mark bind on equip"], On("bagsBoE"), Setter("bagsBoE", function() if ns.RefreshBags then ns.RefreshBags() end end),
                 Help(L["BoE in the corner of items that aren't bound to you yet."]))
