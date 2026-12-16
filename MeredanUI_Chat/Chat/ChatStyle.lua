@@ -976,15 +976,21 @@ local function Setup()
     ns.OnLayout(PlaceMainChat) -- also on resolution/scale changes
     -- Guard: if anything else moves the chat (seen after a level-up), move it back and log the
     -- caller to DevLog. Not in Edit Mode; at most every 0.5s (no ping-pong with Blizzard).
-    local lastFix = 0
+    -- A second move inside the 0.5s must not be dropped (the chat would stay where Blizzard put
+    -- it): it waits for the rest of the 0.5s instead.
+    local lastFix, fixPending = 0, false
+    local function FixChat()
+        fixPending = false
+        lastFix = GetTime()
+        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else PlaceMainChat() end
+    end
     ns.Hook("Hook ChatStyle.lua:980", ChatFrame1, "SetPoint", function()
         if placingChat then return end
         if EditModeManagerFrame and EditModeManagerFrame:IsEditModeActive() then return end
         if DevLog then DevLog("MeredanUI", "Chat verschoben von: " .. (debugstack(2, 3, 0) or "?"):gsub("\n", " | ")) end
-        local now = GetTime()
-        if now - lastFix < 0.5 then return end
-        lastFix = now
-        if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else ns.After("Timer ChatStyle.lua:987", 0, PlaceMainChat) end
+        if fixPending then return end
+        fixPending = true
+        ns.After("Timer ChatStyle.lua:987", math.max(0, lastFix + 0.5 - GetTime()), FixChat)
     end)
     ns.ApplyChatTimestamps()
     -- Edit box only while typing (Blizzard's "IM" style instead of "Classic")

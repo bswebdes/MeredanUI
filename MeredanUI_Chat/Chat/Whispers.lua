@@ -1034,11 +1034,19 @@ local HIDE_EVENTS = { "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_B
 local function HideInChat()
     return Enabled() and ns.db.whisperHideInChat == true
 end
+-- Blizzard remembers who to answer (R = reply, Tab = next person) only for whispers it shows in
+-- the chat: for the hidden ones we tell it ourselves
+local TELL_TYPE = { CHAT_MSG_WHISPER = "WHISPER", CHAT_MSG_BN_WHISPER = "BN_WHISPER" }
 for _, event in ipairs(HIDE_EVENTS) do
     -- a secret text (instances) never reaches the window: then it must stay in the chat
-    ChatFrame_AddMessageEventFilter(event, function(_, _, text, sender)
+    ChatFrame_AddMessageEventFilter(event, function(_, ev, text, sender)
         if issecretvalue(text) or issecretvalue(sender) then return false end
-        return HideInChat()
+        if not HideInChat() then return false end
+        local tellType = TELL_TYPE[ev]
+        if tellType and sender and sender ~= "" and ChatFrameUtil and ChatFrameUtil.SetLastTellTarget then
+            ChatFrameUtil.SetLastTellTarget(sender, tellType)
+        end
+        return true
     end)
 end
 
