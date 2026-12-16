@@ -200,7 +200,7 @@ local WINDOWS = {
     { "readyCheckWindow", "mUI ready check", "Ready check in the mUI look: who asked, time bar, ready / not ready." },
     { "addonListWindow", "mUI addon list", "Addon list in the mUI look: search, groups, this character or all, reload marker; opens from the game menu." },
     { "dressUpSkin", "Dressing room in mUI look", "Blizzard's dressing room in the mUI look, at the fixed window spot next to the other windows; functions stay Blizzard's." },
-    { "transmogSkin", "Transmogrify in mUI look", "Blizzard's transmogrify window in the mUI look: outfits, slots and appearances with bronze frames; size, place and functions stay Blizzard's.", "0.9.18" },
+    { "transmogSkin", "Transmogrify in mUI look", "Blizzard's transmogrify window in the mUI look: outfits, slots and appearances with bronze frames; size, place and functions stay Blizzard's.", "0.9.19" },
     { "collectionsWindow", "mUI collections", "Mounts, pets, toys, heirlooms and wardrobe in one mUI window with search, favorites and 3D preview; replaces Blizzard's collections." },
     { "calendarSkin", "Calendar in mUI look", "Blizzard's calendar in the mUI look: flat day grid, event windows on the right; functions stay Blizzard's." },
     { "stableSkin", "Stable in mUI look", "Blizzard's hunter stable in the mUI look at the fixed window spot; functions stay Blizzard's." },
@@ -1831,7 +1831,7 @@ local PAGES = {
         end,
     },
     {
-        key = "skins", label = L["Skins"], extra = true, new = "0.9.18", -- transmogrify skin
+        key = "skins", label = L["Skins"], extra = true, new = "0.9.19", -- transmogrify skin
         build = function(page)
             -- like the design: one sentence, "All skins" next to it; Blizzard windows, other addons and
             -- plugin skins as grids of checkboxes (a skin only switches a look)
