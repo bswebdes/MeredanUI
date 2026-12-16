@@ -1065,10 +1065,10 @@ function ns.ApplyWhispers()
     Refresh()
 end
 
-for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:1060", OnWhisper) end
-ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1061", function() if window and window:IsShown() then ShowConvo() end end)
-ns:On("PLAYER_LOGIN", "Whispers.lua:1062", function()
-    ns.After("Timer Whispers.lua:1063", 0, ns.ApplyWhispers) -- after the chat's anchor exists
+for _, event in ipairs(HIDE_EVENTS) do ns:On(event, "Whispers.lua:1068", OnWhisper) end
+ns:On("BN_FRIEND_INFO_CHANGED", "Whispers.lua:1069", function() if window and window:IsShown() then ShowConvo() end end)
+ns:On("PLAYER_LOGIN", "Whispers.lua:1070", function()
+    ns.After("Timer Whispers.lua:1071", 0, ns.ApplyWhispers) -- after the chat's anchor exists
 end)
 
 -- Preview (/mui t, Whisper page): sample conversations, nothing is saved
