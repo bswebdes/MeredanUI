@@ -1530,27 +1530,36 @@ local function CreateWindow()
     trackAll:SetPoint("TOP", logSearch, "CENTER", 0, 7)
     UI.CheckBg(trackAll)
     local allTick = UI.CheckFill(trackAll) -- filled box when on, like the settings
+    -- "all" = as many as the game lets you watch: with more quests than the watch limit the box
+    -- would never fill, and a click could only ever track, never untrack
     local function AllTracked()
         if #visibleQuests == 0 then return false end
+        local max = Constants.QuestWatchConsts and Constants.QuestWatchConsts.MAX_QUEST_WATCHES
+        local full = max and C_QuestLog.GetNumQuestWatches() >= max
+        local any = false
         for _, id in ipairs(visibleQuests) do
-            if C_QuestLog.GetQuestWatchType(id) == nil then return false end
+            if C_QuestLog.GetQuestWatchType(id) == nil then
+                if not full then return false end
+            else
+                any = true
+            end
         end
-        return true
+        return any
     end
     trackAll.Update = function() allTick:SetShown(AllTracked()) end
-    ns.SetScript(trackAll, "OnClick", "OnClick WorldMap.lua:1541", function()
+    ns.SetScript(trackAll, "OnClick", "OnClick WorldMap.lua:1550", function()
         local on = not AllTracked()
         for _, id in ipairs(visibleQuests) do
             if on then C_QuestLog.AddQuestWatch(id) else C_QuestLog.RemoveQuestWatch(id) end
         end
         RefreshLog()
     end)
-    ns.SetScript(trackAll, "OnEnter", "OnEnter WorldMap.lua:1548", function(self)
+    ns.SetScript(trackAll, "OnEnter", "OnEnter WorldMap.lua:1557", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(AllTracked() and L["Untrack all"] or L["Track all"])
         GameTooltip:Show()
     end)
-    ns.SetScript(trackAll, "OnLeave", "OnLeave WorldMap.lua:1553", function() GameTooltip:Hide() end)
+    ns.SetScript(trackAll, "OnLeave", "OnLeave WorldMap.lua:1562", function() GameTooltip:Hide() end)
     logCount:SetPoint("LEFT", cleanButton, "RIGHT", 8, 0)
     logCount:SetPoint("RIGHT", trackAll, "LEFT", -10, 0)
     logList = UI.ScrollArea(logPane)
@@ -1568,7 +1577,7 @@ local function CreateWindow()
     ApplyMode()
 
     -- fade while moving; mouse over the map shows it fully
-    ns.HookOnUpdate(window, "OnUpdate WorldMap.lua:1571", ns.PerfProbe("Map: fade", function(self, elapsed)
+    ns.HookOnUpdate(window, "OnUpdate WorldMap.lua:1580", ns.PerfProbe("Map: fade", function(self, elapsed)
         local target = 1
         if ns.db.mapFadeMoving ~= false and IsPlayerMoving() and not self:IsMouseOver() then target = FADE_ALPHA end
         local alpha = self:GetAlpha()
@@ -1578,7 +1587,7 @@ local function CreateWindow()
         end
     end))
 
-    ns.HookScript(window, "OnShow", "OnShow WorldMap.lua:1581", function()
+    ns.HookScript(window, "OnShow", "OnShow WorldMap.lua:1590", function()
         PlaySound(SOUNDKIT.IG_QUEST_LOG_OPEN)
         -- dungeon map: the clicked swirl, else the instance you are in. Next frame, after the canvas
         -- has set its zone (a map change closes the dungeon view).
@@ -1586,7 +1595,7 @@ local function CreateWindow()
         if view then
             local wanted = view.wanted
             view.wanted = nil
-            ns.After("Timer WorldMap.lua:1589", 0, function()
+            ns.After("Timer WorldMap.lua:1598", 0, function()
                 if not window:IsShown() then return end
                 local inInstance, kind = IsInInstance()
                 local instance = inInstance and (kind == "party" or kind == "raid") and select(8, GetInstanceInfo())
@@ -1595,22 +1604,22 @@ local function CreateWindow()
         end
         OnMapChanged()
         if not ns.db.mapCompact then LayoutLog() end
-        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1598", 0, ns.RelayoutWindows) end
+        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1607", 0, ns.RelayoutWindows) end
         -- On first open Blizzard computes the zoom before layout (map too big, bottom cut off):
         -- after layout, rebuild zoom levels and show the whole map
-        ns.After("Timer WorldMap.lua:1601", 0, function()
+        ns.After("Timer WorldMap.lua:1610", 0, function()
             if window:IsShown() and canvas:GetMapID() then
                 canvas.ScrollContainer:CreateZoomLevels()
                 canvas:ResetZoom()
             end
         end)
     end)
-    ns.HookScript(window, "OnHide", "OnHide WorldMap.lua:1608", function()
+    ns.HookScript(window, "OnHide", "OnHide WorldMap.lua:1617", function()
         PlaySound(SOUNDKIT.IG_QUEST_LOG_CLOSE)
         options:Hide()
         if pinMode then SetPinMode(false) end
         window:SetAlpha(1)
-        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1613", 0, ns.RelayoutWindows) end
+        if ns.db.mapCompact and ns.RelayoutWindows then ns.After("Timer WorldMap.lua:1622", 0, ns.RelayoutWindows) end
     end)
 end
 
@@ -1648,7 +1657,7 @@ function ns.OpenWorldMap(mapID)
     if Enabled() then Open(mapID) elseif OpenWorldMap then OpenWorldMap(mapID) end
 end
 
-ns:On("PLAYER_LOGIN", "WorldMap.lua:1651", function()
+ns:On("PLAYER_LOGIN", "WorldMap.lua:1660", function()
     if not Enabled() then return end
     -- the window is built here, behind the loading screen (~235 ms on the first open, measured
     -- 07.12.2026); other addons' pin layers join on the first open (window.AttachLayers)
@@ -1663,7 +1672,7 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1651", function()
     end
     -- M and L open our window directly (override bindings; Blizzard's bindings stay untouched)
     local toggle = CreateFrame("Button", "MeredanUIWorldMapToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:1666", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick WorldMap.lua:1675", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1674,8 +1683,8 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1651", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1677", BindKeys)
-    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:1678", Toggle) end
+    ns:On("UPDATE_BINDINGS", "WorldMap.lua:1686", BindKeys)
+    if QuestLogMicroButton then ns.SetScript(QuestLogMicroButton, "OnClick", "OnClick WorldMap.lua:1687", Toggle) end
     -- Redirect Blizzard's global openers (chat quest/waypoint links, dialogs ...) to our window. Only
     -- these global names, no methods on Blizzard frames. Deliberately NOT hooks like the other
     -- windows (Inspect, Collections, Friends): WorldMapFrame can't be parked (quest log and content
@@ -1701,11 +1710,11 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1651", function()
 
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
         "QUEST_TURNED_IN", "SUPER_TRACKING_CHANGED", "UNIT_QUEST_LOG_CHANGED" }) do
-        ns:On(event, "WorldMap.lua:1704", function() if window and window:IsShown() then RefreshLog() end end)
+        ns:On(event, "WorldMap.lua:1713", function() if window and window:IsShown() then RefreshLog() end end)
     end
     -- Focus changed elsewhere (tracker, map pin ...) while the map is open: collapse old quest, expand
     -- new one, scroll the list to it, show its zone. Nothing happens while the map is closed.
-    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:1708", function()
+    ns:On("SUPER_TRACKING_CHANGED", "WorldMap.lua:1717", function()
         if not (window and window:IsShown()) then return end
         local questID = C_SuperTrack.GetSuperTrackedQuestID()
         if listTracked then
@@ -1722,11 +1731,11 @@ ns:On("PLAYER_LOGIN", "WorldMap.lua:1651", function()
     -- map follows the player on zone change (only while it shows the player's map)
     local playerMap = MapUtil.GetDisplayableMapForPlayer()
     for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "NEW_WMO_CHUNK" }) do
-        ns:On(event, "WorldMap.lua:1725", function()
+        ns:On(event, "WorldMap.lua:1734", function()
             local now = MapUtil.GetDisplayableMapForPlayer()
             if window and window:IsShown() and canvas:GetMapID() == playerMap and now ~= playerMap then canvas:SetMapID(now) end
             playerMap = now
         end)
     end
-    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:1731", function() if pinMode then SetPinMode(false) end end)
+    ns:On("USER_WAYPOINT_UPDATED", "WorldMap.lua:1740", function() if pinMode then SetPinMode(false) end end)
 end)
