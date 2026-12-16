@@ -504,8 +504,9 @@ local function Setup()
 
     -- Fixed spot top right, 25 px from the edge
     ns.OnLayout(function()
-        local margin = ns.Snap(ns.SCREEN_MARGIN) + ns.MinimapFrameReach() -- frame edge on the margin
-        ns.PlaceFromCenter(holder, "TOPRIGHT", UIParent:GetWidth() / 2 - margin, UIParent:GetHeight() / 2 - margin)
+        local reach = ns.MinimapFrameReach() -- frame edge on the margin (top: below a top info bar)
+        ns.PlaceFromCenter(holder, "TOPRIGHT", UIParent:GetWidth() / 2 - ns.Snap(ns.SCREEN_MARGIN) - reach,
+            UIParent:GetHeight() / 2 - ns.TopMargin() - reach)
     end)
     ns.layoutFrames.minimap = holder
 end
@@ -518,21 +519,21 @@ local function SetupImmersion()
     if not (holder and frame and frame.FadeIn and frame.FadeOut) then return end
     local hiddenByImmersion
     function ns.MinimapHiddenByImmersion() return hiddenByImmersion or false end -- RP mode restores it then
-    ns.Hook("Hook Minimap.lua:521", frame, "FadeIn", function(self)
+    ns.Hook("Hook Minimap.lua:522", frame, "FadeIn", function(self)
         local cfg = _G["ImmersionSetup"]
         if self.ignoredFadeFrames and cfg and cfg.hideminimap and holder:IsShown() then
             hiddenByImmersion = true
             holder:Hide()
         end
     end)
-    ns.Hook("Hook Minimap.lua:528", frame, "FadeOut", function()
+    ns.Hook("Hook Minimap.lua:529", frame, "FadeOut", function()
         if not hiddenByImmersion then return end
         hiddenByImmersion = nil
         if not (ns.RPModeActive and ns.RPModeActive()) then holder:Show() end -- RP mode keeps it hidden
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Minimap.lua:535", function()
+ns:On("PLAYER_LOGIN", "Minimap.lua:536", function()
     Setup()
     SetupImmersion()
 end)
@@ -589,30 +590,30 @@ local function CheckInboxSeen()
 end
 
 local mailboxOpen = false
-ns:On("MAIL_SHOW", "Minimap.lua:592", function() mailboxOpen = true end)
+ns:On("MAIL_SHOW", "Minimap.lua:593", function() mailboxOpen = true end)
 
 -- While the mailbox is open: hide the icon as soon as the last unread letter is read or emptied
-ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:595", function()
+ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:596", function()
     if mailboxOpen then CheckInboxSeen() end
 end)
 
-ns:On("MAIL_CLOSED", "Minimap.lua:599", function()
+ns:On("MAIL_CLOSED", "Minimap.lua:600", function()
     -- MAIL_CLOSED can fire twice; only the first one still sees the inbox
     if not mailboxOpen then return end
     mailboxOpen = false
     CheckInboxSeen()
-    ns.After("Timer Minimap.lua:604", 0.5, HideStaleMailIcon)
-    ns.After("Timer Minimap.lua:605", 3, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:605", 0.5, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:606", 3, HideStaleMailIcon)
 end)
 
 -- Run after Blizzard's own handler has shown the icon.
 for _, event in ipairs({ "UPDATE_PENDING_MAIL", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "Minimap.lua:610", function() ns.After("Timer Minimap.lua:610", 0.2, HideStaleMailIcon) end)
+    ns:On(event, "Minimap.lua:611", function() ns.After("Timer Minimap.lua:611", 0.2, HideStaleMailIcon) end)
 end
 
 -- Load-on-demand Blizzard parts: our clock replaces Blizzard's; HybridMinimap (e.g. in some
 -- instances) gets the same mask.
-ns:On("ADDON_LOADED", "Minimap.lua:615", function(_, name)
+ns:On("ADDON_LOADED", "Minimap.lua:616", function(_, name)
     if name == "Blizzard_TimeManager" then
         Hide(TimeManagerClockButton)
     elseif name == "Blizzard_HybridMinimap" then

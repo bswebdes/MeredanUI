@@ -566,13 +566,13 @@ local function Place()
     local out = FrameOut()
     local between = ns.Snap(WINDOW_GAP) + 2 * out -- two window frames between the contents
     holder:ClearAllPoints()
-    holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin, -margin) -- holder = outer frame edge
+    holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin, -ns.TopMargin()) -- holder = outer frame edge
     local count = SecondOn() and 2 or 1
     local rowHeight = ns.Snap(ROW) + ns.Snap(GAP)
     local wanted = RaidSized() and RAID_ROWS or PARTY_ROWS
     if not ns.LayoutFlag("healerGroups") then
         local _, cy = UIParent:GetCenter()
-        local available = (UIParent:GetTop() - margin) - (cy + ns.Snap(300) + ns.Snap(BOTTOM_GAP))
+        local available = (UIParent:GetTop() - ns.TopMargin()) - (cy + ns.Snap(300) + ns.Snap(BOTTOM_GAP))
         local perWindow = (available - (count - 1) * between) / count - 2 * out - ns.Snap(HEADER) - ns.Snap(PIN_GAP)
         wanted = math.max(3, math.min(wanted, math.floor(perWindow / rowHeight)))
     end

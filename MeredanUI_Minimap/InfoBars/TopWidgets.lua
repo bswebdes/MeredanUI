@@ -19,7 +19,7 @@ local function Place()
     if below then
         container:SetPoint("TOP", below, "BOTTOM", 0, -(ns.Snap(GAP) + 2 * ns.ThinShellReach()))
     else
-        container:SetPoint("TOP", UIParent, "TOP", 0, -ns.Snap(ns.SCREEN_MARGIN))
+        container:SetPoint("TOP", UIParent, "TOP", 0, -ns.TopMargin())
     end
 end
 ns.PlaceTopWidgets = Place
