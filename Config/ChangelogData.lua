@@ -2,6 +2,12 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.18", hotfix = true, items = {
+        "Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it",
+        "Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left",
+        "Fixed: \"Copy report\" in the developer tools showed an empty window",
+        "Fixed: \"Show as bar\" in the reputation list could block the action bar layout in combat",
+    } },
     { version = "v0.9.17", items = {
         "Bags: arrange the categories yourself. The four arrows in the bag header (or a right-click on a category name) let you drag them into your own order, a right-click locks one in place. Settings > Bags > Arrange button",
         "Info bar: new Volume field. Mouse wheel makes it louder or quieter, a click mutes all sound. Settings > Minimap & info bar",
@@ -69,13 +75,5 @@ ns.CHANGELOG = {
         "Whisper manager: Battle.net conversations are shared by all your characters",
         "Fixed: HoTs and shields never showed on the group frames in the healer layout",
         "Fixed: a Lua error in the quest tracker's Guide tab with a timed quest",
-    } },
-    { version = "v0.9.12", items = {
-        "New (BETA): whisper manager. A speech bubble at the chat opens one window for all whispers, in game and on Battle.net. Conversations show as cards with the player's initial, the window shows name, level and zone, and has its own input line. Detach it from the chat, pin it anywhere, and it keeps each conversation's history until you close it. Turn it on under Settings > Chat & alerts > Whispers",
-        "Chat: the input line has the same deep frame as the minimap and damage meter",
-        "Minimap: the mail icon lines up with the coordinates and sits in the corner while they are hidden. Texts and icons that show on mouseover fade in and out",
-        "Fixed: the minimap showed through the AFK screen",
-        "Fixed: a reagent in the professions window could show no name until the recipe was clicked again",
-        "Settings: the NEW label next to What's new sits right after the text",
     } },
 }

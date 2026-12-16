@@ -1,5 +1,11 @@
 # MeredanUI Changelog
 
+## v0.9.18 (Hotfix)
+- Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it
+- Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left
+- Fixed: "Copy report" in the developer tools showed an empty window
+- Fixed: "Show as bar" in the reputation list could block the action bar layout in combat
+
 ## v0.9.17
 - Bags: arrange the categories yourself. The four arrows in the bag header (or a right-click on a category name) let you drag them into your own order, a right-click locks one in place. Settings > Bags > Arrange button
 - Info bar: new Volume field. Mouse wheel makes it louder or quieter, a click mutes all sound. Settings > Minimap & info bar
