@@ -74,7 +74,7 @@ ns:On("PLAYER_LOGIN", "Quiet.lua:53", function()
             local function Place()
                 if placing or InCombatLockdown() and head:IsProtected() then return end
                 placing = true
-                local top = UIParent:GetTop() - ns.Snap(ns.SCREEN_MARGIN)
+                local top = UIParent:GetTop() - ns.TopMargin()
                 local bar = ns.layoutFrames and ns.layoutFrames.xpbar
                 if bar and bar:IsVisible() and bar:GetBottom() then top = bar:GetBottom() - ns.Snap(14) end
                 -- offset in the head's own scale (Edit Mode setting)

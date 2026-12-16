@@ -860,7 +860,7 @@ local function PlaceAnchorDefault()
     -- innermost visible right bar (with bar 6 the tracker moves further left)
     local bar = ns.InnermostRightBar and ns.InnermostRightBar() or (ns.layoutFrames and ns.layoutFrames.bar5)
     if bar and bar:IsVisible() and bar:GetLeft() then right = bar:GetLeft() - ns.Snap(SIDE_GAP) end
-    local top = UIParent:GetTop() - margin
+    local top = UIParent:GetTop() - ns.TopMargin()
     -- below buffs/debuffs (private auras sit elsewhere with the boss module), otherwise below the minimap
     local auraBottom = ns.AuraStackBottom and ns.AuraStackBottom()
     local minimap = _G["MeredanUIMinimap"]

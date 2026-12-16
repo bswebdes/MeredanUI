@@ -58,13 +58,13 @@ local function PlaceHolder()
     -- when they stack down past the meter or when there is no meter
     local tracker = ns.TrackerLeftReach and ns.TrackerLeftReach()
     if meter and meter:IsVisible() and meter:GetLeft() and meter:GetTop() then
-        local top = math.min(meterTop or meter:GetTop(), UIParent:GetTop() - margin)
+        local top = math.min(meterTop or meter:GetTop(), UIParent:GetTop() - ns.TopMargin())
         local left = math.max(meterRight or meter:GetRight(), tracker or 0)
         holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left + ns.Snap(10) + reach, top - reach)
     elseif tracker then
-        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", tracker + ns.Snap(10) + reach, UIParent:GetTop() - margin - reach)
+        holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", tracker + ns.Snap(10) + reach, UIParent:GetTop() - ns.TopMargin() - reach)
     else
-        holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + reach, -margin - reach)
+        holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + reach, -ns.TopMargin() - reach)
     end
 end
 
