@@ -169,11 +169,21 @@ end
 -- Like Blizzard's panel manager: a "center" panel that allows other panels (transmogrify, flight
 -- map, stable ...) closes when another window opens, instead of the new window moving beside it.
 -- HideUIPanel goes through Blizzard's secure panel code (no taint).
+-- (Blizzard's GetUIPanelAttribute is local: read the panel's layout attribute or its registration)
+local function AllowsOtherPanels(frame)
+    local value = frame.GetAttribute and frame:GetAttribute("UIPanelLayout-allowOtherPanels")
+    if value == nil then
+        local name = frame:GetName()
+        local info = name and UIPanelWindows and UIPanelWindows[name]
+        value = info and info.allowOtherPanels
+    end
+    return value ~= nil and value ~= 0 and value ~= false
+end
 local function CloseCenterPanel(window)
-    if not (GetUIPanel and GetUIPanelAttribute and HideUIPanel) or InCombatLockdown() then return end
+    if not (GetUIPanel and HideUIPanel) or InCombatLockdown() then return end
     local center = GetUIPanel("center")
     if center and center ~= window and center:IsShown() and not ns.embeddedPanels[center]
-        and GetUIPanelAttribute(center, "allowOtherPanels") then
+        and AllowsOtherPanels(center) then
         HideUIPanel(center)
     end
 end
@@ -183,9 +193,9 @@ function ns.ResetWindowPosition(window, key, opening)
     if not managed[window] then
         managed[window] = key or true
         order[#order + 1] = window
-        ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:186", function(self)
+        ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:196", function(self)
             self.muiFadedIn = nil
-            ns.After("Timer NpcWindow.lua:188", 0, Relayout)
+            ns.After("Timer NpcWindow.lua:198", 0, Relayout)
         end)
     end
     -- every window placed here fades in once per opening (later relayouts while open don't)
@@ -211,7 +221,7 @@ end
 -- open, the game would treat the old interaction as active and not open the new one.
 function ns.WatchBlizzardFrame(window, getFrame)
     local elapsed = 0
-    ns.HookOnUpdate(window, "OnUpdate NpcWindow.lua:214", function(self, delta)
+    ns.HookOnUpdate(window, "OnUpdate NpcWindow.lua:224", function(self, delta)
         elapsed = elapsed + delta
         if elapsed < 0.2 then return end
         elapsed = 0
@@ -238,8 +248,8 @@ function ns.StillInteracting(kind, frame)
 end
 
 -- A Blizzard panel opened: re-place our open (not user-moved) windows
-ns.Hook("Hook NpcWindow.lua:241", "ShowUIPanel", function()
-    ns.After("Timer NpcWindow.lua:242", 0, function()
+ns.Hook("Hook NpcWindow.lua:251", "ShowUIPanel", function()
+    ns.After("Timer NpcWindow.lua:252", 0, function()
         for _, window in ipairs(order) do
             if window:IsShown() and not window.dragged then ns.ResetWindowPosition(window, managed[window] ~= true and managed[window] or nil) end
         end
@@ -362,7 +372,7 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         ns.layoutFrames[key] = window
         ns.ResetWindowPosition(window, key)
     end
-    ns.HookScript(window, "OnShow", "OnShow NpcWindow.lua:365", function(self)
+    ns.HookScript(window, "OnShow", "OnShow NpcWindow.lua:375", function(self)
         -- Own fixed spot (e.g. centered addon list): skip the window row placement
         if self.ownPoint then
             self:ClearAllPoints()
@@ -372,6 +382,6 @@ function ns.CreateNpcWindow(name, width, height, key, onClose)
         Opened(self)
         ns.ResetWindowPosition(self, self.positionKey, true)
     end)
-    if onClose then ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:375", onClose) end
+    if onClose then ns.HookScript(window, "OnHide", "OnHide NpcWindow.lua:385", onClose) end
     return window
 end
