@@ -1449,7 +1449,17 @@ end
 -- Right spot: right edge left of the inner right bar, top edge level with that bar (at most below
 -- the buffs). The spot frame stays there even with the tracker on the left: the boss frames line up
 -- with it (UnitFrames.lua).
+local spotQueued
 local function PlaceSpot()
+    -- the boss frames (secure) hang on the spot, which makes it protected: in combat it moves after
+    -- the fight (BUG-014: the damage meter showing up in combat re-placed it)
+    if InCombatLockdown() and spot:IsProtected() then
+        if not spotQueued then
+            spotQueued = true
+            ns.AfterCombat(function() spotQueued = false; PlaceSpot() end)
+        end
+        return
+    end
     local margin, gap = ns.Snap(ns.SCREEN_MARGIN), ns.Snap(GAP)
     -- without right bars: flush with the minimap's map, not its frame (the tracker has no frame)
     local right = UIParent:GetRight() - margin - ns.MinimapFrameReach()
@@ -1522,8 +1532,8 @@ local watcher
 local function SetupBossHiding()
     watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
-    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1525", function() bossHidden = true; tracker:Hide() end)
-    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1526", function() bossHidden = false; Refresh() end)
+    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1535", function() bossHidden = true; tracker:Hide() end)
+    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1536", function() bossHidden = false; Refresh() end)
     RegisterStateDriver(watcher, "muiboss", BOSS_STATE)
     itemLayer:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
     RegisterStateDriver(itemLayer, "muiboss", BOSS_STATE)
@@ -1614,7 +1624,11 @@ local function Setup()
         end
     end
     scroll:EnableMouseWheel(true)
+<<<<<<< HEAD
     ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1617", function(_, delta)
+=======
+    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1626", function(_, delta)
+>>>>>>> dev
         tracker.offset = math.max(tracker.offset - delta * 40, 0)
         tracker.UpdateScroll()
     end)
@@ -1644,7 +1658,11 @@ local function Setup()
     end
     SyncItemLayer()
 
+<<<<<<< HEAD
     ns.Hook("Hook Tracker.lua:1647", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1647", 0, function() SyncItemLayer() Refresh() end) end)
+=======
+    ns.Hook("Hook Tracker.lua:1656", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1656", 0, function() SyncItemLayer() Refresh() end) end)
+>>>>>>> dev
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     -- left: follow the damage meter (on/off, more rows in raids)
@@ -1660,23 +1678,40 @@ local function Setup()
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
     ns.ClampQuestlogHeight = Refresh
     if ns.TestMode then
+<<<<<<< HEAD
         ns.Hook("Hook Tracker.lua:1663", ns.TestMode, "Start", Refresh)
         ns.Hook("Hook Tracker.lua:1664", ns.TestMode, "Stop", Refresh)
     end
     -- boss frames come and go (also in combat): tracker follows
     ns.After("Timer Tracker.lua:1667", 1, function()
+=======
+        ns.Hook("Hook Tracker.lua:1672", ns.TestMode, "Start", Refresh)
+        ns.Hook("Hook Tracker.lua:1673", ns.TestMode, "Stop", Refresh)
+    end
+    -- boss frames come and go (also in combat): tracker follows
+    ns.After("Timer Tracker.lua:1676", 1, function()
+>>>>>>> dev
         for i = 1, 5 do
             for _, prefix in ipairs(SIDE_COLUMN) do
                 local boss = ns.sideFrames and ns.sideFrames[prefix .. i]
                 if boss then
+<<<<<<< HEAD
                     ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1672", Refresh)
                     ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1673", Refresh)
+=======
+                    ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1681", Refresh)
+                    ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1682", Refresh)
+>>>>>>> dev
                 end
             end
         end
     end)
 
+<<<<<<< HEAD
     ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1679", function(self, elapsed)
+=======
+    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1688", function(self, elapsed)
+>>>>>>> dev
         -- Questie distances: text every second, arrow ~20x per second (facing changes quickly)
         if hasTargets and self:IsVisible() then
             self.arrowElapsed = (self.arrowElapsed or 0) + elapsed
@@ -1702,6 +1737,7 @@ local function Setup()
     -- the frequent ones (every kill, every loot) only rebuild on a real change
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "SUPER_TRACKING_CHANGED", "QUEST_ACCEPTED",
         "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA" }) do
+<<<<<<< HEAD
         ns:On(event, "Tracker.lua:1705", RefreshIfChanged)
     end
     for _, event in ipairs({ "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE" }) do
@@ -1710,6 +1746,16 @@ local function Setup()
     -- Loot fires this constantly: only rebuild when bag contents are shown (quest items, recipe
     -- reagents) or Questie may know items for tracked quests
     ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1712", function()
+=======
+        ns:On(event, "Tracker.lua:1714", RefreshIfChanged)
+    end
+    for _, event in ipairs({ "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE" }) do
+        ns:On(event, "Tracker.lua:1717", Refresh)
+    end
+    -- Loot fires this constantly: only rebuild when bag contents are shown (quest items, recipe
+    -- reagents) or Questie may know items for tracked quests
+    ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1721", function()
+>>>>>>> dev
         if #lastItems > 0 or QuestieOn("trackerQuestieItems")
             or (C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0) then
             RefreshIfChanged()
@@ -1729,9 +1775,15 @@ local function Setup()
             end
         end)
     end
+<<<<<<< HEAD
     ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1732", UpdateCooldowns)
     ns:On("UPDATE_BINDINGS", "Tracker.lua:1733", UpdateHotkey)
     ns:On("ENCOUNTER_END", "Tracker.lua:1734", function(_, encounterID, name, _, _, success)
+=======
+    ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1741", UpdateCooldowns)
+    ns:On("UPDATE_BINDINGS", "Tracker.lua:1742", UpdateHotkey)
+    ns:On("ENCOUNTER_END", "Tracker.lua:1743", function(_, encounterID, name, _, _, success)
+>>>>>>> dev
         if success == 1 then
             kills[encounterID] = true
             if name then kills[name] = true end
@@ -1772,6 +1824,7 @@ local function Setup()
         ns.AfterCombat(UpdateInstanceFlag)
         Refresh()
     end
+<<<<<<< HEAD
     ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1775", OnEnterWorld)
     OnEnterWorld()
     -- "Collapse in combat": quests fold while fighting, back afterwards
@@ -1779,6 +1832,15 @@ local function Setup()
         if OptOn("trackerCombatCollapse") then combatCollapse = true; Refresh() end
     end)
     ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1781", function()
+=======
+    ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1784", OnEnterWorld)
+    OnEnterWorld()
+    -- "Collapse in combat": quests fold while fighting, back afterwards
+    ns:On("PLAYER_REGEN_DISABLED", "Tracker.lua:1787", function()
+        if OptOn("trackerCombatCollapse") then combatCollapse = true; Refresh() end
+    end)
+    ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1790", function()
+>>>>>>> dev
         if combatCollapse then combatCollapse = false; Refresh() end
     end)
     ns.RefreshTracker = Refresh
@@ -1788,7 +1850,13 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
+<<<<<<< HEAD
 ns:On("PLAYER_LOGIN", "Tracker.lua:1791", function()
     CreateItemLayer()
     ns.After("Timer Tracker.lua:1793", 0.2, Setup)
+=======
+ns:On("PLAYER_LOGIN", "Tracker.lua:1800", function()
+    CreateItemLayer()
+    ns.After("Timer Tracker.lua:1802", 0.2, Setup)
+>>>>>>> dev
 end)
