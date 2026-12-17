@@ -5,6 +5,8 @@
 --                    bar first, then the others in order), with a short glow. Passives and the
 --                    General tab are skipped; a toast says so when every slot is taken.
 -- Bars can only change out of combat and with an empty cursor: work waits for both.
+-- Spec switch: the game keeps each spec's bars itself, but reports the new spec's spells as
+-- learned and pushes them into free slots. While a switch runs neither happens (BUG-018).
 -- SpellRanks.lua keeps marking old ranks; with autoSpellRanks it no longer toasts about them.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -181,8 +183,53 @@ Process = function()
     if ns.RefreshSpellRanks then ns.RefreshSpellRanks() end
 end
 
+-- spec switch window: from the call (or the change event) until a few seconds after the change
+local PUSH_CVAR = "AutoPushSpellToActionBar"
+local switchUntil = 0
+local function Switching() return GetTime() < switchUntil end
+
+local function StartSwitch(seconds)
+    switchUntil = math.max(switchUntil, GetTime() + seconds)
+    ns.LookCVar(PUSH_CVAR, "0")
+    ns.After("Timer AutoSpells.lua:switch", seconds + 0.1, function()
+        if not Switching() then ns.LookCVar(PUSH_CVAR, nil) end
+    end)
+end
+
+for _, fn in ipairs({ "SetActiveSpecGroup", "SetSpecialization" }) do
+    if C_SpecializationInfo and C_SpecializationInfo[fn] then
+        -- the switch is a cast: if it is cancelled the window simply runs out
+        hooksecurefunc(C_SpecializationInfo, fn, function() StartSwitch(15) end)
+    end
+end
+
+for _, event in ipairs({ "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED" }) do
+    ns:On(event, "AutoSpells.lua:" .. event, function(_, unit)
+        if unit and unit ~= "player" then return end
+        queue = {} -- spells "learned" by the switch itself
+        StartSwitch(5)
+    end)
+end
+
+-- a push that still gets through during a switch is taken off again (the slot was empty before)
+local Unpush
+Unpush = function(id, slot)
+    if InCombatLockdown() then return ns.AfterCombat(function() Unpush(id, slot) end) end
+    if GetCursorInfo() then return ns.After("Timer AutoSpells.lua:unpush", 1, function() Unpush(id, slot) end) end
+    local kind, sid = GetActionInfo(slot)
+    if kind ~= "spell" or sid ~= id then return end
+    PickupAction(slot)
+    ClearCursor()
+end
+
+ns:On("SPELL_PUSHED_TO_ACTIONBAR", "AutoSpells.lua:pushed", function(_, id, slot)
+    if not Switching() or not id or not slot or slot <= 0 then return end
+    if C_SpellBook.AbortSpellIntro then pcall(C_SpellBook.AbortSpellIntro, id) end
+    ns.After("Timer AutoSpells.lua:pushed", 0.5, function() Unpush(id, slot) end)
+end)
+
 ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoSpells.lua:184", function(_, id, line, isGuildPerk)
-    if not ready or isGuildPerk or not id or not (RanksOn() or PlaceOn()) then return end
+    if not ready or Switching() or isGuildPerk or not id or not (RanksOn() or PlaceOn()) then return end
     queue[#queue + 1] = { id = id, line = line }
     -- the spellbook (ranks, low-rank flags) is only up to date a moment later; "train all"
     -- fires many events at once
