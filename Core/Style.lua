@@ -328,7 +328,10 @@ do
     local function Record()
         if not MeredanUIDB then return end
         if ns.SideInset() <= 0 then -- note why nothing was measured
-            MeredanUIDB.devWidth = { skipped = "standard", stage = ns.InterfaceWidthStage(), time = date("%Y-%m-%d %H:%M") }
+            MeredanUIDB.devWidth = { skipped = "standard", stage = ns.InterfaceWidthStage(), time = date("%Y-%m-%d %H:%M"),
+                width = UIParent:GetWidth(), height = UIParent:GetHeight(), scale = UIParent:GetScale(),
+                saved = ns.root and ns.root.interfaceWidth or "nil", rootIsDB = ns.root == MeredanUIDB,
+                narrowOk = ns.InterfaceWidthAvailable("narrow"), wideOk = ns.InterfaceWidthAvailable("wide") }
             return
         end
         local found, left, right = Probe()
