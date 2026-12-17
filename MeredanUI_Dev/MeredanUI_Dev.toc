@@ -13,5 +13,4 @@
 
 Dev/Log.lua
 Dev/Hitches.lua
-Dev/Width.lua
 Dev/Page.lua
