@@ -1,7 +1,7 @@
--- Interface width probe (module mUI Dev): /mui width lists every visible frame that lies outside
--- the interface width (ns.Screen, Core/Style.lua) - edge elements that still hang on the real screen
--- edge. Full-screen layers are looked into, not reported. The list also goes to
--- MeredanUIDB.devWidth, so it can be read after a reload.
+-- Interface width probe (module mUI Dev): with Wide or Narrow it records on its own (after login and
+-- every re-layout) each visible frame that lies outside the interface width (ns.Screen, Core/Style.lua),
+-- i.e. edge elements that still hang on the real screen edge. Full-screen layers are looked into, not
+-- reported. Silent: the list goes to MeredanUIDB.devWidth only (read from the SavedVariables).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded and ns.Screen) then return end -- older mUI base (half update): stay asleep
 
@@ -39,14 +39,18 @@ local function Probe()
     return found, screenLeft, screenRight
 end
 
-ns.AddCommand("width", nil, function()
-    if ns.SideInset() <= 0 then
-        return ns.Print("Interface width is Standard here: nothing to measure. Pick Wide or Narrow first.")
-    end
+local function Record()
+    if ns.SideInset() <= 0 or not MeredanUIDB then return end
     local found, left, right = Probe()
-    ns.Print(("Interface %s: %d .. %d, %d frame(s) outside"):format(ns.InterfaceWidthStage(), left, right, #found))
-    for _, line in ipairs(found) do ns.Print("  " .. line) end
-    if MeredanUIDB then
-        MeredanUIDB.devWidth = { stage = ns.InterfaceWidthStage(), left = left, right = right, frames = found, time = date("%Y-%m-%d %H:%M") }
-    end
-end, true)
+    MeredanUIDB.devWidth = { stage = ns.InterfaceWidthStage(), left = left, right = right, frames = found,
+        time = date("%Y-%m-%d %H:%M") }
+end
+-- a few seconds after placing (late frames, toasts, Blizzard's right column)
+local pending = false
+local function Later()
+    if pending then return end
+    pending = true
+    ns.After("Timer Width.lua:later", 5, function() pending = false pcall(Record) end)
+end
+ns:On("PLAYER_ENTERING_WORLD", "Width.lua:enter", Later)
+ns.Hook("Hook Width.lua:relayout", ns, "Relayout", Later)
