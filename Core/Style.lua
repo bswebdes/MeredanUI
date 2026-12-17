@@ -262,24 +262,28 @@ function ns.UpdateScreen()
 end
 
 -- Blizzard's right column (durability, vehicle seats, widgets below the minimap) sits in
--- RightManagedFrameContainer, placed by Blizzard's secure FramePositionDelegate from the screen edge.
--- With a narrower interface it moves in by the same inset, right after Blizzard places it.
--- Standard (inset 0) leaves it untouched.
-local function ShiftRightContainer()
-    local container = GetRightManagedFrameContainer and GetRightManagedFrameContainer()
-    if not container or screenInset <= 0 or InCombatLockdown() then return end
+-- RightManagedFrameContainer, placed by Blizzard's FramePositionDelegate (local and forbidden, so not
+-- hookable) from the screen edge with ClearAllPoints + SetPoint. A hook on the container's SetPoint
+-- moves it in by the inset right after; Standard (inset 0) leaves it untouched.
+local shiftingRight = false
+local function ShiftRightContainer(container)
+    if shiftingRight or screenInset <= 0 or InCombatLockdown() then return end
     local point, relativeTo, relativePoint, x, y = container:GetPoint(1)
     if not point or relativeTo ~= UIParent then return end
+    shiftingRight = true
     container:ClearAllPoints()
     container:SetPoint(point, UIParent, relativePoint, (x or 0) - screenInset, y or 0)
+    shiftingRight = false
 end
 local rightHooked, shiftedFor = false, 0
 function ns.UpdateBlizzardEdge()
-    if not rightHooked and FramePositionDelegate and FramePositionDelegate.ManageRightFrameContainer then
+    local container = GetRightManagedFrameContainer and GetRightManagedFrameContainer()
+    if not container then return end
+    if not rightHooked then
         rightHooked = true
-        hooksecurefunc(FramePositionDelegate, "ManageRightFrameContainer", ShiftRightContainer)
+        hooksecurefunc(container, "SetPoint", ShiftRightContainer)
     end
-    -- let Blizzard place it fresh (it applies the new inset through the hook) when the inset changed
+    -- let Blizzard place it fresh (the hook adds the new inset) when the inset changed
     if shiftedFor ~= screenInset and ManageFramePositions and not InCombatLockdown() then
         shiftedFor = screenInset
         ManageFramePositions()
@@ -412,8 +416,8 @@ function ns.CreateButtonOverlay(button)
         overlay:SetScale(button:GetEffectiveScale() / UIParent:GetEffectiveScale())
         overlay:SetShown(button:IsVisible())
     end
-    ns.HookScript(button, "OnShow", "OnShow Style.lua:415", Follow)
-    ns.HookScript(button, "OnHide", "OnHide Style.lua:416", Follow)
+    ns.HookScript(button, "OnShow", "OnShow Style.lua:419", Follow)
+    ns.HookScript(button, "OnHide", "OnHide Style.lua:420", Follow)
     Follow()
     return overlay
 end
@@ -437,7 +441,7 @@ local function Hovered(frame)
     return false
 end
 ns.IsHovered = Hovered
-ns.NewTicker("Timer Style.lua:440", 0.1, function()
+ns.NewTicker("Timer Style.lua:444", 0.1, function()
     for frame in pairs(mouseoverFrames) do
         local full = frame.muiAlpha or 1 -- frames may rest below full opacity (XP bar)
         local alpha = full
@@ -750,7 +754,7 @@ local function SnapBars(frame)
 end
 
 function ns.SnapBarsOnUnitChange(frame)
-    ns.Hook("Hook Style.lua:753", frame, "UpdateAllElements", SnapBars)
+    ns.Hook("Hook Style.lua:757", frame, "UpdateAllElements", SnapBars)
 end
 
 -- Subtle highlight over region while the mouse is over frame (unit and group frames).
@@ -759,8 +763,8 @@ function ns.AddHoverHighlight(frame, region, alpha)
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 1, 1, alpha or 0.06)
     highlight:Hide()
-    ns.HookScript(frame, "OnEnter", "OnEnter Style.lua:762", function() highlight:Show() end)
-    ns.HookScript(frame, "OnLeave", "OnLeave Style.lua:763", function() highlight:Hide() end)
+    ns.HookScript(frame, "OnEnter", "OnEnter Style.lua:766", function() highlight:Show() end)
+    ns.HookScript(frame, "OnLeave", "OnLeave Style.lua:767", function() highlight:Hide() end)
     return highlight
 end
 
@@ -1356,7 +1360,7 @@ function ns.CreateCenterPower(parent, height, width)
     bar:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
     bar:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
     bar:RegisterEvent("PLAYER_ENTERING_WORLD")
-    ns.SetScript(bar, "OnEvent", "OnEvent Style.lua:1359", bar.Update)
+    ns.SetScript(bar, "OnEvent", "OnEvent Style.lua:1363", bar.Update)
     bar:Update()
     return bar
 end
@@ -1476,10 +1480,10 @@ local resnapQueued
 function ns.SnapStatusIcons()
     if resnapQueued then return end
     resnapQueued = true
-    ns.After("Timer Style.lua:1479", 0.2, function() resnapQueued = false; ResnapAll() end)
+    ns.After("Timer Style.lua:1483", 0.2, function() resnapQueued = false; ResnapAll() end)
 end
-ns:On("PLAYER_ENTERING_WORLD", "Style.lua:1481", ns.SnapStatusIcons)
-ns:On("GROUP_ROSTER_UPDATE", "Style.lua:1482", ns.SnapStatusIcons)
+ns:On("PLAYER_ENTERING_WORLD", "Style.lua:1485", ns.SnapStatusIcons)
+ns:On("GROUP_ROSTER_UPDATE", "Style.lua:1486", ns.SnapStatusIcons)
 
 -- Status icon tinted in color, with a same-size dark copy offset down-right as drop shadow (a rim
 -- looked muddy). size is rounded to whole pixels. The shadow follows the icon's Show/Hide.
@@ -1504,9 +1508,9 @@ function ns.CreateStatusIcon(parent, name, size, color)
         if shown and not icon.muiSnapped then SnapStatusIcon(icon) end
         icon.muiSnapped = shown
     end
-    ns.Hook("Hook Style.lua:1507", icon, "Show", function() Shown(true) end)
-    ns.Hook("Hook Style.lua:1508", icon, "Hide", function() Shown(false) end)
-    ns.Hook("Hook Style.lua:1509", icon, "SetShown", function(_, shown) Shown(shown and true or false) end)
+    ns.Hook("Hook Style.lua:1511", icon, "Show", function() Shown(true) end)
+    ns.Hook("Hook Style.lua:1512", icon, "Hide", function() Shown(false) end)
+    ns.Hook("Hook Style.lua:1513", icon, "SetShown", function(_, shown) Shown(shown and true or false) end)
     shadow:Hide()
     icon.shadow = shadow
     TintStatusIcon(icon)
@@ -1563,9 +1567,9 @@ function ns.CreateStatusRow(anchor, size, spacing)
         lastMask = -1
         icon.muiAnchor = { "CENTER", anchor, "CENTER", 0, 0 }
         icon:SetPoint("CENTER", anchor, "CENTER")
-        ns.Hook("Hook Style.lua:1566", icon, "Show", row.Layout)
-        ns.Hook("Hook Style.lua:1567", icon, "Hide", row.Layout)
-        ns.Hook("Hook Style.lua:1568", icon, "SetShown", row.Layout)
+        ns.Hook("Hook Style.lua:1570", icon, "Show", row.Layout)
+        ns.Hook("Hook Style.lua:1571", icon, "Hide", row.Layout)
+        ns.Hook("Hook Style.lua:1572", icon, "SetShown", row.Layout)
         icon:Hide()
         return icon
     end
@@ -1782,7 +1786,7 @@ function ns.CreateGCDBar(parent, mirrored)
     bar:SetReverseFill(mirrored or false)
     -- GCD end has no event - poll briefly while visible, then hide
     local elapsedSince = 0
-    ns.SetOnUpdate(bar, "OnUpdate Style.lua:1785", function(self, elapsed)
+    ns.SetOnUpdate(bar, "OnUpdate Style.lua:1789", function(self, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince < 0.05 then return end
         elapsedSince = 0
@@ -1794,7 +1798,7 @@ function ns.CreateGCDBar(parent, mirrored)
     gcdBars[bar] = true
     return bar
 end
-ns:On("SPELL_UPDATE_COOLDOWN", "Style.lua:1797", function()
+ns:On("SPELL_UPDATE_COOLDOWN", "Style.lua:1801", function()
     for bar in pairs(gcdBars) do UpdateGCD(bar) end
 end)
 
@@ -1927,14 +1931,14 @@ function ns.AddExecuteLine(bar, unit)
     line:SetWidth(2 * ns.PixelSize())
     line.bar, line.unit = bar, unit
     executeLines[line] = true
-    ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged Style.lua:1930", function() PlaceExecuteLine(line) end)
+    ns.HookScript(bar, "OnSizeChanged", "OnSizeChanged Style.lua:1934", function() PlaceExecuteLine(line) end)
     PlaceExecuteLine(line)
     return line
 end
 
-ns:On("PLAYER_LOGIN", "Style.lua:1935", ns.UpdateExecuteLines)
-ns:On("SPELLS_CHANGED", "Style.lua:1936", ns.UpdateExecuteLines)
-ns:On("PLAYER_TARGET_CHANGED", "Style.lua:1937", function()
+ns:On("PLAYER_LOGIN", "Style.lua:1939", ns.UpdateExecuteLines)
+ns:On("SPELLS_CHANGED", "Style.lua:1940", ns.UpdateExecuteLines)
+ns:On("PLAYER_TARGET_CHANGED", "Style.lua:1941", function()
     for line in pairs(executeLines) do if line.unit then PlaceExecuteLine(line) end end
 end)
 
@@ -1967,12 +1971,12 @@ function ns.Relayout()
     end
     if ns.FirePluginEvent then ns.FirePluginEvent("LayoutChanged", ns.db and ns.db.layout) end
 end
-ns.Hook("Hook Style.lua:1970", ns, "Relayout", function() ns.SnapStatusIcons() end)
+ns.Hook("Hook Style.lua:1974", ns, "Relayout", function() ns.SnapStatusIcons() end)
 
 local layoutSize, layoutPixel -- size and pixel size at the last layout pass
 local function SizeKey() return ("%.0f:%.0f"):format(UIParent:GetWidth(), UIParent:GetHeight()) end
 local function PixelKey() return ("%.4f"):format(ns.PixelSize()) end
-ns:On("PLAYER_LOGIN", "Style.lua:1975", function()
+ns:On("PLAYER_LOGIN", "Style.lua:1979", function()
     layoutSize, layoutPixel = SizeKey(), PixelKey()
 end)
 -- Size changed: re-layout immediately. Scale changed: also offer a reload - 1px borders are
@@ -1981,7 +1985,7 @@ local checkPending = false
 local function CheckLayoutSize()
     if not layoutSize or checkPending then return end
     checkPending = true
-    ns.After("Timer Style.lua:1984", 0.5, function()
+    ns.After("Timer Style.lua:1988", 0.5, function()
         checkPending = false
         local size, pixel = SizeKey(), PixelKey()
         if size ~= layoutSize or pixel ~= layoutPixel then
@@ -2009,23 +2013,23 @@ local function ApplyUIScale()
     ns.UpdateScreen()
 end
 ns.ApplyUIScale = ApplyUIScale
-ns:On("ADDON_LOADED", "Style.lua:2012", function(_, name) if name == ADDON_NAME then ApplyUIScale() end end)
+ns:On("ADDON_LOADED", "Style.lua:2016", function(_, name) if name == ADDON_NAME then ApplyUIScale() end end)
 -- Blizzard resets the scale on its own changes (slider, window size) -> reapply ours
-ns:On("UI_SCALE_CHANGED", "Style.lua:2014", ApplyUIScale)
-ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:2015", ApplyUIScale)
-ns:On("UI_SCALE_CHANGED", "Style.lua:2016", CheckLayoutSize)
-ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:2017", CheckLayoutSize)
+ns:On("UI_SCALE_CHANGED", "Style.lua:2018", ApplyUIScale)
+ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:2019", ApplyUIScale)
+ns:On("UI_SCALE_CHANGED", "Style.lua:2020", CheckLayoutSize)
+ns:On("DISPLAY_SIZE_CHANGED", "Style.lua:2021", CheckLayoutSize)
 
 -- Block Blizzard's Edit Mode (mUI has fixed layouts). Blizzard's own mechanism, as in pet
 -- battles: a frame in the block list makes CanEnterEditMode() false (no Esc menu button,
 -- /editmode does nothing). If a taint error in Blizzard's options (IsUserOAuthed) shows up
 -- with this block, remove it here.
-ns:On("PLAYER_LOGIN", "Style.lua:2023", function()
+ns:On("PLAYER_LOGIN", "Style.lua:2027", function()
     if EditModeManagerFrame and EditModeManagerFrame.BlockEnteringEditMode then
         EditModeManagerFrame:BlockEnteringEditMode(CreateFrame("Frame", "MeredanUIEditModeBlocker"))
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", "Style.lua:2028", function() ns.After("Timer Style.lua:2028", 2, CheckLayoutSize) end)
+ns:On("PLAYER_ENTERING_WORLD", "Style.lua:2032", function() ns.After("Timer Style.lua:2032", 2, CheckLayoutSize) end)
 
 
 -- Item comparison like Blizzard: Shift (or "always compare") shows the equipped item alongside.
