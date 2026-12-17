@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.19", hotfix = true, items = {
+        "Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared",
+    } },
     { version = "v0.9.18", hotfix = true, items = {
         "Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it",
         "Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left",
@@ -65,15 +68,5 @@ ns.CHANGELOG = {
         "Setup: the last button says Done",
         "Settings: the option for NPC speech pop-ups is gone, WoW Forever has none",
         "Fixed: a real cast during the preview (/mui t) showed Blizzard's cast bar",
-    } },
-    { version = "v0.9.13", items = {
-        "Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs",
-        "Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice",
-        "Healer layout: the frame border only lights up for debuffs you can remove, and the boss debuff in the middle is a bit smaller",
-        "Preview (/mui t): the group frames show the healer spots with sample HoTs",
-        "Whisper manager: new chat style Messenger, the conversation shows as speech bubbles. Settings > Chat & alerts > Whispers > Chat style. The window has the same height with the list on top or on the left",
-        "Whisper manager: Battle.net conversations are shared by all your characters",
-        "Fixed: HoTs and shields never showed on the group frames in the healer layout",
-        "Fixed: a Lua error in the quest tracker's Guide tab with a timed quest",
     } },
 }

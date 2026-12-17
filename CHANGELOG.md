@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.19 (Hotfix)
+- Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared
+
 ## v0.9.18 (Hotfix)
 - Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it
 - Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left
