@@ -335,10 +335,7 @@ local PAGES = {
             page:AddCheckbox(L["Use the mUI font in Blizzard windows too"], On("fontEverywhere"),
                 Setter("fontEverywhere", ns.ApplyGlobalFonts),
                 Help(L["Windows, menus and tooltips. Turning it off needs a reload."], true))
-            page:AddDropdown(L["Screen margin"], function()
-                return { { value = "small", label = L["Narrow"] }, { value = "medium", label = L["Standard"] },
-                    { value = "large", label = L["Wide"] } }
-            end, Getter("screenMargin"), Setter("screenMargin"),
+            page:AddDropdown(L["Screen margin"], StageItems, Getter("screenMargin"), Setter("screenMargin"),
                 Help(L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar."], true))
             page:AddHeader(L["Colours & material"])
             page:AddDropdown(L["Background opacity"], function()
