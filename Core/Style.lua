@@ -145,6 +145,7 @@ local SCREEN_MARGINS = { small = 15, medium = 25, large = 40 }
 function ns.ApplySettings()
     local db = ns.db
     ns.SCREEN_MARGIN = SCREEN_MARGINS[db.screenMargin] or 25
+    if ns.UpdateScreen then ns.UpdateScreen() end -- interface width, before any frame is placed
     local theme = ns.THEMES[db.theme] or ns.THEMES.class
     -- Background opacity: "normal" = theme value
     local alpha = PANEL_OPACITY[db.panelOpacity] or theme.panelColor[4]
@@ -219,6 +220,70 @@ end
 function ns.BottomMargin()
     if ns.ModuleLoaded("Minimap") then return math.max(ns.SCREEN_MARGIN, 25) end
     return ns.SCREEN_MARGIN
+end
+
+-- Interface width (account-wide, ns.root.interfaceWidth): edge elements (minimap, chat, meter, tracker,
+-- bags ...) sit inside ns.Screen, a centred full-height frame. Standard = the whole screen; Wide and
+-- Narrow cap it at 21:9 / 16:9. Centre elements never move (same centre). A stage counts only where
+-- the screen is clearly wider, otherwise it is greyed out and acts as Standard.
+local INTERFACE_RATIOS = { wide = 21 / 9, narrow = 16 / 9 }
+function ns.InterfaceWidthAvailable(stage)
+    local ratio = INTERFACE_RATIOS[stage]
+    if not ratio then return true end
+    local w, h = UIParent:GetWidth(), UIParent:GetHeight()
+    return h > 0 and w / h > ratio * 1.08
+end
+function ns.InterfaceWidthStage()
+    local stage = ns.root and ns.root.interfaceWidth
+    if stage and INTERFACE_RATIOS[stage] and ns.InterfaceWidthAvailable(stage) then return stage end
+    return "standard"
+end
+ns.Screen = CreateFrame("Frame", "MeredanUIScreen", UIParent)
+ns.Screen:SetPoint("TOPLEFT")
+ns.Screen:SetPoint("BOTTOMRIGHT")
+local screenInset = 0
+-- Distance of the interface edge to the screen edge (0 at Standard), whole pixels
+function ns.SideInset() return screenInset end
+-- Half the interface width: for elements placed from the screen centre towards the edge
+function ns.HalfWidth() return UIParent:GetWidth() / 2 - screenInset end
+function ns.UpdateScreen()
+    if InCombatLockdown() then return ns.AfterCombat(ns.UpdateScreen) end -- secure frames hang on it
+    local ratio = INTERFACE_RATIOS[ns.InterfaceWidthStage()]
+    local inset = 0
+    if ratio then
+        local px = ns.PixelSize()
+        inset = math.max(math.floor((UIParent:GetWidth() - UIParent:GetHeight() * ratio) / 2 / px), 0) * px
+    end
+    screenInset = inset
+    ns.Screen:ClearAllPoints()
+    ns.Screen:SetPoint("TOPLEFT", UIParent, "TOPLEFT", inset, 0)
+    ns.Screen:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -inset, 0)
+    if ns.UpdateBlizzardEdge then ns.UpdateBlizzardEdge() end
+end
+
+-- Blizzard's right column (durability, vehicle seats, widgets below the minimap) sits in
+-- RightManagedFrameContainer, placed by Blizzard's secure FramePositionDelegate from the screen edge.
+-- With a narrower interface it moves in by the same inset, right after Blizzard places it.
+-- Standard (inset 0) leaves it untouched.
+local function ShiftRightContainer()
+    local container = GetRightManagedFrameContainer and GetRightManagedFrameContainer()
+    if not container or screenInset <= 0 or InCombatLockdown() then return end
+    local point, relativeTo, relativePoint, x, y = container:GetPoint(1)
+    if not point or relativeTo ~= UIParent then return end
+    container:ClearAllPoints()
+    container:SetPoint(point, UIParent, relativePoint, (x or 0) - screenInset, y or 0)
+end
+local rightHooked, shiftedFor = false, 0
+function ns.UpdateBlizzardEdge()
+    if not rightHooked and FramePositionDelegate and FramePositionDelegate.ManageRightFrameContainer then
+        rightHooked = true
+        hooksecurefunc(FramePositionDelegate, "ManageRightFrameContainer", ShiftRightContainer)
+    end
+    -- let Blizzard place it fresh (it applies the new inset through the hook) when the inset changed
+    if shiftedFor ~= screenInset and ManageFramePositions and not InCombatLockdown() then
+        shiftedFor = screenInset
+        ManageFramePositions()
+    end
 end
 
 -- Named layout elements (bar1 ... bar5, minimap, questlog, classpower ...) so modules can
@@ -1822,6 +1887,7 @@ function ns.OnLayout(fn)
 end
 function ns.Relayout()
     if InCombatLockdown() then return ns.AfterCombat(ns.Relayout) end
+    ns.UpdateScreen()
     for _, fn in ipairs(placers) do
         local ok, err = pcall(fn)
         if not ok then geterrorhandler()(err) end
@@ -1867,6 +1933,7 @@ local function ApplyUIScale()
     if InCombatLockdown() then return ns.AfterCombat(ApplyUIScale) end
     local scale = ns.UIScaleValue()
     if math.abs(UIParent:GetScale() - scale) > 0.001 then UIParent:SetScale(scale) end
+    ns.UpdateScreen()
 end
 ns.ApplyUIScale = ApplyUIScale
 ns:On("ADDON_LOADED", "Style.lua:1872", function(_, name) if name == ADDON_NAME then ApplyUIScale() end end)

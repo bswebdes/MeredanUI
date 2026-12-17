@@ -856,7 +856,7 @@ local ANCHOR_HEIGHT = 200
 -- buffs/debuffs/private auras (or below the minimap)
 local function PlaceAnchorDefault()
     local margin, gap = ns.Snap(ns.SCREEN_MARGIN), ns.Snap(GAP)
-    local right = UIParent:GetRight() - margin
+    local right = ns.Screen:GetRight() - margin
     -- innermost visible right bar (with bar 6 the tracker moves further left)
     local bar = ns.InnermostRightBar and ns.InnermostRightBar() or (ns.layoutFrames and ns.layoutFrames.bar5)
     if bar and bar:IsVisible() and bar:GetLeft() then right = bar:GetLeft() - ns.Snap(SIDE_GAP) end

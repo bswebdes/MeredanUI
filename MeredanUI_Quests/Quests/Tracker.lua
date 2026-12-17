@@ -1462,7 +1462,7 @@ local function PlaceSpot()
     end
     local margin, gap = ns.Snap(ns.SCREEN_MARGIN), ns.Snap(GAP)
     -- without right bars: flush with the minimap's map, not its frame (the tracker has no frame)
-    local right = UIParent:GetRight() - margin - ns.MinimapFrameReach()
+    local right = ns.Screen:GetRight() - margin - ns.MinimapFrameReach()
     -- innermost visible right bar (with bar 6 the tracker moves further left)
     local bar = ns.InnermostRightBar and ns.InnermostRightBar() or (ns.layoutFrames and ns.layoutFrames.bar5)
     if bar and bar:IsVisible() and bar:GetLeft() then right = bar:GetLeft() - ns.Snap(SIDE_GAP) end
@@ -1501,7 +1501,7 @@ local function PlaceAnchorDefault()
     PlaceSpot()
     local cx, cy = UIParent:GetCenter()
     if OnLeft() then
-        local left = UIParent:GetLeft() + ns.Snap(ns.SCREEN_MARGIN)
+        local left = ns.Screen:GetLeft() + ns.Snap(ns.SCREEN_MARGIN)
         ns.PlaceFromCenter(anchor, "TOPLEFT", left - cx, LeftTop() - cy)
     else
         anchor:ClearAllPoints()

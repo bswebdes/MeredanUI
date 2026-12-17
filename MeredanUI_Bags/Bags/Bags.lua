@@ -1316,7 +1316,7 @@ local function CreateWindow()
         local below = 28 + 8
         if not (ns.SecondChatTop and ns.SecondChatTop()) then below = below + 28 + 8 end
         window:ClearAllPoints()
-        window:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", (-margin - reach * scale) / scale,
+        window:SetPoint("BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", (-margin - reach * scale) / scale,
             (margin + below + reach * scale) / scale)
     end
     ns.PlaceBagWindow()

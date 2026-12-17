@@ -688,15 +688,15 @@ local function PlaceMainChat()
     local reserve = ns.ChatBottomReserve()
     placingChat = true
     ChatFrame1:ClearAllPoints()
-    ChatFrame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", margin, margin + reserve)
+    ChatFrame1:SetPoint("BOTTOMLEFT", ns.Screen, "BOTTOMLEFT", margin, margin + reserve)
     placingChat = false
     -- At most up to the extra bar (bottom center) and never under player/pet frames (large
     -- unit frames on 16:9 reach that far left; same edge as the party frames)
-    local space = UIParent:GetWidth() / 2 - (ns.ExtraBarWidth and ns.ExtraBarWidth() / 2 or 250) - 2 * margin
+    local space = ns.HalfWidth() - (ns.ExtraBarWidth and ns.ExtraBarWidth() / 2 or 250) - 2 * margin
         - (ns.LeftBlockReserve and ns.LeftBlockReserve() or 0) -- action bar 7 bottom left
     local edge = ns.LeftOfPlayerEdge and ns.LeftOfPlayerEdge()
     if edge then
-        space = math.min(space, edge - (UIParent:GetLeft() or 0) - 2 * margin)
+        space = math.min(space, edge - (ns.Screen:GetLeft() or 0) - 2 * margin)
     elseif not chatWaitsForFrames then
         chatWaitsForFrames = true -- unit frames not placed yet: retry shortly
         ns.After("Timer ChatStyle.lua:702", 1, PlaceMainChat)

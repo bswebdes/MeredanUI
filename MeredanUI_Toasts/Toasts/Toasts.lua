@@ -64,7 +64,7 @@ local function PlaceHolder()
     elseif tracker then
         holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", tracker + ns.Snap(10) + reach, UIParent:GetTop() - ns.TopMargin() - reach)
     else
-        holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + reach, -ns.TopMargin() - reach)
+        holder:SetPoint("TOPLEFT", ns.Screen, "TOPLEFT", margin + reach, -ns.TopMargin() - reach)
     end
 end
 

@@ -505,7 +505,7 @@ local function Setup()
     -- Fixed spot top right, 25 px from the edge
     ns.OnLayout(function()
         local reach = ns.MinimapFrameReach() -- frame edge on the margin (top: below a top info bar)
-        ns.PlaceFromCenter(holder, "TOPRIGHT", UIParent:GetWidth() / 2 - ns.Snap(ns.SCREEN_MARGIN) - reach,
+        ns.PlaceFromCenter(holder, "TOPRIGHT", ns.HalfWidth() - ns.Snap(ns.SCREEN_MARGIN) - reach,
             UIParent:GetHeight() / 2 - ns.TopMargin() - reach)
     end)
     ns.layoutFrames.minimap = holder

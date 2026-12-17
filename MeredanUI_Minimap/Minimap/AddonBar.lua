@@ -229,11 +229,11 @@ local function Place()
     bar:ClearAllPoints()
     local top = ns.SecondChatTop and ns.SecondChatTop() -- second chat window bottom right: above it
     if top then
-        bar:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin, top + ns.Snap(8))
+        bar:SetPoint("BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", -margin, top + ns.Snap(8))
     elseif below then
         bar:SetPoint("BOTTOMRIGHT", below, "TOPRIGHT", 0, ns.Snap(8))
     else
-        bar:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin, margin)
+        bar:SetPoint("BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", -margin, margin)
     end
 end
 

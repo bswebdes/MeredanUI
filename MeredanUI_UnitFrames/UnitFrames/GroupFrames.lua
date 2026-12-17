@@ -627,7 +627,7 @@ local function FitWidth(width, columns)
     if not edge then return width end
     -- Reserve boss timer space only if they exist (Forever: no boss data from Blizzard)
     local reserve = (ns.IS_FOREVER or not ns.ModuleOn("bossMods")) and 0 or ns.Snap(BOSS_BAR_RESERVE)
-    local available = edge - reserve - ns.Snap(ns.SCREEN_MARGIN) - (columns - 1) * FrameGap()
+    local available = edge - ns.Screen:GetLeft() - reserve - ns.Snap(ns.SCREEN_MARGIN) - (columns - 1) * FrameGap()
     return math.max(math.min(width, ns.Snap(math.floor(available / columns))), ns.Snap(40))
 end
 
@@ -712,7 +712,7 @@ oUF:Factory(function(self)
         if healer then return PlaceHealer(groupAnchor) end
         local edge = ns.LeftOfPlayerEdge()
         -- (ns.Snap never rounds below 1 px - so round first, then negate)
-        local x = edge and (edge - groupWidth - cx) or -ns.Snap(UIParent:GetWidth() / 4)
+        local x = edge and (edge - groupWidth - cx) or -ns.Snap(ns.HalfWidth() / 2)
         ns.PlaceFromCenter(groupAnchor, "TOPLEFT", x, ns.Snap(300))
     end)
     ns.layoutFrames.groupframes = groupAnchor
@@ -740,7 +740,7 @@ oUF:Factory(function(self)
         if ChatFrame1 then
             raidAnchor:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", ns.ThinShellReach(), ns.Snap(RAID_CHAT_GAP))
         else
-            raidAnchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", ns.Snap(ns.SCREEN_MARGIN), ns.Snap(300))
+            raidAnchor:SetPoint("BOTTOMLEFT", ns.Screen, "BOTTOMLEFT", ns.Snap(ns.SCREEN_MARGIN), ns.Snap(300))
         end
     end)
     ns.layoutFrames.raidframes = raidAnchor
