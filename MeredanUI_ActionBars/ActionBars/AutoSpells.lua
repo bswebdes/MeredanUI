@@ -72,7 +72,7 @@ local function Glow(slot)
                     fade:SetDuration(0.5)
                     anim:SetLooping("BOUNCE")
                     local loops = 0
-                    ns.SetScript(anim, "OnLoop", "OnLoop AutoSpells.lua:73", function(self)
+                    ns.SetScript(anim, "OnLoop", "OnLoop AutoSpells.lua:75", function(self)
                         loops = loops + 1
                         if loops >= 6 then self:Stop() glow:Hide() end
                     end)
@@ -174,7 +174,7 @@ Process = function()
     if InCombatLockdown() then return ns.AfterCombat(Process) end
     if GetCursorInfo() then -- holding something: try again shortly
         scheduled = true
-        ns.After("Timer AutoSpells.lua:175", 1, Process)
+        ns.After("Timer AutoSpells.lua:177", 1, Process)
         return
     end
     local list = queue
@@ -228,19 +228,19 @@ ns:On("SPELL_PUSHED_TO_ACTIONBAR", "AutoSpells.lua:pushed", function(_, id, slot
     ns.After("Timer AutoSpells.lua:pushed", 0.5, function() Unpush(id, slot) end)
 end)
 
-ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoSpells.lua:184", function(_, id, line, isGuildPerk)
+ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoSpells.lua:231", function(_, id, line, isGuildPerk)
     if not ready or Switching() or isGuildPerk or not id or not (RanksOn() or PlaceOn()) then return end
     queue[#queue + 1] = { id = id, line = line }
     -- the spellbook (ranks, low-rank flags) is only up to date a moment later; "train all"
     -- fires many events at once
     if not scheduled then
         scheduled = true
-        ns.After("Timer AutoSpells.lua:191", 1, Process)
+        ns.After("Timer AutoSpells.lua:238", 1, Process)
     end
 end)
 
-ns:On("PLAYER_ENTERING_WORLD", "AutoSpells.lua:195", function()
+ns:On("PLAYER_ENTERING_WORLD", "AutoSpells.lua:242", function()
     ready = false
-    ns.After("Timer AutoSpells.lua:197", 10, function() ready = true end)
+    ns.After("Timer AutoSpells.lua:244", 10, function() ready = true end)
 end)
-ns:On("PLAYER_LEAVING_WORLD", "AutoSpells.lua:199", function() ready = false end)
+ns:On("PLAYER_LEAVING_WORLD", "AutoSpells.lua:246", function() ready = false end)
