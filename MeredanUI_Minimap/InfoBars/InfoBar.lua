@@ -611,7 +611,7 @@ local function TextCap(shown, natural)
         total = total + natural[i] + (cell.icon and 17 or 0) + (i > 1 and ns.Snap(GAP) or 0)
         if cell.field.extra then extra[#extra + 1] = natural[i] end
     end
-    local room = UIParent:GetWidth() - 2 * ns.Snap(ns.SCREEN_MARGIN)
+    local room = ns.Screen:GetWidth() - 2 * ns.Snap(ns.SCREEN_MARGIN)
     if total <= room or #extra == 0 then return end
     -- largest cap that saves enough: sum of min(width, cap) over the extra fields
     local need = total - room

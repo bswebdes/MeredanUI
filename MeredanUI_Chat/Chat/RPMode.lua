@@ -130,7 +130,7 @@ local function PlaceBigDayNight()
         ns:On("DIEL_CYCLE_CHANGED", "RPMode.lua:130", function(_, isDay) UpdateBigDayNight(isDay) end)
     end
     bigDayNight:ClearAllPoints()
-    bigDayNight:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -BIG_MARGIN, -BIG_MARGIN)
+    bigDayNight:SetPoint("TOPRIGHT", ns.Screen, "TOPRIGHT", -BIG_MARGIN, -BIG_MARGIN)
     UpdateBigDayNight()
 end
 

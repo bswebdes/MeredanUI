@@ -314,7 +314,7 @@ end
 
 local PAGES = {
     {
-        key = "appearance", label = L["Appearance"],
+        key = "appearance", label = L["Appearance"], new = "0.9.20", -- interface width
         build = function(page)
             page:AddTitle(L["Appearance"], L["Size, font size and colours of everything mUI draws."])
             page:AddHeader(L["Size & font"])
@@ -324,6 +324,25 @@ local PAGES = {
                 ns.ApplyUIScale()
                 ns.Relayout()
             end, RELOAD)
+            -- Interface width (account-wide, Core/Style.lua): stages that change nothing on this screen are
+            -- greyed out; on 16:9 and narrower the whole row
+            local widthTip = L["How wide mUI spreads across your screen. Only on wide screens."]
+            page:AddDropdown(L["Interface width"], function()
+                local items = { { value = "standard", label = L["Standard"] } }
+                for _, stage in ipairs({ { "wide", L["Wide"] }, { "narrow", L["Narrow"] } }) do
+                    local item = { value = stage[1], label = stage[2] }
+                    if not ns.InterfaceWidthAvailable(stage[1]) then
+                        item.inert, item.color = true, UI.MUTED
+                        item.tip = L["Your screen is 21:9 already, so Wide would look like Standard."]
+                    end
+                    items[#items + 1] = item
+                end
+                return items
+            end, ns.InterfaceWidthStage, function(value)
+                ns.root.interfaceWidth = value ~= "standard" and value or nil
+                ns.Relayout()
+            end, { reload = true, help = widthTip, new = "0.9.20" })
+            if not ns.InterfaceWidthAvailable("narrow") then page:LockRows(#page.items, #page.items, widthTip) end
             -- Font size of all mUI texts (per profile); some (tooltip, toasts ...) only after a reload
             page:AddDropdown(L["Font size"], StageItems, function() return ns.db.fontSize or "medium" end, function(value)
                 ns.db.fontSize = value

@@ -945,7 +945,7 @@ local function Setup()
 
     -- Positions from screen size - rerun on size/scale changes
     ns.OnLayout(function()
-        local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+        local halfW, halfH = ns.HalfWidth(), UIParent:GetHeight() / 2
         local margin = ns.Snap(ns.SCREEN_MARGIN)
         local bottom = ns.Snap(ns.BottomMargin()) -- room for the info bar below the bottom rows
         local size, barGap = ns.Snap(SIZE), GAP_PIXELS * ns.PixelSize()

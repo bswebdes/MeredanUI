@@ -39,7 +39,7 @@ local function Place(instance)
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     local out = ns.Snap(INNER) + ns.ShellReach(2) -- the plate's outer edge sits on the margin
     frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin + out, -(margin + TITLE + out))
+    frame:SetPoint("TOPLEFT", ns.Screen, "TOPLEFT", margin + out, -(margin + TITLE + out))
     instance:SetSize(WIDTH, ROWS_HEIGHT) -- also saves the position in Details
     if instance.LockInstance and not instance.isLocked then instance:LockInstance(true) end
     if ns.PlaceToastHolder then ns.PlaceToastHolder() end

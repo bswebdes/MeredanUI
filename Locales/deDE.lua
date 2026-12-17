@@ -2450,3 +2450,7 @@ L["Puts it on when you mount and your trinket back when you get off. In combat o
 L["Turn in here"] = "Hier abgeben"
 L["Quest turn-ins on the flight map"] = "Quest-Abgaben auf der Flugkarte"
 L["Finished quests show a question mark where you turn them in, so you know where to fly."] = "Fertige Quests zeigen ein Fragezeichen, wo du sie abgibst – so weißt du, wohin du fliegst."
+L["Interface width"] = "Interface-Breite"
+L["How wide mUI spreads across your screen. Only on wide screens."] = "Wie breit sich mUI über deinen Bildschirm verteilt. Nur bei breiten Bildschirmen."
+L["Your screen is 21:9 already, so Wide would look like Standard."] = "Dein Bildschirm ist schon 21:9, Breit sähe aus wie Standard."
+L["Up to the screen edges"] = "Bis an die Bildschirmränder"

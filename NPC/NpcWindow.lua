@@ -206,7 +206,7 @@ function ns.ResetWindowPosition(window, key, opening)
     window.dragged = nil
     for _ = 1, #order do
         local wantedRight = Place(window)
-        if not opening or wantedRight <= UIParent:GetRight() - ns.SCREEN_MARGIN then return end
+        if not opening or wantedRight <= ns.Screen:GetRight() - ns.SCREEN_MARGIN then return end
         local oldest
         for _, other in ipairs(order) do -- order: first opened first
             if other ~= window and other:IsShown() and CLOSABLE[managed[other]] then oldest = other break end

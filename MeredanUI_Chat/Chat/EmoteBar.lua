@@ -182,7 +182,7 @@ end
 local function PlaceDefault()
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     local cx, cy = UIParent:GetCenter()
-    ns.PlaceFromCenter(bar, "BOTTOMLEFT", margin - cx, margin - cy)
+    ns.PlaceFromCenter(bar, "BOTTOMLEFT", ns.SideInset() + margin - cx, margin - cy)
 end
 
 -- Width of the visible bar (the main chat matches it), nil while hidden

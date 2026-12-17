@@ -44,6 +44,16 @@ local STEPS = {
     { id = "intro" },
     { id = "size", key = "size", title = L["How big should everything be?"],
         text = L["Applies to the whole interface. On big screens rather medium or large."], items = SizeItems },
+    -- only on wide screens (a stage that changes nothing is left out, see ns.InterfaceWidthAvailable)
+    { id = "width", key = "width", title = L["Interface width"],
+        text = L["How wide mUI spreads across your screen. Only on wide screens."],
+        skip = function() return not ns.InterfaceWidthAvailable("narrow") end,
+        items = function()
+            local items = { { value = "standard", label = L["Standard"], desc = L["Up to the screen edges"] } }
+            if ns.InterfaceWidthAvailable("wide") then items[#items + 1] = { value = "wide", label = L["Wide"], desc = "21:9" } end
+            items[#items + 1] = { value = "narrow", label = L["Narrow"], desc = "16:9" }
+            return items
+        end },
     { id = "role", key = "role", title = L["What do you mainly play?"],
         text = L["Decides where player, target, group and bars sit."], items = RoleItems },
     { id = "style", key = "style", title = L["How much mUI do you want?"],
@@ -484,6 +494,9 @@ local function Finish(useDefaults)
     end
     ns.ApplyStylePreset(st.style)
     ns.root.uiSize = st.size ~= "medium" and st.size or nil
+    if ns.InterfaceWidthAvailable("narrow") then
+        ns.root.interfaceWidth = st.width ~= "standard" and st.width or nil
+    end
     ns.SetLayout(st.role)
     if st.role ~= "healer" then ns.db.barVariant = st.bars end
     ns.db.damageMeter = st.meter
@@ -674,6 +687,7 @@ local function CreateWindow()
 end
 
 local SIZE_NAMES = { small = "Small", medium = "Medium", large = "Large" }
+local WIDTH_NAMES = { standard = "Standard", wide = "Wide", narrow = "Narrow" }
 local ROLE_NAMES = { melee = "Melee", ranged = "Ranged", tank = "Tank", healer = "Healer" }
 
 local function ExtrasSummary()
@@ -818,6 +832,9 @@ Render = function()
         { L["Optional extras"], ExtrasSummary() },
         (st.nick and st.nick ~= "") and { L["Nickname"], st.nick } or nil,
     }
+    if ns.InterfaceWidthAvailable("narrow") then
+        table.insert(rows, 2, { L["Interface width"], L[WIDTH_NAMES[st.width] or "Standard"] })
+    end
     local kept = {}
     for _, entry in ipairs(ns.OtherAddonsFound()) do
         if (st.others[entry.area.id] or "addon") == "addon" then kept[#kept + 1] = ns.OtherAddonTitle(entry.addon) end
@@ -867,6 +884,7 @@ function ns.OpenSetup()
     local style = ns.ProfileTier()
     st = {
         size = ns.root.uiSize or "medium",
+        width = ns.InterfaceWidthStage(),
         role = ns.CurrentLayout().id,
         style = style,
         bars = ns.db.barVariant or ns.StyleDefault(style, "barVariant"),
