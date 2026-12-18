@@ -1,5 +1,12 @@
 # MeredanUI Changelog
 
+## v0.9.20 (Hotfix)
+- Fixed: saving, renaming and deleting your own talent builds in the talent advisor threw an error
+- Character window: right-click an equipped item with a use effect (like an on-use trinket) to use it, out of combat
+- Character window: equipped items show their cooldown
+- Settings: Screen margin steps are now Small / Standard / Large, like Size
+- Fixed: an error for every minimap marker of Pretty Wide Quest Log with Questie
+
 ## v0.9.19 (Hotfix)
 - Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared
 
