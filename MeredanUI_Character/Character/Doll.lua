@@ -283,16 +283,21 @@ local function HasUse(slot)
     return has
 end
 
+-- The overlay sits in DIALOG like mUI's other secure overlays (on the window's own strata the slot
+-- still won the click, DevLog 2026-12-18). So it only shows while the slot itself is the top frame
+-- under the mouse (and stays while the mouse is on it): never pokes through windows above.
 local function UpdateUsers()
     if InCombatLockdown() then return end
     if not (view and view:IsVisible() and sub ~= "pet") or SpellIsTargeting() then return HideUsers() end
     local scale = UIParent:GetEffectiveScale()
+    local focus = GetMouseFoci and GetMouseFoci()[1] or GetMouseFocus and GetMouseFocus()
     for _, button in ipairs(slots) do
-        if button:IsVisible() and button:GetLeft() and HasUse(button.slot) then
-            local overlay = UseButton(button)
+        local overlay = users[button]
+        local hovered = focus == button or (overlay and overlay:IsShown() and overlay:IsMouseOver())
+        if hovered and button:IsVisible() and button:GetLeft() and HasUse(button.slot) then
+            overlay = UseButton(button)
             local s = button:GetEffectiveScale() / scale
-            overlay:SetFrameStrata(button:GetFrameStrata())
-            overlay:SetFrameLevel(button:GetFrameLevel() + 5)
+            overlay:SetFrameStrata("DIALOG")
             overlay:ClearAllPoints()
             overlay:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", button:GetLeft() * s, button:GetTop() * s)
             overlay:SetSize(button:GetWidth() * s, button:GetHeight() * s)
@@ -302,8 +307,8 @@ local function UpdateUsers()
                     button:GetFrameStrata(), button:GetFrameLevel(), overlay:GetWidth(), overlay:GetHeight(), s)
             end
             overlay:Show()
-        elseif users[button] then
-            users[button]:Hide()
+        elseif overlay then
+            overlay:Hide()
         end
     end
 end
