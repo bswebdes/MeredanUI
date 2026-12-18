@@ -2,6 +2,13 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.20", hotfix = true, items = {
+        "Fixed: saving, renaming and deleting your own talent builds in the talent advisor threw an error",
+        "Character window: right-click an equipped item with a use effect (like an on-use trinket) to use it, out of combat",
+        "Character window: equipped items show their cooldown",
+        "Settings: Screen margin steps are now Small / Standard / Large, like Size",
+        "Fixed: an error for every minimap marker of Pretty Wide Quest Log with Questie",
+    } },
     { version = "v0.9.19", hotfix = true, items = {
         "Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared",
     } },
@@ -56,17 +63,5 @@ ns.CHANGELOG = {
         "Minimap: Blizzard's AddOns menu is hidden while mUI's addon bar is on, the bar already shows all of its addons",
         "Settings: new settings carry a NEW label until you have opened their page",
         "Plugin API 4: the rest of mUI's window parts in API.UI (Title, EditBox, ArrowButton, LabelCheck, OpenList, CloseList, ScrollArea, Card, CardTint, CardTintState, ShowHelp, HideHelp) and the field and hover colours",
-    } },
-    { version = "v0.9.14", items = {
-        "Plugin API 3 for plugin authors: mUI's style helpers (pixel-exact sizes, borders, icons, frame colours), safe hooks and timers, own parts on bag, bank and guild bank slots, filters and an own bar in the merchant window, access to unit frames, action buttons and the chat position, more nameplate widget info and a toast event. Type definitions for code editors, the guide and the example plugin are updated",
-        "Developer tools: errors inside plugins go to the error log with the plugin's name, and the copied report lists the installed plugins",
-        "Healer layout: the group frames sit above the cast bar, everything tied to them moves up with them",
-        "DBM and BigWigs: the bars above the player frame follow it when the layout moves it, also when they load later",
-        "Settings window: it closes when combat starts and opens again on the same page afterwards. Opened in combat, it shows once combat ends",
-        "Quest tracker: the scrollbar only shows while the mouse is over the tracker",
-        "Menus: check boxes are pixel-sharp and keep their left edge in scrolling menus",
-        "Setup: the last button says Done",
-        "Settings: the option for NPC speech pop-ups is gone, WoW Forever has none",
-        "Fixed: a real cast during the preview (/mui t) showed Blizzard's cast bar",
     } },
 }
