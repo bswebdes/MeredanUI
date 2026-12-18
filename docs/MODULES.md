@@ -97,7 +97,7 @@ Errors in `init`, `build` and on your settings page are caught and reported in t
 | `api.UI.LabelCheck(parent, label, onClick)` (API 4) | checkbox with text; `onClick(button, checked)`, `button:SetChecked(on)`, `button:GetChecked()` |
 | `api.UI.OpenList(owner, items, selected, onSelect, opts)` (API 4) | mUI's dropdown list below `owner`; `items = { { value, label, icon, color, separator } }`, `onSelect(value)`; `opts.menu = true` opens it at the cursor as a context menu, `opts.title` adds a heading. A second call on the same owner closes it |
 | `api.UI.CloseList()` (API 4) | closes that list |
-| `api.UI.ScrollArea(parent)` (API 4) | area with mouse wheel and mUI's scrollbar: build into `area.child`, then `area:SetContentHeight(h)` |
+| `api.UI.ScrollArea(parent)` (API 4) | area with mouse wheel and mUI's scrollbar: build into `area.child`, then `area:SetContentHeight(h)`. With an edit box inside, call `SetContentHeight`/`ScrollTo` one frame later (e.g. from `OnSizeChanged`), or the box stays blank |
 | `api.UI.Card(frame)` (API 4) | a list entry plate (like the merchant's item cards) |
 | `api.UI.CardTint(card)`, `api.UI.CardTintState(tint, selected, hover)` (API 4) | the light tint over a card for hover and selection |
 | `api.UI.ShowHelp(owner, text)`, `api.UI.HideHelp()` (API 4) | mUI's help tooltip (the "i" in the settings) |
