@@ -1069,6 +1069,62 @@ local function TalentsLocked()
     return true
 end
 
+-- Dialogs for own builds (save, delete, rename) -------------------------------------------------
+local function DialogBox(popup)
+    return popup.GetEditBox and popup:GetEditBox() or popup.editBox or popup.EditBox
+end
+StaticPopupDialogs["MEREDANUI_SAVE_TALENTS"] = {
+    text = L["Name for your talent build:"],
+    button1 = SAVE or "Save", button2 = CANCEL,
+    hasEditBox = true, maxLetters = 32,
+    OnAccept = function(self) SaveOwnBuild(DialogBox(self):GetText()) end,
+    EditBoxOnEnterPressed = function(editBox)
+        SaveOwnBuild(editBox:GetText())
+        StaticPopup_Hide("MEREDANUI_SAVE_TALENTS")
+    end,
+    EditBoxOnEscapePressed = function() StaticPopup_Hide("MEREDANUI_SAVE_TALENTS") end,
+    timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+StaticPopupDialogs["MEREDANUI_DELETE_TALENTS"] = {
+    text = L["Delete talent build \"%s\"?"],
+    button1 = YES, button2 = NO,
+    OnAccept = function(_, build)
+        if not build then return end
+        local own = OwnBuilds()
+        for i = #own, 1, -1 do
+            if own[i] == build then table.remove(own, i) end
+        end
+        if ns.char.talentBuild == BuildKey(build) then ns.char.talentBuild = nil end
+        Refresh()
+    end,
+    showAlert = 1, timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+local function RenameOwnBuild(build, name)
+    name = strtrim(name or "")
+    if name == "" or not build then return end
+    local wasSelected = ns.char.talentBuild == BuildKey(build)
+    build.name = name
+    if wasSelected then ns.char.talentBuild = BuildKey(build) end
+    Refresh()
+end
+StaticPopupDialogs["MEREDANUI_RENAME_TALENTS"] = {
+    text = L["New name for \"%s\":"],
+    button1 = ACCEPT, button2 = CANCEL,
+    hasEditBox = true, maxLetters = 32,
+    OnShow = function(self, build)
+        local box = DialogBox(self)
+        box:SetText(build and build.name or "")
+        box:HighlightText()
+    end,
+    OnAccept = function(self, build) RenameOwnBuild(build, DialogBox(self):GetText()) end,
+    EditBoxOnEnterPressed = function(editBox, build)
+        RenameOwnBuild(build, editBox:GetText())
+        StaticPopup_Hide("MEREDANUI_RENAME_TALENTS")
+    end,
+    EditBoxOnEscapePressed = function() StaticPopup_Hide("MEREDANUI_RENAME_TALENTS") end,
+    timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+
 local function Toggle()
     if not window then CreateWindow() end
     if not window:IsShown() and TalentsLocked() then return end
