@@ -213,7 +213,7 @@ local function UseButton(button)
     local overlay = users[button]
     if overlay then return overlay end
     overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
-    overlay:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    overlay:RegisterForClicks("AnyUp", "AnyDown") -- addon secure buttons fire on key down
     overlay:RegisterForDrag("LeftButton")
     overlay:SetAttribute("type2", "item")
     overlay:SetAttribute("item2", tostring(button.slot))
@@ -222,7 +222,9 @@ local function UseButton(button)
     local hover = overlay:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.12)
-    ns.SetScript(overlay, "PreClick", "PreClick Doll.lua:use", function(_, mouse)
+    ns.SetScript(overlay, "PreClick", "PreClick Doll.lua:use", function(_, mouse, down)
+        -- down and up both arrive: pass on only the release, like a normal button
+        if down then return end
         if mouse == "LeftButton" or IsModifiedClick() then SlotClick(button, mouse) end
     end)
     ns.SetScript(overlay, "OnDragStart", "OnDragStart Doll.lua:use", function() PickupInventoryItem(button.slot) end)
