@@ -70,6 +70,9 @@ local function CreateSlot(parent, slotName, side)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.border = ns.AddItemFrame(button)
     ns.InsetItemIcon(button, button.icon)
+    -- cooldown swipe for on-use items, as on Blizzard's slots
+    button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.cooldown:SetAllPoints(button.icon)
     button.count = ns.CreateText(button, 12, "RIGHT", "OUTLINE")
     button.count:SetPoint("BOTTOMRIGHT", -2, 2)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
@@ -122,7 +125,17 @@ local function CreateSlot(parent, slotName, side)
     return button
 end
 
+local function UpdateCooldown(button)
+    if not button.cooldown then return end
+    if GetInventoryItemTexture("player", button.slot) then
+        CooldownFrame_Set(button.cooldown, GetInventoryItemCooldown("player", button.slot))
+    else
+        CooldownFrame_Clear(button.cooldown)
+    end
+end
+
 local function UpdateSlot(button)
+    UpdateCooldown(button)
     local slot = button.slot
     local texture = GetInventoryItemTexture("player", slot)
     local quality = GetInventoryItemQuality("player", slot)
@@ -1099,6 +1112,11 @@ Char.AddTab({
 ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1029", function()
     HideTargets()
     HideUsers()
+end)
+
+ns:On("BAG_UPDATE_COOLDOWN", "Doll.lua:cooldown", function()
+    if not (view and view:IsVisible()) then return end
+    for _, button in ipairs(slots) do UpdateCooldown(button) end
 end)
 
 -- Reload the model when appearance changes (shapeshift, gear)
