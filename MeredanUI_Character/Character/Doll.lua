@@ -7,7 +7,8 @@
 --     [Main] Name   [Off] Name   [Ranged] Name   [Ammo]
 --
 -- Slots: left click/drag = pick up/equip (PickupInventoryItem), shift/ctrl click = link/dress up.
--- No right click "use": UseInventoryItem is protected for addons.
+-- Right click "use" (on-use trinkets etc.): UseInventoryItem is protected, so a secure overlay
+-- does it out of combat (see "Using gear" below).
 -- In the sets view each slot has an arrow opening matching bag items to swap in.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -50,6 +51,14 @@ end
 
 local Flyout -- defined below
 
+local function SlotClick(self, mouse)
+    -- A spell awaiting an item target (lure, oil, enchant) is handled by the secure overlay
+    if SpellIsTargeting() then return end
+    local link = GetInventoryItemLink("player", self.slot)
+    if link and HandleModifiedItemClick(link) then return end
+    if mouse == "LeftButton" then PickupInventoryItem(self.slot) end
+end
+
 local function CreateSlot(parent, slotName, side)
     local slot, texture = C_PaperDollInfo.GetInventorySlotInfo(slotName)
     local button = CreateFrame("Button", nil, parent)
@@ -61,6 +70,9 @@ local function CreateSlot(parent, slotName, side)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.border = ns.AddItemFrame(button)
     ns.InsetItemIcon(button, button.icon)
+    -- cooldown swipe for on-use items, as on Blizzard's slots
+    button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.cooldown:SetAllPoints(button.icon)
     button.count = ns.CreateText(button, 12, "RIGHT", "OUTLINE")
     button.count:SetPoint("BOTTOMRIGHT", -2, 2)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
@@ -68,13 +80,7 @@ local function CreateSlot(parent, slotName, side)
     hover:SetColorTexture(1, 1, 1, 0.12)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:RegisterForDrag("LeftButton")
-    ns.SetScript(button, "OnClick", "OnClick Doll.lua:71", function(self, mouse)
-        -- A spell awaiting an item target (lure, oil, enchant) is handled by the secure overlay
-        if SpellIsTargeting() then return end
-        local link = GetInventoryItemLink("player", self.slot)
-        if link and HandleModifiedItemClick(link) then return end
-        if mouse == "LeftButton" then PickupInventoryItem(self.slot) end
-    end)
+    ns.SetScript(button, "OnClick", "OnClick Doll.lua:71", SlotClick)
     ns.SetScript(button, "OnDragStart", "OnDragStart Doll.lua:78", function(self) PickupInventoryItem(self.slot) end)
     ns.SetScript(button, "OnReceiveDrag", "OnReceiveDrag Doll.lua:79", function(self) PickupInventoryItem(self.slot) end)
     ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:80", SlotTooltip)
@@ -119,7 +125,17 @@ local function CreateSlot(parent, slotName, side)
     return button
 end
 
+local function UpdateCooldown(button)
+    if not button.cooldown then return end
+    if GetInventoryItemTexture("player", button.slot) then
+        CooldownFrame_Set(button.cooldown, GetInventoryItemCooldown("player", button.slot))
+    else
+        CooldownFrame_Clear(button.cooldown)
+    end
+end
+
 local function UpdateSlot(button)
+    UpdateCooldown(button)
     local slot = button.slot
     local texture = GetInventoryItemTexture("player", slot)
     local quality = GetInventoryItemQuality("player", slot)
@@ -196,6 +212,69 @@ local function UpdateTargets()
             overlay:Show()
         else
             overlay:Hide()
+        end
+    end
+end
+
+-- Using gear (on-use trinkets, engineering items) ------------------------------------------------
+-- Same idea as the targeting overlays: a secure button over each slot whose item has a use effect,
+-- right click = /use <slot>. Left click, drag and tooltip are passed on to the slot. Out of combat
+-- only (parented to UIParent, hidden when combat starts).
+local users = {}
+
+local function UseButton(button)
+    local overlay = users[button]
+    if overlay then return overlay end
+    overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    overlay:RegisterForClicks("AnyUp", "AnyDown") -- addon secure buttons fire on key down
+    overlay:RegisterForDrag("LeftButton")
+    overlay:SetAttribute("type2", "item")
+    overlay:SetAttribute("item2", tostring(button.slot))
+    -- modified right clicks link/dress up instead of using
+    for _, mod in ipairs({ "shift-", "ctrl-", "alt-" }) do overlay:SetAttribute(mod .. "type2", "none") end
+    local hover = overlay:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.12)
+    ns.SetScript(overlay, "PreClick", "PreClick Doll.lua:use", function(_, mouse, down)
+        -- down and up both arrive: pass on only the release, like a normal button
+        if down then return end
+        if mouse == "LeftButton" or IsModifiedClick() then SlotClick(button, mouse) end
+    end)
+    ns.SetScript(overlay, "OnDragStart", "OnDragStart Doll.lua:use", function() PickupInventoryItem(button.slot) end)
+    ns.SetScript(overlay, "OnReceiveDrag", "OnReceiveDrag Doll.lua:use", function() PickupInventoryItem(button.slot) end)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:use", function() SlotTooltip(button) end)
+    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:use", function() GameTooltip:Hide() end)
+    overlay:Hide()
+    users[button] = overlay
+    return overlay
+end
+
+local function HideUsers()
+    if InCombatLockdown() then return end
+    for _, overlay in pairs(users) do overlay:Hide() end
+end
+
+local function HasUse(slot)
+    local link = GetInventoryItemLink("player", slot)
+    return link and C_Item.GetItemSpell and C_Item.GetItemSpell(link) ~= nil
+end
+
+local function UpdateUsers()
+    if InCombatLockdown() then return end
+    if not (view and view:IsVisible() and sub ~= "pet") or SpellIsTargeting() then return HideUsers() end
+    local scale = UIParent:GetEffectiveScale()
+    for _, button in ipairs(slots) do
+        if button:IsVisible() and button:GetLeft() and HasUse(button.slot) then
+            local overlay = UseButton(button)
+            local s = button:GetEffectiveScale() / scale
+            overlay:SetFrameStrata(button:GetFrameStrata())
+            overlay:SetFrameLevel(button:GetFrameLevel() + 5)
+            overlay:ClearAllPoints()
+            overlay:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", button:GetLeft() * s, button:GetTop() * s)
+            overlay:SetSize(button:GetWidth() * s, button:GetHeight() * s)
+            overlay:Show()
+        elseif users[button] then
+            users[button]:Hide()
         end
     end
 end
@@ -1002,8 +1081,12 @@ local function Create(frame)
         if elapsed < 0.1 then return end
         elapsed = 0
         UpdateTargets()
+        UpdateUsers()
     end)
-    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1006", HideTargets)
+    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1006", function()
+        HideTargets()
+        HideUsers()
+    end)
 end
 
 Char.AddTab({
@@ -1026,7 +1109,15 @@ Char.AddTab({
 })
 
 -- Entering combat: hide secure overlays while still allowed (fires before lockdown)
-ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1029", HideTargets)
+ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1029", function()
+    HideTargets()
+    HideUsers()
+end)
+
+ns:On("BAG_UPDATE_COOLDOWN", "Doll.lua:cooldown", function()
+    if not (view and view:IsVisible()) then return end
+    for _, button in ipairs(slots) do UpdateCooldown(button) end
+end)
 
 -- Reload the model when appearance changes (shapeshift, gear)
 ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1032", function(_, unit)
