@@ -51,20 +51,7 @@ end
 
 local Flyout -- defined below
 
--- TEMP diagnostics (#233): where does the right click go?
-local function UseLog(fmt, ...)
-    if DevLog then DevLog("MeredanUI", ("[use] " .. fmt):format(...)) end
-end
-local function FocusNames()
-    local names = {}
-    for _, f in ipairs(GetMouseFoci and GetMouseFoci() or {}) do
-        names[#names + 1] = (f.GetDebugName and f:GetDebugName() or tostring(f)) .. "@" .. tostring(f.GetFrameStrata and f:GetFrameStrata()) .. "/" .. tostring(f.GetFrameLevel and f:GetFrameLevel())
-    end
-    return table.concat(names, ", ")
-end
-
 local function SlotClick(self, mouse)
-    if mouse == "RightButton" then UseLog("slot %s got the right click itself; foci: %s", tostring(self.slot), FocusNames()) end
     -- A spell awaiting an item target (lure, oil, enchant) is handled by the secure overlay
     if SpellIsTargeting() then return end
     local link = GetInventoryItemLink("player", self.slot)
@@ -250,13 +237,8 @@ local function UseButton(button)
     hover:SetColorTexture(1, 1, 1, 0.12)
     ns.SetScript(overlay, "PreClick", "PreClick Doll.lua:use", function(_, mouse, down)
         -- down and up both arrive: pass on only the release, like a normal button
-        UseLog("PreClick slot %s %s down=%s type=%s item=%s", tostring(button.slot), tostring(mouse), tostring(down),
-            tostring(overlay:GetAttribute("type2")), tostring(overlay:GetAttribute("item2")))
         if down then return end
         if mouse == "LeftButton" or IsModifiedClick() then SlotClick(button, mouse) end
-    end)
-    ns.SetScript(overlay, "PostClick", "PostClick Doll.lua:use", function(_, mouse, down)
-        UseLog("PostClick slot %s %s down=%s", tostring(button.slot), tostring(mouse), tostring(down))
     end)
     ns.SetScript(overlay, "OnDragStart", "OnDragStart Doll.lua:use", function() PickupInventoryItem(button.slot) end)
     ns.SetScript(overlay, "OnReceiveDrag", "OnReceiveDrag Doll.lua:use", function() PickupInventoryItem(button.slot) end)
@@ -272,15 +254,9 @@ local function HideUsers()
     for _, overlay in pairs(users) do overlay:Hide() end
 end
 
-local loggedUse = {}
 local function HasUse(slot)
     local link = GetInventoryItemLink("player", slot)
-    local has = link and C_Item.GetItemSpell and C_Item.GetItemSpell(link) ~= nil
-    if link and loggedUse[slot] ~= link then
-        loggedUse[slot] = link
-        UseLog("slot %s %s use=%s", tostring(slot), link, tostring(has))
-    end
-    return has
+    return link and C_Item.GetItemSpell and C_Item.GetItemSpell(link) ~= nil
 end
 
 -- The overlay sits in DIALOG like mUI's other secure overlays (on the window's own strata the slot
@@ -301,11 +277,6 @@ local function UpdateUsers()
             overlay:ClearAllPoints()
             overlay:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", button:GetLeft() * s, button:GetTop() * s)
             overlay:SetSize(button:GetWidth() * s, button:GetHeight() * s)
-            if not overlay:IsShown() then
-                UseLog("overlay shown slot %s: %s/%s, slot button %s/%s, size %.0fx%.0f, scale %.2f",
-                    tostring(button.slot), overlay:GetFrameStrata(), overlay:GetFrameLevel(),
-                    button:GetFrameStrata(), button:GetFrameLevel(), overlay:GetWidth(), overlay:GetHeight(), s)
-            end
             overlay:Show()
         elseif overlay then
             overlay:Hide()
