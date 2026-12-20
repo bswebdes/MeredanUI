@@ -497,6 +497,8 @@ local DEFAULTS = {
     roleIconTank = true, roleIconHealer = true, roleIconDamager = false, -- role icons on group frames
     -- displayFont: "cinzel" or "mui" for titles/headings; nil = account default (ns.DisplayFontChoice)
     minimapExtras = "always", -- texts (zone, clock, coordinates) and icons: "always" or "mouseover"
+    friendBuffsTarget = "off", -- buffs on friendly targets: "off", "short" (up to 5 min), "all"
+    friendBuffRowsTarget = 1, -- 8 per row, 1-4 rows
     frameSize = "medium", -- player + target (pet, target of target, focus scale along): "small", "medium", "large"
     bossSize = "medium",  -- boss frames: "small", "medium", "large"
     chatShortChannels = true, -- shorten channel names in chat ([G], [P], [1] ...)
@@ -884,7 +886,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:875", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:889", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1029,7 +1031,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1020", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1034", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1129,7 +1131,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1120", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1134", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1162,8 +1164,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1153", function()
-    ns.After("Timer Core.lua:1154", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1167", function()
+    ns.After("Timer Core.lua:1168", 5, function()
         CheckModuleVersions()
     end)
 end)

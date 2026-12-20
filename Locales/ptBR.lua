@@ -2470,3 +2470,7 @@ L["Puts it on when you mount and your trinket back when you get off. In combat o
 L["Turn in here"] = "Entregar aqui"
 L["Quest turn-ins on the flight map"] = "Entregas de missões no mapa de voo"
 L["Finished quests show a question mark where you turn them in, so you know where to fly."] = "Missões concluídas mostram um ponto de interrogação onde são entregues, para você saber para onde voar."
+L["Buffs on friends"] = "Bônus em aliados"
+L["Short ones (up to 5 min)"] = "Curtos (até 5 min)"
+L["8 per row above the name of a friendly target."] = "8 por linha acima do nome de um alvo amigável."
+L["Rows of buffs on friends"] = "Linhas de bônus em aliados"

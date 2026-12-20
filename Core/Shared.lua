@@ -340,14 +340,14 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:310", function()
+ns:On("PLAYER_LOGIN", "Shared.lua:343", function()
     role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:314", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:347", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:318", function() role, spec = nil, nil end)
+        pcall(ns.On, ns, event, "Shared.lua:351", function() role, spec = nil, nil end)
     end
 end)

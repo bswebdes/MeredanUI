@@ -516,9 +516,9 @@ function UI.Button(parent, label, onClick, width)
     -- longer translations (French, Spanish ...): the button grows instead of the label running past it
     local need = math.ceil((text:GetStringWidth() or 0) + 12) -- only when the text would touch the edges
     if label and label ~= "" and need > button:GetWidth() then button:SetWidth(need) end
-    ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:517", function(self) self.muiBevel("hover") text:SetTextColor(1, 0.95, 0.84) end)
-    ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:518", function(self) self.muiBevel("normal") text:SetTextColor(unpack(UI.TEXT)) end)
-    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:519", onClick)
+    ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:519", function(self) self.muiBevel("hover") text:SetTextColor(1, 0.95, 0.84) end)
+    ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:520", function(self) self.muiBevel("normal") text:SetTextColor(unpack(UI.TEXT)) end)
+    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:521", onClick)
     return button
 end
 
@@ -536,9 +536,9 @@ function UI.EditBox(parent, height)
         edge:SetVertexColor(unpack(UI.ACCENT))
         edge:Hide()
     end
-    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained Widgets.lua:537", function() for _, edge in ipairs(focus) do edge:Show() end end)
-    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:538", function() for _, edge in ipairs(focus) do edge:Hide() end end)
-    ns.SetScript(box, "OnEscapePressed", "OnEscapePressed Widgets.lua:539", box.ClearFocus)
+    ns.HookScript(box, "OnEditFocusGained", "OnEditFocusGained Widgets.lua:539", function() for _, edge in ipairs(focus) do edge:Show() end end)
+    ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:540", function() for _, edge in ipairs(focus) do edge:Hide() end end)
+    ns.SetScript(box, "OnEscapePressed", "OnEscapePressed Widgets.lua:541", box.ClearFocus)
     return box
 end
 
@@ -553,7 +553,7 @@ function UI.AddClearButton(box, onClear)
     end, 16)
     clear:SetPoint("RIGHT", -6, 0)
     clear:Hide()
-    ns.HookScript(box, "OnTextChanged", "OnTextChanged Widgets.lua:554", function(self) clear:SetShown(self:GetText() ~= "") end)
+    ns.HookScript(box, "OnTextChanged", "OnTextChanged Widgets.lua:556", function(self) clear:SetShown(self:GetText() ~= "") end)
     return clear
 end
 
@@ -571,8 +571,8 @@ function UI.Scrollbar(parent, opts)
         button.icon = UI.Icon(button, "ChevronDown", 14, UI.MUTED)
         button.icon:SetPoint("CENTER")
         button.icon:SetRotation(rotation)
-        ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:572", function(self) self.icon:SetVertexColor(unpack(UI.ACCENT)) end)
-        ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:573", function(self) self.icon:SetVertexColor(unpack(UI.MUTED)) end)
+        ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:574", function(self) self.icon:SetVertexColor(unpack(UI.ACCENT)) end)
+        ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:575", function(self) self.icon:SetVertexColor(unpack(UI.MUTED)) end)
         return button
     end
     local up, down = Arrow(math.pi), Arrow(0)
@@ -603,8 +603,8 @@ function UI.Scrollbar(parent, opts)
         grip:SetAlpha(on and 1 or 0.8)
     end
     for _, region in ipairs({ thumb, track }) do
-        ns.HookScript(region, "OnEnter", "OnEnter Widgets.lua:604", function() hovered = true Highlight() end)
-        ns.HookScript(region, "OnLeave", "OnLeave Widgets.lua:605", function() hovered = false Highlight() end)
+        ns.HookScript(region, "OnEnter", "OnEnter Widgets.lua:606", function() hovered = true Highlight() end)
+        ns.HookScript(region, "OnLeave", "OnLeave Widgets.lua:607", function() hovered = false Highlight() end)
     end
 
     local function Range() return math.max(opts.GetRange() or 0, 0) end
@@ -625,29 +625,29 @@ function UI.Scrollbar(parent, opts)
     end
 
     local function CursorY() return select(2, GetCursorPosition()) / track:GetEffectiveScale() end
-    ns.SetScript(thumb, "OnMouseDown", "OnMouseDown Widgets.lua:626", function(self, button)
+    ns.SetScript(thumb, "OnMouseDown", "OnMouseDown Widgets.lua:628", function(self, button)
         if button ~= "LeftButton" then return end
         dragging = { y = CursorY(), offset = opts.GetOffset() or 0 }
         Highlight()
-        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:630", function()
+        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:632", function()
             local free = track:GetHeight() - thumb:GetHeight()
             if free <= 0 then return end
             Set(dragging.offset + (dragging.y - CursorY()) / free * Range())
         end)
     end)
-    ns.SetScript(thumb, "OnMouseUp", "OnMouseUp Widgets.lua:636", function(self)
+    ns.SetScript(thumb, "OnMouseUp", "OnMouseUp Widgets.lua:638", function(self)
         dragging = nil
-        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:638", nil)
+        ns.SetOnUpdate(self, "OnUpdate Widgets.lua:640", nil)
         Highlight()
     end)
-    ns.SetScript(track, "OnClick", "OnClick Widgets.lua:641", function()
+    ns.SetScript(track, "OnClick", "OnClick Widgets.lua:643", function()
         local page = opts.page or 120
         local thumbMid = (thumb:GetTop() + thumb:GetBottom()) / 2
         Set((opts.GetOffset() or 0) + (CursorY() < thumbMid and page or -page))
     end)
-    ns.SetScript(up, "OnClick", "OnClick Widgets.lua:646", function() Set((opts.GetOffset() or 0) - (opts.step or 40)) end)
-    ns.SetScript(down, "OnClick", "OnClick Widgets.lua:647", function() Set((opts.GetOffset() or 0) + (opts.step or 40)) end)
-    ns.SetScript(bar, "OnSizeChanged", "OnSizeChanged Widgets.lua:648", function(self) self:Update() end)
+    ns.SetScript(up, "OnClick", "OnClick Widgets.lua:648", function() Set((opts.GetOffset() or 0) - (opts.step or 40)) end)
+    ns.SetScript(down, "OnClick", "OnClick Widgets.lua:649", function() Set((opts.GetOffset() or 0) + (opts.step or 40)) end)
+    ns.SetScript(bar, "OnSizeChanged", "OnSizeChanged Widgets.lua:650", function(self) self:Update() end)
     return bar
 end
 
@@ -698,12 +698,12 @@ function UI.ScrollArea(parent)
     end
 
     area:EnableMouseWheel(true)
-    ns.SetScript(area, "OnMouseWheel", "OnMouseWheel Widgets.lua:699", function(self, delta)
+    ns.SetScript(area, "OnMouseWheel", "OnMouseWheel Widgets.lua:701", function(self, delta)
         UI.CloseList() -- otherwise the list would drift away from the field
         self:SetVerticalScroll(math.min(math.max(self:GetVerticalScroll() - delta * 40, 0), Range()))
         Update()
     end)
-    ns.SetScript(area, "OnSizeChanged", "OnSizeChanged Widgets.lua:704", function(self, width)
+    ns.SetScript(area, "OnSizeChanged", "OnSizeChanged Widgets.lua:706", function(self, width)
         -- room for the 1px borders that sit outside right-aligned fields (else clipped by the scroll frame)
         child:SetWidth(width - 2)
         Update()
@@ -769,8 +769,8 @@ function UI.Page(parent)
             shield:SetFrameLevel(row:GetFrameLevel() + 60) -- above checkboxes, dropdowns and "i"
             shield:EnableMouse(true)
             if reason then
-                ns.SetScript(shield, "OnEnter", "OnEnter Widgets.lua:770", function(self) UI.ShowHelp(self, reason) end)
-                ns.SetScript(shield, "OnLeave", "OnLeave Widgets.lua:771", function() UI.HideHelp() end)
+                ns.SetScript(shield, "OnEnter", "OnEnter Widgets.lua:772", function(self) UI.ShowHelp(self, reason) end)
+                ns.SetScript(shield, "OnLeave", "OnLeave Widgets.lua:773", function() UI.HideHelp() end)
             end
         end
     end
@@ -797,11 +797,11 @@ function UI.Page(parent)
             i:SetPoint("CENTER", 0, 0)
             i:SetText("i")
             info:EnableMouse(true)
-            ns.SetScript(info, "OnEnter", "OnEnter Widgets.lua:798", function(self)
+            ns.SetScript(info, "OnEnter", "OnEnter Widgets.lua:800", function(self)
                 i:SetTextColor(unpack(UI.ACCENT))
                 UI.ShowHelp(self, opts.help)
             end)
-            ns.SetScript(info, "OnLeave", "OnLeave Widgets.lua:802", function()
+            ns.SetScript(info, "OnLeave", "OnLeave Widgets.lua:804", function()
                 i:SetTextColor(unpack(UI.MUTED))
                 UI.HideHelp()
             end)
@@ -954,7 +954,7 @@ function UI.Page(parent)
             if onSubmit(box:GetText()) then box:SetText("") end
             box:ClearFocus()
         end
-        ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Widgets.lua:953", Submit)
+        ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Widgets.lua:957", Submit)
         UI.Button(row, buttonLabel, Submit, 120):SetPoint("RIGHT")
         return row
     end
@@ -968,8 +968,8 @@ function UI.Page(parent)
         self:ControlLeft(box, row)
         box:SetPoint("RIGHT")
         box:SetMaxLetters(maxLetters or 32)
-        ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Widgets.lua:967", box.ClearFocus)
-        ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:968", function() set(strtrim(box:GetText() or "")) end)
+        ns.SetScript(box, "OnEnterPressed", "OnEnterPressed Widgets.lua:971", box.ClearFocus)
+        ns.HookScript(box, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:972", function() set(strtrim(box:GetText() or "")) end)
 
         function row:Refresh() box:SetText(get() or "") end
         return row
@@ -996,7 +996,7 @@ function UI.Page(parent)
                     button:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
                     button:SetPoint("RIGHT", row, "LEFT", 0, 0)
                     -- Column: fraction of the row width (the row may have no width yet while building)
-                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Widgets.lua:995", function(_, width)
+                    ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Widgets.lua:999", function(_, width)
                         local w = width / columns
                         button:ClearAllPoints()
                         button:SetPoint("TOPLEFT", row, "TOPLEFT", col * w, 0)
@@ -1023,7 +1023,7 @@ function UI.Page(parent)
                     end
                     refreshers[#refreshers + 1] = Refresh
                     Index(self, entry.label, row, false) -- grids are found by the search too
-                    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1022", function()
+                    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1026", function()
                         if entry.disabled and entry.disabled() then return end
                         set(not entry.get())
                         Refresh()
@@ -1081,7 +1081,7 @@ function UI.Page(parent)
         row.refreshers = row.refreshers or {}
         row.refreshers[#row.refreshers + 1] = Refresh
         function row:Refresh() for _, refresh in ipairs(self.refreshers) do refresh() end end
-        ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1080", function()
+        ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1084", function()
             set(not get())
             Refresh()
         end)
@@ -1166,22 +1166,22 @@ function UI.Page(parent)
             slider:SetValue(v)
             Show(v) -- OnValueChanged doesn't fire if the value doesn't change
         end
-        ns.SetScript(slider, "OnValueChanged", "OnValueChanged Widgets.lua:1165", function(_, v)
+        ns.SetScript(slider, "OnValueChanged", "OnValueChanged Widgets.lua:1169", function(_, v)
             v = Round(v)
             Show(v)
             if not updating then set(v) end
         end)
 
-        ns.SetScript(value, "OnEnterPressed", "OnEnterPressed Widgets.lua:1171", function()
+        ns.SetScript(value, "OnEnterPressed", "OnEnterPressed Widgets.lua:1175", function()
             local v = tonumber((value:GetText():gsub(",", ".")))
             Apply(v or slider:GetValue())
             value:ClearFocus()
         end)
-        ns.HookScript(value, "OnEditFocusGained", "OnEditFocusGained Widgets.lua:1176", function() value:HighlightText() end)
-        ns.HookScript(value, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:1177", function() Show(Round(slider:GetValue())) end)
+        ns.HookScript(value, "OnEditFocusGained", "OnEditFocusGained Widgets.lua:1180", function() value:HighlightText() end)
+        ns.HookScript(value, "OnEditFocusLost", "OnEditFocusLost Widgets.lua:1181", function() Show(Round(slider:GetValue())) end)
 
         if reset then
-            ns.SetScript(reset, "OnClick", "OnClick Widgets.lua:1180", function() Apply(default) end)
+            ns.SetScript(reset, "OnClick", "OnClick Widgets.lua:1184", function() Apply(default) end)
         end
 
         function row:Refresh()
@@ -1216,8 +1216,8 @@ function UI.Page(parent)
         current:SetPoint("RIGHT", -24, 0)
         local arrow = UI.Icon(button, "ChevronDown", 16, UI.ACCENT)
         arrow:SetPoint("RIGHT", -6, 0)
-        ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:1209", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
-        ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:1210", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+        ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:1219", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
+        ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:1220", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
 
         function row:Refresh()
             local value = get()
@@ -1233,7 +1233,7 @@ function UI.Page(parent)
                 row:Refresh()
             end)
         end
-        ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1186", function()
+        ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1236", function()
             UI.OpenList(button, items(), get(), function(value)
                 set(value)
                 row:Refresh()
@@ -1270,7 +1270,7 @@ function UI.Page(parent)
             local function Refresh() check:SetShown(entry.get() and true or false) end
             refreshers[#refreshers + 1] = Refresh
             Index(self, entry.label, row, false)
-            ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1256", function()
+            ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1273", function()
                 set(not entry.get())
                 Refresh()
             end)
@@ -1362,8 +1362,8 @@ function UI.Page(parent)
             button.current:SetWordWrap(false)
             local arrow = UI.Icon(button, "ChevronDown", 16, UI.ACCENT)
             arrow:SetPoint("RIGHT", -6, 0)
-            ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:1284", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
-            ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:1285", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+            ns.SetScript(button, "OnEnter", "OnEnter Widgets.lua:1365", function() bg:SetColorTexture(unpack(UI.HOVER)) end)
+            ns.SetScript(button, "OnLeave", "OnLeave Widgets.lua:1366", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
             return button
         end
         local left, right = Field(), Field()
@@ -1372,7 +1372,7 @@ function UI.Page(parent)
         right:SetPoint("LEFT", left, "RIGHT", 6, 0)
         right:SetPoint("RIGHT")
         -- left field slightly wider: visibility has the longer words
-        ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Widgets.lua:1294", function(_, width)
+        ns.HookScript(row, "OnSizeChanged", "OnSizeChanged Widgets.lua:1375", function(_, width)
             local half = width / 2
             left:SetPoint("RIGHT", row, "RIGHT", -math.floor((half - 6) * 0.45) - 6, 0)
         end)
@@ -1385,13 +1385,13 @@ function UI.Page(parent)
             end
             right.current:SetText(summary())
         end
-        ns.SetScript(left, "OnClick", "OnClick Widgets.lua:1307", function()
+        ns.SetScript(left, "OnClick", "OnClick Widgets.lua:1388", function()
             UI.OpenList(left, items(), get(), function(value)
                 set(value)
                 row:Refresh()
             end)
         end)
-        ns.SetScript(right, "OnClick", "OnClick Widgets.lua:1313", function()
+        ns.SetScript(right, "OnClick", "OnClick Widgets.lua:1394", function()
             UI.OpenList(right, multi(), nil, function(value)
                 toggle(value)
                 row:Refresh()
@@ -1532,15 +1532,15 @@ local function CreateList()
         rowButton.text:SetJustifyH("LEFT")
         rowButton.text:SetWordWrap(false)
         rowButton.text:SetShadowOffset(1, -1)
-        ns.SetScript(rowButton, "OnEnter", "OnEnter Widgets.lua:1453", function(self)
+        ns.SetScript(rowButton, "OnEnter", "OnEnter Widgets.lua:1535", function(self)
             hover:SetShown(not self.inert)
             if self.tip then UI.ShowHelp(self, self.tip) end -- short explanation of this one entry
         end)
-        ns.SetScript(rowButton, "OnLeave", "OnLeave Widgets.lua:1457", function(self)
+        ns.SetScript(rowButton, "OnLeave", "OnLeave Widgets.lua:1539", function(self)
             hover:Hide()
             if self.tip then UI.HideHelp() end
         end)
-        ns.SetScript(rowButton, "OnClick", "OnClick Widgets.lua:1461", function(self)
+        ns.SetScript(rowButton, "OnClick", "OnClick Widgets.lua:1543", function(self)
             if self.inert then return end
             list.onSelect(self.value)
             if list.multi then -- checkbox list stays open, re-read entries
@@ -1565,7 +1565,7 @@ local function CreateList()
             action:SetPoint("RIGHT", -6 - (a - 1) * 20, 0)
             action.icon = action:CreateTexture(nil, "OVERLAY")
             action.icon:SetAllPoints()
-            ns.SetScript(action, "OnEnter", "OnEnter Widgets.lua:1486", function(self)
+            ns.SetScript(action, "OnEnter", "OnEnter Widgets.lua:1568", function(self)
                 hover:Show()
                 self.icon:SetVertexColor(unpack(UI.ACCENT))
                 if self.tooltip then
@@ -1574,12 +1574,12 @@ local function CreateList()
                     GameTooltip:Show()
                 end
             end)
-            ns.SetScript(action, "OnLeave", "OnLeave Widgets.lua:1495", function(self)
+            ns.SetScript(action, "OnLeave", "OnLeave Widgets.lua:1577", function(self)
                 hover:Hide()
                 self.icon:SetVertexColor(unpack(UI.MUTED))
                 GameTooltip:Hide()
             end)
-            ns.SetScript(action, "OnClick", "OnClick Widgets.lua:1500", function(self)
+            ns.SetScript(action, "OnClick", "OnClick Widgets.lua:1582", function(self)
                 list:Hide()
                 GameTooltip:Hide()
                 if self.onClick then self.onClick() end
@@ -1658,7 +1658,7 @@ local function CreateList()
         end
     end
 
-    ns.SetScript(list, "OnMouseWheel", "OnMouseWheel Widgets.lua:1579", function(self, delta)
+    ns.SetScript(list, "OnMouseWheel", "OnMouseWheel Widgets.lua:1661", function(self, delta)
         local maxOffset = math.max(#self.items - MAX_ROWS, 0)
         self.offset = math.min(math.max(self.offset - delta * 3, 0), maxOffset)
         self:Render()
@@ -1666,7 +1666,7 @@ local function CreateList()
 
     -- Clicking outside closes the list
     list:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(list, "OnEvent", "OnEvent Widgets.lua:1587", function(self)
+    ns.SetScript(list, "OnEvent", "OnEvent Widgets.lua:1669", function(self)
         if self:IsShown() and not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then
             self:Hide()
         end
@@ -1764,10 +1764,10 @@ function UI.LabelCheck(parent, label, onClick)
     end
     function button:GetChecked() return self.checked end
     button:SetMotionScriptsWhileDisabled(true)
-    ns.Hook("Hook Widgets.lua:1685", button, "SetEnabled", function(self, on)
+    ns.Hook("Hook Widgets.lua:1767", button, "SetEnabled", function(self, on)
         self:SetAlpha(on and 1 or 0.45)
     end)
-    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1688", function(self)
+    ns.SetScript(button, "OnClick", "OnClick Widgets.lua:1770", function(self)
         self:SetChecked(not self.checked)
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
         if onClick then onClick(self, self.checked) end

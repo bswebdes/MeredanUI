@@ -440,7 +440,7 @@ local function Start(quiet)
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
 
-    ticker = ns.NewTicker("Timer Test.lua:445", 0.03, Animate)
+    ticker = ns.NewTicker("Timer Test.lua:443", 0.03, Animate)
     if not quiet then ns.Print(L["Test mode on. %s again to end it."], "/mui t") end
 end
 
@@ -501,6 +501,6 @@ ns.TestMode = { Start = Start, Stop = Stop, IsActive = function() return active 
 
 -- Entering combat ends test mode. PLAYER_REGEN_DISABLED fires before lockdown, so protected
 -- calls (RegisterUnitWatch) are still allowed here.
-ns:On("PLAYER_REGEN_DISABLED", "Test.lua:506", function()
+ns:On("PLAYER_REGEN_DISABLED", "Test.lua:504", function()
     if active then Stop() end
 end)

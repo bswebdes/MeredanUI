@@ -184,7 +184,22 @@ end
 -- Buffs only on enemies (Benny 06.12.2026): the groups are on while the unit can be attacked.
 -- Switched on target/focus change and when it turns hostile or friendly; works in combat.
 -- Aura row sizes from the counts (build and live changes use the same math)
+-- Buffs on friendly targets (Settings > Unit frames > Target): off, short ones or all, FRIEND_PER_ROW
+-- per row in 1-4 rows above the name, where enemies show theirs. "Short" leaves out the long class
+-- buffs (30-60 min) and keeps HoTs, shields, blessings and procs.
+local FRIEND_PER_ROW, FRIEND_SHORT = 8, 300
+local function FriendMode()
+    local mode = ns.db.friendBuffsTarget
+    return (mode == "short" or mode == "all") and mode or "off"
+end
+local function FriendRows()
+    local rows = tonumber(ns.db.friendBuffRowsTarget) or 1
+    return math.min(math.max(math.floor(rows), 1), 4)
+end
+
 local function ComputeBigAuras(S, unit)
+    S.friendBuff, S.friendInset = FitIcons(FRIEND_PER_ROW, S.width)
+    S.friendCount = FRIEND_PER_ROW * FriendRows()
     local auto = AuraCount(S.width)
     S.debuffCount = math.max(CountFor(unit, auto, "Debuffs"), 1)
     S.buffCount = math.max(CountFor(unit, auto, "Buffs"), 1)
@@ -221,7 +236,8 @@ local function GroupCount(S, rule)
     return S[rule] or 1
 end
 
-local function EnemyOnlyBuffs(self, unit, element, groups)
+-- onSwitch(hostile): optional, for the friendly buffs; self.muiBuffSwitch re-runs it (setting changed)
+local function EnemyOnlyBuffs(self, unit, element, groups, onSwitch)
     local shown
     local function Update()
         local hostile = UnitCanAttack("player", unit)
@@ -230,7 +246,9 @@ local function EnemyOnlyBuffs(self, unit, element, groups)
         if hostile == shown then return end
         shown = hostile
         for _, key in ipairs(groups) do element:SetAuraGroupEnabled(key, hostile) end
+        if onSwitch then onSwitch(hostile) end
     end
+    if onSwitch then self.muiBuffSwitch = function() shown = nil; Update() end end
     Update()
     self:RegisterEvent(unit == "focus" and "PLAYER_FOCUS_CHANGED" or "PLAYER_TARGET_CHANGED", Update, true)
     self:RegisterEvent("UNIT_FACTION", function(_, _, who) if who == unit then Update() end end)
@@ -253,8 +271,8 @@ end
 local function SetupUnitButton(self)
     self.ShortenName = ShortenName
     self:RegisterForClicks("AnyUp")
-    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:256", UnitFrame_OnEnterHook)
-    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:257", UnitFrame_OnLeave)
+    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:274", UnitFrame_OnEnterHook)
+    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:275", UnitFrame_OnLeave)
 end
 
 -- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
@@ -365,10 +383,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:368", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", "UnitFrames.lua:369", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:370", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:371", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:386", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:387", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:388", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:389", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -542,8 +560,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:545", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:546", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:563", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:564", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -670,17 +688,28 @@ local function Style(self, unit)
     else
         Group(debuffRow, "debuffCount", debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
         TrackOthers(unit, debuffs, Group(debuffRow, "debuffCount", debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.debuffCount, desaturate = true }))
-        -- Buffs only on enemies: all of them, the ones you can remove first with the dispel band
-        -- (e.g. Enrage). Friendly targets show none. One row, like the debuffs.
+        -- Enemies: all buffs, the ones you can remove first with the dispel band (e.g. Enrage), one row.
+        -- Friendly targets: their own rows in the same place (setting, off by default).
         buffs:SetClipsChildren(true)
+        local friendBuffs = CreateAuraRow(self, S, true, S.friendBuff, S.width, S.friendInset, S.aurasAbove)
+        local friendRow = { container = friendBuffs, R = S, above = true, size = "friendBuff", inset = "friendInset", offset = "aurasAbove", groups = {} }
+        local friendGroups = {
+            short = Group(friendRow, "friendCount", friendBuffs, "frames", "HELPFUL", { maxFrameCount = S.friendCount, candidateFilters = { maxDuration = FRIEND_SHORT } }),
+            all = Group(friendRow, "friendCount", friendBuffs, "frames", "HELPFUL", { maxFrameCount = S.friendCount }),
+        }
         EnemyOnlyBuffs(self, unit, buffs, {
             Group(buffRow, "buffCount", buffs, "frames", "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.buffCount, dispelBand = "helpful" }),
             Group(buffRow, "buffCount", buffs, "frames", "HELPFUL|!RAID_PLAYER_DISPELLABLE", { maxFrameCount = S.buffCount }),
-        })
+        }, function(hostile)
+            local mode = FriendMode()
+            for kind, key in pairs(friendGroups) do friendBuffs:SetAuraGroupEnabled(key, not hostile and mode == kind) end
+        end)
+        self.AuraRows = { debuffs, buffs, friendBuffs }
+        self.muiAuraSetup = { compute = function() ComputeBigAuras(S, unit) end, rows = { debuffRow, buffRow, friendRow } }
     end
-    self.AuraRows = { debuffs, buffs }
+    self.AuraRows = self.AuraRows or { debuffs, buffs }
     self.Sizes = S
-    self.muiAuraSetup = { compute = function() ComputeBigAuras(S, unit) end, rows = { debuffRow, buffRow } }
+    self.muiAuraSetup = self.muiAuraSetup or { compute = function() ComputeBigAuras(S, unit) end, rows = { debuffRow, buffRow } }
 end
 
 local function SmallStyle(self, unit)
@@ -1292,7 +1321,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1208", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1324", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1350,6 +1379,13 @@ local function ApplyAuraRows(frame)
             end
         end
     end
+end
+
+-- Settings: buffs on friendly targets changed (mode or rows) - at once, no reload
+function ns.ApplyFriendBuffs()
+    local target = ns.frames and ns.frames.target
+    if target and target.muiBuffSwitch then target.muiBuffSwitch() end
+    if ns.ApplyAuraCounts then ns.ApplyAuraCounts() end
 end
 
 -- Settings: auras per row changed - every unit frame takes it at once (no reload), out of combat
@@ -1514,8 +1550,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1359", function()
-    ns.After("Timer UnitFrames.lua:1360", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1553", function()
+    ns.After("Timer UnitFrames.lua:1554", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1524,11 +1560,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1359", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1369", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1563", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1371", function()
-            ns.After("Timer UnitFrames.lua:1372", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1565", function()
+            ns.After("Timer UnitFrames.lua:1566", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1374", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1568", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)
