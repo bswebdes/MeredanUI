@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.21", hotfix = true, items = {
+        "Fixed: the weapon skill reminder said on every login that you haven't learned fist weapons, although you had",
+        "Fixed: \"Copy report\" in the developer tools still showed an empty window while the chat module was off",
+    } },
     { version = "v0.9.20", hotfix = true, items = {
         "Fixed: saving, renaming and deleting your own talent builds in the talent advisor threw an error",
         "Character window: right-click an equipped item with a use effect (like an on-use trinket) to use it, out of combat",
@@ -42,26 +46,5 @@ ns.CHANGELOG = {
         "Changelog: hotfix versions are marked as such",
         "Fixed: fields from other addons showed up twice in the info bar",
         "Fixed: reagent names in the professions window stayed empty until you clicked the recipe again",
-    } },
-    { version = "v0.9.15", items = {
-        "Auction house: results show upgrades for your character. An arrow with the gain in percent, blue when it becomes an upgrade at a higher level, or \"Empty slot\"",
-        "Auction house: sort the results by clicking the column headers (name, level, price or upgrade)",
-        "Auction house: the result tooltip shows the real stats of \"of the Bear\", \"of the Whale\" and other random-stat items, like Blizzard's",
-        "Auction house: level range next to the search, a level range alone also starts a search",
-        "Auction house: a small X at the filter button shows that a filter is on and resets it",
-        "Auction house: lists load more auctions while you scroll, the \"Load more\" button is gone",
-        "Auction house: the tooltip of your own auction shows the highest bidder or the buyer",
-        "Auction house: posting several single auctions at once shows the progress on the button, a click stops the rest",
-        "Auction house: the buyout has to be above the bid, the price turns red otherwise",
-        "Auction house: when the game's option to fill in a price is off, mUI leaves the price empty too",
-        "Auction house: Tab and Shift-Tab move between the search fields and the fields of the sell form",
-        "Mail: attaching an item puts its name in an empty subject, \"+2\" for more items. A subject you typed stays",
-        "Auto roll: recipes you can learn get their own choice (Need, Greed or Leave to me). Settings > Loot > Rolls",
-        "Carrot on a Stick: put on while you ride, your trinket goes back when you get off. Settings > Bags > Riding",
-        "Flight map: a question mark shows where you turn in finished quests. Settings > Minimap & info bar",
-        "Attack with abilities: traps, Disengage, Flare, fear and other crowd control never start an attack. Hunter shots leave Auto Shot alone, so pressing a shot on cooldown no longer stops it",
-        "Minimap: Blizzard's AddOns menu is hidden while mUI's addon bar is on, the bar already shows all of its addons",
-        "Settings: new settings carry a NEW label until you have opened their page",
-        "Plugin API 4: the rest of mUI's window parts in API.UI (Title, EditBox, ArrowButton, LabelCheck, OpenList, CloseList, ScrollArea, Card, CardTint, CardTintState, ShowHelp, HideHelp) and the field and hover colours",
     } },
 }
