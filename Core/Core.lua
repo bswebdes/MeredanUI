@@ -484,6 +484,25 @@ ns.DEFAULT_PROFILE = "Standard"
 ns.BUILTIN_PROFILES = { ns.DEFAULT_PROFILE }
 ns.DEFAULT_LAYOUT = "melee" -- melee DPS: base of all layouts
 
+-- Group frames: one set per group size (5, 10, 25, 40); parts take a spot of 9 (C = name)
+local function GroupLayoutDefaults()
+    return {
+        spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR", tankcd = "T" },
+        overlays = { crown = "TL", role = "TR" },
+        crown = true, missingBuff = true, raidMarkShow = true, raidMark = "edge",
+        nameFormat = "first", nameSize = "standard", nameColor = "white",
+        healthText = "missing", healthSize = "standard", healthReplaces = true,
+        hotStyle = "icon", hotSize = "standard", hotSpells = {}, -- [class .. index] = { off = true, color = { r, g, b } }
+        debuffShow = "dispellable", debuffTypes = { Magic = true, Curse = true, Poison = true, Disease = true },
+        debuffHideLong = true, debuffCount = 3, debuffSize = "standard", debuffThick = false, debuffColour = true,
+        bossShow = true, bossPlace = "centre",
+        targetBorder = true, targetThick = true, targetColor = { 0.56, 0.8, 0.71 },
+        aggro = "notTanks", aggroThick = true, aggroWarn = true, hoverLighter = true,
+        tankShow = true, tankIs = "auto", tankSize = "standard", tankSpells = {}, -- [spell key] = false when off
+        mana = "healers",
+    }
+end
+
 local DEFAULTS = {
     debug = false,
     nameFormat = "first", -- names (Forever: first and last name): "first", "full", "firstInitial", "initialLast", "last"
@@ -619,16 +638,8 @@ local DEFAULTS = {
     groupSolo = false, -- show group frames solo too (for testing)
     -- Group frame layout per group size ("5", "10", "25", "40"; UnitFrames/GroupFrames.lua):
     -- spots of the parts (9 spots, C = name, fixed), overlays below the parts, raid mark place
-    groupLayout = {
-        ["5"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
-                  overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
-        ["10"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
-                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
-        ["25"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
-                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
-        ["40"] = { spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR" },
-                   overlays = { crown = "TL", role = "TR" }, raidMark = "edge" },
-    },
+    groupLayout = { ["5"] = GroupLayoutDefaults(), ["10"] = GroupLayoutDefaults(), ["25"] = GroupLayoutDefaults(),
+        ["40"] = GroupLayoutDefaults() }, -- group frames per group size (Settings > Group & raid)
     fontEverywhere = true,       -- mUI font for all game font objects (Core/Fonts.lua)
     bossMods = true,             -- mUI boss timers and warnings instead of Blizzard's display
     bossModsSound = true,        -- short sound right before a boss ability

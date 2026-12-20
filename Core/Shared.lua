@@ -361,3 +361,27 @@ function ns.UnitSetting(name, key)
     if value ~= nil then return value end
     return ns.db[name]
 end
+
+-- Group frame settings per group size ("5", "10", "25", "40"; Settings > Group & raid). Reads the
+-- profile's set, falls back to the defaults; a change re-applies the group frames (out of combat).
+function ns.GroupLayoutSet(key)
+    local all = ns.db and ns.db.groupLayout
+    local set = all and all[key]
+    if not set and all then
+        set = CopyTable(ns.DEFAULTS.groupLayout[key] or ns.DEFAULTS.groupLayout["5"])
+        all[key] = set
+    end
+    return set or ns.DEFAULTS.groupLayout[key] or ns.DEFAULTS.groupLayout["5"]
+end
+function ns.GroupSetting(key, field)
+    local value = ns.GroupLayoutSet(key)[field]
+    if value == nil then
+        local defaults = ns.DEFAULTS.groupLayout[key] or ns.DEFAULTS.groupLayout["5"]
+        value = defaults[field]
+    end
+    return value
+end
+function ns.SetGroupSetting(key, field, value)
+    ns.GroupLayoutSet(key)[field] = value
+    if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+end
