@@ -59,11 +59,11 @@ local function CheckAll()
     for slot in pairs(SLOTS) do CheckSlot(slot) end
 end
 
-ns:On("PLAYER_LOGIN", "WeaponSkillReminder.lua:59", function()
+ns:On("PLAYER_LOGIN", "WeaponSkillReminder.lua:62", function()
     if not ns.IS_FOREVER then return end
-    ns.After("Timer WeaponSkillReminder.lua:61", 6, CheckAll) -- after login, once toasts are ready
-    ns:On("PLAYER_EQUIPMENT_CHANGED", "WeaponSkillReminder.lua:62", function(_, slot)
-        if SLOTS[slot] then ns.After("Timer WeaponSkillReminder.lua:63", 0.5, CheckAll) end
+    ns.After("Timer WeaponSkillReminder.lua:64", 6, CheckAll) -- after login, once toasts are ready
+    ns:On("PLAYER_EQUIPMENT_CHANGED", "WeaponSkillReminder.lua:65", function(_, slot)
+        if SLOTS[slot] then ns.After("Timer WeaponSkillReminder.lua:66", 0.5, CheckAll) end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "WeaponSkillReminder.lua:65", CheckAll) -- weapon swapped in combat
+    ns:On("PLAYER_REGEN_ENABLED", "WeaponSkillReminder.lua:68", CheckAll) -- weapon swapped in combat
 end)

@@ -1141,13 +1141,13 @@ ns.AddCommand("legacy", L["Legacy window (preview, even while locked)"], functio
     if LegacySystemFrame then ShowUIPanel(LegacySystemFrame) end
 end, true)
 
-ns:On("PLAYER_LOGIN", "Talents.lua:1088", function()
+ns:On("PLAYER_LOGIN", "Talents.lua:1144", function()
     ns.root.talentLog = nil
     if not Enabled() then return end
     -- N and the talent button open this window directly. Blizzard's frame stays closed: closing it
     -- via HideUIPanel taints the UI panel manager (Settings then raise ADDON_ACTION_FORBIDDEN).
     local toggle = CreateFrame("Button", "MeredanUITalentsToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1094", function() Toggle() end)
+    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1150", function() Toggle() end)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1156,21 +1156,21 @@ ns:On("PLAYER_LOGIN", "Talents.lua:1088", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Talents.lua:1103", BindKeys)
+    ns:On("UPDATE_BINDINGS", "Talents.lua:1159", BindKeys)
     if TalentMicroButton then
         -- only the click is replaced; tooltip and look stay Blizzard's
-        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1106", function() Toggle() end)
+        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1162", function() Toggle() end)
     end
     for _, event in ipairs({ "TRAIT_NODE_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_LIST_UPDATED",
         "ACTIVE_COMBAT_CONFIG_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
-        ns:On(event, "Talents.lua:1111", function() if window and window:IsShown() then Refresh() end end)
+        ns:On(event, "Talents.lua:1167", function() if window and window:IsShown() then Refresh() end end)
     end
-    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1113", function()
+    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1169", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)
-    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1117", function()
+    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1173", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)
