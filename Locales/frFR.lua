@@ -2416,4 +2416,4 @@ L["Under 5 min: HoTs, shields and procs, without the long class buffs."] = "Moin
 L["Count"] = "Nombre"
 L["%d (1 row)"] = "%d (1 rangée)"
 L["%d (%d rows)"] = "%d (%d rangées)"
-L["Like General"] = "Comme dans Général"
+L["Default (%s)"] = "Par défaut (%s)"
