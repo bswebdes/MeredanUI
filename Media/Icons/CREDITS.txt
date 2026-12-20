@@ -46,6 +46,8 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Gold.tga        mdi:circle-multiple
   FPS.tga         mdi:speedometer
   Clock.tga       mdi:clock-outline
+  Volume.tga      mdi:volume-high
+  VolumeOff.tga   mdi:volume-off
   MicroCharacter.tga   mdi:account
   MicroProfession.tga  mdi:anvil
   MicroSpells.tga      mdi:book-open-variant
@@ -124,6 +126,7 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   Flight.tga          mdi:airplane
   Copy.tga             mdi:content-copy
   Sort.tga             mdi:sort-variant
+  Move.tga             mdi:cursor-move
   Leader.tga           mdi:crown
   Assistant.tga        mdi:crown-outline
   Offline.tga          mdi:power-plug-off

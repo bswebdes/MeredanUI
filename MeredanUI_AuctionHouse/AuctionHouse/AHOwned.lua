@@ -80,6 +80,17 @@ local function ItemName(itemKey, link)
     end
 end
 
+-- Bidder names of own auctions: the list only says "" until the name is requested
+local bidderNames = {}
+local function BidderName(a)
+    if not a.bidder then return nil end
+    if a.bidder ~= "" then return a.bidder end
+    if not bidderNames[a.auctionID] and C_AuctionHouse.RequestOwnedAuctionBidderInfo then
+        bidderNames[a.auctionID] = C_AuctionHouse.RequestOwnedAuctionBidderInfo(a.auctionID)
+    end
+    return bidderNames[a.auctionID]
+end
+
 local function Rows()
     local rows = {}
     if owned.mode == "auctions" then
@@ -137,9 +148,16 @@ function AH.RefreshOwned()
             if not a.itemLink then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(a.itemLink)
+            -- own auction: highest bidder or buyer (Blizzard's tooltip line; the name comes on request)
+            local bidder = owned.mode == "auctions" and BidderName(a)
+            if bidder then
+                local format = a.status == Enum.AuctionStatus.Sold and AUCTION_HOUSE_BUYER_FORMAT or AUCTION_HOUSE_HIGH_BIDDER_FORMAT
+                if format then GameTooltip_AddNormalLine(GameTooltip, format:format(bidder), true) end
+            end
             GameTooltip:Show()
         end
-        ns.SetScript(row, "OnClick", "OnClick AHOwned.lua:142", function()
+        row.auctionID = a.auctionID
+        ns.SetScript(row, "OnClick", "OnClick AHOwned.lua:160", function()
             owned.selected = a.auctionID
             owned.bidTouched = false
             AH.RefreshOwned()
@@ -242,8 +260,8 @@ local function ShowCheckProgress(done, total)
         UI.Groove(bar)
         bar.text = UI.Text(bar, 11, "CENTER")
         bar.text:SetPoint("CENTER")
-        ns.SetScript(bar, "OnShow", "OnShow AHOwned.lua:245", function() if AH.footerText then AH.footerText:Hide() end end)
-        ns.SetScript(bar, "OnHide", "OnHide AHOwned.lua:246", function() if AH.footerText then AH.footerText:Show() end end)
+        ns.SetScript(bar, "OnShow", "OnShow AHOwned.lua:263", function() if AH.footerText then AH.footerText:Hide() end end)
+        ns.SetScript(bar, "OnHide", "OnHide AHOwned.lua:264", function() if AH.footerText then AH.footerText:Show() end end)
         bar:Hide()
         check.bar = bar
     end
@@ -326,7 +344,7 @@ SendNext = function()
     end
     C_AuctionHouse.SendSearchQuery(entry.itemKey, sorts, false)
     local token = entry
-    ns.After("Timer AHOwned.lua:329", CHECK_TIMEOUT, function()
+    ns.After("Timer AHOwned.lua:347", CHECK_TIMEOUT, function()
         if check.current == token then -- no answer: skip this item
             check.current = nil
             SendNext()
@@ -380,13 +398,13 @@ function AH.CreateOwnedView(view)
     owned.checkButton:SetHeight(28)
     owned.checkButton:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
     owned.checkButton:SetMotionScriptsWhileDisabled(true)
-    ns.HookScript(owned.checkButton, "OnEnter", "OnEnter AHOwned.lua:383", function(self)
+    ns.HookScript(owned.checkButton, "OnEnter", "OnEnter AHOwned.lua:401", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Check prices"], 1, 1, 1)
         GameTooltip:AddLine(L["Compares each of your auctions with the cheapest offer from other players."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(owned.checkButton, "OnLeave", "OnLeave AHOwned.lua:389", function() GameTooltip:Hide() end)
+    ns.HookScript(owned.checkButton, "OnLeave", "OnLeave AHOwned.lua:407", function() GameTooltip:Hide() end)
 
     owned.list = AH.List(view, Columns(), true)
     owned.list.header:SetPoint("TOPLEFT", 0, -38)
@@ -422,13 +440,13 @@ function AH.CreateOwnedView(view)
     owned.relist:SetHeight(30)
     owned.relist:SetPoint("RIGHT", owned.cancel, "LEFT", -6, 0)
     owned.relist:SetMotionScriptsWhileDisabled(true)
-    ns.HookScript(owned.relist, "OnEnter", "OnEnter AHOwned.lua:425", function(self)
+    ns.HookScript(owned.relist, "OnEnter", "OnEnter AHOwned.lua:443", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["List again"], 1, 1, 1)
         GameTooltip:AddLine(L["Opens Sell with this item, if you still have it in your bags."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(owned.relist, "OnLeave", "OnLeave AHOwned.lua:431", function() GameTooltip:Hide() end)
+    ns.HookScript(owned.relist, "OnLeave", "OnLeave AHOwned.lua:449", function() GameTooltip:Hide() end)
 
     -- bids: bid field, Bid, Buyout
     owned.bidButtons = CreateFrame("Frame", nil, view)
@@ -470,7 +488,7 @@ end
 local function Visible()
     return AH.window and AH.window:IsShown() and AH.current == "owned"
 end
-ns:On("OWNED_AUCTIONS_UPDATED", "AHOwned.lua:473", function()
+ns:On("OWNED_AUCTIONS_UPDATED", "AHOwned.lua:491", function()
     if Visible() then
         AH.RefreshOwned()
         UpdateCheckButton()
@@ -478,31 +496,36 @@ ns:On("OWNED_AUCTIONS_UPDATED", "AHOwned.lua:473", function()
     end
 end)
 -- price check: answers for the item in flight (also while another tab is open)
-ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", "AHOwned.lua:481", function(_, itemID)
+ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", "AHOwned.lua:499", function(_, itemID)
     local cur = check.current
     if cur and cur.itemKey.itemID == itemID then
         cur.commodity = true -- item info may have been missing when the queue was built
         ReadResults()
     end
 end)
-ns:On("ITEM_SEARCH_RESULTS_UPDATED", "AHOwned.lua:488", function(_, itemKey)
+ns:On("ITEM_SEARCH_RESULTS_UPDATED", "AHOwned.lua:506", function(_, itemKey)
     local cur = check.current
     if cur and itemKey and itemKey.itemID == cur.itemKey.itemID then
         cur.commodity = false
         ReadResults()
     end
 end)
-ns:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AHOwned.lua:495", function()
+ns:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AHOwned.lua:513", function()
     if check.running and check.waiting then SendNext() end
 end)
-ns:On("AUCTION_HOUSE_CLOSED", "AHOwned.lua:498", function()
+ns:On("AUCTION_HOUSE_CLOSED", "AHOwned.lua:516", function()
     if check.running then check.running = false check.current = nil end
     owned.status = {}
     check.doneAt = nil
 end)
-ns:On("BIDS_UPDATED", "AHOwned.lua:503", function() if Visible() then AH.RefreshOwned() end end)
-ns:On("BID_ADDED", "AHOwned.lua:504", function() if Visible() then Query() end end)
-ns:On("AUCTION_CANCELED", "AHOwned.lua:505", function()
+ns:On("OWNED_AUCTION_BIDDER_INFO_RECEIVED", "AHOwned.lua:bidder", function(_, auctionID, name)
+    bidderNames[auctionID] = name
+    local owner = GameTooltip:GetOwner()
+    if owner and owner.auctionID == auctionID and owner.OnHover and owner:IsMouseOver() then owner:OnHover() end
+end)
+ns:On("BIDS_UPDATED", "AHOwned.lua:526", function() if Visible() then AH.RefreshOwned() end end)
+ns:On("BID_ADDED", "AHOwned.lua:527", function() if Visible() then Query() end end)
+ns:On("AUCTION_CANCELED", "AHOwned.lua:528", function()
     if Visible() then
         owned.selected = nil
         owned.jumpNext = owned.cancelWasUndercut
@@ -510,6 +533,6 @@ ns:On("AUCTION_CANCELED", "AHOwned.lua:505", function()
         Query()
     end
 end)
-ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", "AHOwned.lua:513", function()
+ns:On("ITEM_KEY_ITEM_INFO_RECEIVED", "AHOwned.lua:536", function()
     AH.Coalesce("ownedInfo", function() if Visible() then AH.RefreshOwned() end end)
 end)

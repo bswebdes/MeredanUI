@@ -238,7 +238,9 @@ local function FriendRow(row, friendIndex, accountInfo)
     local parts = {}
     if online then
         local character = FriendsListUtil.BuildCharacterNameDisplayText(accountInfo)
-        local level = FriendsListUtil.BuildCharacterLevelDisplayText(accountInfo)
+        -- Battle.net sometimes sends level 0 (seen in Forever): then leave the level out
+        local game = accountInfo.gameAccountInfo
+        local level = game and (game.characterLevel or 0) > 0 and FriendsListUtil.BuildCharacterLevelDisplayText(accountInfo)
         if character and character ~= "" then parts[#parts + 1] = character end
         if level and level ~= "" then parts[#parts + 1] = level end
         local location = FriendsListUtil.BuildLocationDisplayText(accountInfo)
@@ -259,9 +261,9 @@ local function FriendRow(row, friendIndex, accountInfo)
     local action = row.action
     action:Initialize(row.elementData)
     action.icon:SetSize(18, 18)
-    ns.SetScript(action, "OnClick", "OnClick Friends.lua:262", function(self) self:TryInviteFriend() end)
-    ns.HookScript(action, "OnEnter", "OnEnter Friends.lua:263", function(self) self:TryShowTooltip() end)
-    ns.SetScript(action, "OnLeave", "OnLeave Friends.lua:264", function(self)
+    ns.SetScript(action, "OnClick", "OnClick Friends.lua:264", function(self) self:TryInviteFriend() end)
+    ns.HookScript(action, "OnEnter", "OnEnter Friends.lua:265", function(self) self:TryShowTooltip() end)
+    ns.SetScript(action, "OnLeave", "OnLeave Friends.lua:266", function(self)
         self.bg:SetColorTexture(unpack(ns.UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -329,16 +331,16 @@ local function AllyRow(row, ally)
     SetActionIcon(action, online and "friends-icon-friendsAvailable" or "friends-icon-friendsAvailable-dis", 18)
     action:SetEnabled(online)
     action:SetAlpha(online and 1 or 0.5)
-    ns.SetScript(action, "OnClick", "OnClick Friends.lua:332", function()
+    ns.SetScript(action, "OnClick", "OnClick Friends.lua:334", function()
         if character.fullName then C_PartyInfo.InviteUnit(character.fullName) end
     end)
-    ns.HookScript(action, "OnEnter", "OnEnter Friends.lua:335", function(self)
+    ns.HookScript(action, "OnEnter", "OnEnter Friends.lua:337", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip_AddHighlightLine(GameTooltip, RECENT_ALLIES_PARTY_BUTTON_TOOLTIP)
         if not online then GameTooltip_AddErrorLine(GameTooltip, RECENT_ALLIES_PARTY_BUTTON_OFFLINE_TOOLTIP) end
         GameTooltip:Show()
     end)
-    ns.SetScript(action, "OnLeave", "OnLeave Friends.lua:341", function(self)
+    ns.SetScript(action, "OnLeave", "OnLeave Friends.lua:343", function(self)
         self.bg:SetColorTexture(unpack(ns.UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -388,7 +390,7 @@ local function RequestRow(row, index, invite)
     -- Decline (menu as in Blizzard's UI: decline, report, block invites)
     local decline = row.action
     SetActionMedia(decline, "Close", 14, { 0.9, 0.31, 0.31 })
-    ns.SetScript(decline, "OnClick", "OnClick Friends.lua:391", function(self)
+    ns.SetScript(decline, "OnClick", "OnClick Friends.lua:393", function(self)
         MenuUtil.CreateContextMenu(self, function(_, root)
             root:CreateButton(DECLINE, function() BNDeclineFriendInvite(invite.inviteID) end)
             root:CreateButton(REPORT_PLAYER, function()
@@ -403,26 +405,26 @@ local function RequestRow(row, index, invite)
             end
         end)
     end)
-    ns.HookScript(decline, "OnEnter", "OnEnter Friends.lua:406", function(self)
+    ns.HookScript(decline, "OnEnter", "OnEnter Friends.lua:408", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(DECLINE)
         GameTooltip:Show()
     end)
-    ns.SetScript(decline, "OnLeave", "OnLeave Friends.lua:411", function(self)
+    ns.SetScript(decline, "OnLeave", "OnLeave Friends.lua:413", function(self)
         self.bg:SetColorTexture(unpack(ns.UI.FIELD))
         GameTooltip:Hide()
     end)
     decline:Show()
     local accept = row.action2
     SetActionMedia(accept, "Check", 14, GREEN)
-    ns.SetScript(accept, "OnClick", "OnClick Friends.lua:418", function() BNAcceptFriendInvite(invite.inviteID) end)
-    ns.SetScript(accept, "OnEnter", "OnEnter Friends.lua:419", function(self)
+    ns.SetScript(accept, "OnClick", "OnClick Friends.lua:420", function() BNAcceptFriendInvite(invite.inviteID) end)
+    ns.SetScript(accept, "OnEnter", "OnEnter Friends.lua:421", function(self)
         self.bg:SetColorTexture(unpack(ns.UI.HOVER))
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(ACCEPT)
         GameTooltip:Show()
     end)
-    ns.SetScript(accept, "OnLeave", "OnLeave Friends.lua:425", function(self)
+    ns.SetScript(accept, "OnLeave", "OnLeave Friends.lua:427", function(self)
         self.bg:SetColorTexture(unpack(ns.UI.FIELD))
         GameTooltip:Hide()
     end)
@@ -533,7 +535,7 @@ local function Layout()
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
         row:SetWidth(width)
-        ns.SetScript(row, "OnClick", "OnClick Friends.lua:536", function(self, button) if self.OnRowClick then self:OnRowClick(button) end end)
+        ns.SetScript(row, "OnClick", "OnClick Friends.lua:538", function(self, button) if self.OnRowClick then self:OnRowClick(button) end end)
         row:Show()
         y = y + height + ROW_GAP
     end
@@ -595,7 +597,7 @@ end
 local function Refresh()
     if pending or not window then return end
     pending = true
-    ns.After("Timer Friends.lua:598", 0, Layout)
+    ns.After("Timer Friends.lua:600", 0, Layout)
 end
 
 local function SelectTab(index)
@@ -652,7 +654,7 @@ local function CreateFilterMenu()
             text:SetPoint("LEFT", box, "RIGHT", 10, 0)
             text:SetText(entry.label or "")
             widest = math.max(widest, text:GetUnboundedStringWidth() + 24)
-            ns.SetScript(row, "OnClick", "OnClick Friends.lua:655", function()
+            ns.SetScript(row, "OnClick", "OnClick Friends.lua:657", function()
                 filterChecks[entry] = not filterChecks[entry] or nil
                 tick:SetShown(filterChecks[entry] == true)
                 filterButton.icon:SetVertexColor(unpack(next(filterChecks) and UI.ACCENT or UI.TEXT))
@@ -663,7 +665,7 @@ local function CreateFilterMenu()
     end
     filterMenu:SetSize(math.ceil(widest) + 36, y + 6)
     filterMenu:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(filterMenu, "OnEvent", "OnEvent Friends.lua:666", function(self)
+    ns.SetScript(filterMenu, "OnEvent", "OnEvent Friends.lua:668", function(self)
         if self:IsShown() and not self:IsMouseOver() and not filterButton:IsMouseOver() then self:Hide() end
     end)
 end
@@ -712,13 +714,13 @@ local function CreateWindow()
         for _, e in ipairs(button.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
         button.count = ns.CreateText(button, 11, "RIGHT", "OUTLINE")
         button.count:SetPoint("BOTTOMRIGHT", -2, 2)
-        ns.SetScript(button, "OnEnter", "OnEnter Friends.lua:715", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Friends.lua:717", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(def.name or "", 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.SetScript(button, "OnLeave", "OnLeave Friends.lua:720", function() GameTooltip:Hide() end)
-        ns.SetScript(button, "OnClick", "OnClick Friends.lua:721", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Friends.lua:722", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Friends.lua:723", function()
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             SelectTab(i)
         end)
@@ -755,12 +757,12 @@ local function CreateWindow()
 
     local ignoreButton = UI.IconButton(window, "Phase", function(self) OpenIgnoreList(self) end, 28)
     ignoreButton:SetPoint("TOPRIGHT", -PAD, top)
-    ns.HookScript(ignoreButton, "OnEnter", "OnEnter Friends.lua:758", function(self)
+    ns.HookScript(ignoreButton, "OnEnter", "OnEnter Friends.lua:760", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(IGNORE_LIST or L["Ignore list"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(ignoreButton, "OnLeave", "OnLeave Friends.lua:763", function() GameTooltip:Hide() end)
+    ns.HookScript(ignoreButton, "OnLeave", "OnLeave Friends.lua:765", function() GameTooltip:Hide() end)
 
     local tagBox = CreateFrame("Frame", nil, window)
     tagBox:SetHeight(28)
@@ -777,12 +779,12 @@ local function CreateWindow()
         end
     end, 22)
     copy:SetPoint("RIGHT", -3, 0)
-    ns.HookScript(copy, "OnEnter", "OnEnter Friends.lua:780", function(self)
+    ns.HookScript(copy, "OnEnter", "OnEnter Friends.lua:782", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["Copy BattleTag"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(copy, "OnLeave", "OnLeave Friends.lua:785", function() GameTooltip:Hide() end)
+    ns.HookScript(copy, "OnLeave", "OnLeave Friends.lua:787", function() GameTooltip:Hide() end)
 
     -- search + filter
     searchBox = UI.EditBox(window, 28)
@@ -791,7 +793,7 @@ local function CreateWindow()
     searchHint = UI.Text(searchBox, 13, "LEFT", UI.MUTED)
     searchHint:SetPoint("LEFT", 10, 0)
     searchHint:SetText(SEARCH or L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Friends.lua:794", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Friends.lua:796", function(self)
         searchHint:SetShown(self:GetText() == "")
         Refresh()
     end)
@@ -802,12 +804,12 @@ local function CreateWindow()
     end, 28)
     filterButton.icon:SetSize(14, 14)
     filterButton:SetPoint("TOPRIGHT", -PAD, top - 36)
-    ns.HookScript(filterButton, "OnEnter", "OnEnter Friends.lua:805", function(self)
+    ns.HookScript(filterButton, "OnEnter", "OnEnter Friends.lua:807", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(FILTER or L["Filter"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(filterButton, "OnLeave", "OnLeave Friends.lua:810", function()
+    ns.HookScript(filterButton, "OnLeave", "OnLeave Friends.lua:812", function()
         GameTooltip:Hide()
         filterButton.icon:SetVertexColor(unpack(next(filterChecks) and UI.ACCENT or UI.TEXT))
     end)
@@ -841,9 +843,9 @@ local function CreateWindow()
     statusSecure:SetAttribute("macrotext1", "/afk")
     statusSecure:SetAttribute("type2", "macro")
     statusSecure:SetAttribute("macrotext2", "/dnd")
-    ns.SetScript(statusSecure, "OnEnter", "OnEnter Friends.lua:844", function(self) statusButton.ShowTip(self) end)
-    ns.SetScript(statusSecure, "OnLeave", "OnLeave Friends.lua:845", function() statusButton.HideTip() end)
-    ns.HookScript(statusSecure, "OnClick", "OnClick Friends.lua:846", function() ns.After("Timer Friends.lua:846", 0.3, Refresh) end)
+    ns.SetScript(statusSecure, "OnEnter", "OnEnter Friends.lua:846", function(self) statusButton.ShowTip(self) end)
+    ns.SetScript(statusSecure, "OnLeave", "OnLeave Friends.lua:847", function() statusButton.HideTip() end)
+    ns.HookScript(statusSecure, "OnClick", "OnClick Friends.lua:848", function() ns.After("Timer Friends.lua:848", 0.3, Refresh) end)
     -- convert to raid: click Blizzard's own (hidden) button
     convertSecure = CreateFrame("Button", nil, secure, "SecureActionButtonTemplate")
     convertSecure:RegisterForClicks("AnyUp", "AnyDown")
@@ -852,7 +854,7 @@ local function CreateWindow()
     convertSecure:SetAttribute("clickbutton", raidView and raidView.ConvertToRaidButton or RaidFrameConvertToRaidButton)
     convertSecure:Hide()
 
-    ns.HookScript(window, "OnShow", "OnShow Friends.lua:855", function()
+    ns.HookScript(window, "OnShow", "OnShow Friends.lua:857", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
         -- tab unavailable (e.g. system disabled): fall back to the first available one
         if not TABS[current].available() then
@@ -862,7 +864,7 @@ local function CreateWindow()
         end
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Friends.lua:865", function()
+    ns.HookScript(window, "OnHide", "OnHide Friends.lua:867", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
         if filterMenu then filterMenu:Hide() end
         ns.UI.CloseList()
@@ -890,7 +892,7 @@ local function Open(tabKey)
 end
 ns.ToggleFriends = Toggle
 
-ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
+ns:On("PLAYER_LOGIN", "Friends.lua:895", function()
     if not Enabled() then return end
     CreateWindow()
     ns.OpenFriends = Open
@@ -899,7 +901,7 @@ ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
     local buttons = {}
     local function Button(name, tabKey)
         local button = CreateFrame("Button", name, UIParent)
-        ns.SetScript(button, "OnClick", "OnClick Friends.lua:902", function() Toggle(tabKey) end)
+        ns.SetScript(button, "OnClick", "OnClick Friends.lua:904", function() Toggle(tabKey) end)
         buttons[#buttons + 1] = button
         return button
     end
@@ -918,7 +920,7 @@ ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Friends.lua:921", BindKeys)
+    ns:On("UPDATE_BINDINGS", "Friends.lua:923", BindKeys)
 
     -- Blizzard's openers (chat friends button, notices, /raidinfo, menus) stay Blizzard's: replacing
     -- ToggleFriendsFrame/ToggleSocialUI or the SocialUIControl functions ran mUI code inside Blizzard's
@@ -951,12 +953,12 @@ ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
     local function Request(kind, tab)
         if not request then
             request = { wasShown = window ~= nil and window:IsShown(), wasTab = current }
-            ns.After("Timer Friends.lua:954", 0, Resolve)
+            ns.After("Timer Friends.lua:956", 0, Resolve)
         end
         request.kind, request.tab = kind, tab
     end
     if SocialUIControl then
-        local function Hook(name, fn) if SocialUIControl[name] then ns.Hook("Hook Friends.lua:959", SocialUIControl, name, fn) end end
+        local function Hook(name, fn) if SocialUIControl[name] then ns.Hook("Hook Friends.lua:961", SocialUIControl, name, fn) end end
         Hook("Toggle", function() Request("toggle") end)
         Hook("ToggleToTab", function(tabType) Request("toggle", SOCIAL_TAB[tabType] or "friends") end)
         Hook("ToggleToTabAndSideWindow", function(tabType) Request("toggle", SOCIAL_TAB[tabType] or "friends") end)
@@ -965,7 +967,7 @@ ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
     end
     -- without the social UI Blizzard toggles its old FriendsFrame instead
     if ToggleFriendsFrame then
-        ns.Hook("Hook Friends.lua:968", "ToggleFriendsFrame", function(tab)
+        ns.Hook("Hook Friends.lua:970", "ToggleFriendsFrame", function(tab)
             if SocialUIControl and SocialUIControl.IsEnabled() then return end -- handled above
             if FriendsFrame and FriendsFrame:IsShown() then HideUIPanel(FriendsFrame) end
             Request("toggle", tab and FRIEND_TAB[tab] or nil)
@@ -977,7 +979,7 @@ ns:On("PLAYER_LOGIN", "Friends.lua:893", function()
         "BN_FRIEND_INVITE_LIST_INITIALIZED", "RECENT_ALLIES_CACHE_UPDATE", "RECENT_ALLIES_SYSTEM_STATUS_UPDATED",
         "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "IGNORELIST_UPDATE", "BN_BLOCK_LIST_UPDATED",
         "BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED" }) do
-        ns:On(event, "Friends.lua:980", function() if window:IsShown() then Refresh() end end)
+        ns:On(event, "Friends.lua:982", function() if window:IsShown() then Refresh() end end)
     end
-    ns:On("PLAYER_REGEN_ENABLED", "Friends.lua:982", function() ns.After("Timer Friends.lua:982", 0, SyncSecure) end)
+    ns:On("PLAYER_REGEN_ENABLED", "Friends.lua:984", function() ns.After("Timer Friends.lua:984", 0, SyncSecure) end)
 end)

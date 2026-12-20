@@ -65,6 +65,28 @@ ns:On("PLAYER_LOGIN", "Quiet.lua:53", function()
         end
         ns.Hook("Hook Quiet.lua:66", head, "PlayCurrent", Hide)
         ns.HookScript(head, "OnShow", "OnShow Quiet.lua:67", Hide)
+        -- Position: Blizzard puts it bottom center, right on mUI's action bars. Top center instead,
+        -- below the XP bar (or the screen margin at max level). It is a managed Edit Mode frame:
+        -- Blizzard re-anchors it on layout passes, so we set our point again afterwards (SetPointBase
+        -- = the real SetPoint behind Edit Mode's override).
+        if head.SetPointBase then
+            local placing
+            local function Place()
+                if placing or InCombatLockdown() and head:IsProtected() then return end
+                placing = true
+                local top = UIParent:GetTop() - ns.TopMargin()
+                local bar = ns.layoutFrames and ns.layoutFrames.xpbar
+                if bar and bar:IsVisible() and bar:GetBottom() then top = bar:GetBottom() - ns.Snap(14) end
+                -- offset in the head's own scale (Edit Mode setting)
+                local offset = (top - UIParent:GetTop()) * UIParent:GetEffectiveScale() / head:GetEffectiveScale()
+                head:ClearAllPointsBase()
+                head:SetPointBase("TOP", UIParent, "TOP", 0, offset)
+                placing = false
+            end
+            ns.Hook("Hook Quiet.lua:headPoint", head, "SetPoint", Place)
+            ns.HookScript(head, "OnShow", "OnShow Quiet.lua:headPlace", Place)
+            Place()
+        end
     end
 end)
 

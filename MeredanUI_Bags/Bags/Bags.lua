@@ -247,6 +247,56 @@ local function SectionOrder(a, b)
     return L[a] < L[b]
 end
 
+-- Own order (#217, arranged by dragging): ns.root.bagCategoryOrder lists category keys. A category
+-- the list doesn't know yet goes right after the one it follows in the default order. Locked
+-- categories (ns.root.bagCategoryLocked[key] = place) keep their place while others come and go:
+-- a positive place counts from the top, a negative one from the bottom (-1 = last).
+local function PlaceLocked(out, present)
+    local locked = ns.root and ns.root.bagCategoryLocked
+    if not locked then return out end
+    local top, bottom = {}, {}
+    for key, place in pairs(locked) do
+        if present[key] then
+            for i = #out, 1, -1 do if out[i] == key then table.remove(out, i) end end
+            local list = place > 0 and top or bottom
+            list[#list + 1] = { key = key, n = math.abs(place) }
+        end
+    end
+    table.sort(top, function(a, b) return a.n < b.n end)
+    table.sort(bottom, function(a, b) return a.n < b.n end)
+    for _, entry in ipairs(top) do table.insert(out, math.min(entry.n, #out + 1), entry.key) end
+    for _, entry in ipairs(bottom) do table.insert(out, math.max(1, #out + 2 - entry.n), entry.key) end
+    return out
+end
+local function OrderKeys(keys)
+    table.sort(keys, SectionOrder)
+    local saved = ns.root and ns.root.bagCategoryOrder
+    if not saved then
+        local present = {}
+        for _, key in ipairs(keys) do present[key] = true end
+        return PlaceLocked(keys, present)
+    end
+    local present, out, placed = {}, {}, {}
+    for _, key in ipairs(keys) do present[key] = true end
+    for _, key in ipairs(saved) do
+        if present[key] and not placed[key] then out[#out + 1], placed[key] = key, true end
+    end
+    for i, key in ipairs(keys) do
+        if not placed[key] then
+            local pos = 0
+            for j = i - 1, 1, -1 do
+                if placed[keys[j]] then
+                    for index, other in ipairs(out) do if other == keys[j] then pos = index end end
+                    break
+                end
+            end
+            table.insert(out, pos + 1, key)
+            placed[key] = true
+        end
+    end
+    return PlaceLocked(out, present)
+end
+
 -- Item buttons --------------------------------------------------------------------------------
 
 local function QualityColor(quality)
@@ -281,13 +331,13 @@ local function StyleButton(button)
     -- around cloth, ore ...), so keep it at zero alpha whatever sets it
     if button.IconBorder then
         button.IconBorder:SetAlpha(0)
-        ns.Hook("Hook Bags.lua:284", button.IconBorder, "SetAlpha", function(border, alpha) if alpha ~= 0 then border:SetAlpha(0) end end)
+        ns.Hook("Hook Bags.lua:334", button.IconBorder, "SetAlpha", function(border, alpha) if alpha ~= 0 then border:SetAlpha(0) end end)
     end
     ns.InsetItemIcon(button, button.icon)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     -- Forever resets tex coords to (0, 1, 0, 1) on every icon change (SetItemButtonTexture):
     -- crop again, otherwise the icons' beveled edge comes back
-    ns.Hook("Hook Bags.lua:290", button.icon, "SetTexCoord", function(icon, left)
+    ns.Hook("Hook Bags.lua:340", button.icon, "SetTexCoord", function(icon, left)
         if left ~= 0.08 then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
     end)
     local pushed = button:GetPushedTexture()
@@ -347,8 +397,8 @@ local function StyleButton(button)
     fade:SetToAlpha(0.35)
     fade:SetDuration(1.2)
     fade:SetSmoothing("IN_OUT")
-    ns.SetScript(fill, "OnShow", "OnShow Bags.lua:350", function() pulse:Play() end)
-    ns.SetScript(fill, "OnHide", "OnHide Bags.lua:351", function() pulse:Stop() end)
+    ns.SetScript(fill, "OnShow", "OnShow Bags.lua:400", function() pulse:Play() end)
+    ns.SetScript(fill, "OnHide", "OnHide Bags.lua:401", function() pulse:Stop() end)
     fill:Hide()
     button.muiFill = fill
 end
@@ -488,7 +538,7 @@ end
 
 ns.StyleBagButton = StyleButton -- also used by the bank window (Bank.lua)
 
-local CategoryMenu, Layout -- defined below
+local CategoryMenu, Layout, StartArrange -- defined below
 
 -- Buttons are only ever created out of combat. Created in combat, the template's OnLoad runs in our
 -- tainted execution and the button stays tainted until reload: every right-click on it is blocked
@@ -518,13 +568,13 @@ local function GetButton(bag, slot)
     -- Like Bagnon: drop the template's OnShow/OnEvent. They would run Blizzard code (item-context
     -- callback registration, item-info updates) in our tainted execution whenever we show the button;
     -- UpdateButton refreshes everything itself.
-    ns.SetScript(button, "OnShow", "OnShow Bags.lua:521", nil)
-    ns.SetScript(button, "OnEvent", "OnEvent Bags.lua:522", nil)
+    ns.SetScript(button, "OnShow", "OnShow Bags.lua:571", nil)
+    ns.SetScript(button, "OnEvent", "OnEvent Bags.lua:572", nil)
     StyleButton(button)
     -- Alt+right-click: custom category (Blizzard doesn't use Alt+right-click).
     -- PostClick, not HookScript("OnClick"): hooking OnClick from addon code taints Blizzard's click
     -- handler, so using items in combat gets blocked (UseContainerItem forbidden). Bagnon does the same.
-    ns.SetScript(button, "PostClick", "PostClick Bags.lua:527", function(self, mouse)
+    ns.SetScript(button, "PostClick", "PostClick Bags.lua:577", function(self, mouse)
         if mouse == "RightButton" and IsAltKeyDown() and self.muiItemID then CategoryMenu(self) end
         -- Shift+right-click at a vendor: allow selling a protected profession tool with the next right-click
         if mouse == "RightButton" and IsShiftKeyDown()
@@ -679,6 +729,31 @@ UpdateButton = function(button, info, showLevel)
     button.muiName = info and info.hyperlink and (C_Item.GetItemNameByID(info.itemID) or ""):lower() or ""
 end
 
+-- Plugins (MeredanUI_API.AddItemButtonDecoration): after mUI's own decoration, for every slot of the
+-- bag, bank and guild bank windows (all three call ns.DecorateItemButton). One shared item table.
+do
+    local decorate = ns.DecorateItemButton
+    local item = {}
+    local function Where(button)
+        local name = button:GetName() or ""
+        if name:find("^MeredanUIGuildBank") then return "guildbank" end
+        if name:find("^MeredanUIBank") then return "bank" end
+        return "bags"
+    end
+    function ns.DecorateItemButton(button, info, showLevel, bag, slot)
+        decorate(button, info, showLevel, bag, slot)
+        local list = ns.itemButtonDecorators
+        if not (list and #list > 0) then return end
+        local data
+        if info and info.itemID then
+            item.itemID, item.link, item.quality = info.itemID, info.hyperlink, info.quality
+            item.count, item.bag, item.slot, item.where = info.stackCount or 1, bag, slot, Where(button)
+            data = item
+        end
+        for _, fn in ipairs(list) do fn(button, data) end
+    end
+end
+
 UpdateButton = ns.PerfProbe("Bags: update slots", UpdateButton)
 ns.UpdateBagButton = UpdateButton
 
@@ -750,9 +825,19 @@ local function GetHeader(index)
         header.text = ns.UI.Heading(header, 12, "LEFT")
         ns.SetFont(header.text, 12, nil, "displayLight") -- category names: thinner than window headings
         header.text:SetPoint("LEFT")
-        ns.SetScript(header, "OnClick", "OnClick Bags.lua:753", DropOnHeader)
-        ns.SetScript(header, "OnReceiveDrag", "OnReceiveDrag Bags.lua:754", DropOnHeader)
-        ns.SetScript(header, "OnEnter", "OnEnter Bags.lua:755", function(self)
+        header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        ns.SetScript(header, "OnClick", "OnClick Bags.lua:829", function(self, mouse)
+            if mouse == "RightButton" and not GetCursorInfo() then
+                MenuUtil.CreateContextMenu(self, function(_, root)
+                    root:CreateTitle(SectionLabel(self.key))
+                    root:CreateButton(L["Arrange categories…"], function() StartArrange() end)
+                end)
+                return
+            end
+            DropOnHeader(self)
+        end)
+        ns.SetScript(header, "OnReceiveDrag", "OnReceiveDrag Bags.lua:839", DropOnHeader)
+        ns.SetScript(header, "OnEnter", "OnEnter Bags.lua:840", function(self)
             if GetCursorInfo() == "item" and self.key ~= FREE and self.key ~= QUIVER and self.key ~= SPECIAL then
                 self.text:SetTextColor(1, 1, 1)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -760,7 +845,7 @@ local function GetHeader(index)
                 GameTooltip:Show()
             end
         end)
-        ns.SetScript(header, "OnLeave", "OnLeave Bags.lua:763", function(self)
+        ns.SetScript(header, "OnLeave", "OnLeave Bags.lua:848", function(self)
             self.text:SetTextColor(unpack(ns.UI.HEADING))
             GameTooltip:Hide()
         end)
@@ -848,6 +933,8 @@ end
 -- in window units: a scaled window (bag size setting) has less room
 local function MaxContentHeight() return (UIParent:GetHeight() - 2 * ns.SCREEN_MARGIN - 120) / ns.BagScale() end
 
+local lastSections, lastOrder -- the last layout, for the arrange mode
+
 -- Empty slots are shown individually (like one big bag), so items can be dropped straight
 -- onto a free slot; they keep bag order instead of being sorted.
 local function LayoutCategories(items, empties, special)
@@ -868,8 +955,11 @@ local function LayoutCategories(items, empties, special)
         tiles[key] = { button = specialList[1].button, count = #specialList }
     end
     local keys = {}
-    for key in pairs(sections) do keys[#keys + 1] = key end
-    table.sort(keys, SectionOrder)
+    for key in pairs(sections) do
+        if key ~= FREE then keys[#keys + 1] = key end
+    end
+    keys = OrderKeys(keys)
+    lastSections, lastOrder = sections, keys
 
     -- Flow layout: sections run left to right and wrap when the row is full; "New" (top) and
     -- "Free" (bottom) take whole rows. Starts at the bag width setting, widens while too tall.
@@ -893,11 +983,7 @@ local function LayoutCategories(items, empties, special)
             placedHeight = math.max(placedHeight, y + h)
             if fullRow then NewRow() end
         end
-        if sections[FAV] then Place(FAV, true) end
-        if sections[NEW] then Place(NEW, true) end
-        for _, key in ipairs(keys) do
-            if key ~= FAV and key ~= NEW and key ~= FREE then Place(key) end
-        end
+        for _, key in ipairs(keys) do Place(key, key == FAV or key == NEW) end
         if sections[FREE] then Place(FREE, true) end
         if placedHeight <= maxHeight then break end
     end
@@ -949,6 +1035,136 @@ end
 Collect = ns.PerfProbe("Bags: collect", Collect)
 LayoutCategories = ns.PerfProbe("Bags: place", LayoutCategories)
 
+-- Arrange mode (#217) ----------------------------------------------------------------------------
+-- The bags stay where they are; over them each category becomes a small block (handle, name,
+-- number of items), flowing like the sections. Drag a block, a line shows where it lands.
+-- The item buttons are only faded out (no Show/Hide on Blizzard's buttons), the layer over them
+-- takes the mouse.
+
+local arranging = false
+local arrangeLayer, arrangeBar
+local blocks = {}
+local BLOCK_PAD, BLOCK_H = 8, 28
+local MOVED_COLOR = { 0.62, 0.75, 0.91, 1 }  -- moved by hand: blue
+local LOCKED_COLOR = { 0.9, 0.58, 0.25, 1 }  -- locked in place: orange
+
+-- 1px edges in the scaled window (bag size small = 0.85) fall below a screen pixel and vanish:
+-- make them at least one screen pixel thick
+local function EdgeThickness()
+    return math.max(1, 1 / ns.BagScale()) * (ns.BORDER_PIXELS or 1)
+end
+
+local function Marks(field)
+    ns.root[field] = ns.root[field] or {}
+    return ns.root[field]
+end
+-- place for a lock at this index: from the top in the upper half, else from the bottom
+local function LockPlace(index, count)
+    if index <= math.ceil(count / 2) then return index end
+    return -(count - index + 1)
+end
+
+local function SaveOrder(order)
+    local copy = {}
+    for i, key in ipairs(order) do copy[i] = key end
+    ns.root.bagCategoryOrder = copy
+end
+
+local function GetBlock(index)
+    local block = blocks[index]
+    if block then return block end
+    local UI = ns.UI
+    block = CreateFrame("Button", nil, arrangeLayer)
+    block.bg = block:CreateTexture(nil, "BACKGROUND")
+    block.bg:SetAllPoints()
+    block.bg:SetColorTexture(unpack(UI.FIELD))
+    block.edges = ns.AddBorder(block, nil, EdgeThickness())
+    block.grip = block:CreateTexture(nil, "ARTWORK")
+    block.grip:SetSize(12, 12)
+    block.grip:SetPoint("LEFT", BLOCK_PAD, 0)
+    ns.SetIcon(block.grip, "Move")
+    block.grip:SetVertexColor(unpack(UI.MUTED))
+    block.text = UI.Heading(block, 11, "LEFT")
+    ns.SetFont(block.text, 11, nil, "displayLight")
+    block.text:SetPoint("LEFT", block.grip, "RIGHT", 6, 0)
+    block.count = UI.Text(block, 11, "LEFT", UI.MUTED)
+    block.count:SetPoint("LEFT", block.text, "RIGHT", 6, 0)
+    block.lock = block:CreateTexture(nil, "ARTWORK")
+    block.lock:SetSize(12, 12)
+    block.lock:SetPoint("LEFT", block.count, "RIGHT", 5, 0)
+    ns.SetIcon(block.lock, "Lock")
+    block.lock:SetVertexColor(unpack(LOCKED_COLOR))
+    block:RegisterForClicks("RightButtonUp")
+    ns.SetScript(block, "OnClick", "OnClick Bags.lua:arrangeBlock", function(self)
+        local key = self.key
+        MenuUtil.CreateContextMenu(self, function(_, root)
+            root:CreateTitle(SectionLabel(key))
+            local lock = root:CreateCheckbox(L["Lock in place"], function() return Marks("bagCategoryLocked")[key] ~= nil end, function()
+                local locked = Marks("bagCategoryLocked")
+                if locked[key] then
+                    locked[key] = nil
+                else
+                    for index, other in ipairs(lastOrder) do
+                        if other == key then locked[key] = LockPlace(index, #lastOrder) end
+                    end
+                end
+                SaveOrder(lastOrder)
+                Layout()
+            end)
+            if lock.SetTooltip then
+                lock:SetTooltip(function(tooltip)
+                    tooltip:SetText(L["Lock in place"], 1, 1, 1)
+                    tooltip:AddLine(L["Keeps its place, also when other categories come and go."], 0.8, 0.8, 0.8, true)
+                end)
+            end
+        end)
+    end)
+    block:RegisterForDrag("LeftButton")
+    ns.SetScript(block, "OnEnter", "OnEnter Bags.lua:arrange", function(self)
+        if not arrangeLayer.dragging then self.bg:SetColorTexture(unpack(UI.HOVER)) end
+    end)
+    ns.SetScript(block, "OnLeave", "OnLeave Bags.lua:arrange", function(self)
+        if arrangeLayer.dragging ~= self then self.bg:SetColorTexture(unpack(UI.FIELD)) end
+    end)
+    ns.SetScript(block, "OnDragStart", "OnDragStart Bags.lua:arrange", function(self) arrangeLayer.StartDrag(self) end)
+    ns.SetScript(block, "OnDragStop", "OnDragStop Bags.lua:arrange", function(self) arrangeLayer.StopDrag(self) end)
+    blocks[index] = block
+    return block
+end
+
+local function FillBlock(block, key)
+    block.key = key
+    block.text:SetText(SectionLabel(key))
+    block.count:SetText(#(lastSections[key] or {}))
+    local locked = Marks("bagCategoryLocked")[key] ~= nil
+    local color = locked and LOCKED_COLOR or (Marks("bagCategoryMoved")[key] and MOVED_COLOR) or nil
+    for _, edge in ipairs(block.edges) do
+        if color then edge:SetVertexColor(unpack(color)) else edge:SetVertexColor(unpack(ns.BORDER_COLOR)) end
+    end
+    block.lock:SetShown(locked)
+    local w = 12 + 6 + block.text:GetUnboundedStringWidth() + 6 + block.count:GetUnboundedStringWidth() + (locked and 17 or 0)
+    block:SetSize(math.ceil(w) + 2 * BLOCK_PAD, BLOCK_H)
+end
+
+-- flow the blocks in the current order; returns the height used
+local function ArrangeLayout(width)
+    for _, block in ipairs(blocks) do block:Hide() end
+    local x, y, rowH = 0, 0, 0
+    for index, key in ipairs(lastOrder or {}) do
+        local block = GetBlock(index)
+        FillBlock(block, key)
+        local w = block:GetWidth()
+        if x > 0 and x + w > width then x, y = 0, y + rowH + SECTION_GAP end
+        block.ax, block.ay = x, y
+        block:ClearAllPoints()
+        block:SetPoint("TOPLEFT", arrangeLayer, "TOPLEFT", x, -y)
+        block.bg:SetColorTexture(unpack(ns.UI.FIELD))
+        block:Show()
+        x, rowH = x + w + SECTION_GAP, BLOCK_H
+    end
+    return y + rowH
+end
+
 function Layout()
     if not window then return end
     if not categoryOf then BuildLookup() end
@@ -961,6 +1177,13 @@ function Layout()
     local items, empties, free, special = Collect()
     local width, height = LayoutCategories(items, empties, special)
     ns.HideUnplacedBagButtons(buttons)
+    -- arranging: the window shrinks to the blocks; the faded item buttons below are cut off
+    -- (clipping also stops their mouse input), so nothing invisible stays clickable
+    content:SetClipsChildren(arranging)
+    if arranging then
+        height = ArrangeLayout(width)
+        arrangeLayer:SetSize(width, height)
+    end
 
     content:SetSize(width, height)
     window:SetSize(width + 2 * PAD, height + 2 * PAD + 58 + 30)
@@ -1109,7 +1332,7 @@ local function CreateWindow()
         tab:SetSize(tab.text:GetUnboundedStringWidth() + 16, 22)
         tab.line = UI.Diamond(tab, 6)
         tab.line:SetPoint("LEFT", 2, 0)
-        ns.SetScript(tab, "OnClick", "OnClick Bags.lua:1112", function() window.ShowView(key) end)
+        ns.SetScript(tab, "OnClick", "OnClick Bags.lua:1335", function() window.ShowView(key) end)
         tabs[key] = tab
         return tab
     end
@@ -1143,13 +1366,13 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.UI_BAG_SORTING_01 or SOUNDKIT.IG_BACKPACK_OPEN)
     end, 22)
     sort:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    ns.HookScript(sort, "OnEnter", "OnEnter Bags.lua:1146", function(self)
+    ns.HookScript(sort, "OnEnter", "OnEnter Bags.lua:1369", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Sort bags"], 1, 1, 1)
         GameTooltip:AddLine(L["Stacks items and moves reagents into the reagent bag."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(sort, "OnLeave", "OnLeave Bags.lua:1152", function() GameTooltip:Hide() end)
+    ns.HookScript(sort, "OnLeave", "OnLeave Bags.lua:1375", function() GameTooltip:Hide() end)
     -- show/hide bag slots bottom right (default: off)
     local function UpdateBagSlots()
         for _, slotButton in pairs(bagSlots) do slotButton:SetShown(ns.db.bagsShowSlots == true) end
@@ -1159,25 +1382,43 @@ local function CreateWindow()
         ns.db.bagsShowSlots = not ns.db.bagsShowSlots
         UpdateBagSlots()
     end, 22)
-    slotsToggle:SetPoint("RIGHT", sort, "LEFT", -4, 0)
-    ns.HookScript(slotsToggle, "OnEnter", "OnEnter Bags.lua:1163", function(self)
+    local arrange = UI.IconButton(window, "Move", function()
+        if arranging then window.StopArrange() else StartArrange() end
+    end, 22)
+    arrange:SetPoint("RIGHT", sort, "LEFT", -4, 0)
+    ns.HookScript(arrange, "OnEnter", "OnEnter Bags.lua:arrangeBtn", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Arrange categories"], 1, 1, 1)
+        GameTooltip:AddLine(L["Drag them into your own order."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    ns.HookScript(arrange, "OnLeave", "OnLeave Bags.lua:arrangeBtn", function() GameTooltip:Hide() end)
+    -- setting bagArrange: only the button; the own order and the right-click on a category stay
+    window.ApplyArrange = function()
+        local on = ns.db.bagArrange ~= false
+        arrange:SetShown(on)
+        slotsToggle:ClearAllPoints()
+        slotsToggle:SetPoint("RIGHT", on and arrange or sort, "LEFT", -4, 0)
+    end
+    window.ApplyArrange()
+    ns.HookScript(slotsToggle, "OnEnter", "OnEnter Bags.lua:1404", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Bag slots"], 1, 1, 1)
         GameTooltip:AddLine(L["Shows or hides your bags at the bottom (swap by dragging onto them)."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(slotsToggle, "OnLeave", "OnLeave Bags.lua:1169", function() GameTooltip:Hide() end)
+    ns.HookScript(slotsToggle, "OnLeave", "OnLeave Bags.lua:1410", function() GameTooltip:Hide() end)
     -- fishing bag: only while a pole is equipped (Loot/Fishing.lua loads after us -> look up at runtime)
     local fishing = UI.IconButton(window, "Fishing", function()
         if ns.Fishing then ns.Fishing.Toggle() end
     end, 22)
     fishing:SetPoint("RIGHT", slotsToggle, "LEFT", -4, 0)
-    ns.HookScript(fishing, "OnEnter", "OnEnter Bags.lua:1175", function(self)
+    ns.HookScript(fishing, "OnEnter", "OnEnter Bags.lua:1416", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Fishing bag"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(fishing, "OnLeave", "OnLeave Bags.lua:1180", function() GameTooltip:Hide() end)
+    ns.HookScript(fishing, "OnLeave", "OnLeave Bags.lua:1421", function() GameTooltip:Hide() end)
     -- Disenchant (#100): for enchanters. Click it, then the item. The visible button is ours; the
     -- click lands on a secure overlay (casting is protected) parented to UIParent, so the window
     -- never becomes protected, placed by coordinates and shown out of combat only (like the
@@ -1191,14 +1432,14 @@ local function CreateWindow()
     overlay:SetAttribute("type", "spell")
     overlay:SetAttribute("spell", DISENCHANT)
     overlay:Hide()
-    ns.SetScript(overlay, "OnEnter", "OnEnter Bags.lua:1194", function(self)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Bags.lua:1435", function(self)
         disenchant.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(C_Spell.GetSpellName(DISENCHANT) or L["Disenchant"], 1, 1, 1)
         GameTooltip:AddLine(L["Click, then click the item to disenchant."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(overlay, "OnLeave", "OnLeave Bags.lua:1201", function()
+    ns.SetScript(overlay, "OnLeave", "OnLeave Bags.lua:1442", function()
         disenchant.icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
     end)
@@ -1224,12 +1465,12 @@ local function CreateWindow()
     sellOverlay:RegisterForClicks("AnyUp", "AnyDown")
     sellOverlay:SetAttribute("type", "macro")
     sellOverlay:Hide()
-    ns.SetScript(sellOverlay, "PreClick", "PreClick Bags.lua:1227", function(self)
+    ns.SetScript(sellOverlay, "PreClick", "PreClick Bags.lua:1468", function(self)
         if InCombatLockdown() then return end
         local nextItem = ns.MarkedJunkToSell and ns.MarkedJunkToSell()[1]
         self:SetAttribute("macrotext", nextItem and ("/use %d %d"):format(nextItem.bag, nextItem.slot) or "")
     end)
-    ns.SetScript(sellOverlay, "OnEnter", "OnEnter Bags.lua:1232", function(self)
+    ns.SetScript(sellOverlay, "OnEnter", "OnEnter Bags.lua:1473", function(self)
         sellJunk.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Sell marked junk"], 1, 1, 1)
@@ -1237,7 +1478,7 @@ local function CreateWindow()
         GameTooltip:AddLine(L["%d marked items, one click each."]:format(count), 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(sellOverlay, "OnLeave", "OnLeave Bags.lua:1240", function()
+    ns.SetScript(sellOverlay, "OnLeave", "OnLeave Bags.lua:1481", function()
         sellJunk.icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
     end)
@@ -1254,13 +1495,13 @@ local function CreateWindow()
     end
     -- delete junk (Junk.lua): only while there is grey junk that may go
     local junk = UI.IconButton(window, "Broom", function() if ns.OpenJunkDelete then ns.OpenJunkDelete() end end, 22)
-    ns.HookScript(junk, "OnEnter", "OnEnter Bags.lua:1257", function(self)
+    ns.HookScript(junk, "OnEnter", "OnEnter Bags.lua:1498", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Delete junk"], 1, 1, 1)
         GameTooltip:AddLine(L["Grey items, one click each. Protected items stay."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(junk, "OnLeave", "OnLeave Bags.lua:1263", function() GameTooltip:Hide() end)
+    ns.HookScript(junk, "OnLeave", "OnLeave Bags.lua:1504", function() GameTooltip:Hide() end)
     -- header row right to left: close, sort, bag slots, fishing (pole equipped), disenchant (known), junk
     local function UpdateHeaderButtons()
         local F = ns.Fishing
@@ -1290,32 +1531,33 @@ local function CreateWindow()
         end
         freeText:ClearAllPoints()
         freeText:SetPoint("RIGHT", left, "LEFT", -8, 0)
-        ns.After("Timer Bags.lua:1293", 0, SyncDisenchant) -- after the layout pass, so the button has its place
-        ns.After("Timer Bags.lua:1294", 0, SyncSell)
+        ns.After("Timer Bags.lua:1534", 0, SyncDisenchant) -- after the layout pass, so the button has its place
+        ns.After("Timer Bags.lua:1535", 0, SyncSell)
     end
     UpdateHeaderButtons()
     window.UpdateHeaderButtons = UpdateHeaderButtons -- marks change without a bag event (CategoryMenu)
-    ns.HookScript(window, "OnShow", "OnShow Bags.lua:1298", UpdateHeaderButtons)
-    ns.HookScript(window, "OnHide", "OnHide Bags.lua:1299", function()
+    ns.HookScript(window, "OnShow", "OnShow Bags.lua:1539", UpdateHeaderButtons)
+    ns.HookScript(window, "OnHide", "OnHide Bags.lua:1540", function()
+        if arranging then window.StopArrange() end
         if not InCombatLockdown() then overlay:Hide() sellOverlay:Hide() end
     end)
-    ns.HookScript(window, "OnSizeChanged", "OnSizeChanged Bags.lua:1302", function() ns.After("Timer Bags.lua:1302", 0, SyncDisenchant) end)
-    ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1303", function() if window:IsShown() then UpdateHeaderButtons() end end)
-    ns:On("SPELLS_CHANGED", "Bags.lua:1304", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns.HookScript(window, "OnSizeChanged", "OnSizeChanged Bags.lua:1544", function() ns.After("Timer Bags.lua:1544", 0, SyncDisenchant) end)
+    ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1545", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("SPELLS_CHANGED", "Bags.lua:1546", function() if window:IsShown() then UpdateHeaderButtons() end end)
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do -- junk button
-        ns:On(event, "Bags.lua:1306", function() if window:IsShown() then UpdateHeaderButtons() end end)
+        ns:On(event, "Bags.lua:1548", function() if window:IsShown() then UpdateHeaderButtons() end end)
     end
-    ns:On("PLAYER_REGEN_DISABLED", "Bags.lua:1308", function() overlay:Hide() sellOverlay:Hide() end) -- protected: not movable in combat
-    ns:On("MERCHANT_SHOW", "Bags.lua:1309", function() merchantOpen = true if window:IsShown() then UpdateHeaderButtons() end end)
-    ns:On("MERCHANT_CLOSED", "Bags.lua:1310", function()
+    ns:On("PLAYER_REGEN_DISABLED", "Bags.lua:1550", function() overlay:Hide() sellOverlay:Hide() end) -- protected: not movable in combat
+    ns:On("MERCHANT_SHOW", "Bags.lua:1551", function() merchantOpen = true if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("MERCHANT_CLOSED", "Bags.lua:1552", function()
         merchantOpen = false
         if window:IsShown() then UpdateHeaderButtons() end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1314", SyncDisenchant)
+    ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1556", SyncDisenchant)
     -- tooltip over the display (FontStrings don't take mouse input)
     local freeHover = CreateFrame("Frame", nil, window)
     freeHover:SetAllPoints(freeText)
-    ns.SetScript(freeHover, "OnEnter", "OnEnter Bags.lua:1318", function(self)
+    ns.SetScript(freeHover, "OnEnter", "OnEnter Bags.lua:1560", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["%d free slots"]:format(freeText.muiFree or 0), 1, 1, 1)
         if (freeText.muiSpecial or 0) > 0 then
@@ -1323,7 +1565,7 @@ local function CreateWindow()
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(freeHover, "OnLeave", "OnLeave Bags.lua:1326", function() GameTooltip:Hide() end)
+    ns.SetScript(freeHover, "OnLeave", "OnLeave Bags.lua:1568", function() GameTooltip:Hide() end)
 
     searchBox = UI.EditBox(window, 22)
     UI.AddClearButton(searchBox)
@@ -1332,7 +1574,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bags.lua:1335", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bags.lua:1577", function(self)
         hint:SetShown(self:GetText() == "")
         ApplySearch()
     end)
@@ -1340,6 +1582,157 @@ local function CreateWindow()
     content = CreateFrame("Frame", nil, window)
     content:SetPoint("TOPLEFT", PAD, -PAD - 58)
     content:SetSize(1, 1)
+
+    -- arrange mode (#217): a layer over the item buttons, a bar in place of the search
+    arrangeLayer = CreateFrame("Frame", nil, window)
+    arrangeLayer:SetPoint("TOPLEFT", content)
+    arrangeLayer:SetFrameLevel(content:GetFrameLevel() + 100)
+    arrangeLayer:EnableMouse(true)
+    arrangeLayer:Hide()
+    local dropLine = arrangeLayer:CreateTexture(nil, "OVERLAY")
+    dropLine:SetColorTexture(unpack(UI.ACCENT))
+    dropLine:SetSize(3, BLOCK_H)
+    dropLine:Hide()
+    arrangeBar = CreateFrame("Frame", nil, window)
+    arrangeBar:SetPoint("TOPLEFT", searchBox)
+    arrangeBar:SetPoint("BOTTOMRIGHT", searchBox)
+    arrangeBar:Hide()
+    -- sage bar: the accent at low strength, with an accent edge
+    local barBg = arrangeBar:CreateTexture(nil, "BACKGROUND")
+    barBg:SetAllPoints()
+    barBg:SetColorTexture(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.14)
+    for _, edge in ipairs(ns.AddBorder(arrangeBar, nil, EdgeThickness())) do edge:SetVertexColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.45) end
+    local barText = UI.Text(arrangeBar, 12, "LEFT")
+    barText:SetPoint("LEFT", 8, 0)
+    barText:SetText(L["Drag a category by its handle"])
+    -- Done: filled with the accent, dark text
+    local done = CreateFrame("Button", nil, arrangeBar)
+    done:SetSize(70, 18)
+    done:SetPoint("RIGHT", -2, 0)
+    local doneBg = done:CreateTexture(nil, "BACKGROUND")
+    doneBg:SetAllPoints()
+    doneBg:SetColorTexture(unpack(UI.ACCENT))
+    local doneText = UI.Text(done, 12, "CENTER")
+    doneText:SetPoint("CENTER")
+    doneText:SetText(L["Done"])
+    doneText:SetTextColor(0.06, 0.05, 0.04)
+    done:SetWidth(math.max(70, math.ceil(doneText:GetUnboundedStringWidth()) + 20))
+    ns.SetScript(done, "OnEnter", "OnEnter Bags.lua:arrangeDone", function() doneBg:SetColorTexture(UI.ACCENT[1] + 0.1, UI.ACCENT[2] + 0.1, UI.ACCENT[3] + 0.1) end)
+    ns.SetScript(done, "OnLeave", "OnLeave Bags.lua:arrangeDone", function() doneBg:SetColorTexture(unpack(UI.ACCENT)) end)
+    ns.SetScript(done, "OnClick", "OnClick Bags.lua:arrangeDone", function() window.StopArrange() end)
+    local reset = UI.Button(arrangeBar, L["Reset"], function()
+        -- locked categories stay where they are (like protected items stay when deleting junk)
+        ns.root.bagCategoryOrder, ns.root.bagCategoryMoved = nil, nil
+        Layout()
+    end, 70)
+    reset:SetHeight(18)
+    ns.HookScript(reset, "OnEnter", "OnEnter Bags.lua:arrangeReset", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Reset"], 1, 1, 1)
+        GameTooltip:AddLine(L["Back to the default order. Locked categories stay where they are."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    ns.HookScript(reset, "OnLeave", "OnLeave Bags.lua:arrangeReset", function() GameTooltip:Hide() end)
+    reset:SetPoint("RIGHT", done, "LEFT", -4, 0)
+    barText:SetPoint("RIGHT", reset, "LEFT", -8, 0)
+
+    function StartArrange()
+        if arranging or not window then return end
+        arranging = true
+        view = "bags"
+        searchBox:SetText("")
+        searchBox:ClearFocus()
+        searchBox:Hide()
+        arrangeBar:Show()
+        content:SetAlpha(0)
+        arrangeLayer:Show()
+        if not window:IsShown() then window:Show() end
+        Layout()
+    end
+    function window.StopArrange()
+        if not arranging then return end
+        arranging = false
+        arrangeLayer.dragging = nil
+        dropLine:Hide()
+        arrangeLayer:SetScript("OnUpdate", nil)
+        arrangeLayer:Hide()
+        arrangeBar:Hide()
+        searchBox:Show()
+        content:SetAlpha(1)
+        Layout()
+    end
+
+    -- where the cursor would put the dragged block: index into the order without it
+    local function Cursor()
+        local scale = arrangeLayer:GetEffectiveScale()
+        local x, y = GetCursorPosition()
+        return x / scale - arrangeLayer:GetLeft(), arrangeLayer:GetTop() - y / scale
+    end
+    local function DropTarget(dragged)
+        local cx, cy = Cursor()
+        local others = {}
+        for _, block in ipairs(blocks) do
+            if block:IsShown() and block ~= dragged then others[#others + 1] = block end
+        end
+        if #others == 0 then return 1 end
+        -- the row the cursor is in (clamped to the first and last)
+        local rowY = others[1].ay
+        for _, block in ipairs(others) do
+            if cy >= block.ay then rowY = block.ay end
+        end
+        local lastInRow
+        for index, block in ipairs(others) do
+            if block.ay == rowY then
+                if cx < block.ax + block:GetWidth() / 2 then return index, block, "before" end
+                lastInRow = index
+            end
+        end
+        return lastInRow + 1, others[lastInRow], "after"
+    end
+    local function ShowDrop(block, side)
+        dropLine:ClearAllPoints()
+        if side == "before" then
+            dropLine:SetPoint("TOPRIGHT", block, "TOPLEFT", -(SECTION_GAP - 3) / 2, 0)
+        else
+            dropLine:SetPoint("TOPLEFT", block, "TOPRIGHT", (SECTION_GAP - 3) / 2, 0)
+        end
+        dropLine:Show()
+    end
+    function arrangeLayer.StartDrag(block)
+        arrangeLayer.dragging = block
+        local cx, cy = Cursor()
+        local dx, dy = cx - block.ax, cy - block.ay
+        block:SetFrameLevel(arrangeLayer:GetFrameLevel() + 20)
+        block:SetAlpha(0.85)
+        block.bg:SetColorTexture(unpack(UI.HOVER))
+        arrangeLayer:SetScript("OnUpdate", function()
+            local x, y = Cursor()
+            block:ClearAllPoints()
+            block:SetPoint("TOPLEFT", arrangeLayer, "TOPLEFT", x - dx, -(y - dy))
+            local _, target, side = DropTarget(block)
+            if target then ShowDrop(target, side) else dropLine:Hide() end
+        end)
+    end
+    function arrangeLayer.StopDrag(block)
+        if arrangeLayer.dragging ~= block then return end
+        arrangeLayer:SetScript("OnUpdate", nil)
+        arrangeLayer.dragging = nil
+        dropLine:Hide()
+        block:SetAlpha(1)
+        block:SetFrameLevel(arrangeLayer:GetFrameLevel() + 1)
+        local index = DropTarget(block)
+        local order = {}
+        for _, key in ipairs(lastOrder) do
+            if key ~= block.key then order[#order + 1] = key end
+        end
+        local at = math.min(index, #order + 1)
+        table.insert(order, at, block.key)
+        Marks("bagCategoryMoved")[block.key] = true
+        local locked = Marks("bagCategoryLocked")
+        if locked[block.key] then locked[block.key] = LockPlace(at, #order) end
+        SaveOrder(order)
+        Layout()
+    end
 
     goldText = (ns.GoldDisplay or ns.SimpleGoldDisplay)(window) -- like the info bar (Minimap module), else plain
     goldText:SetPoint("BOTTOMLEFT", PAD, PAD + 4)
@@ -1358,10 +1751,10 @@ local function CreateWindow()
         local function Put()
             if CursorHasItem() then PutItemInBag(inventorySlot) else PickupBagFromSlot(inventorySlot) end
         end
-        ns.SetScript(slotButton, "OnClick", "OnClick Bags.lua:1361", Put)
-        ns.SetScript(slotButton, "OnDragStart", "OnDragStart Bags.lua:1362", function() PickupBagFromSlot(inventorySlot) end)
-        ns.SetScript(slotButton, "OnReceiveDrag", "OnReceiveDrag Bags.lua:1363", Put)
-        ns.SetScript(slotButton, "OnEnter", "OnEnter Bags.lua:1364", function(self)
+        ns.SetScript(slotButton, "OnClick", "OnClick Bags.lua:1754", Put)
+        ns.SetScript(slotButton, "OnDragStart", "OnDragStart Bags.lua:1755", function() PickupBagFromSlot(inventorySlot) end)
+        ns.SetScript(slotButton, "OnReceiveDrag", "OnReceiveDrag Bags.lua:1756", Put)
+        ns.SetScript(slotButton, "OnEnter", "OnEnter Bags.lua:1757", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             if not GameTooltip:SetInventoryItem("player", inventorySlot) then
                 GameTooltip:SetText(bag == 5 and L["Reagent bag"] or L["Bag slot"], 1, 1, 1)
@@ -1374,7 +1767,7 @@ local function CreateWindow()
                 end
             end
         end)
-        ns.SetScript(slotButton, "OnLeave", "OnLeave Bags.lua:1377", function()
+        ns.SetScript(slotButton, "OnLeave", "OnLeave Bags.lua:1770", function()
             GameTooltip:Hide()
             ApplySearch()
         end)
@@ -1408,7 +1801,7 @@ local function CreateWindow()
     window.PlaceBagSlots()
     window.UpdateBagSlots()
 
-    ns.SetScript(window, "OnShow", "OnShow Bags.lua:1411", function()
+    ns.SetScript(window, "OnShow", "OnShow Bags.lua:1804", function()
         if dirty then
             Layout()
         else
@@ -1426,7 +1819,7 @@ local function CreateWindow()
         end
         PlaySound(SOUNDKIT.IG_BACKPACK_OPEN)
     end)
-    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1429", function()
+    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1822", function()
         PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE)
         searchBox:SetText("")
         searchBox:ClearFocus()
@@ -1480,7 +1873,7 @@ local function OnBlizzardBagCall(kind)
     if not window then return end
     if not batch then
         batch = { wasShown = window:IsShown() }
-        ns.After("Timer Bags.lua:1483", 0, ResolveBatch)
+        ns.After("Timer Bags.lua:1876", 0, ResolveBatch)
     end
     batch.kind = kind -- post-hooks fire inner first, so the last one is the outermost call
 end
@@ -1540,7 +1933,7 @@ local function SellJunkAndRepair()
         -- bags with protected grey items are left out for this call (Junk.lua) and set back after
         local restore = ns.ExcludeProtectedBags and ns.ExcludeProtectedBags()
         pcall(C_MerchantFrame.SellAllJunkItems)
-        if restore then ns.After("Timer Bags.lua:1543", 1, restore) end
+        if restore then ns.After("Timer Bags.lua:1936", 1, restore) end
     end
 
     if CanMerchantRepair() then
@@ -1565,7 +1958,7 @@ end
 
 -- Startup -------------------------------------------------------------------------------------
 
-ns:On("PLAYER_LOGIN", "Bags.lua:1568", function()
+ns:On("PLAYER_LOGIN", "Bags.lua:1961", function()
     if not Enabled() then return end
     if C_AddOns.IsAddOnLoaded("BetterBags") then
         ns.Print(L["BetterBags is active – mUI bags stay off. Disable it to use ours."])
@@ -1580,10 +1973,10 @@ ns:On("PLAYER_LOGIN", "Bags.lua:1568", function()
         and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME) then
         SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME, true)
     end
-    ns.After("Timer Bags.lua:1583", 2, ScanNewItems) -- items present at login don't count as new
+    ns.After("Timer Bags.lua:1976", 2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
-        if _G[name] then ns.Hook("Hook Bags.lua:1586", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
+        if _G[name] then ns.Hook("Hook Bags.lua:1979", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
     end
 end)
 
@@ -1599,36 +1992,40 @@ local function Refresh()
     end
     if pending then return end
     pending = true
-    ns.After("Timer Bags.lua:1602", 0.05, function()
+    ns.After("Timer Bags.lua:1995", 0.05, function()
         pending = false
         if window:IsShown() then Layout() end
     end)
 end
 
 ns.RefreshBags = Refresh -- e.g. new upgrade scoring after a spec change
-ns:On("BAG_UPDATE_DELAYED", "Bags.lua:1609", Refresh)
-ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:1610", function()     -- bag swapped: new slots get buttons out of combat
+function ns.ApplyBagArrange() -- setting bagArrange
+    if window and window.ApplyArrange then window.ApplyArrange() end
+    Refresh()
+end
+ns:On("BAG_UPDATE_DELAYED", "Bags.lua:2006", Refresh)
+ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:2007", function()     -- bag swapped: new slots get buttons out of combat
     ns.AfterCombat(EnsureButtons)
     Refresh()
 end)
-ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1614", function()
+ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:2011", function()
     if not missingInCombat then return end
     missingInCombat = false
     EnsureButtons()
     Refresh()
 end)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1620", Refresh)
-ns:On("QUEST_ACCEPTED", "Bags.lua:1621", Refresh)
-ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:1622", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
-ns:On("ITEM_LOCK_CHANGED", "Bags.lua:1623", function(_, bag, slot)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:2017", Refresh)
+ns:On("QUEST_ACCEPTED", "Bags.lua:2018", Refresh)
+ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:2019", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
+ns:On("ITEM_LOCK_CHANGED", "Bags.lua:2020", function(_, bag, slot)
     local button = bag and slot and buttons[bag] and buttons[bag][slot]
     if button and button:IsShown() then
         local info = C_Container.GetContainerItemInfo(bag, slot)
         SetItemButtonDesaturated(button, info and info.isLocked)
     end
 end)
-ns:On("CURSOR_CHANGED", "Bags.lua:1630", function() if window and window:IsShown() then UpdateReagentSlots() end end)
-ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:1631", function()
+ns:On("CURSOR_CHANGED", "Bags.lua:2027", function() if window and window:IsShown() then UpdateReagentSlots() end end)
+ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:2028", function()
     if not (window and window:IsShown()) then return end
     for _, list in pairs(buttons) do
         for _, button in pairs(list) do
@@ -1636,5 +2033,5 @@ ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:1631", function()
         end
     end
 end)
-ns:On("MERCHANT_SHOW", "Bags.lua:1639", function() if window then SellJunkAndRepair() end end)
+ns:On("MERCHANT_SHOW", "Bags.lua:2036", function() if window then SellJunkAndRepair() end end)
 

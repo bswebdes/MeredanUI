@@ -279,6 +279,12 @@ function ns.UpgradePercent(link)
     return (score - replaced) * 100
 end
 
+-- Forever: gain once the required level is reached (nil elsewhere and when usable now)
+function ns.UpgradePercentLater(link)
+    if not ns.IS_FOREVER or ns.UpgradeMode() == "off" or not link or not Readable(link) then return end
+    return ns.ForeverUpgradePercentLater and ns.ForeverUpgradePercentLater(link)
+end
+
 -- Empty gear slots (common while leveling): items that would fill one get a bag marker and a
 -- "Fills empty slot: ..." tooltip line. Only wearable items (no red tooltip lines: class, armor
 -- type, level). Shirt, tabard, ammo and bags don't count; off hand only without a two-hander.
@@ -390,6 +396,8 @@ function ns.AddUpgradeLine(tooltip, data)
     -- main tooltips only, like mUI's other item lines: other addons' tooltips are often hidden
     -- scanners that read every line of their own (StatLogic), and the divider failed on StatLogic's
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    -- auction group of a random-stat item (base stats only, MeredanUI_AuctionHouse): nothing to rate
+    if ns.noUpgradeTooltipOwner and tooltip:GetOwner() == ns.noUpgradeTooltipOwner then return end
     -- Like TooltipUtil.GetDisplayedItem: bag items only carry the GUID
     local link
     if Readable(data.guid) and data.guid then link = C_Item.GetItemLinkByGUID(data.guid) end
@@ -431,7 +439,7 @@ local function Rebuild()
     end
     if pending then return end
     pending = true
-    ns.After("Timer Upgrades.lua:434", 0.3, function()
+    ns.After("Timer Upgrades.lua:442", 0.3, function()
         pending = false
         if not ns.IS_FOREVER then BuildWeights() end
         if ns.RefreshBags then ns.RefreshBags() end
@@ -439,7 +447,7 @@ local function Rebuild()
 end
 -- Save memory: keep only the player's class specs (the table holds ~40 specs with ~70 trinkets
 -- each); the rest is garbage collected
-ns:On("PLAYER_LOGIN", "Upgrades.lua:442", function()
+ns:On("PLAYER_LOGIN", "Upgrades.lua:450", function()
     local _, _, classID = UnitClass("player")
     if not classID or ns.IS_FOREVER then return end
     local keep = {}
@@ -454,15 +462,15 @@ ns:On("PLAYER_LOGIN", "Upgrades.lua:442", function()
         if not key:find("^" .. classID .. "%-") then DATA.fallback[key] = nil end
     end
 end)
-ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:457", Rebuild)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:458", Rebuild)
-ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:459", Rebuild)
+ns:On("PLAYER_ENTERING_WORLD", "Upgrades.lua:465", Rebuild)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Upgrades.lua:466", Rebuild)
+ns:On("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "Upgrades.lua:467", Rebuild)
 -- item data arrives in bursts (chat links, other addons, inspect): rescore the bags once it settles
 local bagsPending
-ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:462", function()
+ns:On("GET_ITEM_INFO_RECEIVED", "Upgrades.lua:470", function()
     if bagsPending or not ns.RefreshBags then return end
     bagsPending = true
-    ns.After("Timer Upgrades.lua:465", 0.3, function()
+    ns.After("Timer Upgrades.lua:473", 0.3, function()
         bagsPending = nil
         ns.RefreshBags()
     end)

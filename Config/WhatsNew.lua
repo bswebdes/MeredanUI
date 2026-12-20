@@ -93,6 +93,9 @@ ns.WHATS_NEW = {
       beta = true,
       text = "The speech bubble at the chat opens one window for whispers in game and on Battle.net. Each conversation keeps its history until you close it. Settings > Chat & alerts > Whispers.",
       apply = function() if ns.ApplyWhispers then ns.ApplyWhispers() end end },
+    -- v0.9.17
+    { id = "bag-arrange", image = "BagArrange", title = "Your own bag order",
+      text = "The four arrows in the bag header let you drag the categories into your own order, junk at the top or ammo at the bottom. Right-click one to lock its place." },
 }
 
 local W, H, PIC_W, PIC_H = 600, 500, 512, 256
@@ -144,11 +147,11 @@ local function CreateWindow()
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
-    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:147", window.StartMoving)
-    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:148", window.StopMovingOrSizing)
+    ns.SetScript(window, "OnDragStart", "OnDragStart WhatsNew.lua:150", window.StartMoving)
+    ns.SetScript(window, "OnDragStop", "OnDragStop WhatsNew.lua:151", window.StopMovingOrSizing)
     UI.Box(window, ns.RuneBackground(0.98), true)
     tinsert(UISpecialFrames, "MeredanUIWhatsNew")
-    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:151", function()
+    ns.SetScript(window, "OnHide", "OnHide WhatsNew.lua:154", function()
         for _, e in ipairs(pages or {}) do if not e.draft then Seen()[e.id] = true end end
     end)
     ns.RuneFrame(window)
@@ -242,8 +245,8 @@ end
 ns.AddCommand("news", L["What's new in mUI"], function() ns.ShowWhatsNew() end)
 
 -- After login: unseen entries, unless the setup wizard is up (fresh character) - then later
-ns:On("PLAYER_LOGIN", "WhatsNew.lua:245", function()
-    ns.After("Timer WhatsNew.lua:246", 4, function()
+ns:On("PLAYER_LOGIN", "WhatsNew.lua:248", function()
+    ns.After("Timer WhatsNew.lua:249", 4, function()
         local seen = Seen()
         local known = false
         for _, data in pairs(MeredanUIDB.chars or {}) do if data.setupDone then known = true end end

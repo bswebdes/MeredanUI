@@ -120,11 +120,20 @@ function AH.UpdateSellSummary()
     elseif sell.buyoutMode then
         valid = valid and price > 0
     else
-        valid = valid and bid > 0 and (price == 0 or price >= bid)
+        valid = valid and bid > 0 and (price == 0 or price > bid)
     end
+    -- like Blizzard: a buyout at or below the bid is refused, the price label turns red
+    local priceError = not sell.commodity and not sell.buyoutMode and price > 0 and bid > 0 and price <= bid
+    sell.priceLabel:SetTextColor(unpack(priceError and { 0.9, 0.31, 0.31 } or ns.UI.MUTED))
     valid = valid and GetMoney() >= deposit
     -- like Blizzard: only once the AH accepts requests again (briefly throttled after searches)
     local ready = C_AuctionHouse.IsThrottledMessageSystemReady()
+    if sell.multisell then -- several single auctions are being created: the button stops it
+        sell.post:SetEnabled(true)
+        sell.post:SetAlpha(1)
+        sell.post.Text:SetText(L["Stop (%d / %d)"]:format(sell.multisell.done, sell.multisell.total))
+        return
+    end
     sell.post:SetEnabled(valid and ready)
     sell.post:SetAlpha((valid and ready) and 1 or 0.45)
     sell.post.Text:SetText(ready and L["Create auction"] or L["One moment …"])
@@ -172,9 +181,16 @@ local function UndercutHint()
     return pct and ("-%d %%"):format(pct) or ("-%s"):format(GetMoneyString(ItemStep(), true))
 end
 
-local function Suggest(lowest, ownLowest)
+local function Suggest(lowest, ownLowest, clicked)
     if sell.SetNoOffers then sell.SetNoOffers(not (lowest or ownLowest)) end
     if sell.touched then return end
+    -- the game's own setting: no price filled in (the undercut buttons still set one on click)
+    if not clicked and C_AuctionHouse.ShouldAutoPopulatePrice and not C_AuctionHouse.ShouldAutoPopulatePrice() then
+        sell.price:SetValue(0)
+        sell.hint:SetText(L["Choose a price"])
+        AH.UpdateSellSummary()
+        return
+    end
     local price
     if lowest then price = Undercut(lowest)
     elseif ownLowest then price = ownLowest
@@ -233,7 +249,7 @@ local function RefreshOffers()
         elseif not cheapestMarked and not data.bidOnly then chip = "|cffe9e6dd" .. L["Cheapest"] .. "|r" cheapestMarked = true end
         row.cells[3]:SetText(chip)
         row:SetSelected(false)
-        ns.SetScript(row, "OnClick", "OnClick AHSell.lua:236", function()
+        ns.SetScript(row, "OnClick", "OnClick AHSell.lua:252", function()
             -- take a listing's price (undercut unless it is our own)
             if data.price then
                 sell.touched = true
@@ -372,6 +388,10 @@ StaticPopupDialogs["MEREDANUI_AH_POST_WARNING"] = {
 }
 
 local function Post()
+    if sell.multisell then
+        if C_AuctionHouse.CancelSell then C_AuctionHouse.CancelSell() end
+        return
+    end
     if not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
     local entry = sell.entry
     if not entry or not C_Item.DoesItemExist(sell.location) then return end
@@ -396,22 +416,18 @@ local function Post()
     DoPost(false)
 end
 
-ns:On("AUCTION_HOUSE_POST_WARNING", "AHSell.lua:399", function()
+ns:On("AUCTION_HOUSE_POST_WARNING", "AHSell.lua:419", function()
     if AH.window and AH.window:IsShown() and pending then StaticPopup_Show("MEREDANUI_AH_POST_WARNING") end
 end)
-ns:On("AUCTION_HOUSE_POST_ERROR", "AHSell.lua:402", function()
+ns:On("AUCTION_HOUSE_POST_ERROR", "AHSell.lua:422", function()
     if AH.window and AH.window:IsShown() then
         UIErrorsFrame:AddExternalErrorMessage(AUCTION_POSTING_ERROR_TEXT or L["The auction could not be created."])
     end
 end)
-ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:407", function(_, auctionID)
-    if not (AH.window and AH.window:IsShown()) then return end
-    ChatFrameUtil.AddSystemMessage(ERR_AUCTION_STARTED)
-    PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN or SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
-    if pending and AH.RecordPosted then AH.RecordPosted(auctionID, pending) end
-    pending = nil
-    -- same item still there? Keep it selected, otherwise clear
-    ns.After("Timer AHSell.lua:414", 0.3, function()
+-- Several single auctions at once (quantity > 1 of a non-stackable item): the server creates them one
+-- by one and reports progress (Blizzard shows a progress bar with a cancel button)
+local function AfterPosting()
+    ns.After("Timer AHSell.lua:430", 0.3, function()
         if AH.current ~= "sell" then return end
         local entry = sell.entry
         if entry and sell.location and C_Item.DoesItemExist(sell.location) then
@@ -421,6 +437,42 @@ ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:407", function(_, auctionID)
             RefreshBags()
         end
     end)
+end
+local function EndMultisell()
+    sell.multisell = nil
+    pending = nil
+    AH.UpdateSellSummary()
+    AfterPosting()
+end
+ns:On("AUCTION_MULTISELL_START", "AHSell.lua:multisell", function(_, total)
+    sell.multisell = { done = 0, total = total or 0 }
+    AH.UpdateSellSummary()
+end)
+ns:On("AUCTION_MULTISELL_UPDATE", "AHSell.lua:multisell", function(_, done, total)
+    if not sell.multisell then return end
+    sell.multisell.done, sell.multisell.total = done or 0, total or sell.multisell.total
+    if sell.multisell.done >= sell.multisell.total then EndMultisell() else AH.UpdateSellSummary() end
+end)
+ns:On("AUCTION_MULTISELL_FAILURE", "AHSell.lua:multisell", function()
+    if sell.multisell then EndMultisell() end
+end)
+
+ns:On("AUCTION_HOUSE_AUCTION_CREATED", "AHSell.lua:460", function(_, auctionID)
+    if not (AH.window and AH.window:IsShown()) then return end
+    ChatFrameUtil.AddSystemMessage(ERR_AUCTION_STARTED)
+    PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN or SOUNDKIT.LOOT_WINDOW_COIN_SOUND)
+    if sell.multisell and pending then -- one of several: record it as a single auction, keep going
+        if AH.RecordPosted then
+            local one = CopyTable(pending)
+            one.qty, one.deposit = 1, math.floor((pending.deposit or 0) / math.max(pending.qty or 1, 1))
+            AH.RecordPosted(auctionID, one)
+        end
+        return
+    end
+    if pending and AH.RecordPosted then AH.RecordPosted(auctionID, pending) end
+    pending = nil
+    -- same item still there? Keep it selected, otherwise clear
+    AfterPosting()
 end)
 
 -- Setup -----------------------------------------------------------------------------------------
@@ -435,12 +487,12 @@ function AH.CreateSellView(view)
     sell.filter = UI.EditBox(bags, 28)
     sell.filter:SetPoint("TOPLEFT", 6, -6)
     sell.filter:SetPoint("TOPRIGHT", -6, -6)
-    ns.SetScript(sell.filter, "OnTextChanged", "OnTextChanged AHSell.lua:438", function() RefreshBags() end)
-    ns.SetScript(sell.filter, "OnEnterPressed", "OnEnterPressed AHSell.lua:439", function(self) self:ClearFocus() end)
+    ns.SetScript(sell.filter, "OnTextChanged", "OnTextChanged AHSell.lua:490", function() RefreshBags() end)
+    ns.SetScript(sell.filter, "OnEnterPressed", "OnEnterPressed AHSell.lua:491", function(self) self:ClearFocus() end)
     local filterHint = UI.Text(sell.filter, 12, "LEFT", { 0.47, 0.46, 0.43 })
     filterHint:SetPoint("LEFT", 10, 0)
     filterHint:SetText(L["Search bags"])
-    ns.HookScript(sell.filter, "OnTextChanged", "OnTextChanged AHSell.lua:443", function(self) filterHint:SetShown(self:GetText() == "") end)
+    ns.HookScript(sell.filter, "OnTextChanged", "OnTextChanged AHSell.lua:495", function(self) filterHint:SetShown(self:GetText() == "") end)
     sell.bagArea = UI.ScrollArea(bags)
     sell.bagArea:SetPoint("TOPLEFT", 2, -40)
     sell.bagArea:SetPoint("BOTTOMRIGHT", -14, 4)
@@ -500,8 +552,8 @@ function AH.CreateSellView(view)
         end
     end
     form:EnableMouse(true)
-    ns.SetScript(form, "OnReceiveDrag", "OnReceiveDrag AHSell.lua:503", Drop)
-    ns.SetScript(form, "OnMouseUp", "OnMouseUp AHSell.lua:504", Drop)
+    ns.SetScript(form, "OnReceiveDrag", "OnReceiveDrag AHSell.lua:555", Drop)
+    ns.SetScript(form, "OnMouseUp", "OnMouseUp AHSell.lua:556", Drop)
 
     local holder = CreateFrame("Frame", nil, content)
     holder:SetSize(44, 44)
@@ -512,13 +564,13 @@ function AH.CreateSellView(view)
     ns.InsetItemIcon(holder, sell.icon, nil, 2)
     sell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     holder:EnableMouse(true)
-    ns.SetScript(holder, "OnEnter", "OnEnter AHSell.lua:515", function(self)
+    ns.SetScript(holder, "OnEnter", "OnEnter AHSell.lua:567", function(self)
         if not sell.entry then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetBagItem(sell.entry.bag, sell.entry.slot)
         GameTooltip:Show()
     end)
-    ns.SetScript(holder, "OnLeave", "OnLeave AHSell.lua:521", function() GameTooltip:Hide() end)
+    ns.SetScript(holder, "OnLeave", "OnLeave AHSell.lua:573", function() GameTooltip:Hide() end)
     sell.name = UI.Text(content, 16, "LEFT")
     ns.SetFont(sell.name, 16, "", "bold")
     sell.name:SetPoint("TOPLEFT", holder, "TOPRIGHT", 12, -4)
@@ -541,8 +593,8 @@ function AH.CreateSellView(view)
     sell.quantity:SetMaxLetters(5)
     sell.quantity:SetWidth(80)
     sell.quantity:SetPoint("TOPLEFT", FIELD_X, y)
-    ns.SetScript(sell.quantity, "OnTextChanged", "OnTextChanged AHSell.lua:544", function(_, user) if user then AH.UpdateSellSummary() end end)
-    ns.SetScript(sell.quantity, "OnEnterPressed", "OnEnterPressed AHSell.lua:545", function(self) self:ClearFocus() end)
+    ns.SetScript(sell.quantity, "OnTextChanged", "OnTextChanged AHSell.lua:596", function(_, user) if user then AH.UpdateSellSummary() end end)
+    ns.SetScript(sell.quantity, "OnEnterPressed", "OnEnterPressed AHSell.lua:597", function(self) self:ClearFocus() end)
     local max = UI.Button(content, L["Max"], function()
         sell.quantity:SetText(tostring(sell.max or 1))
         AH.UpdateSellSummary()
@@ -571,19 +623,19 @@ function AH.CreateSellView(view)
             SyncUndercut()
             if sell.entry then
                 sell.touched = false
-                Suggest(sell.lowest, sell.ownLowest)
+                Suggest(sell.lowest, sell.ownLowest, true)
             end
         end, 40)
         button:SetHeight(22)
         button.pct = pct
         button.active = {} -- bevel button: accent text only
-        ns.HookScript(button, "OnEnter", "OnEnter AHSell.lua:580", function(self)
+        ns.HookScript(button, "OnEnter", "OnEnter AHSell.lua:632", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.pct == 0 and L["Match the cheapest"] or L["Undercut by %d %%"]:format(self.pct), 1, 1, 1)
             GameTooltip:AddLine(L["Click again: just below the cheapest."], 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
-        ns.HookScript(button, "OnLeave", "OnLeave AHSell.lua:586", function() GameTooltip:Hide() end)
+        ns.HookScript(button, "OnLeave", "OnLeave AHSell.lua:638", function() GameTooltip:Hide() end)
         sell.undercut[i] = button
     end
     -- Buttons share the money field's width (gold/silver/copper boxes, 4 px gaps)
@@ -668,6 +720,7 @@ function AH.CreateSellView(view)
     sell.post:SetHeight(32)
     sell.post:SetPoint("BOTTOM", 0, 16)
     sell.post:SetMotionScriptsWhileDisabled(true)
+    AH.TabChain(sell.quantity, sell.price, sell.bid)
 
     SelectDuration(ns.db.ahDuration or 2)
 end
@@ -682,7 +735,7 @@ function AH.ShowSell()
     AH.SetFooter(L["Right-click an item in your bags to sell it"])
 end
 
-ns:On("BAG_UPDATE_DELAYED", "AHSell.lua:685", function()
+ns:On("BAG_UPDATE_DELAYED", "AHSell.lua:738", function()
     if AH.window and AH.window:IsShown() and AH.current == "sell" then RefreshBags() end
 end)
 
@@ -690,5 +743,5 @@ end)
 local function ThrottleChanged()
     if AH.window and AH.window:IsShown() and AH.current == "sell" and sell.entry then AH.UpdateSellSummary() end
 end
-ns:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AHSell.lua:693", ThrottleChanged)
-ns:On("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", "AHSell.lua:694", ThrottleChanged)
+ns:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AHSell.lua:746", ThrottleChanged)
+ns:On("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", "AHSell.lua:747", ThrottleChanged)

@@ -572,11 +572,13 @@ local DEFAULTS = {
     autoRollUpgrade = "manual",  -- upgrade for you: "need", "greed" or "manual" (left to you)
     autoRollUpgradeMin = 0,      -- counts as upgrade from: any gain (0), +2 %, +5 %
     autoRollEmptySlot = true,    -- an item for an empty gear slot counts as upgrade
-    autoRollWishlist = true, autoRollCollect = true, autoRollRecipes = true, autoRollQuest = true, -- left to you
+    autoRollWishlist = true, autoRollCollect = true, autoRollQuest = true, -- left to you
+    autoRollRecipeAction = "manual", -- recipes you can learn: "need", "greed" or "manual" (left to you)
     autoRollUncommon = "greed", autoRollRare = "manual", autoRollEpic = "manual", -- greed/disenchant/pass/manual
     autoRollDisenchant = true,   -- greed becomes disenchant where possible
     autoRollBoP = false,         -- also bind on pickup (mUI confirms Blizzard's question)
     fastLoot = true,             -- loot instantly with auto-loot (Loot/FastLoot.lua)
+    bagArrange = true,           -- bags: arrange button in the header (#217); the own order and right-click stay without it
     fishingBag = true,           -- Forever: fishing bag + logbook, opens with a fishing pole (Loot/Fishing.lua)
     fishingDoubleClick = false,  -- Forever: double right-click casts Fishing (Comfort)
     actionBarArt = "class",      -- end caps at the bottom action bars: none/blizzard/class (ActionBars/Gryphons.lua)
@@ -598,6 +600,7 @@ local DEFAULTS = {
     autoResurrect = false,       -- Comfort: accept resurrections unless the caster is in combat
     declineDuels = false,        -- Comfort: decline duels (not from friends/guild)
     skipCinematics = false,      -- Comfort: skip movies/cinematics seen before
+    carrotOnMount = false,       -- Comfort, Forever: Carrot on a Stick while mounted (Core/Comfort.lua in Extras)
     buffReminder = true,         -- Comfort, Forever: missing/outdated class buffs, expired weapon enchant (Toasts/BuffReminder.lua)
     tooltipStatGains = true,     -- Comfort, Forever: what a stat brings behind item stat lines (Tooltip/StatGains.lua, #63)
     ahTooltipPrice = true,       -- Comfort: cheapest auction price in item tooltips (AuctionHouse/AHScan.lua)
@@ -657,7 +660,7 @@ local DEFAULTS = {
     infoBar = {
         mode = "always",
         fields = { gold = true, bags = true, durability = true, fps = true,
-            spec = false, guild = false, friends = false, time = false, weaponskill = true },
+            spec = false, guild = false, friends = false, time = false, weaponskill = true, volume = false },
     },
     -- Progress bars: one visibility for XP, reputation, honor, house favor
     xpBar = { mode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"
@@ -679,6 +682,7 @@ local DEFAULTS = {
     autoBuyAmounts = {},         -- [item ID | "ammo"] = desired amount; missing = default, 0 = don't buy
     reagentShow = {},            -- [item ID | "ammo"] = true/false; missing = default (only the first per class)
     flightTimer = true,          -- flight timer bar top center (Minimap/FlightTimer.lua)
+    flightTurnIns = true,        -- Forever: "?" at quest turn-ins on the mUI flight map (Map/FlightMap.lua)
     swingTimer = true,           -- Forever: swing timer below the main bar
     threatBar = "group", -- threat bar: "group" (in group or with pet), "always", "hidden"
     barVariant = "center",       -- bar arrangement: "center" (centered 2x6) or "stacked" (3 x 12 at the bottom)
@@ -880,7 +884,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:883", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:875", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1025,7 +1029,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1028", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1020", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1125,7 +1129,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1128", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1120", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1158,8 +1162,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1161", function()
-    ns.After("Timer Core.lua:1162", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1153", function()
+    ns.After("Timer Core.lua:1154", 5, function()
         CheckModuleVersions()
     end)
 end)

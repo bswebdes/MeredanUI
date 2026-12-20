@@ -10,8 +10,13 @@
 -- Spell names come from a list built out of combat (restricted code can't look names up); a spell
 -- missing from it simply keeps the normal button behaviour. Crowd control and utility spells (Sap,
 -- Polymorph, Hunter's Mark ...), stances/forms and the auto attack toggles themselves are never redirected.
--- Hunters: autoRangedCombat makes /startattack switch between melee and Auto Shot (Blizzard's own
--- gamepad bar relies on the same CVar).
+-- Hunter shots (RANGED) are never redirected (#195): a failed shot let /startattack switch melee on
+-- at range, which stops Auto Shot, and "/cast !Auto Shot" restarts its aiming on every press (logged:
+-- spamming a shot on cooldown sent Auto Shot 7 times in 1.3 s without a single shot). Restricted code
+-- can't tell whether Auto Shot already runs, so the hunter starts it once and shots leave it alone.
+-- Melee abilities (Raptor Strike, Wing Clip ...) still start melee.
+-- Lists from the spell attributes of the Forever build (research/autoattack-flags: RANGED_SLOT =
+-- ranged shots; traps, no-threat spells and breakable crowd control = never).
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 
@@ -30,6 +35,17 @@ local NEVER = {
     9484, 605, 453, 2096,           -- Shackle Undead, Mind Control, Mind Soothe, Mind Vision
     2878, 20066,                    -- Turn Undead, Repentance
     5246,                           -- Intimidating Shout
+    2480, 7919, 7918, 2764,         -- Shoot Bow/Crossbow/Gun, Throw: toggles
+    781, 1543, 1221404,             -- Disengage (stops attack), Flare, Enchanted Flare (no threat)
+    1499, 13809, 13795, 13813,      -- Freezing, Frost, Immolation, Explosive Trap (would pull)
+    28270, 8122, 5484, 1277331, 1277455, -- Polymorph: Cow, Psychic Scream, Howl of Terror, Chastise, Confounding Flash
+}
+
+-- Hunter shots (rank 1 IDs): never redirected, Auto Shot keeps running (see the header)
+local RANGED = {
+    19434, 3044, 3674, 5116, 14274, -- Aimed, Arcane, Black Arrow, Concussive, Distracting Shot
+    2643, 3043, 1978, 1310687,      -- Multi-Shot, Scorpid Sting, Serpent Sting, Sniper Shot
+    19801, 3034,                    -- Tranquilizing Shot, Viper Sting
 }
 
 local controller
@@ -47,8 +63,11 @@ local PRE = [[
     local name = string.match(owner:GetAttribute("spells") or "", ";" .. id .. "=([^;]+);")
     if not name or not PlayerCanAttack("target") then return end
     local cast = owner:GetAttribute("mouseover") and "/cast [@mouseover,harm,nodead][] " or "/cast "
+    -- hunter shots: normal button, see the header
+    if string.match(owner:GetAttribute("ranged") or "", ";" .. id .. ";") then return end
+    local text = "/startattack [@target,harm,nodead,nostealth]\n"
     self:SetAttribute("*type-muiattack", "macro")
-    self:SetAttribute("*macrotext-muiattack", "/startattack [@target,harm,nodead,nostealth]\n" .. cast .. name)
+    self:SetAttribute("*macrotext-muiattack", text .. cast .. name)
     return "muiattack"
 ]]
 
@@ -90,7 +109,12 @@ local function BuildList()
     if InCombatLockdown() then return ns.AfterCombat(BuildList) end
     if not controller then return end
     local excluded = ExcludedNames()
-    local parts, seen = { ";" }, {}
+    local rangedNames = {}
+    for _, id in ipairs(RANGED) do
+        local name = C_Spell.GetSpellName(id)
+        if name then rangedNames[name] = true end
+    end
+    local parts, ranged, seen = { ";" }, { ";" }, {}
     for slot = 1, MAX_SLOT do
         if C_ActionBar.HasAction(slot) then
             local kind, id = GetActionInfo(slot)
@@ -99,12 +123,16 @@ local function BuildList()
                 local name = C_Spell.GetSpellName(id)
                 if name and not excluded[name] and C_Spell.IsSpellHarmful(id) then
                     local cast = CastName(id)
-                    if cast then parts[#parts + 1] = id .. "=" .. cast .. ";" end
+                    if cast then
+                        parts[#parts + 1] = id .. "=" .. cast .. ";"
+                        if rangedNames[name] then ranged[#ranged + 1] = id .. ";" end
+                    end
                 end
             end
         end
     end
     controller:SetAttribute("spells", table.concat(parts))
+    controller:SetAttribute("ranged", table.concat(ranged))
 end
 
 local function WrapButtons()
@@ -137,22 +165,22 @@ local pending
 local function BuildSoon()
     if pending then return end
     pending = true
-    ns.After("Timer AutoAttack.lua:140", 0.5, function()
+    ns.After("Timer AutoAttack.lua:168", 0.5, function()
         pending = false
         if Enabled() then BuildList() end
     end)
 end
 
-ns:On("PLAYER_LOGIN", "AutoAttack.lua:146", function()
+ns:On("PLAYER_LOGIN", "AutoAttack.lua:174", function()
     controller = CreateFrame("Frame", "MeredanUIAttackController", UIParent, "SecureHandlerBaseTemplate")
     -- after the bars are built (ActionBars.lua, also PLAYER_LOGIN)
-    ns.After("Timer AutoAttack.lua:149", 0, ns.ApplyAttackWithAbilities)
+    ns.After("Timer AutoAttack.lua:177", 0, ns.ApplyAttackWithAbilities)
     -- mouseover casting switched: the macro follows it
-    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:151", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
+    if ns.ApplyMouseoverCast then ns.Hook("Hook AutoAttack.lua:179", ns, "ApplyMouseoverCast", ns.ApplyAttackWithAbilities) end
 end)
-ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:153", BuildSoon)
-ns:On("SPELLS_CHANGED", "AutoAttack.lua:154", BuildSoon)
-ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:155", BuildSoon)
-ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:156", BuildSoon)
-ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:157", BuildSoon)
-ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:158", BuildSoon)
+ns:On("ACTIONBAR_SLOT_CHANGED", "AutoAttack.lua:181", BuildSoon)
+ns:On("SPELLS_CHANGED", "AutoAttack.lua:182", BuildSoon)
+ns:On("LEARNED_SPELL_IN_SKILL_LINE", "AutoAttack.lua:183", BuildSoon)
+ns:On("PLAYER_ENTERING_WORLD", "AutoAttack.lua:184", BuildSoon)
+ns:On("SPELL_TEXT_UPDATE", "AutoAttack.lua:185", BuildSoon)
+ns:On("UPDATE_SHAPESHIFT_FORMS", "AutoAttack.lua:186", BuildSoon)

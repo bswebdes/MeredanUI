@@ -19,6 +19,9 @@ local SKILL_OF_SUBCLASS = {
     [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228,
 }
 
+-- fallback skill lines: Forever lists fist weapons under Unarmed (no own "Fist Weapons" line)
+local FALLBACK_SKILL = { [473] = 162 }
+
 local reminded = {} -- skillID -> true (this session)
 
 local function Enabled() return ns.db.weaponSkillReminder ~= false and ns.IS_FOREVER end
@@ -36,7 +39,7 @@ local function CheckSlot(slot)
     local _, _, _, _, icon, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
     local skillID = classID == Enum.ItemClass.Weapon and SKILL_OF_SUBCLASS[subclassID]
     if not skillID or reminded[skillID] then return end
-    local info = SkillLine(skillID)
+    local info = SkillLine(skillID) or (FALLBACK_SKILL[skillID] and SkillLine(FALLBACK_SKILL[skillID]))
     local title, text
     if not info then
         title = C_Item.GetItemSubClassInfo(classID, subclassID) or ""
@@ -56,11 +59,11 @@ local function CheckAll()
     for slot in pairs(SLOTS) do CheckSlot(slot) end
 end
 
-ns:On("PLAYER_LOGIN", "WeaponSkillReminder.lua:59", function()
+ns:On("PLAYER_LOGIN", "WeaponSkillReminder.lua:62", function()
     if not ns.IS_FOREVER then return end
-    ns.After("Timer WeaponSkillReminder.lua:61", 6, CheckAll) -- after login, once toasts are ready
-    ns:On("PLAYER_EQUIPMENT_CHANGED", "WeaponSkillReminder.lua:62", function(_, slot)
-        if SLOTS[slot] then ns.After("Timer WeaponSkillReminder.lua:63", 0.5, CheckAll) end
+    ns.After("Timer WeaponSkillReminder.lua:64", 6, CheckAll) -- after login, once toasts are ready
+    ns:On("PLAYER_EQUIPMENT_CHANGED", "WeaponSkillReminder.lua:65", function(_, slot)
+        if SLOTS[slot] then ns.After("Timer WeaponSkillReminder.lua:66", 0.5, CheckAll) end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "WeaponSkillReminder.lua:65", CheckAll) -- weapon swapped in combat
+    ns:On("PLAYER_REGEN_ENABLED", "WeaponSkillReminder.lua:68", CheckAll) -- weapon swapped in combat
 end)

@@ -172,7 +172,7 @@ local function StackAnchor()
     local minimap = _G["MeredanUIMinimap"]
     -- clear of the minimap's window frame, top aligned with its outer edge
     if minimap then return minimap, "TOPLEFT", -(ns.Snap(GAP) + ns.MinimapFrameReach()), ns.MinimapFrameReach() end
-    return UIParent, "TOPRIGHT", -ns.Snap(ns.SCREEN_MARGIN), -ns.Snap(ns.SCREEN_MARGIN)
+    return UIParent, "TOPRIGHT", -ns.Snap(ns.SCREEN_MARGIN), -ns.TopMargin()
 end
 
 -- Stack rows; returns the next free offset (for private auras without the boss module)

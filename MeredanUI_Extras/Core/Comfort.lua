@@ -106,3 +106,60 @@ ns:On("CINEMATIC_START", "Comfort.lua:98", function(_, canBeCancelled)
     end
     seen[key] = true
 end)
+
+-- Carrot on a Stick (#197, Forever, Comfort): equipped in a trinket slot when mounting, the trinket
+-- that was there goes back on when dismounting. Gear can't change in combat (knocked off the
+-- mount): then right after combat. The swapped trinket is kept per character (reload while riding).
+local CARROT = 11122
+local CARROT_SLOT = 14 -- second trinket slot, the first keeps its trinket
+
+local function CarrotSlot()
+    for _, slot in ipairs({ 13, 14 }) do
+        if GetInventoryItemID("player", slot) == CARROT then return slot end
+    end
+end
+
+local carrotQueued
+local function UpdateCarrot()
+    if not (ns.IS_FOREVER and On("carrotOnMount") and ns.char) then return end
+    if InCombatLockdown() then
+        if not carrotQueued then
+            carrotQueued = true
+            ns.AfterCombat(function() carrotQueued = false; UpdateCarrot() end)
+        end
+        return
+    end
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return end
+    -- gear can't change while casting: a Hearthstone used on the mount dismounts and casts at
+    -- once (BUG-011) - wait until the cast is over (UNIT_SPELLCAST_STOP below)
+    local cast, channel = UnitCastingInfo("player"), UnitChannelInfo("player")
+    if issecretvalue(cast) or issecretvalue(channel) or cast or channel then return end
+    if IsMounted() then
+        if CarrotSlot() or C_Item.GetItemCount(CARROT) == 0 then return end
+        ns.char.carrotSwap = { slot = CARROT_SLOT, link = GetInventoryItemLink("player", CARROT_SLOT) }
+        C_Item.EquipItemByName(CARROT, CARROT_SLOT)
+        return
+    end
+    local swap = ns.char.carrotSwap
+    if not swap then return end
+    -- the carrot is no longer in its slot: swapped back, or moved by hand - done either way.
+    -- The swap is only forgotten here, so a swap the game refused is tried again later.
+    if CarrotSlot() ~= swap.slot or not swap.link or C_Item.GetItemCount(swap.link) == 0 then
+        ns.char.carrotSwap = nil
+        return
+    end
+    C_Item.EquipItemByName(swap.link, swap.slot)
+end
+-- Dismounting waits a moment: the Hearthstone's cast starts right after the dismount
+ns:On("PLAYER_MOUNT_DISPLAY_CHANGED", "Comfort.lua:Carrot", function()
+    if IsMounted() then UpdateCarrot() else ns.After("Timer Comfort.lua:Carrot", 0.3, UpdateCarrot) end
+end)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Comfort.lua:CarrotGear", function()
+    if ns.char and ns.char.carrotSwap and not IsMounted() then UpdateCarrot() end
+end)
+for _, event in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
+    ns:On(event, "Comfort.lua:CarrotCast", function(_, unit)
+        if unit == "player" and ns.char and (ns.char.carrotSwap or IsMounted()) then UpdateCarrot() end
+    end)
+end
+ns:On("PLAYER_ENTERING_WORLD", "Comfort.lua:CarrotLogin", UpdateCarrot)

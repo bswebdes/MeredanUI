@@ -193,6 +193,8 @@ end
 local L = ns.L
 BINDING_HEADER_MEREDANUI = "MeredanUI" -- unused since the bindings have their own category
 BINDING_NAME_MEREDANUI_RPMODE = L["Toggle RP mode"] -- Chat/RPMode.lua
+BINDING_NAME_MEREDANUI_WHISPER_NEXT = L["Next whisper"] -- Chat/Whispers.lua
+BINDING_NAME_MEREDANUI_WHISPER_PREV = L["Previous whisper"] -- Chat/Whispers.lua
 _G["BINDING_NAME_CLICK MeredanUIQuestItem1:LeftButton"] = L["Use quest item"] -- Quests/Tracker.lua
 _G["BINDING_NAME_CLICK MeredanUIFishingKey:LeftButton"] = L["Fishing: cast / reel in"] -- Loot/Fishing.lua
 _G["BINDING_NAME_CLICK MeredanUIBuffButton:LeftButton"] = L["Buff nearby player"] -- UnitFrames/BuffHelper.lua
@@ -338,14 +340,14 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:341", function()
+ns:On("PLAYER_LOGIN", "Shared.lua:310", function()
     role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:345", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:314", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:349", function() role, spec = nil, nil end)
+        pcall(ns.On, ns, event, "Shared.lua:318", function() role, spec = nil, nil end)
     end
 end)

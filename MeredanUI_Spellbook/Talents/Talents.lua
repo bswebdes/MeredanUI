@@ -1069,6 +1069,62 @@ local function TalentsLocked()
     return true
 end
 
+-- Dialogs for own builds (save, delete, rename) -------------------------------------------------
+local function DialogBox(popup)
+    return popup.GetEditBox and popup:GetEditBox() or popup.editBox or popup.EditBox
+end
+StaticPopupDialogs["MEREDANUI_SAVE_TALENTS"] = {
+    text = L["Name for your talent build:"],
+    button1 = SAVE or "Save", button2 = CANCEL,
+    hasEditBox = true, maxLetters = 32,
+    OnAccept = function(self) SaveOwnBuild(DialogBox(self):GetText()) end,
+    EditBoxOnEnterPressed = function(editBox)
+        SaveOwnBuild(editBox:GetText())
+        StaticPopup_Hide("MEREDANUI_SAVE_TALENTS")
+    end,
+    EditBoxOnEscapePressed = function() StaticPopup_Hide("MEREDANUI_SAVE_TALENTS") end,
+    timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+StaticPopupDialogs["MEREDANUI_DELETE_TALENTS"] = {
+    text = L["Delete talent build \"%s\"?"],
+    button1 = YES, button2 = NO,
+    OnAccept = function(_, build)
+        if not build then return end
+        local own = OwnBuilds()
+        for i = #own, 1, -1 do
+            if own[i] == build then table.remove(own, i) end
+        end
+        if ns.char.talentBuild == BuildKey(build) then ns.char.talentBuild = nil end
+        Refresh()
+    end,
+    showAlert = 1, timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+local function RenameOwnBuild(build, name)
+    name = strtrim(name or "")
+    if name == "" or not build then return end
+    local wasSelected = ns.char.talentBuild == BuildKey(build)
+    build.name = name
+    if wasSelected then ns.char.talentBuild = BuildKey(build) end
+    Refresh()
+end
+StaticPopupDialogs["MEREDANUI_RENAME_TALENTS"] = {
+    text = L["New name for \"%s\":"],
+    button1 = ACCEPT, button2 = CANCEL,
+    hasEditBox = true, maxLetters = 32,
+    OnShow = function(self, build)
+        local box = DialogBox(self)
+        box:SetText(build and build.name or "")
+        box:HighlightText()
+    end,
+    OnAccept = function(self, build) RenameOwnBuild(build, DialogBox(self):GetText()) end,
+    EditBoxOnEnterPressed = function(editBox, build)
+        RenameOwnBuild(build, editBox:GetText())
+        StaticPopup_Hide("MEREDANUI_RENAME_TALENTS")
+    end,
+    EditBoxOnEscapePressed = function() StaticPopup_Hide("MEREDANUI_RENAME_TALENTS") end,
+    timeout = 0, hideOnEscape = 1, whileDead = 1,
+}
+
 local function Toggle()
     if not window then CreateWindow() end
     if not window:IsShown() and TalentsLocked() then return end
@@ -1085,13 +1141,13 @@ ns.AddCommand("legacy", L["Legacy window (preview, even while locked)"], functio
     if LegacySystemFrame then ShowUIPanel(LegacySystemFrame) end
 end, true)
 
-ns:On("PLAYER_LOGIN", "Talents.lua:1088", function()
+ns:On("PLAYER_LOGIN", "Talents.lua:1144", function()
     ns.root.talentLog = nil
     if not Enabled() then return end
     -- N and the talent button open this window directly. Blizzard's frame stays closed: closing it
     -- via HideUIPanel taints the UI panel manager (Settings then raise ADDON_ACTION_FORBIDDEN).
     local toggle = CreateFrame("Button", "MeredanUITalentsToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1094", function() Toggle() end)
+    ns.SetScript(toggle, "OnClick", "OnClick Talents.lua:1150", function() Toggle() end)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -1100,21 +1156,21 @@ ns:On("PLAYER_LOGIN", "Talents.lua:1088", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Talents.lua:1103", BindKeys)
+    ns:On("UPDATE_BINDINGS", "Talents.lua:1159", BindKeys)
     if TalentMicroButton then
         -- only the click is replaced; tooltip and look stay Blizzard's
-        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1106", function() Toggle() end)
+        ns.SetScript(TalentMicroButton, "OnClick", "OnClick Talents.lua:1162", function() Toggle() end)
     end
     for _, event in ipairs({ "TRAIT_NODE_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_LIST_UPDATED",
         "ACTIVE_COMBAT_CONFIG_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
-        ns:On(event, "Talents.lua:1111", function() if window and window:IsShown() then Refresh() end end)
+        ns:On(event, "Talents.lua:1167", function() if window and window:IsShown() then Refresh() end end)
     end
-    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1113", function()
+    ns:On("TRAIT_CONFIG_UPDATED", "Talents.lua:1169", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)
-    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1117", function()
+    ns:On("CONFIG_COMMIT_FAILED", "Talents.lua:1173", function()
         committing = nil
         if window and window:IsShown() then Refresh() end
     end)

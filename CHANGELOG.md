@@ -1,5 +1,79 @@
 # MeredanUI Changelog
 
+## v0.9.20 (Hotfix)
+- Fixed: saving, renaming and deleting your own talent builds in the talent advisor threw an error
+- Character window: right-click an equipped item with a use effect (like an on-use trinket) to use it, out of combat
+- Character window: equipped items show their cooldown
+- Settings: Screen margin steps are now Small / Standard / Large, like Size
+- Fixed: an error for every minimap marker of Pretty Wide Quest Log with Questie
+
+## v0.9.19 (Hotfix)
+- Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared
+
+## v0.9.18 (Hotfix)
+- Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it
+- Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left
+- Fixed: "Copy report" in the developer tools showed an empty window
+- Fixed: "Show as bar" in the reputation list could block the action bar layout in combat
+
+## v0.9.17
+- Bags: arrange the categories yourself. The four arrows in the bag header (or a right-click on a category name) let you drag them into your own order, a right-click locks one in place. Settings > Bags > Arrange button
+- Info bar: new Volume field. Mouse wheel makes it louder or quieter, a click mutes all sound. Settings > Minimap & info bar
+- Whisper manager: R (Reply) and Shift-R (Re-Whisper) open the whisper window on the right conversation, with the cursor in the input
+- Whisper manager: new keybinds Next whisper and Previous whisper switch between conversations. Options > Keybindings > MeredanUI
+- Quest log: Shift-click a quest to track or untrack it, while typing it still links the quest
+- Quest log: at the limit of 25 tracked quests a click says so, empty boxes turn gray and Track all shows the count
+- Fixed: Track all could never be switched off with more quests than the tracking limit
+- Fixed: with "Only in the whisper window" R and Tab in the normal chat did not work
+- Fixed: the chat window could stay a bit too high after being moved twice in a row
+- Fixed: Carrot on a Stick did not swap your trinket back after using the Hearthstone while mounted
+- Fixed: the friends list showed "Lvl 0" when Battle.net sends no level
+
+## v0.9.16
+- Quests: the quest tracker can sit on the left, right below the damage meter, with the quest items to the right of it. Settings > Quests > Position
+- Quests: on the left the tracker moves up when the damage meter is off, and toasts stay next to it
+- Info bar: can sit at the top of the screen. Settings > Minimap & info bar > Position
+- Info bar: never gets wider than the screen, long fields of other addons get shortened and show the full text in the tooltip
+- Info bar: click the spec field to switch your spec (dual spec in Forever, spec menu in Retail)
+- Damage meter: option to hide it while you play solo, it shows up again as soon as you join a group
+- Settings: NEW shows again on pages that got new settings since you last opened them
+- Changelog: hotfix versions are marked as such
+- Fixed: fields from other addons showed up twice in the info bar
+- Fixed: reagent names in the professions window stayed empty until you clicked the recipe again
+
+## v0.9.15
+- Auction house: results show upgrades for your character. An arrow with the gain in percent, blue when it becomes an upgrade at a higher level, or "Empty slot"
+- Auction house: sort the results by clicking the column headers (name, level, price or upgrade)
+- Auction house: the result tooltip shows the real stats of "of the Bear", "of the Whale" and other random-stat items, like Blizzard's
+- Auction house: level range next to the search, a level range alone also starts a search
+- Auction house: a small X at the filter button shows that a filter is on and resets it
+- Auction house: lists load more auctions while you scroll, the "Load more" button is gone
+- Auction house: the tooltip of your own auction shows the highest bidder or the buyer
+- Auction house: posting several single auctions at once shows the progress on the button, a click stops the rest
+- Auction house: the buyout has to be above the bid, the price turns red otherwise
+- Auction house: when the game's option to fill in a price is off, mUI leaves the price empty too
+- Auction house: Tab and Shift-Tab move between the search fields and the fields of the sell form
+- Mail: attaching an item puts its name in an empty subject, "+2" for more items. A subject you typed stays
+- Auto roll: recipes you can learn get their own choice (Need, Greed or Leave to me). Settings > Loot > Rolls
+- Carrot on a Stick: put on while you ride, your trinket goes back when you get off. Settings > Bags > Riding
+- Flight map: a question mark shows where you turn in finished quests. Settings > Minimap & info bar
+- Attack with abilities: traps, Disengage, Flare, fear and other crowd control never start an attack. Hunter shots leave Auto Shot alone, so pressing a shot on cooldown no longer stops it
+- Minimap: Blizzard's AddOns menu is hidden while mUI's addon bar is on, the bar already shows all of its addons
+- Settings: new settings carry a NEW label until you have opened their page
+- Plugin API 4: the rest of mUI's window parts in API.UI (Title, EditBox, ArrowButton, LabelCheck, OpenList, CloseList, ScrollArea, Card, CardTint, CardTintState, ShowHelp, HideHelp) and the field and hover colours
+
+## v0.9.14
+- Plugin API 3 for plugin authors: mUI's style helpers (pixel-exact sizes, borders, icons, frame colours), safe hooks and timers, own parts on bag, bank and guild bank slots, filters and an own bar in the merchant window, access to unit frames, action buttons and the chat position, more nameplate widget info and a toast event. Type definitions for code editors, the guide and the example plugin are updated
+- Developer tools: errors inside plugins go to the error log with the plugin's name, and the copied report lists the installed plugins
+- Healer layout: the group frames sit above the cast bar, everything tied to them moves up with them
+- DBM and BigWigs: the bars above the player frame follow it when the layout moves it, also when they load later
+- Settings window: it closes when combat starts and opens again on the same page afterwards. Opened in combat, it shows once combat ends
+- Quest tracker: the scrollbar only shows while the mouse is over the tracker
+- Menus: check boxes are pixel-sharp and keep their left edge in scrolling menus
+- Setup: the last button says Done
+- Settings: the option for NPC speech pop-ups is gone, WoW Forever has none
+- Fixed: a real cast during the preview (/mui t) showed Blizzard's cast bar
+
 ## v0.9.13
 - Healer layout: every group and raid frame has fixed spots for your spells. Your HoTs sit bottom right, each in its own spot, so nothing slides around when one runs out. The spell you keep on one person sits top right (Power Word: Shield, Abolish Poison, Light's Vigil), with Weakened Soul or Forbearance in grey underneath. Debuffs you can remove sit bottom left, at the same size as the HoTs
 - Healer layout, per class: Priest Renew, Prayer of Mending and Contingency Plan. Druid Rejuvenation, Regrowth and Wild Growth. Shaman Riptide. Paladin Blessing of Freedom, Protection and Sacrifice

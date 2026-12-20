@@ -98,8 +98,9 @@ local function Refresh(view)
               onClick = function() C_Reputation.SetFactionActive(index, not active) end },
             { label = L["Show as bar"], checked = watched,
               onClick = function()
+                  -- Blizzard updates its bars on UPDATE_FACTION itself; calling its manager from here
+                  -- tainted it, and the action bar layout it triggers was blocked in combat (BUG-016)
                   C_Reputation.SetWatchedFactionByIndex(watched and 0 or index)
-                  if StatusTrackingBarManager and StatusTrackingBarManager.UpdateBarsShown then StatusTrackingBarManager:UpdateBarsShown() end
               end },
         },
     })

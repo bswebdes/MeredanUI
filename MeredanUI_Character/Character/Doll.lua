@@ -7,7 +7,8 @@
 --     [Main] Name   [Off] Name   [Ranged] Name   [Ammo]
 --
 -- Slots: left click/drag = pick up/equip (PickupInventoryItem), shift/ctrl click = link/dress up.
--- No right click "use": UseInventoryItem is protected for addons.
+-- Right click "use" (on-use trinkets etc.): UseInventoryItem is protected, so a secure overlay
+-- does it out of combat (see "Using gear" below).
 -- In the sets view each slot has an arrow opening matching bag items to swap in.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -50,6 +51,14 @@ end
 
 local Flyout -- defined below
 
+local function SlotClick(self, mouse)
+    -- A spell awaiting an item target (lure, oil, enchant) is handled by the secure overlay
+    if SpellIsTargeting() then return end
+    local link = GetInventoryItemLink("player", self.slot)
+    if link and HandleModifiedItemClick(link) then return end
+    if mouse == "LeftButton" then PickupInventoryItem(self.slot) end
+end
+
 local function CreateSlot(parent, slotName, side)
     local slot, texture = C_PaperDollInfo.GetInventorySlotInfo(slotName)
     local button = CreateFrame("Button", nil, parent)
@@ -61,6 +70,9 @@ local function CreateSlot(parent, slotName, side)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.border = ns.AddItemFrame(button)
     ns.InsetItemIcon(button, button.icon)
+    -- cooldown swipe for on-use items, as on Blizzard's slots
+    button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.cooldown:SetAllPoints(button.icon)
     button.count = ns.CreateText(button, 12, "RIGHT", "OUTLINE")
     button.count:SetPoint("BOTTOMRIGHT", -2, 2)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
@@ -68,17 +80,11 @@ local function CreateSlot(parent, slotName, side)
     hover:SetColorTexture(1, 1, 1, 0.12)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:RegisterForDrag("LeftButton")
-    ns.SetScript(button, "OnClick", "OnClick Doll.lua:71", function(self, mouse)
-        -- A spell awaiting an item target (lure, oil, enchant) is handled by the secure overlay
-        if SpellIsTargeting() then return end
-        local link = GetInventoryItemLink("player", self.slot)
-        if link and HandleModifiedItemClick(link) then return end
-        if mouse == "LeftButton" then PickupInventoryItem(self.slot) end
-    end)
-    ns.SetScript(button, "OnDragStart", "OnDragStart Doll.lua:78", function(self) PickupInventoryItem(self.slot) end)
-    ns.SetScript(button, "OnReceiveDrag", "OnReceiveDrag Doll.lua:79", function(self) PickupInventoryItem(self.slot) end)
-    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:80", SlotTooltip)
-    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:81", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnClick", "OnClick Doll.lua:83", SlotClick)
+    ns.SetScript(button, "OnDragStart", "OnDragStart Doll.lua:84", function(self) PickupInventoryItem(self.slot) end)
+    ns.SetScript(button, "OnReceiveDrag", "OnReceiveDrag Doll.lua:85", function(self) PickupInventoryItem(self.slot) end)
+    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:86", SlotTooltip)
+    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:87", function() GameTooltip:Hide() end)
     -- Swap button for the sets view (not for ammo): a thin strip along the full slot height
     -- (bottom row: width) so it is easy to hit
     if slotName ~= "AMMOSLOT" then
@@ -99,19 +105,19 @@ local function CreateSlot(parent, slotName, side)
             arrow:SetPoint("BOTTOM", button, "TOP", 0, 2)
             icon:SetRotation(math.pi)
         end
-        ns.SetScript(arrow, "OnEnter", "OnEnter Doll.lua:102", function(self)
+        ns.SetScript(arrow, "OnEnter", "OnEnter Doll.lua:108", function(self)
             self.muiBevel("hover")
             icon:SetVertexColor(1, 1, 1)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L["Swap item"], 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.SetScript(arrow, "OnLeave", "OnLeave Doll.lua:109", function(self)
+        ns.SetScript(arrow, "OnLeave", "OnLeave Doll.lua:115", function(self)
             self.muiBevel("normal")
             icon:SetVertexColor(unpack(UI.ACCENT))
             GameTooltip:Hide()
         end)
-        ns.SetScript(arrow, "OnClick", "OnClick Doll.lua:114", function() Flyout(button) end)
+        ns.SetScript(arrow, "OnClick", "OnClick Doll.lua:120", function() Flyout(button) end)
         arrow:Hide()
         button.arrow = arrow
     end
@@ -119,7 +125,17 @@ local function CreateSlot(parent, slotName, side)
     return button
 end
 
+local function UpdateCooldown(button)
+    if not button.cooldown then return end
+    if GetInventoryItemTexture("player", button.slot) then
+        CooldownFrame_Set(button.cooldown, GetInventoryItemCooldown("player", button.slot))
+    else
+        CooldownFrame_Clear(button.cooldown)
+    end
+end
+
 local function UpdateSlot(button)
+    UpdateCooldown(button)
     local slot = button.slot
     local texture = GetInventoryItemTexture("player", slot)
     local quality = GetInventoryItemQuality("player", slot)
@@ -169,8 +185,8 @@ local function TargetButton(button)
     local glow = overlay:CreateTexture(nil, "OVERLAY")
     glow:SetAllPoints()
     glow:SetColorTexture(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.18)
-    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:172", function() SlotTooltip(button) end)
-    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:173", function() GameTooltip:Hide() end)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:188", function() SlotTooltip(button) end)
+    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:189", function() GameTooltip:Hide() end)
     overlay:Hide()
     targets[button] = overlay
     return overlay
@@ -200,6 +216,74 @@ local function UpdateTargets()
     end
 end
 
+-- Using gear (on-use trinkets, engineering items) ------------------------------------------------
+-- Same idea as the targeting overlays: a secure button over each slot whose item has a use effect,
+-- right click = /use <slot>. Left click, drag and tooltip are passed on to the slot. Out of combat
+-- only (parented to UIParent, hidden when combat starts).
+local users = {}
+
+local function UseButton(button)
+    local overlay = users[button]
+    if overlay then return overlay end
+    overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    overlay:RegisterForClicks("AnyUp", "AnyDown") -- addon secure buttons fire on key down
+    overlay:RegisterForDrag("LeftButton")
+    overlay:SetAttribute("type2", "item")
+    overlay:SetAttribute("item2", tostring(button.slot))
+    -- modified right clicks link/dress up instead of using
+    for _, mod in ipairs({ "shift-", "ctrl-", "alt-" }) do overlay:SetAttribute(mod .. "type2", "none") end
+    local hover = overlay:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.12)
+    ns.SetScript(overlay, "PreClick", "PreClick Doll.lua:use", function(_, mouse, down)
+        -- down and up both arrive: pass on only the release, like a normal button
+        if down then return end
+        if mouse == "LeftButton" or IsModifiedClick() then SlotClick(button, mouse) end
+    end)
+    ns.SetScript(overlay, "OnDragStart", "OnDragStart Doll.lua:use", function() PickupInventoryItem(button.slot) end)
+    ns.SetScript(overlay, "OnReceiveDrag", "OnReceiveDrag Doll.lua:use", function() PickupInventoryItem(button.slot) end)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Doll.lua:use", function() SlotTooltip(button) end)
+    ns.SetScript(overlay, "OnLeave", "OnLeave Doll.lua:use", function() GameTooltip:Hide() end)
+    overlay:Hide()
+    users[button] = overlay
+    return overlay
+end
+
+local function HideUsers()
+    if InCombatLockdown() then return end
+    for _, overlay in pairs(users) do overlay:Hide() end
+end
+
+local function HasUse(slot)
+    local link = GetInventoryItemLink("player", slot)
+    return link and C_Item.GetItemSpell and C_Item.GetItemSpell(link) ~= nil
+end
+
+-- The overlay sits in DIALOG like mUI's other secure overlays (on the window's own strata the slot
+-- still won the click, DevLog 2026-12-18). So it only shows while the slot itself is the top frame
+-- under the mouse (and stays while the mouse is on it): never pokes through windows above.
+local function UpdateUsers()
+    if InCombatLockdown() then return end
+    if not (view and view:IsVisible() and sub ~= "pet") or SpellIsTargeting() then return HideUsers() end
+    local scale = UIParent:GetEffectiveScale()
+    local focus = GetMouseFoci and GetMouseFoci()[1] or GetMouseFocus and GetMouseFocus()
+    for _, button in ipairs(slots) do
+        local overlay = users[button]
+        local hovered = focus == button or (overlay and overlay:IsShown() and overlay:IsMouseOver())
+        if hovered and button:IsVisible() and button:GetLeft() and HasUse(button.slot) then
+            overlay = UseButton(button)
+            local s = button:GetEffectiveScale() / scale
+            overlay:SetFrameStrata("DIALOG")
+            overlay:ClearAllPoints()
+            overlay:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", button:GetLeft() * s, button:GetTop() * s)
+            overlay:SetSize(button:GetWidth() * s, button:GetHeight() * s)
+            overlay:Show()
+        elseif overlay then
+            overlay:Hide()
+        end
+    end
+end
+
 -- Swap flyout (sets view): matching items from the bags ------------------------------------------
 
 local flyout
@@ -212,7 +296,7 @@ local function CreateFlyout()
     ns.RuneFrame(flyout, { small = true })
     flyout.buttons = {}
     flyout:EnableMouse(true)
-    ns.SetOnUpdate(flyout, "OnUpdate Doll.lua:215", function(self)
+    ns.SetOnUpdate(flyout, "OnUpdate Doll.lua:299", function(self)
         if not self:IsMouseOver(8, -8, -8, 8) and not (self.owner and self.owner:IsMouseOver())
             and not (self.owner and self.owner.arrow and self.owner.arrow:IsMouseOver()) then
             self:Hide()
@@ -248,13 +332,13 @@ local function FlyoutButton(i)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.15)
-    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:251", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:335", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.setTooltip then self.setTooltip() else GameTooltip:SetText(self.label or "", 1, 1, 1) end
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:256", function() GameTooltip:Hide() end)
-    ns.SetScript(button, "OnClick", "OnClick Doll.lua:257", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:340", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnClick", "OnClick Doll.lua:341", function(self)
         if InCombatLockdown() and not (INVSLOTS_EQUIPABLE_IN_COMBAT and INVSLOTS_EQUIPABLE_IN_COMBAT[flyout.owner.slot]) then
             UIErrorsFrame:AddMessage(ERR_CLIENT_LOCKED_OUT, 1, 0.1, 0.1)
             return
@@ -342,20 +426,20 @@ local function CreateModel(parent)
     model.zoom = 1
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
-    ns.SetScript(model, "OnMouseDown", "OnMouseDown Doll.lua:345", function(self) self.dragX = GetCursorPosition() end)
-    ns.SetScript(model, "OnMouseUp", "OnMouseUp Doll.lua:346", function(self) self.dragX = nil end)
-    ns.SetOnUpdate(model, "OnUpdate Doll.lua:347", function(self)
+    ns.SetScript(model, "OnMouseDown", "OnMouseDown Doll.lua:429", function(self) self.dragX = GetCursorPosition() end)
+    ns.SetScript(model, "OnMouseUp", "OnMouseUp Doll.lua:430", function(self) self.dragX = nil end)
+    ns.SetOnUpdate(model, "OnUpdate Doll.lua:431", function(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self:SetFacing(self:GetFacing() + (x - self.dragX) * 0.012)
         self.dragX = x
     end)
-    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Doll.lua:353", function(self, delta)
+    ns.SetScript(model, "OnMouseWheel", "OnMouseWheel Doll.lua:437", function(self, delta)
         self.zoom = math.min(math.max(self.zoom - delta * 0.1, 0.5), 1.4)
         self:SetCamDistanceScale(self.zoom)
     end)
     -- Dropping an item on the model equips it
-    ns.SetScript(model, "OnReceiveDrag", "OnReceiveDrag Doll.lua:358", function()
+    ns.SetScript(model, "OnReceiveDrag", "OnReceiveDrag Doll.lua:442", function()
         if C_PaperDollInfo.CanAutoEquipCursorItem() then AutoEquipCursorItem() end
     end)
     return model
@@ -389,16 +473,16 @@ local function CreateStats(parent)
         chip.color:SetPoint("LEFT", 7, 0)
         chip.text = UI.Text(chip, 12, "LEFT")
         chip.text:SetPoint("LEFT", chip.color, "RIGHT", 6, 0)
-        ns.SetScript(chip, "OnEnter", "OnEnter Doll.lua:392", function(self)
+        ns.SetScript(chip, "OnEnter", "OnEnter Doll.lua:476", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.name or "", 1, 1, 1)
             if self.tip then GameTooltip:AddLine(self.tip, 0.8, 0.8, 0.8, true) end
             GameTooltip:Show()
         end)
-        ns.SetScript(chip, "OnLeave", "OnLeave Doll.lua:398", function() GameTooltip:Hide() end)
+        ns.SetScript(chip, "OnLeave", "OnLeave Doll.lua:482", function() GameTooltip:Hide() end)
         frame.resist[i] = chip
     end
-    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged Doll.lua:401", function(self, width)
+    ns.SetScript(frame, "OnSizeChanged", "OnSizeChanged Doll.lua:485", function(self, width)
         local w = (width - 4 * 6) / 5
         for i, chip in ipairs(self.resist) do
             chip:ClearAllPoints()
@@ -422,13 +506,13 @@ local function StatRow(frame, i)
     row.label = UI.Text(row, 13, "LEFT")
     row.value = UI.Text(row, 13, "RIGHT")
     row.value:SetPoint("RIGHT", -STAT_INSET, 0)
-    ns.SetScript(row, "OnEnter", "OnEnter Doll.lua:425", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Doll.lua:509", function(self)
         if not self.tip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         self.tip()
         GameTooltip:Show()
     end)
-    ns.SetScript(row, "OnLeave", "OnLeave Doll.lua:431", function()
+    ns.SetScript(row, "OnLeave", "OnLeave Doll.lua:515", function()
         GameTooltip:SetMinimumWidth(0) -- long explanations set one (Stats.lua Tip)
         GameTooltip:Hide()
     end)
@@ -575,12 +659,12 @@ local function CreateSets(parent)
     local function Button(icon, tip, onClick, color)
         local b = UI.IconButton(frame, icon, onClick, 30)
         if color then b.icon:SetVertexColor(unpack(color)) end
-        ns.HookScript(b, "OnEnter", "OnEnter Doll.lua:578", function(self)
+        ns.HookScript(b, "OnEnter", "OnEnter Doll.lua:662", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(tip, 1, 1, 1)
             GameTooltip:Show()
         end)
-        ns.HookScript(b, "OnLeave", "OnLeave Doll.lua:583", function(self)
+        ns.HookScript(b, "OnLeave", "OnLeave Doll.lua:667", function(self)
             GameTooltip:Hide()
             if color then self.icon:SetVertexColor(unpack(color)) end
         end)
@@ -917,7 +1001,7 @@ local function Create(frame)
     petInfo.happy:SetPoint("TOPLEFT")
     local happyHit = CreateFrame("Frame", nil, petInfo)
     happyHit:SetAllPoints(petInfo.happy)
-    ns.SetScript(happyHit, "OnEnter", "OnEnter Doll.lua:920", function(self)
+    ns.SetScript(happyHit, "OnEnter", "OnEnter Doll.lua:1004", function(self)
         local level, damage, loyaltyRate = C_PetInfo.GetPetHappiness()
         if not level or issecretvalue(level) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -932,7 +1016,7 @@ local function Create(frame)
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(happyHit, "OnLeave", "OnLeave Doll.lua:935", function() GameTooltip:Hide() end)
+    ns.SetScript(happyHit, "OnLeave", "OnLeave Doll.lua:1019", function() GameTooltip:Hide() end)
     petInfo.line = UI.Text(petInfo, 13, "LEFT")
     petInfo.line:SetPoint("LEFT", petInfo.happy, "RIGHT", 8, 0)
     petInfo.loyalty = UI.Text(petInfo, 12, "RIGHT", UI.MUTED)
@@ -970,14 +1054,14 @@ local function Create(frame)
         button.active = ns.AddBorder(button, true, 2)
         for _, edge in ipairs(button.active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
         button.def = def
-        ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:973", function(self)
+        ns.SetScript(button, "OnEnter", "OnEnter Doll.lua:1057", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(def.tip(), 1, 1, 1)
             if not SubAvailable(def.key) then GameTooltip:AddLine(Char.G("ERR_NO_PET", "No pet"), 1, 0.3, 0.3) end
             GameTooltip:Show()
         end)
-        ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:979", function() GameTooltip:Hide() end)
-        ns.SetScript(button, "OnClick", "OnClick Doll.lua:980", function()
+        ns.SetScript(button, "OnLeave", "OnLeave Doll.lua:1063", function() GameTooltip:Hide() end)
+        ns.SetScript(button, "OnClick", "OnClick Doll.lua:1064", function()
             if not SubAvailable(def.key) then return end
             sub = def.key
             Char.Refresh()
@@ -997,13 +1081,17 @@ local function Create(frame)
     }
     -- Poll for targeting spells while the tab is open (every 0.1 s, a single call)
     local elapsed = 0
-    ns.HookOnUpdate(frame, "OnUpdate Doll.lua:1000", function(_, delta)
+    ns.HookOnUpdate(frame, "OnUpdate Doll.lua:1084", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.1 then return end
         elapsed = 0
         UpdateTargets()
+        UpdateUsers()
     end)
-    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1006", HideTargets)
+    ns.HookScript(frame, "OnHide", "OnHide Doll.lua:1091", function()
+        HideTargets()
+        HideUsers()
+    end)
 end
 
 Char.AddTab({
@@ -1026,9 +1114,17 @@ Char.AddTab({
 })
 
 -- Entering combat: hide secure overlays while still allowed (fires before lockdown)
-ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1029", HideTargets)
+ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1117", function()
+    HideTargets()
+    HideUsers()
+end)
+
+ns:On("BAG_UPDATE_COOLDOWN", "Doll.lua:cooldown", function()
+    if not (view and view:IsVisible()) then return end
+    for _, button in ipairs(slots) do UpdateCooldown(button) end
+end)
 
 -- Reload the model when appearance changes (shapeshift, gear)
-ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1032", function(_, unit)
+ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1128", function(_, unit)
     if view and view:IsVisible() and (unit == "player" or unit == "pet") and view.model.unit == unit then ShowUnit(unit) end
 end)

@@ -5,9 +5,10 @@
 -- Rule order, the first that matches decides:
 --   1. an upgrade for you (mUI's upgrade rating, optionally an empty gear slot) -> "Upgrade for you"
 --      (default: left to you)
---   2. on your wishlist / not collected yet / a recipe you can learn / a quest item -> left to you
---   3. binds when picked up and not allowed -> left to you
---   4. by quality: Uncommon / Rare / Epic -> greed, disenchant, pass or left to you
+--   2. a recipe you can learn -> its own choice (default: left to you)
+--   3. on your wishlist / not collected yet / a quest item -> left to you
+--   4. binds when picked up and not allowed -> left to you
+--   5. by quality: Uncommon / Rare / Epic -> greed, disenchant, pass or left to you
 -- Greed becomes disenchant where it can ("Disenchant instead of greed"); a roll that isn't possible
 -- (no need for your class, no greed) is left to you.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
@@ -62,13 +63,17 @@ local function LeftToYou(itemID)
     if ns.db.autoRollCollect ~= false and NotCollected(itemID) then return true end
     local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemID)
     local bindType = select(14, C_Item.GetItemInfo(itemID))
-    if ns.db.autoRollRecipes ~= false and classID == Enum.ItemClass.Recipe then
-        -- recipes of another profession or above your skill are not usable: those are rolled as usual
-        local usable = C_Item.IsUsableItem and C_Item.IsUsableItem(itemID)
-        if usable ~= false then return true end
-    end
     if ns.db.autoRollQuest ~= false and (classID == Enum.ItemClass.Questitem or bindType == 4) then return true end
     return false
+end
+
+-- Recipe you can learn (#198): own choice, "Leave to me" by default. Recipes of another
+-- profession or above your skill are not usable: those are rolled by quality as usual.
+local function LearnableRecipe(itemID)
+    local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemID)
+    if classID ~= Enum.ItemClass.Recipe then return false end
+    local usable = C_Item.IsUsableItem and C_Item.IsUsableItem(itemID)
+    return usable ~= false
 end
 
 local function IsUpgrade(link)
@@ -89,6 +94,8 @@ function ns.AutoRollDecision(rollID)
     local action, upgrade
     if IsUpgrade(link) then
         action, upgrade = ns.db.autoRollUpgrade or "manual", true
+    elseif LearnableRecipe(itemID) then
+        action = ns.db.autoRollRecipeAction or "manual"
     elseif LeftToYou(itemID) then
         return nil
     else
@@ -128,7 +135,7 @@ function ns.AutoRollBegin(rollID)
     local delay = ns.db.autoRollDelay or 3
     pending[rollID] = { kind = kind, at = GetTime() + delay, delay = delay, link = link, upgrade = upgrade }
     if delay <= 0 then return Roll(rollID) end
-    ns.After("Timer AutoRoll.lua:131", delay, function() Roll(rollID) end)
+    ns.After("Timer AutoRoll.lua:138", delay, function() Roll(rollID) end)
 end
 
 -- The countdown of a roll for the roll window: kind, seconds left, total, or nil
@@ -147,8 +154,8 @@ function ns.AutoRollCancel(rollID)
     end
 end
 
-ns:On("START_LOOT_ROLL", "AutoRoll.lua:150", function(_, rollID) ns.AutoRollBegin(rollID) end)
-ns:On("CANCEL_LOOT_ROLL", "AutoRoll.lua:151", function(_, rollID)
+ns:On("START_LOOT_ROLL", "AutoRoll.lua:157", function(_, rollID) ns.AutoRollBegin(rollID) end)
+ns:On("CANCEL_LOOT_ROLL", "AutoRoll.lua:158", function(_, rollID)
     pending[rollID], rolled[rollID] = nil, nil
 end)
 
@@ -160,5 +167,5 @@ local function Confirm(_, rollID, rollType)
     ConfirmLootRoll(rollID, rollType)
     StaticPopup_Hide("CONFIRM_LOOT_ROLL", rollID)
 end
-ns:On("CONFIRM_LOOT_ROLL", "AutoRoll.lua:163", Confirm)
-ns:On("CONFIRM_DISENCHANT_ROLL", "AutoRoll.lua:164", Confirm)
+ns:On("CONFIRM_LOOT_ROLL", "AutoRoll.lua:170", Confirm)
+ns:On("CONFIRM_DISENCHANT_ROLL", "AutoRoll.lua:171", Confirm)
