@@ -227,8 +227,8 @@ local function EnemyLevel()
     return math.min(PlayerLevel() + 1, (ns.Readable(max) and max or 60) + 3)
 end
 
-local function PlayerName()
-    local name = ns.FormatUnitName and ns.FormatUnitName("player") or UnitName("player")
+local function PlayerName(frameUnit) -- frameUnit: the frame's own name format (unit frames page)
+    local name = ns.FormatUnitName and ns.FormatUnitName("player", frameUnit) or UnitName("player")
     if not ns.Readable(name) or type(name) ~= "string" or name == "" then name = UNKNOWNOBJECT or "?" end
     return name
 end
@@ -497,7 +497,7 @@ local function UpdateUnitSample(u, width, height)
         local level = PlayerLevel()
         local max = GetMaxLevelForPlayerExpansion and GetMaxLevelForPlayerExpansion()
         local prefix = (ns.Readable(max) and max and level < max) and ("|cff8ecbb4" .. level .. "|r ") or ""
-        name:SetText(prefix .. ns.ShortenName(PlayerName():upper(), name))
+        name:SetText(prefix .. ns.ShortenName(PlayerName("player"):upper(), name))
     end
 
     -- cast bar icon follows the bar height; execute line where the execute threshold would be
@@ -601,7 +601,7 @@ local function UpdateSlim(u, key, stage)
     u.name:SetPoint(near, u.health, near, 4 * dir, 0)
     u.name:SetPoint(far, u.percent, near, -4 * dir, 0)
     u.percent:SetText(tot and "100%" or (key == "BG" and "48%" or "62%"))
-    u.name:SetText((tot and PlayerName()) or (key == "Boss" and "Gnarlpine Ambusher") or (key == "BG" and "Thalor")
+    u.name:SetText((tot and PlayerName("targettarget")) or (key == "Boss" and "Gnarlpine Ambusher") or (key == "BG" and "Thalor")
         or L["Defias Pillager"])
     -- battleground: the carried flag outside left
     u.flag:SetShown(key == "BG")
