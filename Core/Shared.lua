@@ -373,12 +373,25 @@ function ns.GroupLayoutSet(key)
     end
     return set or ns.DEFAULTS.groupLayout[key] or ns.DEFAULTS.groupLayout["5"]
 end
+-- Defaults that follow the layout, so untouched settings look as before the group settings page:
+-- healer layout = missing health instead of the name, HoTs, 1 px debuff edges, 2 debuffs (raid 1);
+-- other layouts = name only, no HoTs, thick dispel edges, 1 debuff. Names follow General.
+local GENERAL_NAME = { first = "first", last = "last", full = "full", firstInitial = "initials", initialLast = "initialLast" }
+function ns.GroupLayoutDefault(field, key)
+    local healer = ns.LayoutFlag and ns.LayoutFlag("healerGroups")
+    if field == "healthText" then return healer and "missing" or "off" end
+    if field == "hotsOn" then return healer and true or false end
+    if field == "debuffThick" then return not healer end
+    if field == "debuffCount" then return healer and ((key == "25" or key == "40") and 1 or 2) or 1 end
+    if field == "nameFormat" then return GENERAL_NAME[ns.db and ns.db.nameFormat or "first"] or "first" end
+end
 function ns.GroupSetting(key, field)
     local value = ns.GroupLayoutSet(key)[field]
     if value == nil then
         local defaults = ns.DEFAULTS.groupLayout[key] or ns.DEFAULTS.groupLayout["5"]
         value = defaults[field]
     end
+    if value == nil then value = ns.GroupLayoutDefault(field, key) end
     return value
 end
 function ns.SetGroupSetting(key, field, value)

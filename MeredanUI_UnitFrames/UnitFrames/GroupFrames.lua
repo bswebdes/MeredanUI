@@ -398,7 +398,10 @@ local function SizeKey(frame)
     return count > 5 and "10" or "5"
 end
 
-local function LayoutSettings(key) return ns.GroupLayoutSet(key) end
+-- Read view of a group size's settings: stored value, else the default (ns.GroupSetting)
+local function LayoutSettings(key)
+    return setmetatable({}, { __index = function(_, field) return ns.GroupSetting(key, field) end })
+end
 
 -- Width for each used spot of a row: parts get what they ask for as long as the row has room;
 -- a free middle is shared by the corners (borrowed, not taken). demand: spot -> wanted width.
@@ -493,14 +496,12 @@ local function ApplyLook(self, set)
     if self.muiHots then
         local size = ns.GroupIconSize and ns.GroupIconSize(set.hotSize, narrow) or HOT_SIZE
         self.muiHotSize = size
-        local spells = set.hotSpells or {}
         local class = self.muiHotClass
         local colourMode = set.hotStyle == "colour"
         self.muiHotColourMode = colourMode
         self.muiHotOff = {}
         for _, e in ipairs(self.muiHotEntries) do
-            local entry = spells[class .. e.index]
-            if entry and entry.off then self.muiHotOff[e.index] = true end
+            if not ns.GroupHotOn(class, e.index, set) then self.muiHotOff[e.index] = true end
             if e.colour then
                 local c = ns.GroupHotColour and ns.GroupHotColour(class, e.index, set) or { 1, 1, 1 }
                 e.colour:SetColorTexture(c[1], c[2], c[3], 1)
@@ -531,7 +532,8 @@ local function ApplyLook(self, set)
         if set.debuffHideLong then filters.maxDuration = 300 end
         pcall(debuffs.SetAuraGroupFilterString, debuffs, key, filter)
         pcall(debuffs.SetAuraGroupCandidateFilters, debuffs, key, filters)
-        local size = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow) or DEBUFF_SIZE
+        -- outside the healer layout debuffs kept 16 px on raid frames too
+        local size = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow and ns.LayoutFlag("healerGroups")) or DEBUFF_SIZE
         self.muiDebuffSize = size
         Resize(debuffs, key, size)
         self.muiDebuffCount = math.max(1, math.min(tonumber(set.debuffCount) or DEBUFF_MAX, DEBUFF_MAX))
@@ -691,13 +693,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:694", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:696", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:700", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:702", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -838,7 +840,7 @@ local function Style(self, unit)
 
     local debuffs = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
     debuffs:SetPoint("BOTTOMLEFT", 3, bottom) -- replaced by Layout()
-    local debuffSize = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow) or DEBUFF_SIZE
+    local debuffSize = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow and healer) or DEBUFF_SIZE
     self.muiDebuffSize = debuffSize -- for the preview
     debuffs:SetSize(sideMax * (debuffSize + 2), debuffSize)
     debuffs.size = debuffSize
@@ -1202,6 +1204,7 @@ function ns.FormatGroupName(unit, frame)
     if mode == "first" then return first end
     if mode == "last" then return last end
     if mode == "initials" then return first .. " " .. FirstChar(last) .. "." end
+    if mode == "initialLast" then return FirstChar(first) .. ". " .. last end
     return first .. " " .. last
 end
 oUF.Tags.Vars.muiGroupName = ns.FormatGroupName
@@ -1637,7 +1640,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1640", 0, function()
+    ns.After("Timer GroupFrames.lua:1643", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1653,7 +1656,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1656", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1659", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1721,4 +1724,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1724", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1727", function() ns.GroupDemoStop() end)

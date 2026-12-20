@@ -38,7 +38,9 @@ function GS.HotColour(class, index, set)
 end
 function GS.HotOn(class, index, set)
     local entry = ((set and set.hotSpells) or Get("hotSpells") or {})[class .. index]
-    return not (entry and entry.off)
+    if entry and entry.off ~= nil then return not entry.off end
+    return ns.GroupLayoutDefault("hotsOn") -- untouched: HoTs in the healer layout only, as before
+
 end
 ns.GroupHotColour, ns.GroupHotOn = GS.HotColour, GS.HotOn
 
@@ -437,7 +439,7 @@ ns.SettingsPreview.Register("groupframes", {
         Part(a.marker, L["Marker"], L["Marker"])
         Part(a.missing, L["Missing buff"], L["Missing buff"])
         Part(a.tankcd, L["Tank cooldowns"], L["Tank cooldowns"])
-        Part(big.boss, L["Boss debuff"], L["Show boss debuff"])
+        Part(big.boss, L["Boss debuff"], L["Boss debuff"])
         Part(a.crown, L["Leader crown"], L["Leader crown"])
         Part(a.role, L["Role"], L["Role"])
         Part(a.mark, L["Raid mark"], L["Raid mark"])
@@ -471,104 +473,12 @@ ns.SettingsPreview.Register("groupframes", {
 
 -- Page rows -------------------------------------------------------------------------------------
 
--- Position grid (3 x 3): each spot shows the part on it ("free" if none), the centre is the name.
--- indexLabel: the label search and preview clicks use for this row (the part's name)
-local CELL_H, CELL_GAP = 20, 2
-local GRID = { { "TL", "T", "TR" }, { "L", "C", "R" }, { "BL", "B", "BR" } }
-local function SpotGrid(page, indexLabel, get, set, overlay)
-    local row = page:Row(3 * CELL_H + 2 * CELL_GAP)
-    local label = UI.Text(row, 12, "LEFT")
-    label:SetPoint("TOPLEFT", 0, -4)
-    label:SetText(L["Position"])
-    local grid = CreateFrame("Frame", nil, row)
-    page:ControlLeft(grid, row)
-    grid:SetPoint("RIGHT")
-    grid:SetHeight(3 * CELL_H + 2 * CELL_GAP)
-    local cells = {}
-    for r, line in ipairs(GRID) do
-        for c, spot in ipairs(line) do
-            local b = CreateFrame("Button", nil, grid)
-            b.spot = spot
-            b.bg = UI.Box(b)
-            b.text = UI.Text(b, 10, "CENTER")
-            b.text:SetPoint("LEFT", 2, 0)
-            b.text:SetPoint("RIGHT", -2, 0)
-            b.text:SetWordWrap(false)
-            b.r, b.c = r, c
-            if spot ~= "C" then
-                ns.SetScript(b, "OnClick", "OnClick GroupSettings.lua:Spot", function()
-                    set(spot)
-                    UI.SettingChanged()
-                    page:Refresh()
-                end)
-            end
-            cells[#cells + 1] = b
-        end
-    end
-    ns.HookScript(grid, "OnSizeChanged", "OnSizeChanged GroupSettings.lua:Grid", function(_, width)
-        local w = (width - 2 * CELL_GAP) / 3
-        for _, b in ipairs(cells) do
-            b:ClearAllPoints()
-            b:SetSize(w, CELL_H)
-            b:SetPoint("TOPLEFT", (b.c - 1) * (w + CELL_GAP), -(b.r - 1) * (CELL_H + CELL_GAP))
-        end
-    end)
-    function row:Refresh()
-        local mine = get()
-        local overlays = Get("overlays") or {}
-        for _, b in ipairs(cells) do
-            local spot = b.spot
-            local text, color, bg
-            if spot == "C" then
-                text, color, bg = L["Name"], UI.MUTED, { 0.09, 0.08, 0.07, 1 }
-            else
-                local part = PartAt(spot)
-                if part then
-                    text = L[ns.GroupSpots.names[part]]
-                elseif not overlay and overlays.crown == spot then text = L["Leader crown"]
-                elseif not overlay and overlays.role == spot then text = L["Role"]
-                elseif spot == "T" and Get("raidMark") ~= "centre" and Get("raidMarkShow") then text = L["Raid mark"]
-                end
-                if overlay and (overlay == "crown" and overlays.role == spot or overlay == "role" and overlays.crown == spot) then
-                    text = text or L[overlay == "crown" and "Role" or "Leader crown"]
-                end
-                color = text and UI.TEXT or UI.MUTED
-                text = text or L["free"]
-                bg = UI.FIELD
-            end
-            if spot == mine then color, bg = { 0.05, 0.05, 0.04, 1 }, UI.ACCENT end
-            b.bg:SetColorTexture(unpack(bg))
-            b.text:SetTextColor(unpack(color))
-            b.text:SetText(text)
-        end
-    end
-    return page:Indexed(indexLabel, row)
-end
-GS.SpotGrid = SpotGrid
 
 local function PartSpot(part) return function() return (Get("spots") or {})[part] end end
 local function SetPartSpot(part) return function(spot) if ns.SetGroupPartSpot then ns.SetGroupPartSpot(groupKey, part, spot) end end end
 local function OverlaySpot(which) return function() return (Get("overlays") or {})[which] end end
 local function SetOverlaySpot(which) return function(spot) if ns.SetGroupOverlaySpot then ns.SetGroupOverlaySpot(groupKey, which, spot) end end end
 GS.PartSpot, GS.SetPartSpot, GS.OverlaySpot, GS.SetOverlaySpot = PartSpot, SetPartSpot, OverlaySpot, SetOverlaySpot
-
-local function Items(list)
-    return function()
-        local out = {}
-        for _, e in ipairs(list) do out[#out + 1] = { value = e[1], label = L[e[2]] } end
-        return out
-    end
-end
-local SIZE_ITEMS = Items({ { "small", "Small" }, { "standard", "Standard" }, { "large", "Large" } })
-local function Field(field) return function() return Get(field) end end
-local function SetField(field) return function(value) Put(field, value) end end
-local function Default(field, opts)
-    local copy = {}
-    for k, v in pairs(opts or {}) do copy[k] = v end
-    local defaults = ns.DEFAULTS.groupLayout[groupKey] or ns.DEFAULTS.groupLayout["5"]
-    copy.default = defaults[field]
-    return copy
-end
 
 -- Colour picker (Blizzard's): onChange({ r, g, b }) while picking, the old colour on cancel
 local function PickColour(c, onChange)
@@ -610,249 +520,496 @@ local function Swatch(parent, get, set)
 end
 GS.Swatch = Swatch
 
-function GS.BuildNameRows(page)
-    page:AddHeader(L["Name & health"])
-    page:AddDropdown(L["Name"], Items({ { "off", "Off" }, { "first", "First name" }, { "last", "Last name" },
-        { "initials", "Initials" }, { "full", "Full name" } }), Field("nameFormat"), SetField("nameFormat"), Default("nameFormat"))
-    page:AddDropdown(L["Name size"], SIZE_ITEMS, Field("nameSize"), SetField("nameSize"), Default("nameSize"))
-    page:AddDropdown(L["Name colour"], Items({ { "class", "Class colour" }, { "white", "White" } }),
-        Field("nameColor"), SetField("nameColor"), Default("nameColor"))
-    page:AddDropdown(L["Health text"], Items({ { "missing", "Missing (-820)" }, { "percent", "Percent" },
-        { "current", "Current" }, { "currentmax", "Current / max" }, { "off", "Off" } }),
-        Field("healthText"), SetField("healthText"), Default("healthText"))
-    page:AddDropdown(L["Health text size"], SIZE_ITEMS, Field("healthSize"), SetField("healthSize"), Default("healthSize"))
-    page:AddCheckbox(L["When hurt: health text replaces the name"], Field("healthReplaces"), SetField("healthReplaces"),
-        GS.helpers.Help(L["Off: name on top, health text below."]))
+-- Sections (as drafted on the canvas): one box per part below the preview. A box holds lines of
+-- "label | controls"; choices are switch rows (Thin | Thick), on/off are checkboxes in the line,
+-- parts with a spot have the position grid on the left and their lines on the right.
+local BOX_BG = { 0.114, 0.106, 0.09, 1 }
+local SEG_ON = { 0.227, 0.204, 0.165, 1 }
+local PAD_X, PAD_Y, TITLE_H, LINE_H, LINE_GAP = 16, 12, 13, 24, 8
+local GRID_W, GRID_CELL_H, GRID_GAP = 220, 24, 2
+
+local function Apply()
+    if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+    UI.SettingChanged()
+    if currentPage then currentPage:Refresh() end
 end
 
--- One row per HoT of your class: icon and name, on/off, colour, where it sits
+-- Switch row: items = { { value, label }, ... }
+local function Seg(parent, get, set, items)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetHeight(LINE_H)
+    ns.AddBorder(f)
+    local x, buttons = 0, {}
+    for _, item in ipairs(items) do
+        local b = CreateFrame("Button", nil, f)
+        b.bg = b:CreateTexture(nil, "BACKGROUND")
+        b.bg:SetAllPoints()
+        b.text = UI.Text(b, 11, "CENTER")
+        b.text:SetPoint("CENTER", 0, 0)
+        b.text:SetText(L[item[2]])
+        local w = math.ceil(b.text:GetUnboundedStringWidth()) + 24
+        b:SetSize(w, LINE_H)
+        b:SetPoint("LEFT", x, 0)
+        x = x + w
+        b.value = item[1]
+        ns.SetScript(b, "OnClick", "OnClick GroupSettings.lua:Seg", function()
+            set(item[1])
+            Apply()
+        end)
+        buttons[#buttons + 1] = b
+    end
+    f:SetWidth(x)
+    function f:Refresh()
+        local current = get()
+        for _, b in ipairs(buttons) do
+            local on = b.value == current
+            b.bg:SetColorTexture(unpack(on and SEG_ON or { 0, 0, 0, 0 }))
+            b.text:SetTextColor(unpack(on and UI.TEXT or UI.MUTED))
+        end
+    end
+    return f
+end
+
+-- Checkbox with its text, in a line
+local function Check(parent, text, get, set)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(LINE_H)
+    local box = CreateFrame("Frame", nil, b)
+    box:SetSize(14, 14)
+    box:SetPoint("LEFT")
+    UI.CheckBg(box)
+    local fill = UI.CheckFill(box)
+    local label = UI.Text(b, 12, "LEFT")
+    label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+    label:SetText(text)
+    b:SetWidth(20 + math.ceil(label:GetUnboundedStringWidth()))
+    ns.SetScript(b, "OnClick", "OnClick GroupSettings.lua:Check", function()
+        set(not get())
+        Apply()
+    end)
+    function b:Refresh() fill:SetShown(get() and true or false) end
+    return b
+end
+
+local function Word(parent, text, muted)
+    local t = UI.Text(parent, 12, "LEFT", muted and UI.MUTED or nil)
+    t:SetText(text)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(math.ceil(t:GetUnboundedStringWidth()), LINE_H)
+    t:SetParent(f)
+    t:SetPoint("LEFT")
+    return f
+end
+
+-- Position grid: the part on each spot ("free" if none, the centre is the name; overlay grids
+-- show only the parts, free spots stay empty). The chosen spot is filled with the accent.
+local GRID = { { "TL", "T", "TR" }, { "L", "C", "R" }, { "BL", "B", "BR" } }
+local function Grid(parent, get, set, overlay, width)
+    width = width or GRID_W
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(width, 3 * GRID_CELL_H + 2 * GRID_GAP + 6)
+    UI.Box(f)
+    local w = (width - 6 - 2 * GRID_GAP) / 3
+    local cells = {}
+    for r, line in ipairs(GRID) do
+        for c, spot in ipairs(line) do
+            local b = CreateFrame("Button", nil, f)
+            b:SetSize(w, GRID_CELL_H)
+            b:SetPoint("TOPLEFT", 3 + (c - 1) * (w + GRID_GAP), -3 - (r - 1) * (GRID_CELL_H + GRID_GAP))
+            b.bg = b:CreateTexture(nil, "BACKGROUND")
+            b.bg:SetAllPoints()
+            b.text = UI.Text(b, 10, "CENTER")
+            b.text:SetPoint("LEFT", 2, 0)
+            b.text:SetPoint("RIGHT", -2, 0)
+            b.text:SetWordWrap(false)
+            b.spot = spot
+            if spot ~= "C" then
+                ns.SetScript(b, "OnClick", "OnClick GroupSettings.lua:Grid", function()
+                    set(spot)
+                    Apply()
+                end)
+            end
+            cells[#cells + 1] = b
+        end
+    end
+    function f:Refresh()
+        local mine = get()
+        for _, b in ipairs(cells) do
+            local spot, text, color, bg = b.spot, nil, UI.TEXT, { 0.227, 0.204, 0.165, 1 }
+            if spot == "C" then
+                text, color, bg = L["Name"], UI.MUTED, { 0.129, 0.122, 0.102, 1 }
+            else
+                local part = PartAt(spot)
+                if part then text = L[ns.GroupSpots.names[part]] end
+                if not text then
+                    color, bg = UI.MUTED, { 0.102, 0.094, 0.078, 1 }
+                    text = overlay and "" or L["free"]
+                end
+            end
+            if spot == mine then color, bg = { 0.05, 0.05, 0.04, 1 }, UI.ACCENT end
+            b.bg:SetColorTexture(unpack(bg))
+            b.text:SetTextColor(unpack(color))
+            b.text:SetText(text)
+        end
+    end
+    return f
+end
+
+-- One box. spec = { title, sub, grid = { get, set, overlay }, lines = { { label, control, ... } } }
+-- Controls are functions(parent) -> frame (made below). labelW: width of the line labels.
+local function Box(parent, spec, width)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetWidth(width)
+    local bg = box:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(unpack(BOX_BG))
+    local refresh = {}
+    local title = UI.Text(box, 13, "LEFT")
+    title:SetPoint("TOPLEFT", PAD_X, -PAD_Y)
+    title:SetText(spec.title)
+    if spec.sub then
+        local sub = UI.Text(box, 11, "LEFT", UI.MUTED)
+        sub:SetPoint("LEFT", title, "RIGHT", 12, 0)
+        sub:SetText(spec.sub)
+    end
+    local top = PAD_Y + TITLE_H + 10
+    local left, height = PAD_X, 0
+    if spec.grid then
+        local x = PAD_X
+        if not spec.grid.noLabel then
+            local label = UI.Text(box, 12, "LEFT")
+            label:SetPoint("TOPLEFT", PAD_X, -top - 5)
+            label:SetWidth(spec.labelW or 70)
+            label:SetText(L["Position"])
+            x = x + (spec.labelW or 70) + 10
+        end
+        local grid = Grid(box, spec.grid[1], spec.grid[2], spec.grid.overlay, spec.grid.width)
+        grid:SetPoint("TOPLEFT", x, -top)
+        refresh[#refresh + 1] = grid
+        height = grid:GetHeight()
+        if spec.grid.below then left = PAD_X else left = x + grid:GetWidth() + 16 end
+        if spec.grid.below then top = top + height + LINE_GAP; height = 0 end
+    end
+    local y = 0
+    for _, line in ipairs(spec.lines or {}) do
+        local x = left
+        if line.label ~= nil then
+            local label = UI.Text(box, 12, "LEFT")
+            label:SetPoint("LEFT", box, "TOPLEFT", x, -top - y - LINE_H / 2)
+            label:SetWidth(spec.labelW or 70)
+            label:SetWordWrap(false)
+            label:SetText(line.label)
+            x = x + (spec.labelW or 70) + 10
+        end
+        for _, make in ipairs(line) do
+            local control = make(box)
+            control:SetPoint("LEFT", box, "TOPLEFT", x, -top - y - LINE_H / 2)
+            x = x + control:GetWidth() + (line.gap or 10)
+            if control.Refresh then refresh[#refresh + 1] = control end
+        end
+        y = y + LINE_H + LINE_GAP
+    end
+    height = math.max(height, y - LINE_GAP)
+    box:SetHeight(top + height + PAD_Y)
+    function box:Refresh() for _, c in ipairs(refresh) do c:Refresh() end end
+    return box
+end
+
+-- Control makers
+local function S(field, items, set)
+    return function(p) return Seg(p, function() return Get(field) end, set or function(v) Put(field, v) end, items) end
+end
+local function C(text, field)
+    return function(p) return Check(p, text, function() return Get(field) end, function(on) Put(field, on) end) end
+end
+local function W(text, muted) return function(p) return Word(p, text, muted) end end
+local SIZES3 = { { "small", "Small" }, { "standard", "Standard" }, { "large", "Large" } }
+
+-- A page row holding one box (or two side by side); indexed under every label in it
+local function Section(page, specs, labels)
+    local row = page:Row(10)
+    row.muiTitle = true -- full width, in page order (LayoutColumns)
+    local boxes = {}
+    local function Build(width)
+        for _, b in ipairs(boxes) do b:Hide() end
+        wipe(boxes)
+        local gap = 10
+        local w = #specs > 1 and math.floor((width - gap * (#specs - 1)) / #specs) or width
+        local h = 0
+        for i, spec in ipairs(specs) do
+            local box = Box(row, spec, w)
+            box:SetPoint("TOPLEFT", (i - 1) * (w + gap), 0)
+            box:Refresh()
+            boxes[i] = box
+            h = math.max(h, box:GetHeight())
+        end
+        for _, box in ipairs(boxes) do box:SetHeight(h) end
+        return h
+    end
+    local h = Build(page:GetWidth() > 1 and page:GetWidth() or 760)
+    page.y = page.y - 10 + h
+    row:SetHeight(h)
+    function row:Refresh() for _, b in ipairs(boxes) do b:Refresh() end end
+    for _, label in ipairs(labels) do page:Indexed(label, row) end
+    return row
+end
+
+-- HoT entries of your class
 local function SpellEntry(index)
-    local cls = PlayerClass()
     local set = ns.GroupLayoutSet(groupKey)
     set.hotSpells = set.hotSpells or {}
-    local key = cls .. index
+    local key = PlayerClass() .. index
     set.hotSpells[key] = set.hotSpells[key] or {}
     return set.hotSpells[key]
 end
-local function HotRow(page, index, spellID)
-    local row = page:Row(24)
-    local icon = row:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(16, 16)
-    icon:SetPoint("LEFT")
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    icon:SetTexture(C_Spell.GetSpellTexture(spellID) or 134400)
+-- "Spot 1" ... or the marker's spot name
+local function HotSpot(index)
+    if index == "marker" then
+        local at = (Get("spots") or {}).marker
+        return L[ns.GroupSpots and ns.GroupSpots.spotNames[at or ""] or ""] or ""
+    end
+    if not GS.HotOn(PlayerClass(), index) then return "" end
+    local k = 0
+    for i = 1, index do if GS.HotOn(PlayerClass(), i) then k = k + 1 end end
+    return L["Spot %d"]:format(k)
+end
+-- one HoT line: spot | colour square | spell name | Colour (picker) | on/off
+local function HotLine(index, spellID)
     local name = C_Spell.GetSpellName(spellID) or "?"
-    local label = UI.Text(row, 12, "LEFT")
-    label:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-    label:SetText(name)
-    local area = CreateFrame("Frame", nil, row)
-    page:ControlLeft(area, row)
-    area:SetPoint("RIGHT")
-    area:SetHeight(24)
-    -- on/off
-    local toggle = CreateFrame("Button", nil, area)
-    toggle:SetSize(16, 16)
-    toggle:SetPoint("LEFT")
-    UI.CheckBg(toggle)
-    local check = UI.CheckFill(toggle)
-    ns.SetScript(toggle, "OnClick", "OnClick GroupSettings.lua:HotOn", function()
-        local entry = SpellEntry(index)
-        entry.off = not entry.off or nil
-        if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
-        UI.SettingChanged()
-        page:Refresh()
-    end)
-    local swatch = Swatch(area, function() return GS.HotColour(PlayerClass(), index) end, function(c)
-        SpellEntry(index).color = c
-        if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
-    end)
-    swatch:SetPoint("LEFT", toggle, "RIGHT", 12, 0)
-    local spot = UI.Text(area, 11, "LEFT", UI.MUTED)
-    spot:SetPoint("LEFT", swatch, "RIGHT", 12, 0)
-    function row:Refresh()
-        local on = GS.HotOn(PlayerClass(), index)
-        check:SetShown(on)
-        swatch:Refresh()
-        if index == "marker" then
-            local at = (Get("spots") or {}).marker
-            spot:SetText(L[ns.GroupSpots and ns.GroupSpots.spotNames[at or ""] or ""] or "")
-        elseif on then
-            local k = 0
-            for i = 1, index do if GS.HotOn(PlayerClass(), i) then k = k + 1 end end
-            spot:SetText(L["Spot %d"]:format(k))
-        else
-            spot:SetText("")
+    local line = { label = "" }
+    line[1] = function(p)
+        local f = Word(p, "", true)
+        local t = f:GetRegions() and select(1, f:GetRegions())
+        f:SetWidth(70)
+        function f:Refresh() if t then t:SetText(HotSpot(index)) end end
+        return f
+    end
+    line[2] = function(p)
+        local sq = CreateFrame("Frame", nil, p)
+        sq:SetSize(16, 16)
+        local fill = sq:CreateTexture(nil, "ARTWORK")
+        fill:SetAllPoints()
+        function sq:Refresh()
+            local c = GS.HotColour(PlayerClass(), index)
+            fill:SetColorTexture(c[1], c[2], c[3], 1)
         end
+        return sq
     end
-    return page:Indexed(name, row)
-end
-
-function GS.BuildHotRows(page)
-    page:AddDropdown(L["Show as"], Items({ { "icon", "Icon" }, { "colour", "Colour" } }), Field("hotStyle"), SetField("hotStyle"), Default("hotStyle"))
-    page:AddDropdown(L["HoT size"], SIZE_ITEMS, Field("hotSize"), SetField("hotSize"), Default("hotSize"))
-    local spells = ns.GroupHealerSpells and ns.GroupHealerSpells[PlayerClass()]
-    if not spells then return end
-    if spells.marker then HotRow(page, "marker", spells.marker[1]) end
-    for i, ids in ipairs(spells.hots or {}) do
-        if i > 3 then break end
-        HotRow(page, i, ids[1])
+    line[3] = function(p)
+        local f = Word(p, name)
+        f:SetWidth(math.max(f:GetWidth(), 150))
+        return f
     end
-end
-
-function GS.BuildDebuffRows(page)
-    local Help = GS.helpers.Help
-    page:AddDropdown(L["Show"], Items({ { "dispellable", "Only what I can remove" }, { "all", "All debuffs" } }),
-        Field("debuffShow"), SetField("debuffShow"), Default("debuffShow"))
-    local function TypeEntry(kind, label)
-        return {
-            label = L[label],
-            get = function() return (Get("debuffTypes") or {})[kind] and true or false end,
-            set = function(on)
-                local set = ns.GroupLayoutSet(groupKey)
-                set.debuffTypes = set.debuffTypes or {}
-                set.debuffTypes[kind] = on and true or false
-                if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
-            end,
-        }
+    line[4] = function(p)
+        local b = UI.Button(p, L["Colour"], function()
+            PickColour(GS.HotColour(PlayerClass(), index), function(c)
+                SpellEntry(index).color = c
+                Apply()
+            end)
+        end, 70)
+        b:SetHeight(LINE_H)
+        return b
     end
-    page:AddChecksRow(L["Types"], { TypeEntry("Magic", "Magic"), TypeEntry("Curse", "Curse"),
-        TypeEntry("Poison", "Poison"), TypeEntry("Disease", "Disease") })
-    page:AddCheckbox(L["Hide long ones (over 5 min)"], Field("debuffHideLong"), SetField("debuffHideLong"),
-        Help(L["E.g. Deserter. Also hides debuffs without a duration."]))
-    page:AddDropdown(L["How many"], function()
-        return { { value = 1, label = "1" }, { value = 2, label = "2" }, { value = 3, label = "3" } }
-    end, Field("debuffCount"), SetField("debuffCount"), Default("debuffCount"))
-    page:AddDropdown(L["Debuff size"], SIZE_ITEMS, Field("debuffSize"), SetField("debuffSize"), Default("debuffSize"))
-    page:AddDropdown(L["Border"], Items({ { "thin", "Thin" }, { "thick", "Thick" } }),
-        function() return Get("debuffThick") and "thick" or "thin" end,
-        function(value) Put("debuffThick", value == "thick") end, { reload = true })
-    page:AddCheckbox(L["Border in debuff colour"], Field("debuffColour"), SetField("debuffColour"), { reload = true })
-    page:AddHeader(L["Boss debuff"])
-    page:AddCheckbox(L["Show boss debuff"], Field("bossShow"), SetField("bossShow"))
-    page:AddDropdown(L["Place"], Items({ { "centre", "In the centre" }, { "debuffs", "With the debuffs" } }),
-        Field("bossPlace"), SetField("bossPlace"), Default("bossPlace"))
-end
-
-local function RoleEntry(role, label, setting)
-    return {
-        label = L[label],
-        get = function()
-            local v = ns.db[setting]
-            if role == "DAMAGER" then return v == true end
-            return v ~= false
-        end,
-        set = function(on)
-            ns.db[setting] = on and true or false
-            if ns.RefreshRoleIcons then ns.RefreshRoleIcons() end
-        end,
-    }
-end
-
-function GS.BuildSymbolRows(page)
-    page:AddHeader(L["Crown & role"])
-    SpotGrid(page, L["Leader crown"], OverlaySpot("crown"), SetOverlaySpot("crown"), "crown")
-    page:AddCheckbox(L["Show leader crown"], Field("crown"), SetField("crown"))
-    SpotGrid(page, L["Role"], OverlaySpot("role"), SetOverlaySpot("role"), "role")
-    page:AddChecksRow(L["Role icons"], { RoleEntry("TANK", "Tank", "roleIconTank"), RoleEntry("HEALER", "Healer", "roleIconHealer"),
-        RoleEntry("DAMAGER", "Damage", "roleIconDamager") }, GS.helpers.Help(L["Can share a spot. Hidden while another part shows there."]))
-    page:AddHeader(L["Missing buff"])
-    SpotGrid(page, L["Missing buff"], PartSpot("missing"), SetPartSpot("missing"))
-    page:AddCheckbox(L["Show missing buff"], Field("missingBuff"), SetField("missingBuff"),
-        GS.helpers.Help(L["A buff of your class that a group member lacks."]))
-    page:AddHeader(L["Raid mark"])
-    page:AddDropdown(L["Raid mark"], Items({ { "off", "Off" }, { "edge", "Top edge" }, { "centre", "Centre" } }),
-        function() return Get("raidMarkShow") == false and "off" or (Get("raidMark") == "centre" and "centre" or "edge") end,
-        function(value)
-            local set = ns.GroupLayoutSet(groupKey)
-            set.raidMarkShow = value ~= "off"
-            if value ~= "off" then set.raidMark = value end
-            if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
-        end, GS.helpers.Help(L["Always on top."]))
-end
-
-function GS.BuildBorderRows(page)
-    page:AddHeader(L["Borders"])
-    page:AddDropdown(L["Target border"], Items({ { "off", "Off" }, { "thin", "Thin" }, { "thick", "Thick" } }),
-        function() return not Get("targetBorder") and "off" or (Get("targetThick") and "thick" or "thin") end,
-        function(value)
-            local set = ns.GroupLayoutSet(groupKey)
-            set.targetBorder = value ~= "off"
-            if value ~= "off" then set.targetThick = value == "thick" end
-            if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+    line[5] = function(p)
+        return Check(p, "", function() return GS.HotOn(PlayerClass(), index) end, function(on)
+            SpellEntry(index).off = not on -- stored either way: untouched follows the layout
         end)
-    -- colour of the target border
-    local row = page:Row(24)
-    local label = UI.Text(row, 12, "LEFT")
-    label:SetPoint("LEFT")
-    label:SetText(L["Target border colour"])
-    local swatch = Swatch(row, function() return Get("targetColor") or UI.ACCENT end, function(c) Put("targetColor", c) end)
-    page:ControlLeft(swatch, row)
-    function row:Refresh() swatch:Refresh() end
-    page:Indexed(L["Target border colour"], row)
-    page:AddDropdown(L["Aggro border"], Items({ { "off", "Off" }, { "notTanks", "Not on tanks" }, { "everyone", "Everyone" } }),
-        Field("aggro"), SetField("aggro"), Default("aggro"))
-    page:AddDropdown(L["Aggro border width"], Items({ { "thin", "Thin" }, { "thick", "Thick" } }),
-        function() return Get("aggroThick") and "thick" or "thin" end, function(value) Put("aggroThick", value == "thick") end)
-    page:AddCheckbox(L["Warn before aggro (orange)"], Field("aggroWarn"), SetField("aggroWarn"))
-    page:AddCheckbox(L["Mouse over: lighter"], Field("hoverLighter"), SetField("hoverLighter"))
+    end
+    line.label = nil
+    return line
 end
 
-local TANK_SPELL_NAMES = {
+local TANK_SPELL_IDS = {
     shieldWall = 871, lastStand = 12975, barkskin = 22812, frenziedRegeneration = 22842,
     divineProtection = 498, divineShield = 642,
 }
-function GS.BuildTankRows(page)
-    local Help = GS.helpers.Help
-    page:AddCheckbox(L["Show tank cooldowns"], Field("tankShow"), SetField("tankShow"))
-    page:AddDropdown(L["Tank is"], Items({ { "auto", "Auto" }, { "role", "Role only" } }), Field("tankIs"), SetField("tankIs"),
-        Help(L["Auto: role, main tank, or Defensive Stance · Bear Form · Righteous Fury. Also used for aggro."]))
-    page:AddDropdown(L["Tank cooldown size"], SIZE_ITEMS, Field("tankSize"), SetField("tankSize"), Default("tankSize"))
-    local entries = {}
-    for _, spell in ipairs(ns.GroupTankSpells or {}) do
-        local id = TANK_SPELL_NAMES[spell.key] or spell.ids[1]
-        entries[#entries + 1] = {
-            label = C_Spell.GetSpellName(id) or spell.key,
-            get = function() return (Get("tankSpells") or {})[spell.key] ~= false end,
-            set = function(on)
-                local set = ns.GroupLayoutSet(groupKey)
-                set.tankSpells = set.tankSpells or {}
-                if on then set.tankSpells[spell.key] = nil else set.tankSpells[spell.key] = false end
-                if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
-            end,
-        }
+local function RoleCheck(role, text, setting)
+    return function(p)
+        return Check(p, L[text], function()
+            local v = ns.db[setting]
+            if role == "DAMAGER" then return v == true end
+            return v ~= false
+        end, function(on)
+            ns.db[setting] = on and true or false
+            if ns.RefreshRoleIcons then ns.RefreshRoleIcons() end
+        end)
     end
-    if #entries > 0 then page:AddCheckboxGrid(entries, 2) end
-    page:AddHeader(L["Mana bar"])
-    page:AddDropdown(L["Mana bar for"], Items({ { "healers", "Healers" }, { "all", "All mana users" }, { "off", "Off" } }),
-        Field("mana"), SetField("mana"), Default("mana"))
 end
 
--- The sections below the page's general rows. helpers: Help(text) from Config/Options.lua
+-- The sections below the preview. helpers: Help(text) from Config/Options.lua
 function ns.BuildGroupSettings(page, helpers)
     currentPage = page
     GS.helpers = helpers
     local shown = PartsShown()
-    if GS.BuildNameRows then GS.BuildNameRows(page) end
+
+    -- Name, health text (S3)
+    Section(page, { {
+        title = L["Name"], labelW = 130,
+        lines = {
+            { label = L["Show"], S("nameFormat", { { "off", "Off" }, { "first", "First name" }, { "last", "Last name" },
+                { "initials", "Initials" }, { "full", "Full name" } }) },
+            { label = L["Size"], S("nameSize", SIZES3), W(L["Colour"]), S("nameColor", { { "class", "Class" }, { "white", "White" } }) },
+        },
+    } }, { L["Name"] })
+    Section(page, { {
+        title = L["Health text"], labelW = 130,
+        lines = {
+            { label = L["Show"], S("healthText", { { "missing", "Missing (-820)" }, { "percent", "Percent" }, { "current", "Current" },
+                { "currentmax", "Current / max" }, { "off", "Off" } }) },
+            { label = L["Size"], S("healthSize", SIZES3) },
+            { label = L["When hurt"], C(L["Health text replaces the name"], "healthReplaces") },
+        },
+    } }, { L["Health text"] })
+
+    -- HoTs (H3): position, show as, size, one line per spell
     if shown.hots or shown.marker then
-        page:AddHeader(L["HoTs"])
-        if shown.hots then SpotGrid(page, L["HoTs"], PartSpot("hots"), SetPartSpot("hots")) end
-        if shown.marker then SpotGrid(page, L["Marker"], PartSpot("marker"), SetPartSpot("marker")) end
-        if GS.BuildHotRows then GS.BuildHotRows(page) end
+        local lines = {
+            { label = L["Show as"], S("hotStyle", { { "icon", "Icon" }, { "colour", "Colour" } }) },
+            { label = L["Size"], S("hotSize", SIZES3) },
+        }
+        local spells = ns.GroupHealerSpells and ns.GroupHealerSpells[PlayerClass()]
+        if spells and spells.marker then lines[#lines + 1] = HotLine("marker", spells.marker[1]) end
+        for i, ids in ipairs(spells and spells.hots or {}) do
+            if i > 3 then break end
+            lines[#lines + 1] = HotLine(i, ids[1])
+        end
+        Section(page, { {
+            title = L["HoTs"], labelW = 70,
+            grid = { PartSpot(shown.hots and "hots" or "marker"), SetPartSpot(shown.hots and "hots" or "marker") },
+            lines = lines,
+        } }, { L["HoTs"], L["Marker"] })
     end
-    page:AddHeader(L["Debuffs"])
-    SpotGrid(page, L["Debuffs"], PartSpot("debuffs"), SetPartSpot("debuffs"))
-    if GS.BuildDebuffRows then GS.BuildDebuffRows(page) end
-    if GS.BuildSymbolRows then
-        GS.BuildSymbolRows(page)
-    else
-        page:AddHeader(L["Crown & role"])
-        SpotGrid(page, L["Leader crown"], OverlaySpot("crown"), SetOverlaySpot("crown"), "crown")
-        SpotGrid(page, L["Role"], OverlaySpot("role"), SetOverlaySpot("role"), "role")
-        page:AddHeader(L["Missing buff"])
-        SpotGrid(page, L["Missing buff"], PartSpot("missing"), SetPartSpot("missing"))
+
+    -- Debuffs and boss debuff (S4)
+    local function TypeCheck(t)
+        return function(p)
+            return Check(p, L[t], function() return (Get("debuffTypes") or {})[t] and true or false end, function(on)
+                local set = ns.GroupLayoutSet(groupKey)
+                set.debuffTypes = set.debuffTypes or {}
+                set.debuffTypes[t] = on or nil
+            end)
+        end
     end
-    if GS.BuildBorderRows then GS.BuildBorderRows(page) end
-    page:AddHeader(L["Tank cooldowns"])
-    SpotGrid(page, L["Tank cooldowns"], PartSpot("tankcd"), SetPartSpot("tankcd"))
-    if GS.BuildTankRows then GS.BuildTankRows(page) end
+    Section(page, { {
+        title = L["Debuffs"], labelW = 70,
+        grid = { PartSpot("debuffs"), SetPartSpot("debuffs") },
+        lines = {
+            { label = L["Show"], S("debuffShow", { { "dispellable", "Only what I can remove" }, { "all", "All debuffs" } }) },
+            { label = L["Types"], TypeCheck("Magic"), TypeCheck("Curse"), TypeCheck("Poison"), TypeCheck("Disease") },
+            { label = L["Hide long"], C(L["Over 5 minutes (Deserter …)"], "debuffHideLong") },
+            { label = L["How many"], S("debuffCount", { { 1, "1" }, { 2, "2" }, { 3, "3" } }), W(L["Size"]), S("debuffSize", SIZES3) },
+            { label = L["Border"], function(p)
+                return Seg(p, function() return Get("debuffThick") and "thick" or "thin" end,
+                    function(v) Put("debuffThick", v == "thick") end, { { "thin", "Thin" }, { "thick", "Thick" } })
+            end, C(L["In debuff colour"], "debuffColour") },
+        },
+    } }, { L["Debuffs"] })
+    Section(page, { {
+        title = L["Boss debuff"], labelW = 70,
+        lines = { { label = L["Show"], S("bossPlace", { { "centre", "In the centre" }, { "debuffs", "With the debuffs" } }) } },
+    } }, { L["Boss debuff"] })
+
+    -- Crown & role (S5): two grids side by side; then missing buff and raid mark side by side
+    Section(page, { {
+        title = L["Crown & role"], sub = L["Can share a spot. Hidden while another part shows there."],
+        lines = {
+            { function(p)
+                local f = CreateFrame("Frame", nil, p)
+                f:SetSize(250, 3 * GRID_CELL_H + 2 * GRID_GAP + 6 + 20 + LINE_H + 6)
+                local t = UI.Text(f, 12, "LEFT")
+                t:SetPoint("TOPLEFT")
+                t:SetText(L["Leader crown"])
+                local g = Grid(f, OverlaySpot("crown"), SetOverlaySpot("crown"), "crown", 200)
+                g:SetPoint("TOPLEFT", 0, -18)
+                local c = Check(f, L["Show"], function() return Get("crown") ~= false end, function(on) Put("crown", on) end)
+                c:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -4)
+                function f:Refresh() g:Refresh() c:Refresh() end
+                return f
+            end, function(p)
+                local f = CreateFrame("Frame", nil, p)
+                f:SetSize(250, 3 * GRID_CELL_H + 2 * GRID_GAP + 6 + 20 + LINE_H + 6)
+                local t = UI.Text(f, 12, "LEFT")
+                t:SetPoint("TOPLEFT")
+                t:SetText(L["Role"])
+                local g = Grid(f, OverlaySpot("role"), SetOverlaySpot("role"), "role", 200)
+                g:SetPoint("TOPLEFT", 0, -18)
+                local checks = {}
+                local prev
+                for _, r in ipairs({ { "TANK", "Tank", "roleIconTank" }, { "HEALER", "Healer", "roleIconHealer" }, { "DAMAGER", "Damage", "roleIconDamager" } }) do
+                    local c = RoleCheck(r[1], r[2], r[3])(f)
+                    if prev then c:SetPoint("LEFT", prev, "RIGHT", 10, 0) else c:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -4) end
+                    prev = c
+                    checks[#checks + 1] = c
+                end
+                function f:Refresh() g:Refresh() for _, c in ipairs(checks) do c:Refresh() end end
+                return f
+            end, gap = 30 },
+        },
+    } }, { L["Crown & role"], L["Leader crown"], L["Role"] })
+    Section(page, { {
+        title = L["Missing buff"], labelW = 70,
+        grid = { PartSpot("missing"), SetPartSpot("missing") },
+        lines = { { C(L["Show"], "missingBuff") } },
+    }, {
+        title = L["Raid mark"],
+        lines = {
+            { C(L["Show"], "raidMarkShow") },
+            { W(L["Place"]), S("raidMark", { { "edge", "Top edge" }, { "centre", "Centre" } }) },
+        },
+    } }, { L["Missing buff"], L["Raid mark"] })
+
+    -- Borders (S6)
+    Section(page, { {
+        title = L["Borders"], labelW = 70,
+        lines = {
+            { label = L["Target"], C(L["Show"], "targetBorder"), function(p)
+                return Seg(p, function() return Get("targetThick") == false and "thin" or "thick" end,
+                    function(v) Put("targetThick", v == "thick") end, { { "thin", "Thin" }, { "thick", "Thick" } })
+            end, function(p)
+                local sw = Swatch(p, function() return Get("targetColor") or UI.ACCENT end, function(c) Put("targetColor", c) end)
+                sw:SetSize(16, 16)
+                return sw
+            end },
+            { label = L["Aggro"], S("aggro", { { "off", "Off" }, { "notTanks", "Not on tanks" }, { "everyone", "Everyone" } }), function(p)
+                return Seg(p, function() return Get("aggroThick") == false and "thin" or "thick" end,
+                    function(v) Put("aggroThick", v == "thick") end, { { "thin", "Thin" }, { "thick", "Thick" } })
+            end },
+            { label = "", C(L["Warn before aggro (orange)"], "aggroWarn") },
+            { label = L["Mouse over"], C(L["Lighter"], "hoverLighter") },
+        },
+    } }, { L["Borders"] })
+
+    -- Tank cooldowns and mana bar (S7)
+    local spellChecks = {}
+    for _, spell in ipairs(ns.GroupTankSpells or {}) do
+        spellChecks[#spellChecks + 1] = function(p)
+            return Check(p, C_Spell.GetSpellName(TANK_SPELL_IDS[spell.key] or spell.ids[1]) or spell.key,
+                function() return (Get("tankSpells") or {})[spell.key] ~= false end,
+                function(on)
+                    local set = ns.GroupLayoutSet(groupKey)
+                    set.tankSpells = set.tankSpells or {}
+                    if on then set.tankSpells[spell.key] = nil else set.tankSpells[spell.key] = false end
+                end)
+        end
+    end
+    local tankLines = {
+        { label = L["Show"], C(L["On"], "tankShow") },
+        { label = L["Tank is"], S("tankIs", { { "auto", "Auto" }, { "role", "Role only" } }) },
+        { label = L["Size"], S("tankSize", SIZES3) },
+    }
+    -- spells: three per line
+    for i = 1, #spellChecks, 3 do
+        local line = { label = i == 1 and L["Spells"] or "" }
+        for k = i, math.min(i + 2, #spellChecks) do line[#line + 1] = spellChecks[k] end
+        tankLines[#tankLines + 1] = line
+    end
+    Section(page, { {
+        title = L["Tank cooldowns"], labelW = 70,
+        grid = { PartSpot("tankcd"), SetPartSpot("tankcd") },
+        lines = tankLines,
+    } }, { L["Tank cooldowns"] })
+    Section(page, { {
+        title = L["Mana bar"], labelW = 70,
+        lines = { { label = L["Show for"], S("mana", { { "healers", "Healers" }, { "all", "All mana users" }, { "off", "Off" } }) } },
+    } }, { L["Mana bar"] })
 end

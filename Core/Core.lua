@@ -490,16 +490,16 @@ local function GroupLayoutDefaults()
         spots = { missing = "TL", debuffs = "BL", hots = "BR", marker = "TR", tankcd = "T" },
         overlays = { crown = "TL", role = "TR" },
         crown = true, missingBuff = true, raidMarkShow = true, raidMark = "edge",
-        nameFormat = "first", nameSize = "standard", nameColor = "white",
-        healthText = "missing", healthSize = "standard", healthReplaces = true,
+        nameSize = "standard", nameColor = "white", -- nameFormat: General's (ns.GroupLayoutDefault)
+        healthSize = "standard", healthReplaces = true, -- healthText: by layout (ns.GroupLayoutDefault)
         hotStyle = "icon", hotSize = "standard", hotSpells = {}, -- [class .. index] = { off = true, color = { r, g, b } }
         debuffShow = "dispellable", debuffTypes = { Magic = true, Curse = true, Poison = true, Disease = true },
-        debuffHideLong = true, debuffCount = 3, debuffSize = "standard", debuffThick = false, debuffColour = true,
+        debuffHideLong = false, debuffSize = "standard", debuffColour = true, -- debuffCount, debuffThick: by layout
         bossShow = true, bossPlace = "centre",
         targetBorder = true, targetThick = true, targetColor = { 0.56, 0.8, 0.71 },
         aggro = "notTanks", aggroThick = true, aggroWarn = true, hoverLighter = true,
-        tankShow = true, tankIs = "auto", tankSize = "standard", tankSpells = {}, -- [spell key] = false when off
-        mana = "healers",
+        tankShow = false, tankIs = "auto", tankSize = "standard", tankSpells = {}, -- [spell key] = false when off
+        mana = "all",
     }
 end
 
