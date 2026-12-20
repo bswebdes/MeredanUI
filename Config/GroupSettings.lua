@@ -30,14 +30,14 @@ ns.GroupIconSize, ns.GroupTextSize = GS.IconSize, GS.TextSize
 -- HoT colours when a spell has none of its own (spot 1-3, marker)
 local HOT_COLOURS = { { 0.36, 0.82, 0.4 }, { 0.95, 0.76, 0.3 }, { 0.45, 0.62, 0.98 } }
 local MARKER_COLOUR = { 0.98, 0.94, 0.55 }
-function GS.HotColour(class, index)
-    local spells = Get("hotSpells") or {}
+function GS.HotColour(class, index, set)
+    local spells = (set and set.hotSpells) or Get("hotSpells") or {}
     local entry = spells[class .. index]
     if entry and entry.color then return entry.color end
     return index == "marker" and MARKER_COLOUR or HOT_COLOURS[index] or HOT_COLOURS[1]
 end
-function GS.HotOn(class, index)
-    local entry = (Get("hotSpells") or {})[class .. index]
+function GS.HotOn(class, index, set)
+    local entry = ((set and set.hotSpells) or Get("hotSpells") or {})[class .. index]
     return not (entry and entry.off)
 end
 ns.GroupHotColour, ns.GroupHotOn = GS.HotColour, GS.HotOn
@@ -437,7 +437,7 @@ ns.SettingsPreview.Register("groupframes", {
         Part(a.marker, L["Marker"], L["Marker"])
         Part(a.missing, L["Missing buff"], L["Missing buff"])
         Part(a.tankcd, L["Tank cooldowns"], L["Tank cooldowns"])
-        Part(big.boss, L["Boss debuff"], L["Boss debuff"])
+        Part(big.boss, L["Boss debuff"], L["Show boss debuff"])
         Part(a.crown, L["Leader crown"], L["Leader crown"])
         Part(a.role, L["Role"], L["Role"])
         Part(a.mark, L["Raid mark"], L["Raid mark"])
@@ -551,6 +551,187 @@ local function SetPartSpot(part) return function(spot) if ns.SetGroupPartSpot th
 local function OverlaySpot(which) return function() return (Get("overlays") or {})[which] end end
 local function SetOverlaySpot(which) return function(spot) if ns.SetGroupOverlaySpot then ns.SetGroupOverlaySpot(groupKey, which, spot) end end end
 GS.PartSpot, GS.SetPartSpot, GS.OverlaySpot, GS.SetOverlaySpot = PartSpot, SetPartSpot, OverlaySpot, SetOverlaySpot
+
+local function Items(list)
+    return function()
+        local out = {}
+        for _, e in ipairs(list) do out[#out + 1] = { value = e[1], label = L[e[2]] } end
+        return out
+    end
+end
+local SIZE_ITEMS = Items({ { "small", "Small" }, { "standard", "Standard" }, { "large", "Large" } })
+local function Field(field) return function() return Get(field) end end
+local function SetField(field) return function(value) Put(field, value) end end
+local function Default(field, opts)
+    local copy = {}
+    for k, v in pairs(opts or {}) do copy[k] = v end
+    local defaults = ns.DEFAULTS.groupLayout[groupKey] or ns.DEFAULTS.groupLayout["5"]
+    copy.default = defaults[field]
+    return copy
+end
+
+-- Colour picker (Blizzard's): onChange({ r, g, b }) while picking, the old colour on cancel
+local function PickColour(c, onChange)
+    local ColorPickerFrame = _G.ColorPickerFrame
+    local function Apply()
+        local r, g, b = ColorPickerFrame:GetColorRGB()
+        onChange({ r, g, b })
+    end
+    ColorPickerFrame:SetupColorPickerAndShow({
+        r = c[1], g = c[2], b = c[3], swatchFunc = Apply,
+        cancelFunc = function()
+            local r, g, b = ColorPickerFrame:GetPreviousValues()
+            onChange({ r, g, b })
+        end,
+    })
+end
+GS.PickColour = PickColour
+
+-- A small colour square that opens the picker
+local function Swatch(parent, get, set)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(18, 18)
+    UI.Box(b)
+    local fill = b:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", 2, -2)
+    fill:SetPoint("BOTTOMRIGHT", -2, 2)
+    function b:Refresh()
+        local c = get()
+        fill:SetColorTexture(c[1], c[2], c[3], 1)
+    end
+    ns.SetScript(b, "OnClick", "OnClick GroupSettings.lua:Swatch", function()
+        PickColour(get(), function(c)
+            set(c)
+            b:Refresh()
+            UI.SettingChanged()
+        end)
+    end)
+    return b
+end
+GS.Swatch = Swatch
+
+function GS.BuildNameRows(page)
+    page:AddHeader(L["Name & health"])
+    page:AddDropdown(L["Name"], Items({ { "off", "Off" }, { "first", "First name" }, { "last", "Last name" },
+        { "initials", "Initials" }, { "full", "Full name" } }), Field("nameFormat"), SetField("nameFormat"), Default("nameFormat"))
+    page:AddDropdown(L["Name size"], SIZE_ITEMS, Field("nameSize"), SetField("nameSize"), Default("nameSize"))
+    page:AddDropdown(L["Name colour"], Items({ { "class", "Class colour" }, { "white", "White" } }),
+        Field("nameColor"), SetField("nameColor"), Default("nameColor"))
+    page:AddDropdown(L["Health text"], Items({ { "missing", "Missing (-820)" }, { "percent", "Percent" },
+        { "current", "Current" }, { "currentmax", "Current / max" }, { "off", "Off" } }),
+        Field("healthText"), SetField("healthText"), Default("healthText"))
+    page:AddDropdown(L["Health text size"], SIZE_ITEMS, Field("healthSize"), SetField("healthSize"), Default("healthSize"))
+    page:AddCheckbox(L["When hurt: health text replaces the name"], Field("healthReplaces"), SetField("healthReplaces"),
+        GS.helpers.Help(L["Off: name on top, health text below."]))
+end
+
+-- One row per HoT of your class: icon and name, on/off, colour, where it sits
+local function SpellEntry(index)
+    local cls = PlayerClass()
+    local set = ns.GroupLayoutSet(groupKey)
+    set.hotSpells = set.hotSpells or {}
+    local key = cls .. index
+    set.hotSpells[key] = set.hotSpells[key] or {}
+    return set.hotSpells[key]
+end
+local function HotRow(page, index, spellID)
+    local row = page:Row(24)
+    local icon = row:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(16, 16)
+    icon:SetPoint("LEFT")
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetTexture(C_Spell.GetSpellTexture(spellID) or 134400)
+    local name = C_Spell.GetSpellName(spellID) or "?"
+    local label = UI.Text(row, 12, "LEFT")
+    label:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    label:SetText(name)
+    local area = CreateFrame("Frame", nil, row)
+    page:ControlLeft(area, row)
+    area:SetPoint("RIGHT")
+    area:SetHeight(24)
+    -- on/off
+    local toggle = CreateFrame("Button", nil, area)
+    toggle:SetSize(16, 16)
+    toggle:SetPoint("LEFT")
+    UI.CheckBg(toggle)
+    local check = UI.CheckFill(toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick GroupSettings.lua:HotOn", function()
+        local entry = SpellEntry(index)
+        entry.off = not entry.off or nil
+        if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+        UI.SettingChanged()
+        page:Refresh()
+    end)
+    local swatch = Swatch(area, function() return GS.HotColour(PlayerClass(), index) end, function(c)
+        SpellEntry(index).color = c
+        if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+    end)
+    swatch:SetPoint("LEFT", toggle, "RIGHT", 12, 0)
+    local spot = UI.Text(area, 11, "LEFT", UI.MUTED)
+    spot:SetPoint("LEFT", swatch, "RIGHT", 12, 0)
+    function row:Refresh()
+        local on = GS.HotOn(PlayerClass(), index)
+        check:SetShown(on)
+        swatch:Refresh()
+        if index == "marker" then
+            local at = (Get("spots") or {}).marker
+            spot:SetText(L[ns.GroupSpots and ns.GroupSpots.spotNames[at or ""] or ""] or "")
+        elseif on then
+            local k = 0
+            for i = 1, index do if GS.HotOn(PlayerClass(), i) then k = k + 1 end end
+            spot:SetText(L["Spot %d"]:format(k))
+        else
+            spot:SetText("")
+        end
+    end
+    return page:Indexed(name, row)
+end
+
+function GS.BuildHotRows(page)
+    page:AddDropdown(L["Show as"], Items({ { "icon", "Icon" }, { "colour", "Colour" } }), Field("hotStyle"), SetField("hotStyle"), Default("hotStyle"))
+    page:AddDropdown(L["HoT size"], SIZE_ITEMS, Field("hotSize"), SetField("hotSize"), Default("hotSize"))
+    local spells = ns.GroupHealerSpells and ns.GroupHealerSpells[PlayerClass()]
+    if not spells then return end
+    if spells.marker then HotRow(page, "marker", spells.marker[1]) end
+    for i, ids in ipairs(spells.hots or {}) do
+        if i > 3 then break end
+        HotRow(page, i, ids[1])
+    end
+end
+
+function GS.BuildDebuffRows(page)
+    local Help = GS.helpers.Help
+    page:AddDropdown(L["Show"], Items({ { "dispellable", "Only what I can remove" }, { "all", "All debuffs" } }),
+        Field("debuffShow"), SetField("debuffShow"), Default("debuffShow"))
+    local function TypeEntry(kind, label)
+        return {
+            label = L[label],
+            get = function() return (Get("debuffTypes") or {})[kind] and true or false end,
+            set = function(on)
+                local set = ns.GroupLayoutSet(groupKey)
+                set.debuffTypes = set.debuffTypes or {}
+                set.debuffTypes[kind] = on and true or false
+                if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+            end,
+        }
+    end
+    page:AddChecksRow(L["Types"], { TypeEntry("Magic", "Magic"), TypeEntry("Curse", "Curse"),
+        TypeEntry("Poison", "Poison"), TypeEntry("Disease", "Disease") })
+    page:AddCheckbox(L["Hide long ones (over 5 min)"], Field("debuffHideLong"), SetField("debuffHideLong"),
+        Help(L["E.g. Deserter. Also hides debuffs without a duration."]))
+    page:AddDropdown(L["How many"], function()
+        return { { value = 1, label = "1" }, { value = 2, label = "2" }, { value = 3, label = "3" } }
+    end, Field("debuffCount"), SetField("debuffCount"), Default("debuffCount"))
+    page:AddDropdown(L["Debuff size"], SIZE_ITEMS, Field("debuffSize"), SetField("debuffSize"), Default("debuffSize"))
+    page:AddDropdown(L["Border"], Items({ { "thin", "Thin" }, { "thick", "Thick" } }),
+        function() return Get("debuffThick") and "thick" or "thin" end,
+        function(value) Put("debuffThick", value == "thick") end, { reload = true })
+    page:AddCheckbox(L["Border in debuff colour"], Field("debuffColour"), SetField("debuffColour"), { reload = true })
+    page:AddHeader(L["Boss debuff"])
+    page:AddCheckbox(L["Show boss debuff"], Field("bossShow"), SetField("bossShow"))
+    page:AddDropdown(L["Place"], Items({ { "centre", "In the centre" }, { "debuffs", "With the debuffs" } }),
+        Field("bossPlace"), SetField("bossPlace"), Default("bossPlace"))
+end
 
 -- The sections below the page's general rows. helpers: Help(text) from Config/Options.lua
 function ns.BuildGroupSettings(page, helpers)

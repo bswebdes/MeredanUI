@@ -148,22 +148,35 @@ if C_CurveUtil and C_CurveUtil.CreateCurve then
     deficitAlphaCurve:AddPoint(1, 0)
 end
 
+-- Name colour (class or white) and the health text (shown when hurt; with "replaces the name"
+-- the name fades out meanwhile). Health may be secret: alphas come from the step curves.
+local function NameColour(self, unit)
+    if self.muiNameClass and unit then
+        local class = UnitClassBase and UnitClassBase(unit)
+        local color = ns.Readable(class) and class and RAID_CLASS_COLORS[class]
+        if color then return color.r, color.g, color.b end
+    end
+    return 1, 1, 1
+end
 local function UpdateNameOrDeficit(self, unit)
     local deficit = self.muiDeficit
     if not deficit or self.muiDemo or not nameAlphaCurve then return end
     unit = unit or UnitOf(self)
+    if not unit then return end
+    local r, g, b = NameColour(self, unit)
     local dead, online = UnitIsDeadOrGhost(unit), UnitIsConnected(unit)
     if (ns.Readable(dead) and dead) or (ns.Readable(online) and not online) then
-        local r, g, b = self.muiName:GetTextColor()
         self.muiName:SetTextColor(r, g, b, 1)
         deficit:SetTextColor(1, 1, 1, 0)
         deficit.minus:SetTextColor(1, 1, 1, 0)
         return
     end
-    local nameAlpha = UnitHealthPercent(unit, true, nameAlphaCurve)
     local deficitAlpha = UnitHealthPercent(unit, true, deficitAlphaCurve)
-    local r, g, b = self.muiName:GetTextColor()
-    self.muiName:SetTextColor(r, g, b, nameAlpha)
+    if self.muiReplaces then
+        self.muiName:SetTextColor(r, g, b, UnitHealthPercent(unit, true, nameAlphaCurve))
+    else
+        self.muiName:SetTextColor(r, g, b, 1)
+    end
     deficit:SetTextColor(1, 1, 1, deficitAlpha)
     deficit.minus:SetTextColor(1, 1, 1, deficitAlpha)
 end
@@ -222,7 +235,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:225", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:238", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -282,10 +295,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:285", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:286", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:287", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:288", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:298", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:299", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:300", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:301", RefreshMissingBuffs)
 
 -- Group frame layout (settings per group size, ns.db.groupLayout) ------------------------------
 -- 9 spots; C belongs to the name. Parts take a spot (missing buff, debuffs, HoTs, marker); overlays
@@ -352,10 +365,119 @@ local function PlaceAt(region, frame, spot, inset, bottomY, x)
     region:SetPoint(point, frame, point, dx + (x or 0), dy)
 end
 
+-- Look from the settings of this frame's group size: name, health text, HoTs, debuffs, boss debuff.
+-- Aura buttons are locked while auras are secret: runs out of combat (RelayoutGroupFrames).
+local HEALTH_TAGS = { missing = "[mui:deficit]", percent = "[mui:gpercent]", current = "[mui:gcurrent]", currentmax = "[mui:gcurmax]" }
+local function Resize(container, key, size, slot)
+    container.size = size
+    local ok, count = pcall(slot and function() return 1 end or container.GetAuraGroupFrameCount, container, key)
+    for i = 1, ok and count or 0 do
+        local found, button
+        if slot then found, button = pcall(container.GetAuraSlotFrame, container, key)
+        else found, button = pcall(container.GetAuraGroupFrame, container, key, i) end
+        if found and button then button:SetSize(size, size) end
+    end
+end
+local function ApplyLook(self, set)
+    local narrow = self.muiNarrow
+    -- name: format, size, colour
+    local format = set.nameFormat or "first"
+    self.muiNameFormat = format
+    self.muiName:SetShown(format ~= "off")
+    ns.SetFont(self.muiName, ns.GroupTextSize and ns.GroupTextSize(set.nameSize) or 12, "OUTLINE")
+    self.muiNameClass = set.nameColor == "class"
+    -- health text: mode, size, one line (replaces the name when hurt) or two lines
+    local deficit = self.muiDeficit
+    if deficit then
+        local mode = HEALTH_TAGS[set.healthText or "missing"] and (set.healthText or "missing") or "off"
+        local size = ns.GroupTextSize and ns.GroupTextSize(set.healthSize) or 12
+        ns.SetFont(deficit, size, "OUTLINE")
+        ns.SetFont(deficit.minus, size, "OUTLINE")
+        if self.muiHealthMode ~= mode then
+            self.muiHealthMode = mode
+            if not self.muiDemo then
+                self:Untag(deficit)
+                if mode ~= "off" then self:Tag(deficit, HEALTH_TAGS[mode]) end
+                if deficit.UpdateTag then deficit:UpdateTag() end
+            end
+        end
+        deficit:SetShown(mode ~= "off")
+        deficit.minus:SetShown(mode == "missing")
+        self.muiReplaces = set.healthReplaces ~= false or format == "off"
+        local name = self.muiName
+        name:ClearAllPoints()
+        deficit:ClearAllPoints()
+        local shift = mode == "missing" and ns.Snap(2) or 0
+        if self.muiReplaces then
+            name:SetPoint("CENTER", 0, 2)
+            deficit:SetPoint("CENTER", name, "CENTER", shift, 0)
+        else
+            name:SetPoint("BOTTOM", self, "CENTER", 0, 1)
+            deficit:SetPoint("TOP", self, "CENTER", shift, -1)
+        end
+        UpdateNameOrDeficit(self)
+    end
+    -- HoTs: size, on/off and colour per spell
+    if self.muiHots then
+        local size = ns.GroupIconSize and ns.GroupIconSize(set.hotSize, narrow) or HOT_SIZE
+        self.muiHotSize = size
+        local spells = set.hotSpells or {}
+        local class = self.muiHotClass
+        local colourMode = set.hotStyle == "colour"
+        self.muiHotColourMode = colourMode
+        self.muiHotOff = {}
+        for _, e in ipairs(self.muiHotEntries) do
+            local entry = spells[class .. e.index]
+            if entry and entry.off then self.muiHotOff[e.index] = true end
+            if e.colour then
+                local c = ns.GroupHotColour and ns.GroupHotColour(class, e.index, set) or { 1, 1, 1 }
+                e.colour:SetColorTexture(c[1], c[2], c[3], 1)
+                e.colour:SetShown(colourMode)
+                e.rgb = c
+            end
+            Resize(self.muiHots, e.key, size, true)
+        end
+    end
+    -- debuffs: what, which types, long ones, count, size
+    local debuffs, key = self.muiDebuffs, self.muiDebuffKey
+    if debuffs then
+        local types = set.debuffTypes or {}
+        local filter, filters = "HARMFUL|RAID", {}
+        if set.debuffShow == "all" then
+            filter = "HARMFUL"
+            local exclude
+            for t in pairs(DISPEL_TYPES) do
+                if not types[t] then exclude = exclude or {}; exclude[t] = true end
+            end
+            filters.excludeDispelTypes = exclude
+        else
+            local include = {}
+            for t in pairs(DISPEL_TYPES) do if types[t] then include[t] = true end end
+            filters.includeDispelTypes = include
+        end
+        if set.bossShow ~= false then filters.isBossOrRoleAura = false end
+        if set.debuffHideLong then filters.maxDuration = 300 end
+        pcall(debuffs.SetAuraGroupFilterString, debuffs, key, filter)
+        pcall(debuffs.SetAuraGroupCandidateFilters, debuffs, key, filters)
+        local size = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow) or DEBUFF_SIZE
+        self.muiDebuffSize = size
+        Resize(debuffs, key, size)
+        self.muiDebuffCount = math.max(1, math.min(tonumber(set.debuffCount) or DEBUFF_MAX, DEBUFF_MAX))
+    end
+    -- boss debuff: shown or not, centre or with the debuffs
+    if self.muiBoss then
+        local on = set.bossShow ~= false
+        pcall(self.muiBoss.SetAuraGroupEnabled, self.muiBoss, self.muiBossKey, on)
+        self.muiBossWith = on and set.bossPlace == "debuffs"
+        Resize(self.muiBoss, self.muiBossKey, self.muiBossWith and self.muiDebuffSize or self.muiBossSize)
+    end
+end
+
 local function Layout(self)
     if not self.muiParts then return end
     local P = self.muiParts
     local set = LayoutSettings(SizeKey(self))
+    ApplyLook(self, set)
     local spots = set.spots or {}
     local px = ns.PixelSize()
     local inset, bottomY = P.inset, P.bottomY
@@ -366,9 +488,12 @@ local function Layout(self)
     for _, part in ipairs(PART_ORDER) do
         local spot = spots[part]
         local info = P[part]
-        if spot and info and SPOT_GEO[spot] then
+        local want = info and info.width()
+        if spot and want and SPOT_GEO[spot] then
             partAt[part] = spot
-            demand[spot] = info.width()
+            demand[spot] = want
+        elseif info and info.hide then
+            info.hide()
         end
     end
     local widths = {}
@@ -459,13 +584,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:462", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:587", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:468", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:593", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -537,7 +662,7 @@ local function Style(self, unit)
     name:SetPoint("CENTER", 0, 2)
     name:SetWidth(width - ns.Snap(8))
     name:SetWordWrap(false)
-    self:Tag(name, "[mui:name]") -- name format per setting (UnitFrames.lua)
+    self:Tag(name, "[mui:gname]") -- name format per group size (ApplyLook)
 
     -- Status icons centered below the name (visible ones close ranks)
     local STYLE = ns.STYLE
@@ -584,25 +709,23 @@ local function Style(self, unit)
     marker:SetPoint("CENTER", self, "TOP", 0, 0)
     self.RaidTargetIndicator = marker
 
-    -- Bottom left: dispellable debuffs (RAID = only what YOU can remove, border in dispel color);
-    -- boss/role debuffs large over the name (dispellable or not); bottom right: private auras.
-    -- Side space depends on the width (raid frames are narrower).
+    -- Debuffs (a part with a spot): what you can remove or all, by type, count, size and border from
+    -- the settings of this group size (ApplyLook). Boss/role debuffs large in the centre or with
+    -- the debuffs; private auras (drawn by Blizzard) bottom right or top.
+    local set = LayoutSettings(SizeKey(self))
     local bottom = ns.Snap(POWER_HEIGHT) + 3
-    -- Boss debuff at most half the frame height (flat raid frames: smaller), max BOSS_SIZE
     local bossSize = math.min(BOSS_SIZE, ns.Snap(math.floor(height * 0.5)))
     if ns.LayoutFlag("healerGroups") then bossSize = math.min(HEALER_BOSS_SIZE, ns.Snap(math.floor(height * 0.4))) end
     self.muiBossSize = bossSize
     local bossWidth = BOSS_MAX * (bossSize + 2)
-    local sideMax = math.max(1, math.min(DEBUFF_MAX, math.floor((width - bossWidth - 12) / 2 / (DEBUFF_SIZE + 2))))
     local healer = ns.LayoutFlag("healerGroups")
     local narrow = width < 80 -- raid frames
-    if healer then sideMax = narrow and 1 or 2 end -- leaves room for the HoTs bottom right
+    self.muiNarrow = narrow
+    local sideMax = DEBUFF_MAX
 
     local debuffs = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
-    -- Healer: 1 px from the edge and the mana bar, like the HoTs opposite
     debuffs:SetPoint("BOTTOMLEFT", 3, bottom) -- replaced by Layout()
-    -- Healer: exactly the HoT size (raid smaller) and the same thin edge, so both icons match
-    local debuffSize = healer and (narrow and HOT_SIZE_RAID or HOT_SIZE) or DEBUFF_SIZE
+    local debuffSize = ns.GroupIconSize and ns.GroupIconSize(set.debuffSize, narrow) or DEBUFF_SIZE
     self.muiDebuffSize = debuffSize -- for the preview
     debuffs:SetSize(sideMax * (debuffSize + 2), debuffSize)
     debuffs.size = debuffSize
@@ -610,43 +733,14 @@ local function Style(self, unit)
     debuffs.showCount = true
     debuffs.disableMouse = true
     debuffs.PostCreateButton = ns.StyleAuraButton
-    local debuffKey = debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax, dispelBand = "harmful", edge = healer and 1 or nil,
+    -- border thickness and colour apply to new buttons only (reload)
+    local debuffKey = debuffs:AddGroup("HARMFUL|RAID", { maxFrameCount = sideMax,
+        dispelBand = set.debuffColour ~= false and "harmful" or nil, edge = set.debuffThick and 2 or 1,
         candidateFilters = { isBossOrRoleAura = false, includeDispelTypes = DISPEL_TYPES } })
     debuffs:SetFrameLevel(overlay:GetFrameLevel() + 1) -- above crown and role
+    self.muiDebuffs, self.muiDebuffKey = debuffs, debuffKey
 
-    -- Parts placed by Layout() (spots from the settings)
-    local P = { inset = healer and px or 3, bottomY = healer and (px + ns.Snap(POWER_HEIGHT) + px) or bottom }
-    self.muiParts, self.muiFrameWidth = P, width
-    P.missing = {
-        width = function() return ICON_SIZE + 2 end,
-        place = function(spot, _, inset, bottomY) PlaceAt(missing, self, spot, inset, bottomY) end,
-    }
-    local dstep = debuffSize + 2 * px
-    P.debuffs = {
-        width = function() return sideMax * dstep - 2 * px end,
-        place = function(spot, w, inset, bottomY)
-            local geo = SPOT_GEO[spot]
-            local n = math.max(1, math.min(sideMax, math.floor((w + 2 * px) / dstep)))
-            pcall(debuffs.SetAuraGroupMaxFrameCount, debuffs, debuffKey, n)
-            local vert = geo[3] == "bottom" and "BOTTOM" or "TOP"
-            if geo[2] == -1 then
-                debuffs:SetFlowLayoutAnchorPoint(vert .. "RIGHT")
-                debuffs:SetFlowLayoutGrowthDirection(-1, 1)
-            else
-                debuffs:SetFlowLayoutAnchorPoint(vert .. "LEFT")
-                debuffs:SetFlowLayoutGrowthDirection(1, 1)
-            end
-            debuffs:SetSize(n * dstep - 2 * px, debuffSize)
-            PlaceAt(debuffs, self, spot, inset, bottomY)
-            -- for the preview: the first icon's corner
-            local dx = (geo[2] == 1 and inset) or (geo[2] == -1 and -inset) or -(n * dstep - 2 * px) / 2 + debuffSize / 2
-            local dy = (geo[3] == "top" and -inset) or (geo[3] == "bottom" and bottomY) or 0
-            self.muiDebuffSpot = { geo[1], dx, dy }
-        end,
-    }
-
-    -- Boss/role debuffs large in the exact center, one level above the name (may cover it),
-    -- border in dispel color
+    -- Boss/role debuffs, one level above the name (may cover it), border in dispel colour
     local boss = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
     boss:SetPoint("CENTER", self, "CENTER", 0, 0)
     boss:SetFrameLevel(overlay:GetFrameLevel() + 3)
@@ -658,8 +752,60 @@ local function Style(self, unit)
     boss.durationFormatter = ns.DurationFormatter
     boss.disableMouse = true
     boss.PostCreateButton = ns.StyleAuraButton
-    boss:AddGroup("HARMFUL", { maxFrameCount = BOSS_MAX, dispelBand = "harmful",
+    local bossKey = boss:AddGroup("HARMFUL", { maxFrameCount = BOSS_MAX, dispelBand = "harmful",
         candidateFilters = { isBossOrRoleAura = true } })
+    self.muiBoss, self.muiBossKey = boss, bossKey
+
+    -- Parts placed by Layout() (spots from the settings)
+    local P = { inset = healer and px or 3, bottomY = healer and (px + ns.Snap(POWER_HEIGHT) + px) or bottom }
+    self.muiParts, self.muiFrameWidth = P, width
+    P.missing = {
+        width = function() return ICON_SIZE + 2 end,
+        place = function(spot, _, inset, bottomY) PlaceAt(missing, self, spot, inset, bottomY) end,
+    }
+    P.debuffs = {
+        width = function()
+            local n = self.muiDebuffCount or sideMax
+            if self.muiBossWith then n = n + 1 end
+            return n * (self.muiDebuffSize + 2 * px) - 2 * px
+        end,
+        place = function(spot, w, inset, bottomY)
+            local geo = SPOT_GEO[spot]
+            local size = self.muiDebuffSize
+            local dstep = size + 2 * px
+            local fit = math.max(1, math.floor((w + 2 * px) / dstep))
+            local lead = self.muiBossWith and 1 or 0 -- the boss debuff takes the first place
+            local n = math.max(1, math.min(self.muiDebuffCount or sideMax, fit - lead))
+            pcall(debuffs.SetAuraGroupMaxFrameCount, debuffs, debuffKey, n)
+            local vert = geo[3] == "bottom" and "BOTTOM" or "TOP"
+            local dir = geo[2] == -1 and -1 or 1
+            if dir == -1 then
+                debuffs:SetFlowLayoutAnchorPoint(vert .. "RIGHT")
+                debuffs:SetFlowLayoutGrowthDirection(-1, 1)
+            else
+                debuffs:SetFlowLayoutAnchorPoint(vert .. "LEFT")
+                debuffs:SetFlowLayoutGrowthDirection(1, 1)
+            end
+            debuffs:SetSize(n * dstep - 2 * px, size)
+            local total = (n + lead) * dstep - 2 * px
+            -- centred spots: the whole block (boss + debuffs) sits on the centre
+            local shift = geo[2] == 0 and (-(total / 2) + (n * dstep - 2 * px) / 2 + lead * dstep) or lead * dstep * dir
+            PlaceAt(debuffs, self, spot, inset, bottomY, shift)
+            boss:ClearAllPoints()
+            if self.muiBossWith then
+                local bossShift = geo[2] == 0 and (-(total / 2) + size / 2) or 0
+                PlaceAt(boss, self, spot, inset, bottomY, bossShift)
+                boss:SetSize(size, size)
+            else
+                boss:SetPoint("CENTER", self, "CENTER", 0, 0)
+                boss:SetSize(bossWidth, self.muiBossSize)
+            end
+            -- for the preview: the first icon's corner
+            local dx = (geo[2] == 1 and inset) or (geo[2] == -1 and -inset) or -(total / 2) + size / 2
+            local dy = (geo[3] == "top" and -inset) or (geo[3] == "bottom" and bottomY) or 0
+            self.muiDebuffSpot = { geo[1], dx + (geo[2] == 0 and lead * dstep or lead * dstep * dir), dy }
+        end,
+    }
 
     -- Big and external defensives left of the role icon - Retail only: Forever does not know the
     -- BIG_DEFENSIVE/EXTERNAL_DEFENSIVE filters and returns arbitrary buffs (duplicated)
@@ -676,17 +822,19 @@ local function Style(self, unit)
         defensives:AddGroup("HELPFUL|EXTERNAL_DEFENSIVE", { maxFrameCount = 1 })
     end
 
-    -- Private auras (drawn by Blizzard) bottom right
+    -- Private auras (drawn by Blizzard) bottom right; with HoTs of your class at the top
+    local _, myClass = UnitClass("player")
+    local spells = HEALER_SPELLS[myClass]
     local private = CreateFrame("Frame", nil, overlay)
     private:SetPoint("BOTTOMRIGHT", -3, bottom)
-    private:SetSize(math.min(sideMax, 2) * (DEBUFF_SIZE + 2), DEBUFF_SIZE)
+    private:SetSize(2 * (DEBUFF_SIZE + 2), DEBUFF_SIZE)
     private.size = DEBUFF_SIZE
     private.spacing = 2
-    private.num = math.min(sideMax, 2)
+    private.num = 2
     private.growthX = "LEFT"
     private.initialAnchor = "BOTTOMRIGHT"
     private.disableCooldownText = true
-    if healer then -- bottom right belongs to the HoTs
+    if healer or spells then
         private:ClearAllPoints()
         private:SetPoint("TOP", 0, -3)
         private.initialAnchor, private.growthX = "TOPLEFT", "RIGHT"
@@ -694,15 +842,14 @@ local function Style(self, unit)
     self.PrivateAuras = private
     self.muiAuraFrames = { debuffs, boss, defensives } -- for the preview (sample group); defensives is nil on Forever
 
-    if healer then
-        -- Healer: own HoTs, marker and own debuff at fixed spots (see HEALER_SPELLS). Group members'
-        -- helpful auras may be matched by spell ID, even in combat.
-        local _, class = UnitClass("player")
-        local spells = HEALER_SPELLS[class] or HEALER_SPELLS.PRIEST
-        local size = narrow and HOT_SIZE_RAID or HOT_SIZE
-        local step = size + 2 * px
+    if spells then
+        -- Your HoTs, marker and own debuff (see HEALER_SPELLS) as parts: icons or coloured squares,
+        -- each spell on/off and in its colour (ApplyLook). Group members' helpful auras may be
+        -- matched by spell ID, even in combat.
         local hots = self:CreateAuras({ initialAnchor = "BOTTOMLEFT", growthX = "RIGHT", growthY = "UP" })
         local hotBottom = px + ns.Snap(POWER_HEIGHT) + px -- 1 px above the mana bar
+        local size = ns.GroupIconSize and ns.GroupIconSize(set.hotSize, narrow) or (narrow and HOT_SIZE_RAID or HOT_SIZE)
+        self.muiHotSize = size
         hots:SetPoint("BOTTOMRIGHT", -px, hotBottom)
         hots:SetSize(size, size)
         hots:SetFrameLevel(overlay:GetFrameLevel() + 1)
@@ -717,14 +864,25 @@ local function Style(self, unit)
         local function Add(filter, ids, kind, index, icon, under)
             local options = { desaturate = under or nil }
             if ids then
-                local set = {}
-                for _, id in ipairs(ids) do set[id] = true end
-                options.candidateFilters = { includeSpellIDs = set }
+                local idSet = {}
+                for _, id in ipairs(ids) do idSet[id] = true end
+                options.candidateFilters = { includeSpellIDs = idSet }
             end
             local key = hots:AddSlot(filter, options)
+            local e = { key = key, kind = kind, index = index, icon = icon, desat = under }
             -- Slot buttons deny tainted access while auras are secret (frame built mid-fight)
-            pcall(function() hots:GetAuraSlotFrame(key):SetFrameLevel(hots:GetFrameLevel() + (under and 1 or 2)) end)
-            entries[#entries + 1] = { key = key, kind = kind, index = index, icon = icon, desat = under }
+            pcall(function()
+                local button = hots:GetAuraSlotFrame(key)
+                button:SetFrameLevel(hots:GetFrameLevel() + (under and 1 or 2))
+                if not under then -- colour mode: a square in the spell's colour over the icon
+                    local colour = button:CreateTexture(nil, "ARTWORK", nil, 7)
+                    colour:SetAllPoints(button.Icon or button)
+                    colour:Hide()
+                    e.colour = colour
+                end
+                e.button = button
+            end)
+            entries[#entries + 1] = e
         end
         local hotCount = 0
         for i, ids in ipairs(spells.hots) do
@@ -734,9 +892,10 @@ local function Style(self, unit)
             if spells.ownDebuff == i then Add("HARMFUL|PLAYER", nil, "hot", i, spells.ownDebuffIcon, true) end
         end
         if spells.marker then
-            Add("HELPFUL|PLAYER", spells.marker, "marker", 1, spells.marker[1])
-            if spells.ownDebuff == "marker" then Add("HARMFUL|PLAYER", nil, "marker", 1, spells.ownDebuffIcon, true) end
+            Add("HELPFUL|PLAYER", spells.marker, "marker", "marker", spells.marker[1])
+            if spells.ownDebuff == "marker" then Add("HARMFUL|PLAYER", nil, "marker", "marker", spells.ownDebuffIcon, true) end
         end
+        self.muiHots, self.muiHotEntries, self.muiHotCount, self.muiHotClass = hots, entries, hotCount, myClass
         local function Pin(e, point, x, y)
             e.spot = { point, self, point, x, y }
             pcall(function()
@@ -751,50 +910,79 @@ local function Style(self, unit)
             local dy = (geo[3] == "top" and -inset) or (geo[3] == "bottom" and bottomY) or 0
             return geo, dx, dy
         end
+        -- HoTs switched on (in order): each gets the next place, nothing slides while in play
+        local function Shown()
+            local list = {}
+            for i = 1, hotCount do if not (self.muiHotOff and self.muiHotOff[i]) then list[#list + 1] = i end end
+            return list
+        end
         P.hots = {
-            width = function() return hotCount * step - 2 * px end,
+            width = function()
+                local n = #Shown()
+                if n == 0 then return nil end
+                return n * (self.muiHotSize + 2 * px) - 2 * px
+            end,
             place = function(spot, w, inset, bottomY)
                 local geo, dx, dy = Offsets(spot, inset, bottomY)
-                local n = math.max(1, math.min(hotCount, math.floor((w + 2 * px) / step)))
+                local step = self.muiHotSize + 2 * px
+                local list = Shown()
+                local n = math.max(1, math.min(#list, math.floor((w + 2 * px) / step)))
+                local rank = {}
+                for k, i in ipairs(list) do if k <= n then rank[i] = k end end
                 for _, e in ipairs(entries) do
                     if e.kind == "hot" then
-                        local on = e.index <= n
-                        e.hidden = not on
-                        pcall(hots.SetAuraSlotEnabled, hots, e.key, on)
-                        local k = e.index - 1
-                        local x = (geo[2] == 1 and k * step) or (geo[2] == -1 and -k * step) or (k - (n - 1) / 2) * step
-                        Pin(e, geo[1], dx + x, dy)
+                        local k = rank[e.index]
+                        e.hidden = not k
+                        pcall(hots.SetAuraSlotEnabled, hots, e.key, k ~= nil)
+                        if k then
+                            k = k - 1
+                            local x = (geo[2] == 1 and k * step) or (geo[2] == -1 and -k * step) or (k - (n - 1) / 2) * step
+                            Pin(e, geo[1], dx + x, dy)
+                        end
                     end
+                end
+            end,
+            hide = function()
+                for _, e in ipairs(entries) do
+                    if e.kind == "hot" then e.hidden = true; pcall(hots.SetAuraSlotEnabled, hots, e.key, false) end
                 end
             end,
         }
         if spells.marker then
             P.marker = {
-                width = function() return size end,
+                width = function() return not (self.muiHotOff and self.muiHotOff.marker) and self.muiHotSize or nil end,
                 place = function(spot, _, inset, bottomY)
                     local geo, dx, dy = Offsets(spot, inset, bottomY)
                     for _, e in ipairs(entries) do
-                        if e.kind == "marker" then Pin(e, geo[1], dx, dy) end
+                        if e.kind == "marker" then
+                            e.hidden = false
+                            pcall(hots.SetAuraSlotEnabled, hots, e.key, true)
+                            Pin(e, geo[1], dx, dy)
+                        end
+                    end
+                end,
+                hide = function()
+                    for _, e in ipairs(entries) do
+                        if e.kind == "marker" then e.hidden = true; pcall(hots.SetAuraSlotEnabled, hots, e.key, false) end
                     end
                 end,
             }
         end
         self.muiAuraFrames[#self.muiAuraFrames + 1] = hots
-        self.muiHealerSpots, self.muiHealerSpotSize = entries, size -- for the preview
-
-        -- Missing health instead of the name (Classic healers pick spell ranks by it); the minus is
-        -- a separate text to the left (never concatenate a secret number with text)
-        local deficit = ns.CreateText(overlay, 12, "CENTER", "OUTLINE")
-        deficit:SetPoint("CENTER", name, "CENTER", ns.Snap(2), 0)
-        deficit:SetTextColor(1, 1, 1, 0)
-        self:Tag(deficit, "[mui:deficit]")
-        local minus = ns.CreateText(overlay, 12, "RIGHT", "OUTLINE")
-        minus:SetPoint("RIGHT", deficit, "LEFT", ns.Snap(2), 0) -- compensate the minus glyph padding
-        minus:SetText("-")
-        minus:SetTextColor(1, 1, 1, 0)
-        deficit.minus = minus
-        self.muiDeficit = deficit
+        self.muiHealerSpots = entries -- for the preview
     end
+
+    -- Health text (missing, percent, current ...): replaces the name when hurt, or a second line
+    -- below it (ApplyLook). The minus is a separate text (never concatenate a secret number).
+    local deficit = ns.CreateText(overlay, 12, "CENTER", "OUTLINE")
+    deficit:SetPoint("CENTER", name, "CENTER", ns.Snap(2), 0)
+    deficit:SetTextColor(1, 1, 1, 0)
+    local minus = ns.CreateText(overlay, 12, "RIGHT", "OUTLINE")
+    minus:SetPoint("RIGHT", deficit, "LEFT", ns.Snap(2), 0) -- compensate the minus glyph padding
+    minus:SetText("-")
+    minus:SetTextColor(1, 1, 1, 0)
+    deficit.minus = minus
+    self.muiDeficit = deficit
 
     -- Healer: if you can dispel a debuff, the whole frame gets a 2 px border in the dispel color.
     -- Trick: an aura button the size of the frame with a hidden icon - Blizzard colors its border
@@ -850,6 +1038,40 @@ oUF.Tags.Methods["mui:deficit"] = [[function(u)
     return C_StringUtil.TruncateWhenZero(UnitHealthMissing(u))
 end]]
 oUF.Tags.Events["mui:deficit"] = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION"
+-- Health text modes of the group frames (secret values only go through string.format/AbbreviateNumbers)
+oUF.Tags.Methods["mui:gpercent"] = [[function(u)
+    local dead, online = UnitIsDeadOrGhost(u), UnitIsConnected(u)
+    if (not issecretvalue(dead) and dead) or (not issecretvalue(online) and not online) then return end
+    return string.format("%d %%", UnitHealthPercent(u, true, CurveConstants.ScaleTo100))
+end]]
+oUF.Tags.Events["mui:gpercent"] = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION"
+oUF.Tags.Methods["mui:gcurrent"] = [[function(u)
+    local dead, online = UnitIsDeadOrGhost(u), UnitIsConnected(u)
+    if (not issecretvalue(dead) and dead) or (not issecretvalue(online) and not online) then return end
+    return AbbreviateNumbers(UnitHealth(u))
+end]]
+oUF.Tags.Events["mui:gcurrent"] = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION"
+oUF.Tags.Methods["mui:gcurmax"] = [[function(u)
+    local dead, online = UnitIsDeadOrGhost(u), UnitIsConnected(u)
+    if (not issecretvalue(dead) and dead) or (not issecretvalue(online) and not online) then return end
+    return string.format("%s / %s", AbbreviateNumbers(UnitHealth(u)), AbbreviateNumbers(UnitHealthMax(u)))
+end]]
+oUF.Tags.Events["mui:gcurmax"] = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION"
+-- Name in the group frame's own format (settings per group size)
+local function FirstChar(text) return text:match("^[%z\1-\127\194-\244][\128-\191]*") or text:sub(1, 1) end
+function ns.FormatGroupName(unit, frame)
+    local first, last = UnitName(unit)
+    if first == nil or issecretvalue(first) then return first end
+    if last == nil or issecretvalue(last) or last == "" then return first end
+    local mode = frame and frame.muiNameFormat or "first"
+    if mode == "first" then return first end
+    if mode == "last" then return last end
+    if mode == "initials" then return first .. " " .. FirstChar(last) .. "." end
+    return first .. " " .. last
+end
+oUF.Tags.Vars.muiGroupName = ns.FormatGroupName
+oUF.Tags.Methods["mui:gname"] = [[function(u, r) return _VARS.muiGroupName(r or u, _FRAME) end]]
+oUF.Tags.Events["mui:gname"] = "UNIT_NAME_UPDATE"
 
 oUF:RegisterStyle("MeredanGroup", Style)
 
@@ -1081,10 +1303,12 @@ local function ApplyDemo(button, data, phase)
             -- Healer: HoTs, marker and own debuff at the same spots as in play
             button.muiDemoHots = {}
             for i, info in ipairs(button.muiHealerSpots or {}) do
-                local hot = DemoAura(button, frames[1], button.muiHealerSpotSize or HOT_SIZE)
+                local hot = DemoAura(button, frames[1], button.muiHotSize or HOT_SIZE)
                 hot:SetFrameLevel(layer:GetFrameLevel() + (info.desat and 1 or 2))
                 hot.Icon:SetTexture(C_Spell.GetSpellTexture(info.icon))
                 hot.Icon:SetDesaturated(info.desat or false)
+                hot.colour = hot:CreateTexture(nil, "ARTWORK", nil, 7)
+                hot.colour:SetAllPoints(hot.Icon)
                 hot.info = info
                 button.muiDemoHots[i] = hot
             end
@@ -1097,12 +1321,22 @@ local function ApplyDemo(button, data, phase)
         local hp = data.hp[phase] or 100
         local dead = data.dead and data.dead[phase]
         local missing = hp < 100 and not dead
-        button.muiDeficit:SetText(missing and tostring((100 - hp) * 52) or "")
+        local mode = button.muiHealthMode or "missing"
+        local text = ""
+        if missing then
+            local max, cur = 5200, hp * 52
+            if mode == "missing" then text = tostring(max - cur)
+            elseif mode == "percent" then text = hp .. " %"
+            elseif mode == "current" then text = AbbreviateNumbers(cur)
+            elseif mode == "currentmax" then text = AbbreviateNumbers(cur) .. " / " .. AbbreviateNumbers(max) end
+        end
+        button.muiDeficit:SetText(text)
         local a = missing and 1 or 0
         button.muiDeficit:SetTextColor(1, 1, 1, a)
         button.muiDeficit.minus:SetTextColor(1, 1, 1, a)
-        local r, g, b = button.muiName:GetTextColor()
-        button.muiName:SetTextColor(r, g, b, 1 - a)
+        local r, g, b = 1, 1, 1
+        if button.muiNameClass and class then r, g, b = class.r, class.g, class.b end
+        button.muiName:SetTextColor(r, g, b, button.muiReplaces and (1 - a) or 1)
     end
     -- Health in class color (or theme color), shield
     local health = button.Health
@@ -1190,6 +1424,10 @@ local function ApplyDemo(button, data, phase)
         end
         hot.Time:SetText(left and tostring(left) or "")
         hot:SetShown(left ~= nil)
+        hot:SetSize(button.muiHotSize or HOT_SIZE, button.muiHotSize or HOT_SIZE)
+        local rgb = button.muiHotColourMode and info.rgb -- colour mode: the spell's colour square
+        if rgb then hot.colour:SetColorTexture(rgb[1], rgb[2], rgb[3], 1) end
+        hot.colour:SetShown(rgb and true or false)
     end
     local dspot = button.muiDebuffSpot
     if dspot and button.muiDemoDebuff then
@@ -1206,8 +1444,11 @@ local function RestoreDemo(button)
     for _, element in ipairs(DEMO_ELEMENTS) do
         if button[element] then button:EnableElement(element) end
     end
-    if button.muiName then button:Tag(button.muiName, "[mui:name]") end
-    if button.muiDeficit then button:Tag(button.muiDeficit, "[mui:deficit]") end
+    if button.muiName then button:Tag(button.muiName, "[mui:gname]") end
+    if button.muiDeficit then
+        local tag = HEALTH_TAGS[button.muiHealthMode or "missing"]
+        if tag then button:Tag(button.muiDeficit, tag) end
+    end
     if button.ThreatIndicator then button.ThreatIndicator:Hide() end
     button.MissingBuff:Hide()
     button:SetAlpha(1)
@@ -1237,7 +1478,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1240", 0, function()
+    ns.After("Timer GroupFrames.lua:1481", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1253,7 +1494,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1256", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1497", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1321,4 +1562,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1324", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1565", function() ns.GroupDemoStop() end)
