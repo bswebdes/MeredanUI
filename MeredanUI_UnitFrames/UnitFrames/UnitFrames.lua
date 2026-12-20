@@ -1003,11 +1003,13 @@ end
 local function FirstChar(text)
     return text:match("^[%z\1-\127\194-\244][\128-\191]*") or text:sub(1, 1)
 end
-function ns.FormatUnitName(unit)
+-- frameUnit: the frame showing the name; its own format (nameFormat<Key>) wins over the general one
+function ns.FormatUnitName(unit, frameUnit)
     local first, last = UnitName(unit)
     if first == nil or issecretvalue(first) then return first end
     if last == nil or issecretvalue(last) or last == "" then return first end
-    local mode = ns.db and ns.db.nameFormat or "full"
+    local key = frameUnit and FrameKey(frameUnit)
+    local mode = ns.db and ((key and ns.db["nameFormat" .. key]) or ns.db.nameFormat) or "full"
     if mode == "first" then return first end
     if mode == "last" then return last end -- RP: surname as call name
     if mode == "firstInitial" then return first .. " " .. FirstChar(last) .. "." end
@@ -1025,7 +1027,7 @@ end
 
 -- Name, shortened if needed (ns.ShortenName); _FRAME is the frame the tag belongs to.
 oUF.Tags.Methods["mui:name"] = [[function(u, r)
-    local name = _VARS.muiFormatName(r or u)
+    local name = _VARS.muiFormatName(r or u, _FRAME and _FRAME.unit)
     if _FRAME and _FRAME.ShortenName then return _FRAME:ShortenName(name) end
     return name
 end]]
@@ -1033,7 +1035,7 @@ oUF.Tags.Events["mui:name"] = "UNIT_NAME_UPDATE"
 
 -- Name in capitals (Cinzel); secret names pass through unchanged
 oUF.Tags.Methods["mui:uname"] = [[function(u, r)
-    local name = _VARS.muiFormatName(r or u)
+    local name = _VARS.muiFormatName(r or u, _FRAME and _FRAME.unit)
     if name ~= nil and not issecretvalue(name) then name = name:upper() end
     if _FRAME and _FRAME.ShortenName then return _FRAME:ShortenName(name) end
     return name
@@ -1321,7 +1323,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1324", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1326", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1550,8 +1552,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1553", function()
-    ns.After("Timer UnitFrames.lua:1554", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1555", function()
+    ns.After("Timer UnitFrames.lua:1556", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1560,11 +1562,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1553", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1563", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1565", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1565", function()
-            ns.After("Timer UnitFrames.lua:1566", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1567", function()
+            ns.After("Timer UnitFrames.lua:1568", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1568", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1570", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)

@@ -2475,3 +2475,4 @@ L["Under 5 min: HoTs, shields and procs, without the long class buffs."] = "Unte
 L["Count"] = "Anzahl"
 L["%d (1 row)"] = "%d (1 Reihe)"
 L["%d (%d rows)"] = "%d (%d Reihen)"
+L["Like General"] = "Wie bei Allgemein"

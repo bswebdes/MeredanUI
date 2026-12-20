@@ -108,7 +108,7 @@ local function Build(page, key, def, box)
         return hit
     end
 
-    local update = def.build(stage, Part, def.height)
+    local update = def.build(stage, Part, def.muiHeight or def.height)
     stage.muiUpdate = function() preview.Update() end -- a switch inside the preview redraws it
     function preview.Update()
         update()
@@ -139,16 +139,21 @@ end
 function Preview.Add(page, key)
     local def = BUILDERS[key]
     if not def or (def.module and not ns.ModuleLoaded(def.module)) then return end
-    local row = page:Row(def.height + HINT_HEIGHT)
+    -- def.compact(): only the builder's top bar (e.g. the unit frames switch on General), no frames
+    local compact = def.compact and def.compact()
+    local height = compact and def.compactHeight or def.height
+    def.muiHeight = height
+    local row = page:Row(height + (compact and 0 or HINT_HEIGHT))
     row.muiTitle = true -- LayoutColumns keeps title rows full width on top
     local box = CreateFrame("Frame", nil, row)
     box:SetPoint("TOPLEFT")
     box:SetPoint("TOPRIGHT")
-    box:SetHeight(def.height)
+    box:SetHeight(height)
     UI.Inset(box)
     local hint = UI.Text(row, 11, "LEFT", UI.MUTED)
     hint:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 2, -6)
     hint:SetText(L["Click any part to jump to its setting."])
+    hint:SetShown(not compact)
     local preview
     local function Draw()
         if not preview then
@@ -157,7 +162,7 @@ function Preview.Add(page, key)
         end
         preview.Update()
     end
-    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:160", Draw)
+    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:165", Draw)
     -- page:Refresh (page shown again, profile switched); builds too, should OnShow not have fired
     function row:Refresh()
         if self:IsVisible() then Draw() end
@@ -651,6 +656,8 @@ function Preview.SetUnitView(view) unitView = view end
 
 BUILDERS.unitframes = {
     module = "UnitFrames", height = 226, -- room for the player's extras (cast bar, swing, threat)
+    -- General has no frame of its own: just the switch
+    compact = function() return unitView == "General" end, compactHeight = 38,
     build = function(stage, Part, boxHeight)
         local player, target = UnitSample(stage, "player"), UnitSample(stage, "target")
         local single = SlimSample(stage)
@@ -754,7 +761,14 @@ BUILDERS.unitframes = {
                 b.bg:SetColorTexture(unpack(on and UI.HOVER or UI.FIELD))
                 b.text:SetTextColor(unpack(on and UI.ACCENT or UI.TEXT))
             end
-            local pair = unitView == "General" or unitView == "Player" or unitView == "Target"
+            if unitView == "General" then
+                player.frame:Hide()
+                target.frame:Hide()
+                single.frame:Hide()
+                for _, region in ipairs({ extras.cast, extras.reagents, extras.swing, extras.threat }) do region:Hide() end
+                return
+            end
+            local pair = unitView == "Player" or unitView == "Target"
             local onlyPlayer, onlyTarget = unitView == "Player", unitView == "Target"
             for _, region in ipairs({ extras.cast, extras.reagents, extras.swing, extras.threat }) do region:Hide() end
             player.frame:SetShown(pair and not onlyTarget)
