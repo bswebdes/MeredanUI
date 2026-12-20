@@ -63,6 +63,27 @@ local HEALER_SPELLS = {
     },
 }
 ns.GroupHealerSpells = HEALER_SPELLS -- settings page and preview (Config/GroupSettings.lua)
+-- Tank cooldowns (the aura on the tank; all ranks). Last Stand: the talent applies 12976 in Classic,
+-- the cast ID is listed too.
+local TANK_SPELLS = {
+    { key = "shieldWall", ids = { 871 } },
+    { key = "lastStand", ids = { 12975, 12976 } },
+    { key = "barkskin", ids = { 22812 } },
+    { key = "frenziedRegeneration", ids = { 22842, 22895, 22896 } },
+    { key = "divineProtection", ids = { 498, 5573 } },
+    { key = "divineShield", ids = { 642, 1020 } },
+}
+ns.GroupTankSpells = TANK_SPELLS
+function ns.GroupTankSpellSet(set)
+    local off = set and set.tankSpells or {}
+    local ids = {}
+    for _, spell in ipairs(TANK_SPELLS) do
+        if off[spell.key] ~= false then
+            for _, id in ipairs(spell.ids) do ids[id] = true end
+        end
+    end
+    return ids
+end
 local DISPEL_TYPES = { Magic = true, Curse = true, Disease = true, Poison = true }
 local LEADER_SIZE = 13      -- crown top left, same size as role icons (white: gold is hard to see this small)
 local POWER_HEIGHT = 4      -- healer mana bar (bottom of the frame)
@@ -112,13 +133,24 @@ local function ShowsMana(self)
     return ns.Readable(class) and MANA_CLASSES[class] or false
 end
 
+-- Mana bar (setting per group size): healers, all mana users or off
 local function PowerVisibility(power)
-    power:SetShown(testing or ShowsMana(power.__owner))
+    local frame = power.__owner
+    local mode = frame.muiManaMode or "healers"
+    if mode == "off" then return power:Hide() end
+    if testing then return power:SetShown(mode == "all" or frame.muiDemoRole == "HEALER") end
+    if mode == "healers" then
+        local role = UnitGroupRolesAssigned(UnitOf(frame))
+        return power:SetShown(ns.Readable(role) and role == "HEALER" and ShowsMana(frame) or false)
+    end
+    power:SetShown(ShowsMana(frame))
 end
 
+local UpdateTank -- below (tank detection)
 local function UpdateRole(self)
     local role = UnitGroupRolesAssigned(UnitOf(self))
     if self.Power then PowerVisibility(self.Power) end
+    if UpdateTank then UpdateTank(self) end
     SetRoleIcon(self.GroupRoleIndicator, ns.Readable(role) and role or nil)
 end
 
@@ -205,6 +237,39 @@ local function UpdateReadyIcon(icon, status)
         ns.STYLE.readyColors[status] or ns.STYLE.readyColors.waiting)
 end
 
+-- Tank detection ("Tank is": role only, or auto = role, main tank, or a tank stance/form) ---------
+-- Stances are auras; they may be secret in combat: the last state stays until the fight ends.
+local TANK_STANCES = { 71, 5487, 9634, 25780 } -- Defensive Stance, Bear Form, Dire Bear Form, Righteous Fury
+local stanceNames
+local function IsTank(self)
+    local unit = UnitOf(self)
+    if not unit then return false end
+    local role = UnitGroupRolesAssigned(unit)
+    if ns.Readable(role) and role == "TANK" then return true end
+    if self.muiTankIs == "role" then return false end
+    local main = GetPartyAssignment and GetPartyAssignment("MAINTANK", unit)
+    if ns.Readable(main) and main then return true end
+    if InCombatLockdown() then return self.muiIsTank or false end
+    if not stanceNames then
+        stanceNames = {}
+        for _, id in ipairs(TANK_STANCES) do
+            local name = C_Spell.GetSpellName(id)
+            if name then stanceNames[#stanceNames + 1] = name end
+        end
+    end
+    for _, name in ipairs(stanceNames) do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, name, "HELPFUL")
+        if ok and not (issecretvalue and issecretvalue(aura)) and aura then return true end
+    end
+    return false
+end
+-- Tank cooldowns show only on tanks (container shown/hidden: allowed in combat)
+function UpdateTank(self)
+    if self.muiDemo then return end
+    self.muiIsTank = IsTank(self)
+    if self.muiTankCDs then self.muiTankCDs:SetShown(self.muiIsTank and self.muiTankShow or false) end
+end
+
 -- Aggro on group frames (oUF ThreatIndicator, custom display) -----------------------------------
 local aggroLog = {}
 local AGGRO_COLOR, WARN_COLOR = { 0.85, 0.12, 0.12 }, { 1, 0.6, 0.1 }
@@ -223,11 +288,17 @@ function UpdateAggro(self, _, unit)
         end
     end
     if status == nil or (issecretvalue and issecretvalue(status)) then return element:Hide() end
-    local isTank = UnitGroupRolesAssigned(own) == "TANK"
+    local mode = self.muiAggroMode or "notTanks"
+    if mode == "off" or (mode == "notTanks" and self.muiIsTank) then return element:Hide() end
     local color
-    if status >= 2 and not isTank then color = AGGRO_COLOR elseif status == 1 and not isTank then color = WARN_COLOR end
+    if status >= 2 then color = AGGRO_COLOR elseif status == 1 and self.muiAggroWarn ~= false then color = WARN_COLOR end
     if not color then return element:Hide() end
-    for _, edge in ipairs(element.edges) do edge:SetVertexColor(color[1], color[2], color[3], 1) end
+    local edges = self.muiAggroThick == false and element.thin or element.edges
+    for _, list in ipairs({ element.thin, element.edges }) do
+        for _, edge in ipairs(list) do
+            if list == edges then edge:SetVertexColor(color[1], color[2], color[3], 1); edge:Show() else edge:Hide() end
+        end
+    end
     element:Show()
 end
 
@@ -235,7 +306,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:238", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:309", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -278,6 +349,7 @@ function UpdateMissingBuff(self, _, unit)
     local own = UnitOf(self)
     if unit and unit ~= own then return end
     local icon = self.MissingBuff
+    if self.muiMissingOff then return icon:Hide() end
     if InCombatLockdown() then return end -- auras may be secret: keep the last state
     if not (buffNames and own and UnitExists(own)) or UnitIsDeadOrGhost(own) or not UnitIsConnected(own) then
         return icon:Hide()
@@ -295,10 +367,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:298", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:299", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:300", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:301", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:370", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:371", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:372", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:373", RefreshMissingBuffs)
 
 -- Group frame layout (settings per group size, ns.db.groupLayout) ------------------------------
 -- 9 spots; C belongs to the name. Parts take a spot (missing buff, debuffs, HoTs, marker); overlays
@@ -464,6 +536,41 @@ local function ApplyLook(self, set)
         Resize(debuffs, key, size)
         self.muiDebuffCount = math.max(1, math.min(tonumber(set.debuffCount) or DEBUFF_MAX, DEBUFF_MAX))
     end
+    -- symbols: crown, missing buff, raid mark
+    local crown = set.crown ~= false and 1 or 0
+    if self.LeaderIndicator then self.LeaderIndicator:SetAlpha(crown) end
+    if self.AssistantIndicator then self.AssistantIndicator:SetAlpha(crown) end
+    self.muiMissingOff = set.missingBuff == false
+    if self.MissingBuff then UpdateMissingBuff(self) end
+    if self.RaidTargetIndicator then self.RaidTargetIndicator:SetAlpha(set.raidMarkShow == false and 0 or 1) end
+    -- borders: target (on/off, width, colour), aggro (mode, width, warning), mouse over
+    local target = self.TargetIndicator
+    if target and target.thick then
+        local c = set.targetColor or ns.UI.ACCENT
+        local on = set.targetBorder ~= false
+        for _, list in ipairs({ target.thin, target.thick }) do
+            local use = on and (list == (set.targetThick == false and target.thin or target.thick))
+            for _, edge in ipairs(list) do
+                edge:SetVertexColor(c[1], c[2], c[3], 1)
+                edge:SetShown(use)
+            end
+        end
+    end
+    self.muiAggroMode, self.muiAggroThick, self.muiAggroWarn = set.aggro or "notTanks", set.aggroThick ~= false, set.aggroWarn ~= false
+    if self.muiHover then self.muiHover:SetAlpha(set.hoverLighter == false and 0 or 1) end
+    -- mana bar
+    self.muiManaMode = set.mana or "healers"
+    if self.Power then PowerVisibility(self.Power) end
+    -- tank cooldowns: on/off, who counts as tank, size, which spells
+    self.muiTankShow, self.muiTankIs = set.tankShow ~= false, set.tankIs or "auto"
+    if self.muiTankCDs then
+        local size = ns.GroupIconSize and ns.GroupIconSize(set.tankSize, narrow) or ICON_SIZE
+        self.muiTankSize = size
+        Resize(self.muiTankCDs, self.muiTankKey, size)
+        pcall(self.muiTankCDs.SetAuraGroupCandidateFilters, self.muiTankCDs, self.muiTankKey,
+            { includeSpellIDs = ns.GroupTankSpellSet(set) })
+        UpdateTank(self)
+    end
     -- boss debuff: shown or not, centre or with the debuffs
     if self.muiBoss then
         local on = set.bossShow ~= false
@@ -584,13 +691,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:587", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:694", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:593", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:700", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -629,16 +736,18 @@ local function Style(self, unit)
     -- Target: bright 2 px inner border (accent); mouseover: slight highlight
     local target = CreateFrame("Frame", nil, overlay)
     target:SetAllPoints()
-    for _, edge in ipairs(ns.AddBorder(target, true, 2)) do edge:SetVertexColor(unpack(ns.UI.ACCENT)) end
+    target.thick = ns.AddBorder(target, true, 2)
+    target.thin = ns.AddBorder(target, true, 1)
     target:Hide()
     self.TargetIndicator = target
-    ns.AddHoverHighlight(self, overlay, 0.08)
+    self.muiHover = ns.AddHoverHighlight(self, overlay, 0.08)
 
     -- Aggro: red border when a mob attacks this member, orange just before. Not on tanks.
     local aggro = CreateFrame("Frame", nil, overlay)
     aggro:SetAllPoints()
     aggro:SetFrameLevel(target:GetFrameLevel() + 1)
     aggro.edges = ns.AddBorder(aggro, true, 2)
+    aggro.thin = ns.AddBorder(aggro, true, 1)
     aggro:Hide()
     aggro.Override = UpdateAggro
     self.ThreatIndicator = aggro
@@ -655,6 +764,10 @@ local function Style(self, unit)
     missing:Hide()
     self.MissingBuff = missing
     self:RegisterEvent("UNIT_AURA", UpdateMissingBuff)
+    -- a tank stance or form changes the tank state (outside combat; in combat it stays)
+    self:RegisterEvent("UNIT_AURA", function(frame, _, who)
+        if who == UnitOf(frame) and not InCombatLockdown() then UpdateTank(frame) end
+    end)
     missingFrames[self] = true
 
     local name = ns.CreateText(overlay, 12, "CENTER", "OUTLINE")
@@ -760,8 +873,30 @@ local function Style(self, unit)
     local P = { inset = healer and px or 3, bottomY = healer and (px + ns.Snap(POWER_HEIGHT) + px) or bottom }
     self.muiParts, self.muiFrameWidth = P, width
     P.missing = {
-        width = function() return ICON_SIZE + 2 end,
+        width = function() return not self.muiMissingOff and ICON_SIZE + 2 or nil end,
         place = function(spot, _, inset, bottomY) PlaceAt(missing, self, spot, inset, bottomY) end,
+    }
+
+    -- Tank cooldowns (a part): your chosen defensives on tanks (Shield Wall, Barkskin ...)
+    local tankcd = self:CreateAuras({ initialAnchor = "TOPLEFT", growthX = "RIGHT", growthY = "DOWN" })
+    tankcd:SetFrameLevel(overlay:GetFrameLevel() + 1)
+    local tankSize = ns.GroupIconSize and ns.GroupIconSize(set.tankSize, narrow) or ICON_SIZE
+    tankcd:SetSize(tankSize, tankSize)
+    tankcd.size = tankSize
+    tankcd.showDuration = true
+    tankcd.durationFormatter = ns.DurationFormatter
+    tankcd.disableMouse = true
+    tankcd.PostCreateButton = ns.StyleAuraButton
+    local tankKey = tankcd:AddGroup("HELPFUL", { maxFrameCount = 1, candidateFilters = { includeSpellIDs = ns.GroupTankSpellSet(set) } })
+    tankcd:Hide()
+    self.muiTankCDs, self.muiTankKey, self.muiTankSize = tankcd, tankKey, tankSize
+    P.tankcd = {
+        width = function() return self.muiTankShow and self.muiTankSize or nil end,
+        place = function(spot, _, inset, bottomY)
+            tankcd:SetSize(self.muiTankSize, self.muiTankSize)
+            PlaceAt(tankcd, self, spot, inset, bottomY)
+        end,
+        hide = function() tankcd:Hide() end,
     }
     P.debuffs = {
         width = function()
@@ -840,7 +975,7 @@ local function Style(self, unit)
         private.initialAnchor, private.growthX = "TOPLEFT", "RIGHT"
     end
     self.PrivateAuras = private
-    self.muiAuraFrames = { debuffs, boss, defensives } -- for the preview (sample group); defensives is nil on Forever
+    self.muiAuraFrames = { debuffs, boss, defensives, tankcd } -- for the preview (sample group); defensives is nil on Forever
 
     if spells then
         -- Your HoTs, marker and own debuff (see HEALER_SPELLS) as parts: icons or coloured squares,
@@ -1356,8 +1491,11 @@ local function ApplyDemo(button, data, phase)
         health.DamageAbsorb:SetValue(absorb)
         health.DamageAbsorb:SetShown(absorb > 0)
     end
-    -- Mana for every mana user (like in play)
+    -- Mana bar as set (healers, all mana users, off)
     local mana = data.mana and data.mana[phase]
+    button.muiDemoRole = data.role
+    local manaMode = button.muiManaMode or "healers"
+    if manaMode == "off" or (manaMode == "healers" and data.role ~= "HEALER") then mana = nil end
     if button.Power then
         button.Power:SetShown(mana ~= nil)
         if mana then
@@ -1378,14 +1516,35 @@ local function ApplyDemo(button, data, phase)
     local aggro = data.aggro and data.aggro[phase]
     local threat = button.ThreatIndicator
     if threat then
-        local color = aggro == "red" and AGGRO_COLOR or aggro == "orange" and WARN_COLOR
+        local color = aggro == "red" and AGGRO_COLOR or aggro == "orange" and button.muiAggroWarn ~= false and WARN_COLOR
+        local mode = button.muiAggroMode or "notTanks"
+        if mode == "off" or (mode == "notTanks" and data.role == "TANK") then color = nil end
         if color then
-            for _, edge in ipairs(threat.edges) do edge:SetVertexColor(color[1], color[2], color[3], 1) end
+            local edges = button.muiAggroThick == false and threat.thin or threat.edges
+            for _, list in ipairs({ threat.thin, threat.edges }) do
+                for _, edge in ipairs(list) do
+                    if list == edges then edge:SetVertexColor(color[1], color[2], color[3], 1); edge:Show() else edge:Hide() end
+                end
+            end
         end
         threat:SetShown(color and true or false)
     end
+    -- Tank cooldown (example: Shield Wall) on tanks, at the part's spot
+    if not button.muiDemoTank and button.muiTankCDs then
+        button.muiDemoTank = DemoAura(button, button.muiTankCDs, button.muiTankSize or ICON_SIZE)
+        button.muiDemoTank.Icon:SetTexture(C_Spell.GetSpellTexture(871) or 132362)
+    end
+    if button.muiDemoTank then
+        local tank = button.muiDemoTank
+        local placed = button.muiTankCDs:GetNumPoints() > 0
+        tank:ClearAllPoints()
+        if placed then tank:SetPoint("TOPLEFT", button.muiTankCDs, "TOPLEFT") end
+        tank:SetSize(button.muiTankSize or ICON_SIZE, button.muiTankSize or ICON_SIZE)
+        tank.Time:SetText(tostring(12 - phase * 3))
+        tank:SetShown(placed and button.muiTankShow and data.role == "TANK" or false)
+    end
     -- Missing buff (example: Arcane Intellect)
-    local missing = data.missing and data.missing[phase]
+    local missing = data.missing and data.missing[phase] and not button.muiMissingOff
     if missing then button.MissingBuff:SetTexture(C_Spell.GetSpellTexture(1459) or 135932) end
     button.MissingBuff:SetShown(missing or false)
     -- Status below the name
@@ -1478,7 +1637,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1481", 0, function()
+    ns.After("Timer GroupFrames.lua:1640", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1494,7 +1653,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1497", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1656", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1562,4 +1721,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1565", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1724", function() ns.GroupDemoStop() end)

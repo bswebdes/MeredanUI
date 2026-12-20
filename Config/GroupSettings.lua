@@ -733,6 +733,100 @@ function GS.BuildDebuffRows(page)
         Field("bossPlace"), SetField("bossPlace"), Default("bossPlace"))
 end
 
+local function RoleEntry(role, label, setting)
+    return {
+        label = L[label],
+        get = function()
+            local v = ns.db[setting]
+            if role == "DAMAGER" then return v == true end
+            return v ~= false
+        end,
+        set = function(on)
+            ns.db[setting] = on and true or false
+            if ns.RefreshRoleIcons then ns.RefreshRoleIcons() end
+        end,
+    }
+end
+
+function GS.BuildSymbolRows(page)
+    page:AddHeader(L["Crown & role"])
+    SpotGrid(page, L["Leader crown"], OverlaySpot("crown"), SetOverlaySpot("crown"), "crown")
+    page:AddCheckbox(L["Show leader crown"], Field("crown"), SetField("crown"))
+    SpotGrid(page, L["Role"], OverlaySpot("role"), SetOverlaySpot("role"), "role")
+    page:AddChecksRow(L["Role icons"], { RoleEntry("TANK", "Tank", "roleIconTank"), RoleEntry("HEALER", "Healer", "roleIconHealer"),
+        RoleEntry("DAMAGER", "Damage", "roleIconDamager") }, GS.helpers.Help(L["Can share a spot. Hidden while another part shows there."]))
+    page:AddHeader(L["Missing buff"])
+    SpotGrid(page, L["Missing buff"], PartSpot("missing"), SetPartSpot("missing"))
+    page:AddCheckbox(L["Show missing buff"], Field("missingBuff"), SetField("missingBuff"),
+        GS.helpers.Help(L["A buff of your class that a group member lacks."]))
+    page:AddHeader(L["Raid mark"])
+    page:AddDropdown(L["Raid mark"], Items({ { "off", "Off" }, { "edge", "Top edge" }, { "centre", "Centre" } }),
+        function() return Get("raidMarkShow") == false and "off" or (Get("raidMark") == "centre" and "centre" or "edge") end,
+        function(value)
+            local set = ns.GroupLayoutSet(groupKey)
+            set.raidMarkShow = value ~= "off"
+            if value ~= "off" then set.raidMark = value end
+            if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+        end, GS.helpers.Help(L["Always on top."]))
+end
+
+function GS.BuildBorderRows(page)
+    page:AddHeader(L["Borders"])
+    page:AddDropdown(L["Target border"], Items({ { "off", "Off" }, { "thin", "Thin" }, { "thick", "Thick" } }),
+        function() return not Get("targetBorder") and "off" or (Get("targetThick") and "thick" or "thin") end,
+        function(value)
+            local set = ns.GroupLayoutSet(groupKey)
+            set.targetBorder = value ~= "off"
+            if value ~= "off" then set.targetThick = value == "thick" end
+            if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+        end)
+    -- colour of the target border
+    local row = page:Row(24)
+    local label = UI.Text(row, 12, "LEFT")
+    label:SetPoint("LEFT")
+    label:SetText(L["Target border colour"])
+    local swatch = Swatch(row, function() return Get("targetColor") or UI.ACCENT end, function(c) Put("targetColor", c) end)
+    page:ControlLeft(swatch, row)
+    function row:Refresh() swatch:Refresh() end
+    page:Indexed(L["Target border colour"], row)
+    page:AddDropdown(L["Aggro border"], Items({ { "off", "Off" }, { "notTanks", "Not on tanks" }, { "everyone", "Everyone" } }),
+        Field("aggro"), SetField("aggro"), Default("aggro"))
+    page:AddDropdown(L["Aggro border width"], Items({ { "thin", "Thin" }, { "thick", "Thick" } }),
+        function() return Get("aggroThick") and "thick" or "thin" end, function(value) Put("aggroThick", value == "thick") end)
+    page:AddCheckbox(L["Warn before aggro (orange)"], Field("aggroWarn"), SetField("aggroWarn"))
+    page:AddCheckbox(L["Mouse over: lighter"], Field("hoverLighter"), SetField("hoverLighter"))
+end
+
+local TANK_SPELL_NAMES = {
+    shieldWall = 871, lastStand = 12975, barkskin = 22812, frenziedRegeneration = 22842,
+    divineProtection = 498, divineShield = 642,
+}
+function GS.BuildTankRows(page)
+    local Help = GS.helpers.Help
+    page:AddCheckbox(L["Show tank cooldowns"], Field("tankShow"), SetField("tankShow"))
+    page:AddDropdown(L["Tank is"], Items({ { "auto", "Auto" }, { "role", "Role only" } }), Field("tankIs"), SetField("tankIs"),
+        Help(L["Auto: role, main tank, or Defensive Stance · Bear Form · Righteous Fury. Also used for aggro."]))
+    page:AddDropdown(L["Tank cooldown size"], SIZE_ITEMS, Field("tankSize"), SetField("tankSize"), Default("tankSize"))
+    local entries = {}
+    for _, spell in ipairs(ns.GroupTankSpells or {}) do
+        local id = TANK_SPELL_NAMES[spell.key] or spell.ids[1]
+        entries[#entries + 1] = {
+            label = C_Spell.GetSpellName(id) or spell.key,
+            get = function() return (Get("tankSpells") or {})[spell.key] ~= false end,
+            set = function(on)
+                local set = ns.GroupLayoutSet(groupKey)
+                set.tankSpells = set.tankSpells or {}
+                if on then set.tankSpells[spell.key] = nil else set.tankSpells[spell.key] = false end
+                if ns.ApplyGroupSettings then ns.ApplyGroupSettings() end
+            end,
+        }
+    end
+    if #entries > 0 then page:AddCheckboxGrid(entries, 2) end
+    page:AddHeader(L["Mana bar"])
+    page:AddDropdown(L["Mana bar for"], Items({ { "healers", "Healers" }, { "all", "All mana users" }, { "off", "Off" } }),
+        Field("mana"), SetField("mana"), Default("mana"))
+end
+
 -- The sections below the page's general rows. helpers: Help(text) from Config/Options.lua
 function ns.BuildGroupSettings(page, helpers)
     currentPage = page
