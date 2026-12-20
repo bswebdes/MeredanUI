@@ -62,6 +62,7 @@ local HEALER_SPELLS = {
         },
     },
 }
+ns.GroupHealerSpells = HEALER_SPELLS -- settings page and preview (Config/GroupSettings.lua)
 local DISPEL_TYPES = { Magic = true, Curse = true, Disease = true, Poison = true }
 local LEADER_SIZE = 13      -- crown top left, same size as role icons (white: gold is hard to see this small)
 local POWER_HEIGHT = 4      -- healer mana bar (bottom of the frame)
@@ -221,7 +222,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:224", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:225", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -281,10 +282,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:284", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:285", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:286", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:287", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:285", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:286", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:287", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:288", RefreshMissingBuffs)
 
 -- Group frame layout (settings per group size, ns.db.groupLayout) ------------------------------
 -- 9 spots; C belongs to the name. Parts take a spot (missing buff, debuffs, HoTs, marker); overlays
@@ -296,8 +297,8 @@ local SPOT_GEO = { -- anchor point, growth (1 right, -1 left, 0 centred), row
     BL = { "BOTTOMLEFT", 1, "bottom" }, B = { "BOTTOM", 0, "bottom" }, BR = { "BOTTOMRIGHT", -1, "bottom" },
 }
 local ROWS = { top = { "TL", "T", "TR" }, mid = { "L", "C", "R" }, bottom = { "BL", "B", "BR" } }
-local PART_ORDER = { "missing", "debuffs", "hots", "marker" }
-local PART_NAMES = { missing = "Missing buff", debuffs = "Debuffs", hots = "HoTs", marker = "Marker" }
+local PART_ORDER = { "missing", "debuffs", "hots", "marker", "tankcd" }
+local PART_NAMES = { missing = "Missing buff", debuffs = "Debuffs", hots = "HoTs", marker = "Marker", tankcd = "Tank cooldowns" }
 local SPOT_NAMES = { TL = "Top left", T = "Top", TR = "Top right", L = "Left", R = "Right",
     BL = "Bottom left", B = "Bottom", BR = "Bottom right" }
 local layoutFrames = {} -- every group frame, for a relayout
@@ -312,10 +313,7 @@ local function SizeKey(frame)
     return count > 5 and "10" or "5"
 end
 
-local function LayoutSettings(key)
-    local all = ns.db and ns.db.groupLayout
-    return all and all[key] or ns.DEFAULTS.groupLayout[key]
-end
+local function LayoutSettings(key) return ns.GroupLayoutSet(key) end
 
 -- Width for each used spot of a row: parts get what they ask for as long as the row has room;
 -- a free middle is shared by the corners (borrowed, not taken). demand: spot -> wanted width.
@@ -418,8 +416,9 @@ ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:Relayout", function() ns.RelayoutG
 
 -- Move a part to a spot; a part already there takes the old spot (chat line once)
 function ns.SetGroupPartSpot(key, part, spot)
-    local set = ns.db.groupLayout and ns.db.groupLayout[key]
-    if not (set and set.spots and SPOT_GEO[spot]) then return end
+    local set = ns.GroupLayoutSet(key)
+    set.spots = set.spots or {}
+    if not SPOT_GEO[spot] then return end
     local old = set.spots[part]
     if old == spot then return end
     for other, at in pairs(set.spots) do
@@ -429,8 +428,24 @@ function ns.SetGroupPartSpot(key, part, spot)
         end
     end
     set.spots[part] = spot
-    ns.RelayoutGroupFrames()
+    ns.ApplyGroupSettings()
 end
+-- Crown and role (overlays) share spots: no swap
+function ns.SetGroupOverlaySpot(key, overlay, spot)
+    if not SPOT_GEO[spot] then return end
+    local set = ns.GroupLayoutSet(key)
+    set.overlays = set.overlays or {}
+    set.overlays[overlay] = spot
+    ns.ApplyGroupSettings()
+end
+-- Settings changed: every group frame and the running demo follow (out of combat)
+function ns.ApplyGroupSettings()
+    ns.RelayoutGroupFrames()
+    if ns.RefreshGroupDemo then ns.RefreshGroupDemo() end
+end
+-- For the settings preview (Config/SettingsPreview.lua): same spots and widths as in play
+ns.GroupSpots = { geo = SPOT_GEO, rows = ROWS, order = PART_ORDER, names = PART_NAMES, spotNames = SPOT_NAMES,
+    RowWidths = function(...) return RowWidths(...) end }
 
 local function Style(self, unit)
     ns.SnapBarsOnUnitChange(self)
@@ -444,13 +459,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:447", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:462", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:453", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:468", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -1222,7 +1237,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1225", 0, function()
+    ns.After("Timer GroupFrames.lua:1240", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1238,7 +1253,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1241", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1256", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1275,6 +1290,12 @@ function ns.RefreshRoleIcons()
     if testing and TestHeader(testing) and headers[TestHeader(testing)] then UpdateDemo(headers[TestHeader(testing)]) end
 end
 
+-- Group settings changed: redraw the running demo
+function ns.RefreshGroupDemo()
+    local headers = ns.groupHeaders
+    if testing and headers and TestHeader(testing) and headers[TestHeader(testing)] then UpdateDemo(headers[TestHeader(testing)]) end
+end
+
 function ns.GroupDemoStop()
     local headers = ns.groupHeaders
     if not headers or not testing or InCombatLockdown() then return end
@@ -1300,4 +1321,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1303", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1324", function() ns.GroupDemoStop() end)

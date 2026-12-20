@@ -13,6 +13,8 @@ local Preview = {}
 ns.SettingsPreview = Preview
 
 local BUILDERS = {} -- page key -> { module, height, build(stage, Part, height) -> update }
+-- another file adds its page's preview (Config/GroupSettings.lua)
+function Preview.Register(key, def) BUILDERS[key] = def end
 local HINT_HEIGHT = 20
 local previews = {} -- every preview built so far
 
@@ -101,9 +103,9 @@ local function Build(page, key, def, box)
         hit:SetFrameLevel(hits:GetFrameLevel() + #preview.parts + 1)
         hit.preview, hit.region, hit.name, hit.label, hit.pageKey = preview, region, name, label, pageKey or key
         hit.view = rowView
-        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:104", PartEnter)
-        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:105", PartLeave)
-        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:106", PartClick)
+        ns.SetScript(hit, "OnEnter", "OnEnter SettingsPreview.lua:106", PartEnter)
+        ns.SetScript(hit, "OnLeave", "OnLeave SettingsPreview.lua:107", PartLeave)
+        ns.SetScript(hit, "OnClick", "OnClick SettingsPreview.lua:108", PartClick)
         preview.parts[#preview.parts + 1] = hit
         return hit
     end
@@ -162,7 +164,7 @@ function Preview.Add(page, key)
         end
         preview.Update()
     end
-    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:165", Draw)
+    ns.HookScript(row, "OnShow", "OnShow SettingsPreview.lua:167", Draw)
     -- page:Refresh (page shown again, profile switched); builds too, should OnShow not have fired
     function row:Refresh()
         if self:IsVisible() then Draw() end

@@ -57,6 +57,7 @@ Core/Preview.lua
 # Einstellungsfenster
 Config/Widgets.lua
 Config/SettingsPreview.lua
+Config/GroupSettings.lua
 Config/ChangelogData.lua
 Config/Options.lua
 Config/Setup.lua
