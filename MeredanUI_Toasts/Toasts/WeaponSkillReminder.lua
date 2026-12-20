@@ -19,6 +19,9 @@ local SKILL_OF_SUBCLASS = {
     [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228,
 }
 
+-- fallback skill lines: Forever lists fist weapons under Unarmed (no own "Fist Weapons" line)
+local FALLBACK_SKILL = { [473] = 162 }
+
 local reminded = {} -- skillID -> true (this session)
 
 local function Enabled() return ns.db.weaponSkillReminder ~= false and ns.IS_FOREVER end
@@ -36,7 +39,7 @@ local function CheckSlot(slot)
     local _, _, _, _, icon, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
     local skillID = classID == Enum.ItemClass.Weapon and SKILL_OF_SUBCLASS[subclassID]
     if not skillID or reminded[skillID] then return end
-    local info = SkillLine(skillID)
+    local info = SkillLine(skillID) or (FALLBACK_SKILL[skillID] and SkillLine(FALLBACK_SKILL[skillID]))
     local title, text
     if not info then
         title = C_Item.GetItemSubClassInfo(classID, subclassID) or ""
