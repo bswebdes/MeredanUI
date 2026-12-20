@@ -351,3 +351,13 @@ ns:On("PLAYER_LOGIN", "Shared.lua:343", function()
         pcall(ns.On, ns, event, "Shared.lua:351", function() role, spec = nil, nil end)
     end
 end)
+
+-- Unit frame setting with a per-frame value: <name><Key> (e.g. healthTextTarget) wins, nil = the
+-- general <name> (Settings > Unit frames > General). Key: "Player", "Target"; nil = general only.
+local UNIT_KEYS = { player = "Player", target = "Target" }
+function ns.UnitSetting(name, key)
+    key = UNIT_KEYS[key] or key
+    local value = key and ns.db[name .. key]
+    if value ~= nil then return value end
+    return ns.db[name]
+end

@@ -245,8 +245,8 @@ local function Animate()
         frame.Power:SetValue(power)
         local max = TEST_MAX_HEALTH[unit]
         frame.HealthText:SetText(ns.FormatHealthText(AbbreviateNumbers(math.floor(health * max)), AbbreviateNumbers(max),
-            math.floor(health * 100)) or "")
-        frame.PowerText:SetText(ns.FormatPowerText(AbbreviateNumbers(math.floor(power * 100)), math.floor(power * 100)))
+            math.floor(health * 100), unit) or "")
+        frame.PowerText:SetText(ns.FormatPowerText(AbbreviateNumbers(math.floor(power * 100)), math.floor(power * 100), unit))
 
         if frame.SummonIndicator and frame.SummonIndicator:IsShown() then
             ns.UpdateSummonIcon(frame.SummonIndicator, math.floor(t / 1.5) % 3 + 1)

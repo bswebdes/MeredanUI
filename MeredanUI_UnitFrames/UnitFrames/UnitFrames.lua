@@ -27,7 +27,8 @@ function ns.ApplyBarPortraits()
     for _, key in ipairs({ "player", "target" }) do
         local frame = ns.frames and ns.frames[key]
         if frame and frame.Portrait then
-            if ns.db.barPortrait then
+            local on = ns.UnitSetting("barPortrait", key) and true or false
+            if on then
                 frame:EnableElement("Portrait")
                 frame.Portrait:SetShown(not portraitsHiddenByImmersion)
                 frame.Portrait:ForceUpdate()
@@ -35,20 +36,20 @@ function ns.ApplyBarPortraits()
                 frame:DisableElement("Portrait")
                 frame.Portrait:Hide()
             end
-            if frame.Portrait.muiCover then frame.Portrait.muiCover:SetShown(ns.db.barPortrait and true or false) end
+            if frame.Portrait.muiCover then frame.Portrait.muiCover:SetShown(on) end
         end
     end
 end
 
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:43", function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:44", function()
     local immersion = _G["ImmersionFrame"]
     if not (immersion and immersion.FadeIn and immersion.FadeOut) then return end
-    ns.Hook("Hook UnitFrames.lua:46", immersion, "FadeIn", function(self)
+    ns.Hook("Hook UnitFrames.lua:47", immersion, "FadeIn", function(self)
         if not self.ignoredFadeFrames or portraitsHiddenByImmersion then return end -- set only on "Hide interface"
         portraitsHiddenByImmersion = true
         ns.ApplyBarPortraits()
     end)
-    ns.Hook("Hook UnitFrames.lua:51", immersion, "FadeOut", function()
+    ns.Hook("Hook UnitFrames.lua:52", immersion, "FadeOut", function()
         if not portraitsHiddenByImmersion then return end
         portraitsHiddenByImmersion = nil
         ns.ApplyBarPortraits()
@@ -57,7 +58,7 @@ end)
 
 -- 3D models ignore their parents' alpha: when UIParent fades (AFK screen, RP mode) the portraits
 -- would stay visible on their own (#109). Follow UIParent's alpha by hand.
-ns.Hook("Hook UnitFrames.lua:60", UIParent, "SetAlpha", function(_, alpha)
+ns.Hook("Hook UnitFrames.lua:61", UIParent, "SetAlpha", function(_, alpha)
     if issecretvalue(alpha) or type(alpha) ~= "number" then return end
     for _, key in ipairs({ "player", "target" }) do
         local frame = ns.frames and ns.frames[key]
@@ -271,8 +272,8 @@ end
 local function SetupUnitButton(self)
     self.ShortenName = ShortenName
     self:RegisterForClicks("AnyUp")
-    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:274", UnitFrame_OnEnterHook)
-    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:275", UnitFrame_OnLeave)
+    ns.SetScript(self, "OnEnter", "OnEnter UnitFrames.lua:275", UnitFrame_OnEnterHook)
+    ns.SetScript(self, "OnLeave", "OnLeave UnitFrames.lua:276", UnitFrame_OnLeave)
 end
 
 -- Owner of a pet (own pet or a group member's pet), or nil. Pets of players outside the group
@@ -383,10 +384,10 @@ local function AddPvPMark(health, barHeight)
         mark:SetVertexColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4, 0.3)
         clip:Show()
     end
-    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:386", function(_, who) if who == "player" then Update() end end)
-    ns:On("UNIT_FACTION", "UnitFrames.lua:387", function(_, who) if who == "player" then Update() end end)
-    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:388", Update)
-    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:389", Update)
+    ns:On("PLAYER_FLAGS_CHANGED", "UnitFrames.lua:387", function(_, who) if who == "player" then Update() end end)
+    ns:On("UNIT_FACTION", "UnitFrames.lua:388", function(_, who) if who == "player" then Update() end end)
+    ns:On("PLAYER_ENTERING_WORLD", "UnitFrames.lua:389", Update)
+    ns:On("ZONE_CHANGED_NEW_AREA", "UnitFrames.lua:390", Update)
     -- Preview (Core/Preview.lua): crest shows even without the PvP flag
     ns.PvPMarkDemo = {
         Start = function() demo = true; Update() end,
@@ -560,8 +561,8 @@ local function Style(self, unit)
                 level:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", anchorX, anchorY)
             end
         end
-        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:563", UpdateDragon)
-        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:564", function(_, who) if who == "target" then UpdateDragon() end end)
+        ns:On("PLAYER_TARGET_CHANGED", "UnitFrames.lua:564", UpdateDragon)
+        ns:On("UNIT_CLASSIFICATION_CHANGED", "UnitFrames.lua:565", function(_, who) if who == "target" then UpdateDragon() end end)
         UpdateDragon()
         self.LevelText, self.UpdateEliteDragon = level, UpdateDragon
     end
@@ -575,7 +576,7 @@ local function Style(self, unit)
     local powerText = ns.CreateText(texts, S.valueSize, near, "OUTLINE")
     powerText:SetPoint(near, self, near, 6 * dir, 0)
     TagText(self, powerText, "[mui:power]")
-    powerText:SetShown((ns.db.powerText or "off") ~= "off")
+    powerText:SetShown((ns.UnitSetting("powerText", unit) or "off") ~= "off")
     self.PowerText = powerText
 
     -- Status icons: one row centered in the health bar (visible ones close ranks); resting icon
@@ -1080,8 +1081,9 @@ oUF.Tags.Events["mui:tlevel"] = "UNIT_LEVEL PLAYER_LEVEL_UP PLAYER_TARGET_CHANGE
 -- Health and power text of player and target (settings healthText, powerText, powerTextColor).
 -- Values may be secret: only AbbreviateNumbers and string.format touch them (both accept secrets).
 -- Shared with the preview (Core/Test.lua), which passes plain numbers.
-function ns.FormatHealthText(cur, max, percent)
-    local mode = ns.db and ns.db.healthText or "value"
+-- unit: player/target use their own setting if set (ns.UnitSetting), others the general one
+function ns.FormatHealthText(cur, max, percent, unit)
+    local mode = ns.db and ns.UnitSetting("healthText", unit) or "value"
     if mode == "off" then return nil end
     if mode == "percent" then return string.format("%d %%", percent) end
     if mode == "both" then return string.format("%s · %d %%", cur, percent) end
@@ -1089,14 +1091,14 @@ function ns.FormatHealthText(cur, max, percent)
     return cur
 end
 
-function ns.FormatPowerText(cur, percent)
-    if ns.db and ns.db.powerText == "percent" then return string.format("%d %%", percent) end
+function ns.FormatPowerText(cur, percent, unit)
+    if ns.db and ns.UnitSetting("powerText", unit) == "percent" then return string.format("%d %%", percent) end
     return cur
 end
 
 oUF.Tags.Vars.muiHealth = function(u)
     return ns.FormatHealthText(AbbreviateNumbers(UnitHealth(u)), AbbreviateNumbers(UnitHealthMax(u)),
-        UnitHealthPercent(u, true, CurveConstants.ScaleTo100))
+        UnitHealthPercent(u, true, CurveConstants.ScaleTo100), u)
 end
 
 -- Current health in the chosen format (abbreviated value by default: 107.9K)
@@ -1113,7 +1115,7 @@ oUF.Tags.Methods["mui:power"] = function(u)
     local power = UnitPower(u, powerType)
     -- Hide empty power on others (e.g. beasts without energy); on yourself the 0 stays
     if not issecretvalue(power) and power == 0 and not UnitIsUnit(u, "player") then return end
-    return ns.FormatPowerText(AbbreviateNumbers(power), UnitPowerPercent(u, powerType, true, CurveConstants.ScaleTo100))
+    return ns.FormatPowerText(AbbreviateNumbers(power), UnitPowerPercent(u, powerType, true, CurveConstants.ScaleTo100), u)
 end
 
 -- Power text white or in the colour of its bar (setting powerTextColor)
@@ -1124,7 +1126,7 @@ function ns.ColorPowerText(frame, unit)
     local text = frame and frame.PowerText
     unit = unit or (frame and (frame.unit or frame:GetAttribute("unit")))
     if not text then return end
-    if ns.db.powerTextColor == "power" and unit then
+    if unit and ns.UnitSetting("powerTextColor", unit) == "power" then
         local powerType, token
         if ns.UsesCenterPower(unit) then
             powerType, token = Enum.PowerType.Mana, "MANA"
@@ -1147,7 +1149,7 @@ function ns.ApplyUnitTexts()
         if frame then
             if frame.HealthText and frame.HealthText.UpdateTag then frame.HealthText:UpdateTag() end
             if frame.PowerText then
-                frame.PowerText:SetShown((ns.db.powerText or "off") ~= "off")
+                frame.PowerText:SetShown((ns.UnitSetting("powerText", key) or "off") ~= "off")
                 if frame.PowerText.UpdateTag then frame.PowerText:UpdateTag() end
                 ns.ColorPowerText(frame, key)
             end
@@ -1323,7 +1325,7 @@ oUF:Factory(function(self)
         PlaceBossAnchor()
         ns.layoutFrames.boss = bossAnchor
     end
-    ns.After("Timer UnitFrames.lua:1326", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
+    ns.After("Timer UnitFrames.lua:1328", 1, ns.PlaceBossFrames) -- in case the quest tracker module never calls
 
     -- Battleground flag carriers (arena1-2; Blizzard's old arena frames): same column as the boss
     -- frames - there are no bosses in battlegrounds. oUF hides Blizzard's frames.
@@ -1552,8 +1554,8 @@ function ns.PlacePlayerCastbar()
     end
 end
 -- After the action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "UnitFrames.lua:1555", function()
-    ns.After("Timer UnitFrames.lua:1556", 0.2, function()
+ns:On("PLAYER_LOGIN", "UnitFrames.lua:1557", function()
+    ns.After("Timer UnitFrames.lua:1558", 0.2, function()
         local castbar = ns.playerCastbar
         local iconFrame = castbar and castbar.Icon and castbar.Icon:GetParent()
         if iconFrame then -- remember the default icon spot
@@ -1562,11 +1564,11 @@ ns:On("PLAYER_LOGIN", "UnitFrames.lua:1555", function()
         end
         ns.OnLayout(ns.PlacePlayerCastbar)
         -- stance bar gained/lost its forms or was hidden/shown: move up or down with it
-        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1565", ns.PlacePlayerCastbar)
+        ns:On("UPDATE_SHAPESHIFT_FORMS", "UnitFrames.lua:1567", ns.PlacePlayerCastbar)
         -- totem bar appeared/vanished (Blizzard counts its slots in the same event: wait a frame)
-        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1567", function()
-            ns.After("Timer UnitFrames.lua:1568", 0, ns.PlacePlayerCastbar)
+        ns:On("UPDATE_MULTI_CAST_ACTIONBAR", "UnitFrames.lua:1569", function()
+            ns.After("Timer UnitFrames.lua:1570", 0, ns.PlacePlayerCastbar)
         end)
-        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1570", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
+        if ns.ApplyActionBarVisibility then ns.Hook("Hook UnitFrames.lua:1572", ns, "ApplyActionBarVisibility", ns.PlacePlayerCastbar) end
     end)
 end)

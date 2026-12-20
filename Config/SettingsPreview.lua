@@ -449,17 +449,19 @@ local function UpdateUnitSample(u, width, height)
     u.power:SetValue(powerValue)
     PaintBar(u.power, pr, pg, pb)
 
-    -- texts (Health text, Power text, Power text colour)
+    -- texts (Health text, Power text, Power text colour): the frame's own value or General's
+    local unitKey = u.mirrored and "target" or "player"
+    local function Setting(name) return ns.UnitSetting and ns.UnitSetting(name, unitKey) or ns.db[name] end
     local healthString = ns.FormatHealthText and ns.FormatHealthText(AbbreviateNumbers(math.floor(maxHealth * healthValue)),
-        AbbreviateNumbers(maxHealth), math.floor(healthValue * 100 + 0.5)) or nil
+        AbbreviateNumbers(maxHealth), math.floor(healthValue * 100 + 0.5), unitKey) or nil
     u.healthText:SetText(healthString or "")
     u.healthText:SetShown(healthString ~= nil)
-    local powerOn = (ns.db.powerText or "off") ~= "off"
+    local powerOn = (Setting("powerText") or "off") ~= "off"
     local maxPower = u.mirrored and 1800 or 3000
     u.powerText:SetText(ns.FormatPowerText and ns.FormatPowerText(AbbreviateNumbers(math.floor(maxPower * powerValue)),
-        math.floor(powerValue * 100 + 0.5)) or "")
+        math.floor(powerValue * 100 + 0.5), unitKey) or "")
     u.powerText:SetShown(powerOn)
-    if ns.db.powerTextColor == "power" then
+    if Setting("powerTextColor") == "power" then
         local c = colors.power and colors.power[token]
         u.powerText:SetTextColor(Colour(c))
     else
@@ -467,7 +469,7 @@ local function UpdateUnitSample(u, width, height)
     end
 
     -- portrait (3D portrait in the health bar)
-    u.portraitClip:SetShown(ns.db.barPortrait and true or false)
+    u.portraitClip:SetShown(Setting("barPortrait") and true or false)
     local size = math.max(width * 0.42, height)
     u.portrait:SetSize(size, size)
     u.portrait:ClearAllPoints()
@@ -690,12 +692,13 @@ BUILDERS.unitframes = {
         for _, u in ipairs({ player, target }) do
             local view = u.unit == "player" and "Player" or "Target"
             local auraLabel = L["Per row"]
-            Part(u.health, L["Health bar"], L["Size of player and target"], nil, nil, "General")
-            Part(u.power, L["Power bar"], L["Power text"], nil, nil, "General")
-            Part(u.portraitSpot, L["Portrait"], L["3D portrait in the health bar"], nil, nil, "General")
-            Part(u.healthText, L["Health text"], L["Health text"], nil, nil, "General")
-            Part(u.powerText, L["Power text"], L["Power text"], nil, nil, "General")
-            Part(u.name, L["Name"], L["Names"])
+            -- every part leads to the row on this frame's own tab (General only holds the defaults)
+            Part(u.health, L["Health bar"], L["Health text"], nil, nil, view)
+            Part(u.power, L["Power bar"], L["Power text"], nil, nil, view)
+            Part(u.portraitSpot, L["Portrait"], L["3D portrait"], nil, nil, view)
+            Part(u.healthText, L["Health text"], L["Health text"], nil, nil, view)
+            Part(u.powerText, L["Power text"], L["Power text"], nil, nil, view)
+            if ns.IS_FOREVER then Part(u.name, L["Name"], L["Name"], nil, nil, view) end -- name formats: Forever only
             Part(u.buffs.holder, L["Buffs"], auraLabel, nil, nil, view)
             Part(u.debuffs.holder, L["Debuffs"], auraLabel, nil, nil, view)
         end
