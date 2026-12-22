@@ -1,5 +1,10 @@
 # MeredanUI Changelog
 
+## v0.9.22
+- Appearance: new Interface width for wide screens. Wide or Narrow keeps mUI closer to the middle of a 21:9 or 32:9 screen instead of the far edges. Settings > Appearance > Interface width, the setup assistant asks on wide screens
+- Clock: 12-hour time. All mUI clocks (minimap, info bar, AFK screen, chat and whisper timestamps) follow the "24-hour mode" checkbox in the game's clock window
+- Clock: right-click the minimap clock or the info bar time to open the game's clock window (24-hour mode, alarm, stopwatch). Left-click still opens the calendar
+
 ## v0.9.21 (Hotfix)
 - Fixed: the weapon skill reminder said on every login that you haven't learned fist weapons, although you had
 - Fixed: "Copy report" in the developer tools still showed an empty window while the chat module was off
