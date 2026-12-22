@@ -88,7 +88,7 @@ local function Place()
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     placing = true
     frame:ClearAllPoints()
-    frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin, margin + ns.ChatBottomReserve())
+    frame:SetPoint("BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", -margin, margin + ns.ChatBottomReserve())
     -- follows the main chat, but never beyond "medium": the right side also holds the quest tracker
     -- and the right action bars
     -- (flush with the micro menu below while it is shown)

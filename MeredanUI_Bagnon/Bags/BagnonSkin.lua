@@ -336,7 +336,7 @@ local function Place(profile)
     local margin = ns.Snap(ns.SCREEN_MARGIN)
     local reach = ns.WindowFrameReach() -- the window frame's outer edge sits on the margin
     local inv = profile.inventory
-    if type(inv) == "table" then inv.point, inv.x, inv.y = "BOTTOMRIGHT", -margin - reach, margin + 72 + reach end
+    if type(inv) == "table" then inv.point, inv.x, inv.y = "BOTTOMRIGHT", -ns.SideInset() - margin - reach, margin + 72 + reach end
     local chat = ChatFrame1
     local left, top = chat and chat:GetLeft(), chat and chat:GetTop()
     if not (left and top) then return end

@@ -566,7 +566,7 @@ local function Place()
     local out = FrameOut()
     local between = ns.Snap(WINDOW_GAP) + 2 * out -- two window frames between the contents
     holder:ClearAllPoints()
-    holder:SetPoint("TOPLEFT", UIParent, "TOPLEFT", margin, -ns.TopMargin()) -- holder = outer frame edge
+    holder:SetPoint("TOPLEFT", ns.Screen, "TOPLEFT", margin, -ns.TopMargin()) -- holder = outer frame edge
     local count = SecondOn() and 2 or 1
     local rowHeight = ns.Snap(ROW) + ns.Snap(GAP)
     local wanted = RaidSized() and RAID_ROWS or PARTY_ROWS

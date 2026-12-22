@@ -88,7 +88,7 @@ local function PlaceHolders()
     local edge = ns.LeftOfPlayerEdge and ns.LeftOfPlayerEdge() -- nil without unit frames: default spot
     normalHolder:ClearAllPoints()
     if edge and player:GetTop() then
-        barWidth = math.floor(math.min(BAR_WIDTH, edge - ns.SCREEN_MARGIN - BAR_HEIGHT - ICON_GAP))
+        barWidth = math.floor(math.min(BAR_WIDTH, edge - ns.SideInset() - ns.SCREEN_MARGIN - BAR_HEIGHT - ICON_GAP))
         normalHolder:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", edge, player:GetTop())
     else
         normalHolder:SetPoint("TOPRIGHT", UIParent, "CENTER", -ns.Snap(300), ns.Snap(100))

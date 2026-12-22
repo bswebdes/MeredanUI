@@ -537,7 +537,7 @@ local function ShortName(name)
 end
 
 local function LineText(convo, line)
-    local stamp = ns.db.whisperTimestamps == false and "" or ("|cff8a8378%s|r "):format(date("%H:%M", line[1]))
+    local stamp = ns.db.whisperTimestamps == false and "" or ("|cff8a8378%s|r "):format(ns.ClockText(line[1]))
     local who
     if convo.bn then
         who = ("|cff%02x%02x%02x%s|r"):format(BN_COLOR[1] * 255, BN_COLOR[2] * 255, BN_COLOR[3] * 255, convo.name)
@@ -627,7 +627,7 @@ local function ShowBubbles(convo, info)
         local showTime = stamps and (not nextLine or math.floor(nextLine[1] / 60) ~= math.floor(line[1] / 60))
         b.time:ClearAllPoints()
         if showTime then
-            b.time:SetText(date("%H:%M", line[1]))
+            b.time:SetText(ns.ClockText(line[1]))
             b.time:SetPoint(mine and "TOPRIGHT" or "TOPLEFT", b, mine and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, -2)
             b.time:Show()
             y = y + 2 + math.ceil(b.time:GetStringHeight())

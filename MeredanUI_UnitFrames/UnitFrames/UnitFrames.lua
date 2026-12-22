@@ -116,7 +116,7 @@ local function BossScale() return ns.BOSS_SCALES[ns.db.bossSize] or 1 end
 -- Width of player/target/pet/target of target: from the size step, but capped so the frames do not
 -- extend past the screen edge from the default position (16:9, high UI scale).
 local function FrameWidth()
-    local maxWidth = UIParent:GetWidth() / 2 - INNER_X - ns.SCREEN_MARGIN
+    local maxWidth = ns.HalfWidth() - INNER_X - ns.SCREEN_MARGIN
     return ns.Snap(math.min(SIZE.width * FrameScale(), maxWidth))
 end
 ns.FrameWidth = FrameWidth
@@ -707,7 +707,7 @@ end
 local function SideWidth(scale)
     local edge = ns.RightOfTargetEdge()
     local width = SIDE.width * scale
-    if edge then width = math.min(width, UIParent:GetRight() - edge - ns.SCREEN_MARGIN) end
+    if edge then width = math.min(width, ns.Screen:GetRight() - edge - ns.SCREEN_MARGIN) end
     return ns.Snap(math.max(width, 120))
 end
 

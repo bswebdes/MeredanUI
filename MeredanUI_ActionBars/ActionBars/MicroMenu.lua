@@ -251,7 +251,7 @@ local function Setup()
             if MicroMenu.BackgroundArt then MicroMenu.BackgroundArt:SetAlpha(0) end
         end
         -- bottom right, 25 px from the edge; buttons in our own row
-        Pin(container, "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin, margin)
+        Pin(container, "BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", -margin, margin)
         if MicroMenu then
             Pin(MicroMenu, "BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
             -- Blizzard's layout passes (Edit Mode, vehicles, new buttons) re-lay the buttons; no Layout
