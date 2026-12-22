@@ -313,7 +313,7 @@ end
 
 local PAGES = {
     {
-        key = "appearance", label = L["Appearance"], new = "0.9.20", -- interface width
+        key = "appearance", label = L["Appearance"], new = "0.9.22", -- interface width
         build = function(page)
             page:AddTitle(L["Appearance"], L["Size, font size and colours of everything mUI draws."])
             page:AddHeader(L["Size & font"])
@@ -340,7 +340,7 @@ local PAGES = {
             end, ns.InterfaceWidthStage, function(value)
                 ns.root.interfaceWidth = value ~= "standard" and value or nil
                 ns.Relayout()
-            end, { reload = true, help = widthTip, new = "0.9.20" })
+            end, { reload = true, help = widthTip, new = "0.9.22" })
             if not ns.InterfaceWidthAvailable("narrow") then page:LockRows(#page.items, #page.items, widthTip) end
             -- Font size of all mUI texts (per profile); some (tooltip, toasts ...) only after a reload
             page:AddDropdown(L["Font size"], StageItems, function() return ns.db.fontSize or "medium" end, function(value)
