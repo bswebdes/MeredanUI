@@ -368,7 +368,7 @@ local function StyleTab(tab)
     label:SetPoint("CENTER", text, "CENTER")
     label:SetText(text:GetText())
     -- on the tab: Blizzard names it with tab:SetText, which doesn't run a hook on the font string
-    ns.Hook("Hook ChatStyle.lua:370", tab, "SetText", function(_, value) label:SetText(value) end)
+    ns.Hook("Hook ChatStyle.lua:371", tab, "SetText", function(_, value) label:SetText(value) end)
     tab.muiLabel = label
     local underline = tab:CreateTexture(nil, "OVERLAY")
     underline:SetHeight(2 * ns.PixelSize())
@@ -383,7 +383,7 @@ local function StyleTab(tab)
     fade:SetFromAlpha(1)
     fade:SetToAlpha(0.25)
     fade:SetDuration(0.6)
-    ns.SetScript(flash, "OnStop", "OnStop ChatStyle.lua:385", function() label:SetAlpha(1) end)
+    ns.SetScript(flash, "OnStop", "OnStop ChatStyle.lua:386", function() label:SetAlpha(1) end)
     tab.muiFlash = flash
 end
 
@@ -426,10 +426,10 @@ local function StyleEditBox(editBox)
         editBox:SetAlpha(editBox:HasFocus() and 1 or 0)
         setting = false
     end
-    ns.HookScript(editBox, "OnEditFocusGained", "OnEditFocusGained ChatStyle.lua:428", ShowWhileTyping)
-    ns.HookScript(editBox, "OnEditFocusLost", "OnEditFocusLost ChatStyle.lua:429", ShowWhileTyping)
-    ns.HookScript(editBox, "OnShow", "OnShow ChatStyle.lua:430", ShowWhileTyping)
-    ns.Hook("Hook ChatStyle.lua:431", editBox, "SetAlpha", function(_, alpha)
+    ns.HookScript(editBox, "OnEditFocusGained", "OnEditFocusGained ChatStyle.lua:429", ShowWhileTyping)
+    ns.HookScript(editBox, "OnEditFocusLost", "OnEditFocusLost ChatStyle.lua:430", ShowWhileTyping)
+    ns.HookScript(editBox, "OnShow", "OnShow ChatStyle.lua:431", ShowWhileTyping)
+    ns.Hook("Hook ChatStyle.lua:432", editBox, "SetAlpha", function(_, alpha)
         if setting or editBox:HasFocus() or alpha == 0 then return end
         ShowWhileTyping()
     end)
@@ -491,7 +491,7 @@ end
 local function ContainerWidth(frame, container)
     if not frame.muiBandWidth then
         frame.muiBandWidth = container:GetWidth()
-        ns.HookScript(container, "OnSizeChanged", "OnSizeChanged ChatStyle.lua:493", function(_, width) frame.muiBandWidth = width end)
+        ns.HookScript(container, "OnSizeChanged", "OnSizeChanged ChatStyle.lua:494", function(_, width) frame.muiBandWidth = width end)
     end
     return frame.muiBandWidth
 end
@@ -584,7 +584,7 @@ end
 -- Own updater: Blizzard switches a chat frame's OnUpdate off while nothing fades, hooks on it
 -- freeze. Reads the setting itself (the chat is styled before the profile is resolved).
 local chatDriver = CreateFrame("Frame")
-ns.SetOnUpdate(chatDriver, "OnUpdate ChatStyle.lua:586", ns.PerfProbe("Chat: per frame", function()
+ns.SetOnUpdate(chatDriver, "OnUpdate ChatStyle.lua:587", ns.PerfProbe("Chat: per frame", function()
     local strength, now = BackgroundStrength(), GetTime()
     -- CHAT_FRAMES directly: no new table every frame (ChatFrames() would make garbage at 100 FPS)
     for _, name in ipairs(CHAT_FRAMES or NONE) do
@@ -638,7 +638,7 @@ local function StyleChatFrame(frame)
     frame:SetTimeVisible(ChatFadeSeconds()) -- how long a new message stays fully visible
     frame:SetFadeDuration(FADE_SECONDS)
     -- Restack lines after every redraw (spacing, channel gap)
-    ns.Hook("Hook ChatStyle.lua:640", frame, "RefreshDisplay", function(self) LayoutLines(self) end)
+    ns.Hook("Hook ChatStyle.lua:641", frame, "RefreshDisplay", function(self) LayoutLines(self) end)
     if frame ~= ChatFrame2 then -- leave the combat log alone
         -- Glass: new line slides in - the whole text starts one line lower and slides up
         local slide = frame:CreateAnimationGroup()
@@ -700,7 +700,7 @@ local function PlaceMainChat()
         space = math.min(space, edge - (ns.Screen:GetLeft() or 0) - 2 * margin)
     elseif not chatWaitsForFrames then
         chatWaitsForFrames = true -- unit frames not placed yet: retry shortly
-        ns.After("Timer ChatStyle.lua:702", 1, PlaceMainChat)
+        ns.After("Timer ChatStyle.lua:703", 1, PlaceMainChat)
     end
     local size = CHAT_SIZES[ns.db.chatSize] or CHAT_SIZES.medium
     -- flush with the emote bar below (the size setting then only sets the height)
@@ -795,7 +795,7 @@ local function SecondTab()
     local tab = second and _G[second:GetName() .. "Tab"]
     if tab and not tab.muiGlassHook then
         tab.muiGlassHook = true
-        ns.Hook("Hook ChatStyle.lua:797", tab, "SetAlpha", function(self)
+        ns.Hook("Hook ChatStyle.lua:798", tab, "SetAlpha", function(self)
             if settingTab or ns.SecondChatFrame() ~= second then return end
             settingTab = true
             self:SetAlpha(glass.second.alpha)
@@ -915,17 +915,17 @@ function ns.CreateChatCopyButton(parent, getFrame, yOffset)
     button:SetFrameStrata("MEDIUM")
     local icon = ns.UI.Icon(button, "Copy", 14)
     icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnEnter", "OnEnter ChatStyle.lua:917", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter ChatStyle.lua:918", function(self)
         icon:SetVertexColor(unpack(ns.UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText(L["Copy chat"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave ChatStyle.lua:923", function()
+    ns.SetScript(button, "OnLeave", "OnLeave ChatStyle.lua:924", function()
         icon:SetVertexColor(unpack(ns.UI.TEXT))
         GameTooltip:Hide()
     end)
-    ns.SetScript(button, "OnClick", "OnClick ChatStyle.lua:927", function() CopyChat(getFrame()) end)
+    ns.SetScript(button, "OnClick", "OnClick ChatStyle.lua:928", function() CopyChat(getFrame()) end)
     button.muiGlass = (anchor and parent == anchor) and "main" or "second"
     button:SetAlpha(glass[button.muiGlass].alpha)
     copyButtons[#copyButtons + 1] = button
@@ -942,11 +942,11 @@ local function Setup()
     if GeneralDockManager and GeneralDockManager.primary then
         PlaceTabs(GeneralDockManager, GeneralDockManager.primary)
         -- the tab's padding is only measurable once Blizzard has laid out the dock
-        ns.After("Timer ChatStyle.lua:944", 1, function() PlaceTabs(GeneralDockManager, GeneralDockManager.primary) end)
+        ns.After("Timer ChatStyle.lua:945", 1, function() PlaceTabs(GeneralDockManager, GeneralDockManager.primary) end)
     end
-    if FCFDock_SetPrimary then ns.Hook("Hook ChatStyle.lua:946", "FCFDock_SetPrimary", PlaceTabs) end
+    if FCFDock_SetPrimary then ns.Hook("Hook ChatStyle.lua:947", "FCFDock_SetPrimary", PlaceTabs) end
     if FCF_OpenTemporaryWindow then
-        ns.Hook("Hook ChatStyle.lua:948", "FCF_OpenTemporaryWindow", function()
+        ns.Hook("Hook ChatStyle.lua:949", "FCF_OpenTemporaryWindow", function()
             for _, frame in ipairs(ChatFrames()) do StyleChatFrame(frame) end
         end)
     end
@@ -960,13 +960,13 @@ local function Setup()
     -- Copy button top right (on chat mouseover): copies the selected chat frame
     ns.CreateChatCopyButton(anchor, function() return SELECTED_CHAT_FRAME or ChatFrame1 end)
     SetGlassAlpha()
-    ns.SetOnUpdate(anchor, "OnUpdate ChatStyle.lua:962", GlassOnUpdate)
-    ns.NewTicker("Timer ChatStyle.lua:963", 0.2, HoverTicker)
+    ns.SetOnUpdate(anchor, "OnUpdate ChatStyle.lua:963", GlassOnUpdate)
+    ns.NewTicker("Timer ChatStyle.lua:964", 0.2, HoverTicker)
     -- Whispers: Blizzard's own alert -> pulse our tab too
-    if FCF_StartAlertFlash then ns.Hook("Hook ChatStyle.lua:965", "FCF_StartAlertFlash", FlashTab) end
+    if FCF_StartAlertFlash then ns.Hook("Hook ChatStyle.lua:966", "FCF_StartAlertFlash", FlashTab) end
     -- Blizzard recolors tabs on select/flash: reapply our color
     if FCFTab_UpdateColors then
-        ns.Hook("Hook ChatStyle.lua:968", "FCFTab_UpdateColors", function(tab, selected)
+        ns.Hook("Hook ChatStyle.lua:969", "FCFTab_UpdateColors", function(tab, selected)
             -- Blizzard's chat config window uses this too, with unnamed tabs
             local name = tab and tab.GetName and tab:GetName()
             local frame = name and name:match("^(ChatFrame%d+)Tab$") and _G[name:match("^(ChatFrame%d+)Tab$")]
@@ -986,13 +986,13 @@ local function Setup()
         lastFix = GetTime()
         if InCombatLockdown() then ns.AfterCombat(PlaceMainChat) else PlaceMainChat() end
     end
-    ns.Hook("Hook ChatStyle.lua:988", ChatFrame1, "SetPoint", function()
+    ns.Hook("Hook ChatStyle.lua:989", ChatFrame1, "SetPoint", function()
         if placingChat then return end
         if EditModeManagerFrame and EditModeManagerFrame:IsEditModeActive() then return end
         if DevLog then DevLog("MeredanUI", "Chat verschoben von: " .. (debugstack(2, 3, 0) or "?"):gsub("\n", " | ")) end
         if fixPending then return end
         fixPending = true
-        ns.After("Timer ChatStyle.lua:994", math.max(0, lastFix + 0.5 - GetTime()), FixChat)
+        ns.After("Timer ChatStyle.lua:995", math.max(0, lastFix + 0.5 - GetTime()), FixChat)
     end)
     ns.ApplyChatTimestamps()
     -- Edit box only while typing (Blizzard's "IM" style instead of "Classic")
@@ -1023,11 +1023,11 @@ end
 
 HookCombatLog = function()
     if not Blizzard_CombatLog_Update_QuickButtons then return end
-    ns.Hook("Hook ChatStyle.lua:1025", "Blizzard_CombatLog_Update_QuickButtons", StyleCombatLogButtons)
+    ns.Hook("Hook ChatStyle.lua:1026", "Blizzard_CombatLog_Update_QuickButtons", StyleCombatLogButtons)
     StyleCombatLogButtons()
 end
 
-ns:On("ADDON_LOADED", "ChatStyle.lua:1029", function(_, name)
+ns:On("ADDON_LOADED", "ChatStyle.lua:1030", function(_, name)
     if name == "Blizzard_CombatLog" then HookCombatLog() end
 end)
 
@@ -1056,7 +1056,7 @@ local function OnMention(_, message, author, ...)
     lastMentionSound = GetTime()
     PlaySound(SOUNDKIT.TELL_MESSAGE, "Master")
 end
-for _, event in ipairs(MENTION_EVENTS) do ns:On(event, "ChatStyle.lua:1058", OnMention) end
+for _, event in ipairs(MENTION_EVENTS) do ns:On(event, "ChatStyle.lua:1059", OnMention) end
 
 -- Conversations: event -> message group; all tabs showing that group pulse
 local CONVERSATION = {
@@ -1067,7 +1067,7 @@ local CONVERSATION = {
     CHAT_MSG_WHISPER = "WHISPER", CHAT_MSG_BN_WHISPER = "BN_WHISPER",
 }
 for event, group in pairs(CONVERSATION) do
-    ns:On(event, "ChatStyle.lua:1069", function()
+    ns:On(event, "ChatStyle.lua:1070", function()
         for _, frame in ipairs(ChatFrames()) do
             if frame:ContainsMessageGroup(group) then FlashTab(frame) end
         end
@@ -1099,12 +1099,12 @@ ns.ChatDemo = {
     IsActive = function() return false end,
 }
 
-ns:On("PLAYER_LOGIN", "ChatStyle.lua:1101", Setup)
+ns:On("PLAYER_LOGIN", "ChatStyle.lua:1102", Setup)
 -- Blizzard restores saved chat positions on entering the world: place after that
-ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1103", function() ns.After("Timer ChatStyle.lua:1103", 1, PlaceMainChat) end)
+ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1104", function() ns.After("Timer ChatStyle.lua:1104", 1, PlaceMainChat) end)
 -- Blizzard applies its chat position when Edit Mode closes: reapply ours shortly after,
 -- outside Blizzard's call chain
-EventRegistry:RegisterCallback("EditMode.Exit", function() ns.After("Timer ChatStyle.lua:1106", 0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
+EventRegistry:RegisterCallback("EditMode.Exit", function() ns.After("Timer ChatStyle.lua:1107", 0.1, PlaceMainChat) end, PlaceMainChat) -- own owner key
 
 -- Chat setup (Settings > Chat) ------------------------------------------------------------
 -- No custom tabs: Blizzard's default (General + Combat Log) plus MUI channel colors.
@@ -1147,8 +1147,8 @@ local function ApplyChannelColors()
         end
     end
 end
-ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1149", function() ns.After("Timer ChatStyle.lua:1149", 0.5, ApplyChannelColors) end)
-ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1150", function() ns.After("Timer ChatStyle.lua:1150", 3, ApplyChannelColors) end)
+ns:On("CHANNEL_UI_UPDATE", "ChatStyle.lua:1150", function() ns.After("Timer ChatStyle.lua:1150", 0.5, ApplyChannelColors) end)
+ns:On("PLAYER_ENTERING_WORLD", "ChatStyle.lua:1151", function() ns.After("Timer ChatStyle.lua:1151", 3, ApplyChannelColors) end)
 
 function ns.SetupChat()
     if InCombatLockdown() then return ns.Print(L["Not possible in combat."]) end

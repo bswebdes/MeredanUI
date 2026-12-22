@@ -293,7 +293,7 @@ local function CreateClock()
     Update()
     ns.NewTicker("Timer Minimap.lua:294", 1, Update)
     clock:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    ns.SetScript(clock, "OnClick", "OnClick Minimap.lua:295", function(_, button)
+    ns.SetScript(clock, "OnClick", "OnClick Minimap.lua:296", function(_, button)
         if button == "RightButton" then ToggleTimeManager() else ToggleCalendar() end
     end)
     ns.SetScript(clock, "OnEnter", "OnEnter Minimap.lua:clock", function(self)
@@ -332,13 +332,13 @@ local function CreateDayNight(clock)
         frame.isDay = isDay
     end
     Update()
-    ns:On("DIEL_CYCLE_CHANGED", "Minimap.lua:324", function(_, isDay) Update(isDay) end)
-    ns.SetScript(frame, "OnEnter", "OnEnter Minimap.lua:325", function(self)
+    ns:On("DIEL_CYCLE_CHANGED", "Minimap.lua:335", function(_, isDay) Update(isDay) end)
+    ns.SetScript(frame, "OnEnter", "OnEnter Minimap.lua:336", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(self.isDay and L["Day"] or L["Night"])
         GameTooltip:Show()
     end)
-    ns.SetScript(frame, "OnLeave", "OnLeave Minimap.lua:330", GameTooltip_Hide)
+    ns.SetScript(frame, "OnLeave", "OnLeave Minimap.lua:341", GameTooltip_Hide)
     return frame
 end
 
@@ -358,7 +358,7 @@ function FollowCoordinates(indicators)
     if not (mail and mail.muiOverlay and coords) then return end
     local driver = CreateFrame("Frame", nil, holder)
     local offset -- current height above the corner (glides towards the target)
-    ns.SetOnUpdate(driver, "OnUpdate Minimap.lua:350", function(_, elapsed)
+    ns.SetOnUpdate(driver, "OnUpdate Minimap.lua:361", function(_, elapsed)
         local overlay = mail.muiOverlay
         local spot = placed[indicators]
         if not (spot and overlay:IsVisible()) then return end
@@ -394,16 +394,16 @@ SetupMouseover = function(texts, icons)
         local step = elapsed / FADE
         alpha = alpha < target and math.min(target, alpha + step) or math.max(target, alpha - step)
         Apply()
-        if alpha == target then ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:386", nil) end
+        if alpha == target then ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:397", nil) end
     end
-    ns.NewTicker("Timer Minimap.lua:388", 0.1, function()
+    ns.NewTicker("Timer Minimap.lua:399", 0.1, function()
         local show = holder:IsMouseOver() or ns.db.minimapExtras ~= "mouseover" -- texts and icons share one setting
         local want = show and 1 or 0
         ticks = ticks + 1
         if alpha == nil then alpha = want; target = want; Apply() return end -- first time: no fade
         if want ~= target then
             target = want
-            ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:395", Fade)
+            ns.SetOnUpdate(fader, "OnUpdate Minimap.lua:406", Fade)
         elseif ticks >= 20 and alpha == target then
             ticks = 0
             Apply()
@@ -485,7 +485,7 @@ local function Setup()
             landing:SetSize(ICON_SIZE + 4, ICON_SIZE + 4)
             landing.muiSizing = false
         end
-        ns.Hook("Hook Minimap.lua:477", landing, "SetSize", KeepSize)
+        ns.Hook("Hook Minimap.lua:488", landing, "SetSize", KeepSize)
         KeepSize()
         Skin(landing, "Landing")
     end
@@ -502,7 +502,7 @@ local function Setup()
     zoneText:SetWidth(ns.Snap(Width() - 70))
     UpdateZone(zoneText)
     for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
-        ns:On(event, "Minimap.lua:494", function() UpdateZone(zoneText) end)
+        ns:On(event, "Minimap.lua:505", function() UpdateZone(zoneText) end)
     end
     -- No "who pinged": MINIMAP_PING is restricted for addons in Midnight (HasRestrictions,
     -- protected data) - registering it throws an error.
@@ -530,21 +530,21 @@ local function SetupImmersion()
     if not (holder and frame and frame.FadeIn and frame.FadeOut) then return end
     local hiddenByImmersion
     function ns.MinimapHiddenByImmersion() return hiddenByImmersion or false end -- RP mode restores it then
-    ns.Hook("Hook Minimap.lua:522", frame, "FadeIn", function(self)
+    ns.Hook("Hook Minimap.lua:533", frame, "FadeIn", function(self)
         local cfg = _G["ImmersionSetup"]
         if self.ignoredFadeFrames and cfg and cfg.hideminimap and holder:IsShown() then
             hiddenByImmersion = true
             holder:Hide()
         end
     end)
-    ns.Hook("Hook Minimap.lua:529", frame, "FadeOut", function()
+    ns.Hook("Hook Minimap.lua:540", frame, "FadeOut", function()
         if not hiddenByImmersion then return end
         hiddenByImmersion = nil
         if not (ns.RPModeActive and ns.RPModeActive()) then holder:Show() end -- RP mode keeps it hidden
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Minimap.lua:536", function()
+ns:On("PLAYER_LOGIN", "Minimap.lua:547", function()
     Setup()
     SetupImmersion()
 end)
@@ -601,30 +601,30 @@ local function CheckInboxSeen()
 end
 
 local mailboxOpen = false
-ns:On("MAIL_SHOW", "Minimap.lua:593", function() mailboxOpen = true end)
+ns:On("MAIL_SHOW", "Minimap.lua:604", function() mailboxOpen = true end)
 
 -- While the mailbox is open: hide the icon as soon as the last unread letter is read or emptied
-ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:596", function()
+ns:On("MAIL_INBOX_UPDATE", "Minimap.lua:607", function()
     if mailboxOpen then CheckInboxSeen() end
 end)
 
-ns:On("MAIL_CLOSED", "Minimap.lua:600", function()
+ns:On("MAIL_CLOSED", "Minimap.lua:611", function()
     -- MAIL_CLOSED can fire twice; only the first one still sees the inbox
     if not mailboxOpen then return end
     mailboxOpen = false
     CheckInboxSeen()
-    ns.After("Timer Minimap.lua:605", 0.5, HideStaleMailIcon)
-    ns.After("Timer Minimap.lua:606", 3, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:616", 0.5, HideStaleMailIcon)
+    ns.After("Timer Minimap.lua:617", 3, HideStaleMailIcon)
 end)
 
 -- Run after Blizzard's own handler has shown the icon.
 for _, event in ipairs({ "UPDATE_PENDING_MAIL", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "Minimap.lua:611", function() ns.After("Timer Minimap.lua:611", 0.2, HideStaleMailIcon) end)
+    ns:On(event, "Minimap.lua:622", function() ns.After("Timer Minimap.lua:622", 0.2, HideStaleMailIcon) end)
 end
 
 -- Load-on-demand Blizzard parts: our clock replaces Blizzard's; HybridMinimap (e.g. in some
 -- instances) gets the same mask.
-ns:On("ADDON_LOADED", "Minimap.lua:616", function(_, name)
+ns:On("ADDON_LOADED", "Minimap.lua:627", function(_, name)
     if name == "Blizzard_TimeManager" then
         Hide(TimeManagerClockButton)
     elseif name == "Blizzard_HybridMinimap" then
