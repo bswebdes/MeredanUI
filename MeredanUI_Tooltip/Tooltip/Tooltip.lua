@@ -95,7 +95,7 @@ local function PlaceCorner(tooltip)
             tooltip:SetPoint("BOTTOMRIGHT", addonBar, "TOPRIGHT", -side, ns.Snap(GAP) + below)
         else
             local y = secondChat and (secondChat + ns.Snap(GAP)) or (margin + ns.Snap(MICRO_STACK + GAP))
-            tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -margin - side, y + below)
+            tooltip:SetPoint("BOTTOMRIGHT", ns.Screen, "BOTTOMRIGHT", -margin - side, y + below)
         end
     end
     MirrorHome(tooltip)

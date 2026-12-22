@@ -528,9 +528,15 @@ local FIELDS = {
         end,
     },
     {
-        key = "time", label = L["Time"], icon = "Clock", sample = "00:00",
-        text = function() return date("%H:%M") end,
+        key = "time", label = L["Time"], icon = "Clock", sample = ns.ClockSample,
+        text = function() return ns.ClockText() end,
         click = function() ToggleCalendar() end,
+        rightClick = function() ToggleTimeManager() end,
+        tooltip = function()
+            Heading(L["Time"])
+            GameTooltip:AddLine(L["Click: calendar"], 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(L["Right-click: clock and alarm"], 0.6, 0.6, 0.6)
+        end,
     },
 }
 
@@ -611,7 +617,7 @@ local function TextCap(shown, natural)
         total = total + natural[i] + (cell.icon and 17 or 0) + (i > 1 and ns.Snap(GAP) or 0)
         if cell.field.extra then extra[#extra + 1] = natural[i] end
     end
-    local room = UIParent:GetWidth() - 2 * ns.Snap(ns.SCREEN_MARGIN)
+    local room = ns.Screen:GetWidth() - 2 * ns.Snap(ns.SCREEN_MARGIN)
     if total <= room or #extra == 0 then return end
     -- largest cap that saves enough: sum of min(width, cap) over the extra fields
     local need = total - room
@@ -640,7 +646,8 @@ local function Layout()
         end
         cell.text:SetWidth(cell.muiCut and width or 0) -- fixed width + no wrap = "..." at the end
         if cell.field.sample then
-            cell.sizer:SetText(cell.field.sample)
+            local sample = cell.field.sample
+            cell.sizer:SetText(type(sample) == "function" and sample() or sample)
             width = math.max(width, cell.sizer:GetUnboundedStringWidth())
         end
         width = ns.Snap(width + (cell.icon and 17 or 0))
@@ -763,7 +770,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:766", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:773", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.onEnter then -- broker: draws its own tooltip
             field.onEnter(self)
@@ -783,14 +790,14 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:786", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:793", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.wheel then
         cell:EnableMouseWheel(true)
-        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:793", function(self, delta)
+        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:800", function(self, delta)
             field.wheel(delta)
             Refresh(true)
             if GameTooltip:IsOwned(self) and field.tooltip then -- the value in the tooltip follows
@@ -802,7 +809,7 @@ local function CreateCell(field)
     end
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:805", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:812", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
             if field.wheel then -- volume: show the new state at once
                 Refresh(true)
@@ -827,18 +834,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:830", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:837", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:836", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:843", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:841", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:848", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -947,7 +954,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:950", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:957", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -966,11 +973,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:950", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:969", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:976", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:973", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:980", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -979,5 +986,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:982", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:989", function() Refresh() end)
 end

@@ -320,7 +320,7 @@ end
 local function Build()
     root = CreateFrame("Frame", "MeredanUIGroupManager", UIParent, "SecureHandlerStateTemplate")
     root:SetSize(1, 1)
-    root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -220)
+    root:SetPoint("TOPLEFT", ns.Screen, "TOPLEFT", 0, -220)
     root:SetFrameStrata("MEDIUM")
     RegisterStateDriver(root, "visibility", "[group] show; hide")
 
