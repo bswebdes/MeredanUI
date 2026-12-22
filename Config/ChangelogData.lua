@@ -2,6 +2,11 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.22", items = {
+        "Appearance: new Interface width for wide screens. Wide or Narrow keeps mUI closer to the middle of a 21:9 or 32:9 screen instead of the far edges. Settings > Appearance > Interface width, the setup assistant asks on wide screens",
+        "Clock: 12-hour time. All mUI clocks (minimap, info bar, AFK screen, chat and whisper timestamps) follow the \"24-hour mode\" checkbox in the game's clock window",
+        "Clock: right-click the minimap clock or the info bar time to open the game's clock window (24-hour mode, alarm, stopwatch). Left-click still opens the calendar",
+    } },
     { version = "v0.9.21", hotfix = true, items = {
         "Fixed: the weapon skill reminder said on every login that you haven't learned fist weapons, although you had",
         "Fixed: \"Copy report\" in the developer tools still showed an empty window while the chat module was off",
@@ -34,17 +39,5 @@ ns.CHANGELOG = {
         "Fixed: the chat window could stay a bit too high after being moved twice in a row",
         "Fixed: Carrot on a Stick did not swap your trinket back after using the Hearthstone while mounted",
         "Fixed: the friends list showed \"Lvl 0\" when Battle.net sends no level",
-    } },
-    { version = "v0.9.16", items = {
-        "Quests: the quest tracker can sit on the left, right below the damage meter, with the quest items to the right of it. Settings > Quests > Position",
-        "Quests: on the left the tracker moves up when the damage meter is off, and toasts stay next to it",
-        "Info bar: can sit at the top of the screen. Settings > Minimap & info bar > Position",
-        "Info bar: never gets wider than the screen, long fields of other addons get shortened and show the full text in the tooltip",
-        "Info bar: click the spec field to switch your spec (dual spec in Forever, spec menu in Retail)",
-        "Damage meter: option to hide it while you play solo, it shows up again as soon as you join a group",
-        "Settings: NEW shows again on pages that got new settings since you last opened them",
-        "Changelog: hotfix versions are marked as such",
-        "Fixed: fields from other addons showed up twice in the info bar",
-        "Fixed: reagent names in the professions window stayed empty until you clicked the recipe again",
     } },
 }
