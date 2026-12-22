@@ -71,7 +71,7 @@ local function FormatSince(seconds)
 end
 
 local function UpdateTexts()
-    clock:SetText(date("%H:%M"))
+    clock:SetText(ns.ClockText())
     since:SetText(L["AFK for %s"]:format(FormatSince(GetTime() - startTime)))
     if whispers > 0 then
         whisperText:SetText(whispers == 1 and L["1 whisper"] or L["%d whispers"]:format(whispers))

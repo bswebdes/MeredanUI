@@ -528,9 +528,15 @@ local FIELDS = {
         end,
     },
     {
-        key = "time", label = L["Time"], icon = "Clock", sample = "00:00",
-        text = function() return date("%H:%M") end,
+        key = "time", label = L["Time"], icon = "Clock", sample = ns.ClockSample,
+        text = function() return ns.ClockText() end,
         click = function() ToggleCalendar() end,
+        rightClick = function() ToggleTimeManager() end,
+        tooltip = function()
+            Heading(L["Time"])
+            GameTooltip:AddLine(L["Click: calendar"], 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(L["Right-click: clock and alarm"], 0.6, 0.6, 0.6)
+        end,
     },
 }
 
@@ -640,7 +646,8 @@ local function Layout()
         end
         cell.text:SetWidth(cell.muiCut and width or 0) -- fixed width + no wrap = "..." at the end
         if cell.field.sample then
-            cell.sizer:SetText(cell.field.sample)
+            local sample = cell.field.sample
+            cell.sizer:SetText(type(sample) == "function" and sample() or sample)
             width = math.max(width, cell.sizer:GetUnboundedStringWidth())
         end
         width = ns.Snap(width + (cell.icon and 17 or 0))

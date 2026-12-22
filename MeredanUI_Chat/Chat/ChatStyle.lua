@@ -307,7 +307,8 @@ end
 
 -- Timestamps: Blizzard's own (plain "12:04"), toggled in the MUI settings
 function ns.ApplyChatTimestamps()
-    ns.LookCVar("showTimestamps", ns.db.chatTimestamps and "%H:%M " or "none")
+    local stamp = ns.Use24hClock() and "%H:%M " or "%I:%M %p "
+    ns.LookCVar("showTimestamps", ns.db.chatTimestamps and stamp or "none")
 end
 
 -- Look -----------------------------------------------------------------------------------------

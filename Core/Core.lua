@@ -788,6 +788,31 @@ local function MigrateSettings(db)
     db.settingsVersion = 6
 end
 
+-- Clock text for a local time (nil = now): "14:05" or "2:05 PM", following the game's
+-- "24-hour mode" checkbox in the clock window (CVar timeMgrUseMilitaryTime).
+function ns.Use24hClock()
+    return GetCVarBool("timeMgrUseMilitaryTime")
+end
+function ns.ClockText(t)
+    local hour, minute = tonumber(date("%H", t)), tonumber(date("%M", t))
+    if GameTime_GetFormattedTime then return GameTime_GetFormattedTime(hour, minute, true) end
+    if ns.Use24hClock() then return ("%02d:%02d"):format(hour, minute) end
+    return ("%d:%02d %s"):format((hour + 11) % 12 + 1, minute, hour < 12 and "AM" or "PM")
+end
+-- Widest clock text, for fields that reserve their width
+function ns.ClockSample()
+    return ns.Use24hClock() and "00:00" or "00:00 PM"
+end
+-- Checkbox toggled: chat timestamps are a CVar format, the info bar reserves the clock's width
+-- (the minimap clock ticks every second anyway)
+local function ClockFormatChanged()
+    if ns.ApplyChatTimestamps and ns.db then ns.ApplyChatTimestamps() end
+    if ns.RefreshInfoBar then ns.RefreshInfoBar() end
+end
+ns:On("CVAR_UPDATE", "Core.lua:clock", function(_, name)
+    if type(name) == "string" and name:lower() == "timemgrusemilitarytime" then ClockFormatChanged() end
+end)
+
 -- Short realm name: Forever's "CAMWOW EU5 Realm 10 RP" -> short "RP", long "EU5-10 RP".
 -- Other realms stay unchanged.
 function ns.ShortRealm(realm)

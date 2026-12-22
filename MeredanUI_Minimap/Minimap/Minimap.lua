@@ -287,12 +287,23 @@ local function CreateClock()
     ns.SetFont(text, 12, "OUTLINE")
     text:SetPoint("CENTER")
     local function Update()
-        text:SetText(date("%H:%M"))
+        text:SetText(ns.ClockText())
         clock:SetSize(text:GetStringWidth() + 8, text:GetStringHeight() + 4)
     end
     Update()
     ns.NewTicker("Timer Minimap.lua:294", 1, Update)
-    ns.SetScript(clock, "OnClick", "OnClick Minimap.lua:295", function() ToggleCalendar() end)
+    clock:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    ns.SetScript(clock, "OnClick", "OnClick Minimap.lua:295", function(_, button)
+        if button == "RightButton" then ToggleTimeManager() else ToggleCalendar() end
+    end)
+    ns.SetScript(clock, "OnEnter", "OnEnter Minimap.lua:clock", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Time"], 1, 1, 1)
+        GameTooltip:AddLine(L["Click: calendar"], 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L["Right-click: clock and alarm"], 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    ns.SetScript(clock, "OnLeave", "OnLeave Minimap.lua:clock", function() GameTooltip:Hide() end)
     return clock
 end
 
