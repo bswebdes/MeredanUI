@@ -122,7 +122,7 @@ end
 -- Minimap: Questie's minimap icons are the same clickable frames (its own click only handles chat links
 -- and Shift there). Hook each one when Questie hands it to HereBeDragons, plus those already placed.
 local function HookIcon(icon)
-    if icon and not hookedIcons[icon] and icon.HookScript then
+    if icon and not hookedIcons[icon] and icon.HasScript and icon:HasScript("OnClick") then
         hookedIcons[icon] = true
         ns.HookScript(icon, "OnClick", "OnClick QuestieBridge.lua:127", OnIconClick)
     end

@@ -215,12 +215,23 @@ local function ReportWindow()
     box:SetPoint("TOPLEFT")
     box:SetWidth(680 - 40 - 32)
     box:SetScript("OnEscapePressed", function() w:Hide() end)
+    -- Resizing the scroll area while the game lays out the text leaves the box blank: fit it one
+    -- frame later (GitHub #228)
+    local waiting
+    local function FitSoon()
+        if waiting then return end
+        waiting = true
+        ns.After("Timer Page.lua:fit", 0, function()
+            waiting = false
+            scroll:SetContentHeight(box:GetHeight())
+        end)
+    end
     -- read only: typing puts the report back (and selects it again)
     box:SetScript("OnTextChanged", function(self, user)
         if user then self:SetText(w.text or "") self:HighlightText() end
-        scroll:SetContentHeight(self:GetHeight())
+        FitSoon()
     end)
-    box:SetScript("OnSizeChanged", function(self) scroll:SetContentHeight(self:GetHeight()) end)
+    box:SetScript("OnSizeChanged", FitSoon)
     inset:EnableMouse(true)
     inset:SetScript("OnMouseDown", function() box:SetFocus() box:HighlightText() end)
 
