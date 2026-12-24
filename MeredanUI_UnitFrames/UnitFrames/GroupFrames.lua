@@ -135,7 +135,8 @@ end
 
 -- Mana bar (setting per group size): healers, all mana users or off
 local function PowerVisibility(power)
-    local frame = power.__owner
+    -- Style() runs before oUF sets __owner: the bar's parent is the same frame
+    local frame = power.__owner or power:GetParent()
     local mode = frame.muiManaMode or "healers"
     if mode == "off" then return power:Hide() end
     if testing then return power:SetShown(mode == "all" or frame.muiDemoRole == "HEALER") end
