@@ -129,7 +129,7 @@ end
 function C.AltCount(itemID)
     local total, bestName, bestCount = 0, nil, 0
     for key, entry in pairs(ns.root and ns.root.items or {}) do
-        if key ~= ns.charKey and type(entry) == "table" then
+        if key ~= ns.charKey and type(entry) == "table" and ns.SameSide(key, entry) then
             local n = 0
             for _, part in ipairs({ "bags", "bank", "mail" }) do n = n + ((entry[part] and entry[part][itemID]) or 0) end
             if n > 0 then
@@ -166,7 +166,7 @@ end
 function C.AltList(itemID)
     local list = {}
     for key, entry in pairs(ns.root and ns.root.items or {}) do
-        if key ~= ns.charKey and type(entry) == "table" then
+        if key ~= ns.charKey and type(entry) == "table" and ns.SameSide(key, entry) then
             local n = 0
             for _, part in ipairs({ "bags", "bank", "mail" }) do n = n + ((entry[part] and entry[part][itemID]) or 0) end
             if n > 0 then list[#list + 1] = { name = key:match("^(.-) %- ") or key, count = n } end
@@ -187,7 +187,7 @@ function C.Holders(itemID)
     local list = { [ns.charKey or "?"] = all[ns.charKey] or { class = select(2, UnitClass("player")) } }
     for key, entry in pairs(all) do list[key] = list[key] or entry end
     for key, entry in pairs(list) do
-        if type(entry) == "table" then
+        if type(entry) == "table" and ns.SameSide(key, entry) then
             local counts = {}
             if key == ns.charKey then
                 local bags = C_Item.GetItemCount(itemID, false) or 0
