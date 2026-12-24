@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.23", items = {
+        "RestedXP: the waypoint arrow can now sit in the upper middle of your screen, with the current objective and the distance below it. Settings > Quests > RestedXP > Arrow. The small arrow in the quest tracker stays the default",
+        "Fixed: item tooltips and the professions window also counted items of characters of the other faction or on another server. A character that is missing now shows up again after logging in with it once",
+    } },
     { version = "v0.9.22", items = {
         "Appearance: new Interface width for wide screens. Wide or Narrow keeps mUI closer to the middle of a 21:9 or 32:9 screen instead of the far edges. Settings > Appearance > Interface width, the setup assistant asks on wide screens",
         "Clock: 12-hour time. All mUI clocks (minimap, info bar, AFK screen, chat and whisper timestamps) follow the \"24-hour mode\" checkbox in the game's clock window",
@@ -26,18 +30,5 @@ ns.CHANGELOG = {
         "Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left",
         "Fixed: \"Copy report\" in the developer tools showed an empty window",
         "Fixed: \"Show as bar\" in the reputation list could block the action bar layout in combat",
-    } },
-    { version = "v0.9.17", items = {
-        "Bags: arrange the categories yourself. The four arrows in the bag header (or a right-click on a category name) let you drag them into your own order, a right-click locks one in place. Settings > Bags > Arrange button",
-        "Info bar: new Volume field. Mouse wheel makes it louder or quieter, a click mutes all sound. Settings > Minimap & info bar",
-        "Whisper manager: R (Reply) and Shift-R (Re-Whisper) open the whisper window on the right conversation, with the cursor in the input",
-        "Whisper manager: new keybinds Next whisper and Previous whisper switch between conversations. Options > Keybindings > MeredanUI",
-        "Quest log: Shift-click a quest to track or untrack it, while typing it still links the quest",
-        "Quest log: at the limit of 25 tracked quests a click says so, empty boxes turn gray and Track all shows the count",
-        "Fixed: Track all could never be switched off with more quests than the tracking limit",
-        "Fixed: with \"Only in the whisper window\" R and Tab in the normal chat did not work",
-        "Fixed: the chat window could stay a bit too high after being moved twice in a row",
-        "Fixed: Carrot on a Stick did not swap your trinket back after using the Hearthstone while mounted",
-        "Fixed: the friends list showed \"Lvl 0\" when Battle.net sends no level",
     } },
 }
