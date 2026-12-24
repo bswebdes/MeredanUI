@@ -90,14 +90,6 @@ local function Heading(text, second)
 end
 local function Line(label, value) GameTooltip:AddDoubleLine(label, value, 0.8, 0.8, 0.8, 1, 1, 1) end
 
--- Ruleset (PvE, PvP, RP, RP-PvP) from the server number in the player GUID ("Player-6952-..."):
--- on PvE, Forever reports no realm name or realm ID at all, so the GUID is the only reliable source
-local function ServerID()
-    local guid = UnitGUID("player")
-    if not guid or (issecretvalue and issecretvalue(guid)) then return nil end
-    return guid:match("^Player%-(%d+)%-")
-end
-
 -- Ruleset name for display: the realm functions are empty on PvE, but our own Battle.net presence
 -- reads "Forever - Normal - Tirisfal Glades" (Blizzard calls PvE "Normal", like the realm list)
 local function Ruleset()
@@ -117,14 +109,7 @@ local function SaveMoney()
     ns.root.gold = ns.root.gold or {}
     local _, class = UnitClass("player")
     ns.root.gold[ns.charKey] = { money = GetMoney(), class = class, faction = UnitFactionGroup("player"),
-        server = ServerID() }
-end
-
--- Only characters of the current faction and ruleset count (the current one always)
-local function SameSide(key, info)
-    if key == ns.charKey then return true end
-    return info.faction ~= nil and info.faction == UnitFactionGroup("player")
-        and info.server ~= nil and info.server == ServerID()
+        server = ns.ServerID() }
 end
 
 -- Gold tooltip: this session, every character, total. Shared with the bag and bank windows.
@@ -141,7 +126,7 @@ function ns.GoldTooltip()
     GameTooltip:AddLine(" ")
     local list, total = {}, 0
     for name, info in pairs(ns.root.gold or {}) do
-        if SameSide(name, info) then
+        if ns.SameSide(name, info) then
             list[#list + 1] = { name = name, info = info }
             total = total + info.money
         end
@@ -770,7 +755,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:773", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:758", function(self)
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.onEnter then -- broker: draws its own tooltip
             field.onEnter(self)
@@ -790,14 +775,14 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:793", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:778", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
     end)
     if field.wheel then
         cell:EnableMouseWheel(true)
-        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:800", function(self, delta)
+        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:785", function(self, delta)
             field.wheel(delta)
             Refresh(true)
             if GameTooltip:IsOwned(self) and field.tooltip then -- the value in the tooltip follows
@@ -809,7 +794,7 @@ local function CreateCell(field)
     end
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:812", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:797", function(self, button)
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
             if field.wheel then -- volume: show the new state at once
                 Refresh(true)
@@ -834,18 +819,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:837", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:822", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:843", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:828", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:848", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:833", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -954,7 +939,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:957", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:942", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -973,11 +958,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:957", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:976", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:961", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:980", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:965", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -986,5 +971,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:989", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:974", function() Refresh() end)
 end

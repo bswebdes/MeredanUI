@@ -4,6 +4,7 @@
 --   Total              18
 -- Per character (account-wide, MeredanUIDB.items[charKey]): item ID -> count for bags, bank (saved
 -- when it was last open), mailbox (last visit) and worn gear. Only counts are stored, no links.
+-- Shown are only characters of the same faction and server (ns.SameSide).
 -- Scans are debounced; the tooltip just sums a few small tables.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
@@ -26,7 +27,7 @@ local function Store()
         ns.root.items[ns.charKey] = entry
     end
     local _, class = UnitClass("player")
-    entry.class = class
+    entry.class, entry.faction, entry.server = class, UnitFactionGroup("player"), ns.ServerID()
     return entry
 end
 
@@ -90,28 +91,28 @@ local pending = {}
 local function Soon(kind, fn)
     if pending[kind] then return end
     pending[kind] = true
-    ns.After("Timer AltItems.lua:93", DELAY, function()
+    ns.After("Timer AltItems.lua:94", DELAY, function()
         pending[kind] = nil
         if Enabled() then fn() end
     end)
 end
 
-ns:On("PLAYER_LOGIN", "AltItems.lua:99", function()
+ns:On("PLAYER_LOGIN", "AltItems.lua:100", function()
     if not Enabled() then return end
     Soon("bags", ScanBags)
     Soon("equip", ScanEquip)
 end)
-ns:On("BAG_UPDATE_DELAYED", "AltItems.lua:104", function()
+ns:On("BAG_UPDATE_DELAYED", "AltItems.lua:105", function()
     Soon("bags", ScanBags)
     if bankOpen then Soon("bank", ScanBank) end
 end)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "AltItems.lua:108", function() Soon("equip", ScanEquip) end)
-ns:On("BANKFRAME_OPENED", "AltItems.lua:109", function() bankOpen = true Soon("bank", ScanBank) end)
-ns:On("PLAYERBANKSLOTS_CHANGED", "AltItems.lua:110", function() if bankOpen then Soon("bank", ScanBank) end end)
-ns:On("BANKFRAME_CLOSED", "AltItems.lua:111", function() bankOpen = false end)
-ns:On("MAIL_SHOW", "AltItems.lua:112", function() mailOpen = true end)
-ns:On("MAIL_INBOX_UPDATE", "AltItems.lua:113", function() if mailOpen then Soon("mail", ScanMail) end end)
-ns:On("MAIL_CLOSED", "AltItems.lua:114", function()
+ns:On("PLAYER_EQUIPMENT_CHANGED", "AltItems.lua:109", function() Soon("equip", ScanEquip) end)
+ns:On("BANKFRAME_OPENED", "AltItems.lua:110", function() bankOpen = true Soon("bank", ScanBank) end)
+ns:On("PLAYERBANKSLOTS_CHANGED", "AltItems.lua:111", function() if bankOpen then Soon("bank", ScanBank) end end)
+ns:On("BANKFRAME_CLOSED", "AltItems.lua:112", function() bankOpen = false end)
+ns:On("MAIL_SHOW", "AltItems.lua:113", function() mailOpen = true end)
+ns:On("MAIL_INBOX_UPDATE", "AltItems.lua:114", function() if mailOpen then Soon("mail", ScanMail) end end)
+ns:On("MAIL_CLOSED", "AltItems.lua:115", function()
     if mailOpen then ScanMail() end -- last state when leaving (taken items are gone)
     mailOpen = false
 end)
@@ -135,7 +136,7 @@ local function AddLines(tooltip, itemID)
                 if PLACE_LABEL[place] then parts[#parts + 1] = PLACE_LABEL[place] .. " " .. n end
             end
         end
-        if sum > 0 then
+        if sum > 0 and ns.SameSide(key, entry) then
             rows[#rows + 1] = { key = key, class = entry.class, sum = sum, detail = #parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "" }
             total = total + sum
         end
@@ -151,7 +152,7 @@ local function AddLines(tooltip, itemID)
     if #rows > 1 then tooltip:AddDoubleLine(L["Total"], total, 0.56, 0.8, 0.71, 0.56, 0.8, 0.71) end
 end
 
-ns:On("PLAYER_LOGIN", "AltItems.lua:154", function()
+ns:On("PLAYER_LOGIN", "AltItems.lua:155", function()
     ns.AddTooltipLines(Enum.TooltipDataType.Item, function(tooltip, data)
         if not Enabled() or not data then return end
         -- main tooltips only: comparison tooltips are built in a secure context

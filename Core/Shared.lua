@@ -21,6 +21,25 @@ function ns.ExtraBarWidth()
     return 12 * ns.Snap(ns.EXTRA_BAR_BUTTON) + 11 * ns.MAIN_BAR.gapPixels * ns.PixelSize()
 end
 
+-- Own characters ----------------------------------------------------------------------------------
+-- Server number in the player GUID ("Player-6952-..."): on PvE, Forever reports no realm name or
+-- realm ID at all, so the GUID is the only reliable source
+function ns.ServerID()
+    local guid = UnitGUID("player")
+    if not guid or (issecretvalue and issecretvalue(guid)) then return nil end
+    return guid:match("^Player%-(%d+)%-")
+end
+
+-- Only characters of the current faction and server count in lists of own characters (gold, items):
+-- nothing can be traded with the others. info = saved entry with faction and server; entries from
+-- before these were saved fall back to the gold list, unknown ones stay out until their next login.
+function ns.SameSide(key, info)
+    if key == ns.charKey then return true end
+    if not (info and info.faction and info.server) then info = ns.root and ns.root.gold and ns.root.gold[key] end
+    return info ~= nil and info.faction ~= nil and info.faction == UnitFactionGroup("player")
+        and info.server ~= nil and info.server == ns.ServerID()
+end
+
 -- Class reagents and ammo ------------------------------------------------------------------------
 -- Used by the reagent counter at the player frame (UnitFrames) and the vendor restock (Bags).
 
@@ -307,14 +326,14 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:310", function()
+ns:On("PLAYER_LOGIN", "Shared.lua:329", function()
     role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:314", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:333", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:318", function() role, spec = nil, nil end)
+        pcall(ns.On, ns, event, "Shared.lua:337", function() role, spec = nil, nil end)
     end
 end)
