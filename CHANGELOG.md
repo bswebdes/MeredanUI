@@ -1,5 +1,9 @@
 # MeredanUI Changelog
 
+## v0.9.23
+- RestedXP: the waypoint arrow can now sit in the upper middle of your screen, with the current objective and the distance below it. Settings > Quests > RestedXP > Arrow. The small arrow in the quest tracker stays the default
+- Fixed: item tooltips and the professions window also counted items of characters of the other faction or on another server. A character that is missing now shows up again after logging in with it once
+
 ## v0.9.22
 - Appearance: new Interface width for wide screens. Wide or Narrow keeps mUI closer to the middle of a 21:9 or 32:9 screen instead of the far edges. Settings > Appearance > Interface width, the setup assistant asks on wide screens
 - Clock: 12-hour time. All mUI clocks (minimap, info bar, AFK screen, chat and whisper timestamps) follow the "24-hour mode" checkbox in the game's clock window
