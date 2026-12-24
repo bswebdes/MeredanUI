@@ -21,14 +21,15 @@ local TOPICS = {
     alerts = { "ToastsDemo", "CombatAlertDemo", "ShardTransferDemo", "LevelUpDemo", "LossOfControlDemo" },
     tooltip = { "TooltipDemo" },
     bags = { "FishingDemo", "SparkleDemo" },
-    quests = { "QuestDemo" },
+    quests = { "QuestDemo", "GuideArrowDemo" },
     dungeons = { "DamageMeterDemo", "BossModsDemo" },
 }
 local RETAIL_ONLY = { BossModsDemo = true, QuestDemo = true }
 
 local ALL = { "ReagentsDemo", "AurasDemo", "MinimapDemo", "FlightTimerDemo", "DamageMeterDemo", "TooltipDemo",
     "ToastsDemo", "QueueStatusDemo", "ChatDemo", "WhisperDemo", "CombatAlertDemo", "ShardTransferDemo", "ReadyCheckDemo", "FishingDemo",
-    "SparkleDemo", "LevelUpDemo", "AspectDemo", "BuffHelperDemo", "LossOfControlDemo", "PvPMarkDemo", "BossModsDemo", "QuestDemo" }
+    "SparkleDemo", "LevelUpDemo", "AspectDemo", "BuffHelperDemo", "LossOfControlDemo", "PvPMarkDemo", "BossModsDemo", "QuestDemo",
+    "GuideArrowDemo" }
 
 -- Per-module previews (each with Start/Stop/IsActive) of the current topic; missing ones (module off) are skipped
 local function Parts(forTopic)
@@ -118,6 +119,6 @@ ns.Preview = {
     HasGroupSize = function(key) return key ~= nil and WantsTestMode(key) and ns.TestMode ~= nil end,
 }
 
-ns:On("PLAYER_REGEN_DISABLED", "Preview.lua:121", function()
+ns:On("PLAYER_REGEN_DISABLED", "Preview.lua:122", function()
     if active then Stop() end
 end)

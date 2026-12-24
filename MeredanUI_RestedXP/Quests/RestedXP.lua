@@ -230,12 +230,13 @@ end
 -- Distance line under the current step (design): mUI's arrow towards RestedXP's waypoint, name and
 -- yards, colours like the quest tracker's distance (green near, gold, red far)
 local NEAR, MID, FAR = { 0.44, 0.80, 0.45 }, { 0.92, 0.77, 0.36 }, { 0.88, 0.38, 0.32 }
-local function DistanceColor(yards)
+local function DistanceColor(yards, near, mid, far)
+    near, mid, far = near or NEAR, mid or MID, far or FAR
     local from, to, t
-    if yards <= 100 then return unpack(NEAR) end
-    if yards <= 500 then from, to, t = NEAR, MID, (yards - 100) / 400
-    elseif yards < 1500 then from, to, t = MID, FAR, (yards - 500) / 1000
-    else return unpack(FAR) end
+    if yards <= 100 then return unpack(near) end
+    if yards <= 500 then from, to, t = near, mid, (yards - 100) / 400
+    elseif yards < 1500 then from, to, t = mid, far, (yards - 500) / 1000
+    else return unpack(far) end
     return from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t, from[3] + (to[3] - from[3]) * t
 end
 
@@ -246,17 +247,23 @@ local function Waypoint()
     return element
 end
 
+-- Setting: the big arrow in the screen centre (below) instead of the small line in the tab
+local function ArrowCentred() return ns.db.rxpArrow == "center" end
+
+-- Direction (counterclockwise from ahead, nil if unknown) and yards; call through pcall
+local function Direction(HBD, element)
+    local x, y, instance = HBD:GetPlayerWorldPosition()
+    if not x or (element.instance and element.instance ~= instance) then return nil end
+    local a, d = HBD:GetWorldVector(instance, x, y, element.wx, element.wy)
+    local facing = GetPlayerFacing()
+    return a and facing and (a - facing) or nil, d
+end
+
 local function UpdateDistance(line)
     local element = Waypoint()
     local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
     if not (element and HBD) then line.arrow:Hide() line.text:SetText("") return end
-    local ok, angle, yards = pcall(function()
-        local x, y, instance = HBD:GetPlayerWorldPosition()
-        if not x or (element.instance and element.instance ~= instance) then return nil end
-        local a, d = HBD:GetWorldVector(instance, x, y, element.wx, element.wy)
-        local facing = GetPlayerFacing()
-        return a and facing and (a - facing) or nil, d
-    end)
+    local ok, angle, yards = pcall(Direction, HBD, element)
     if not ok then return end
     line.arrow:SetShown(angle ~= nil)
     if angle then line.arrow:SetRotation(angle) end -- art points up, like the tracker's arrow
@@ -278,7 +285,7 @@ local function DistanceLine(parent)
     line.text:SetPoint("RIGHT")
     line.text:SetWordWrap(false)
     line.elapsed = 0
-    ns.SetOnUpdate(line, "OnUpdate RestedXP.lua:281", function(self, elapsed)
+    ns.SetOnUpdate(line, "OnUpdate RestedXP.lua:288", function(self, elapsed)
         self.elapsed = self.elapsed + elapsed
         if self.elapsed < 0.05 then return end -- 20x per second, like the tracker's arrow
         self.elapsed = 0
@@ -309,7 +316,7 @@ local function TimerRow(parent, i)
     bg:SetAllPoints()
     bg:SetColorTexture(1, 1, 1, 0.1)
     row.label:SetPoint("RIGHT", row.time, "LEFT", -8, 0)
-    ns.SetOnUpdate(row, "OnUpdate RestedXP.lua:312", function(self)
+    ns.SetOnUpdate(row, "OnUpdate RestedXP.lua:319", function(self)
         local bar = self.candy
         if not (bar and bar.exp) then return end
         local left = math.max(bar.exp - GetTime(), 0)
@@ -334,7 +341,7 @@ local function FlatButton(parent, width, onClick, warm)
     b.bg:SetColorTexture(unpack(base))
     local edge = warm and { 0.29, 0.26, 0.21, 1 } or { 0.2, 0.216, 0.235, 1 }
     for _, e in ipairs(ns.AddBorder(b, true)) do e:SetVertexColor(unpack(edge)) end
-    ns.SetScript(b, "OnEnter", "OnEnter RestedXP.lua:337", function(self)
+    ns.SetScript(b, "OnEnter", "OnEnter RestedXP.lua:344", function(self)
         self.bg:SetColorTexture(base[1] + 0.06, base[2] + 0.06, base[3] + 0.06, 1)
         if self.tip then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -342,8 +349,8 @@ local function FlatButton(parent, width, onClick, warm)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(b, "OnLeave", "OnLeave RestedXP.lua:345", function(self) self.bg:SetColorTexture(unpack(base)) GameTooltip:Hide() end)
-    ns.SetScript(b, "OnClick", "OnClick RestedXP.lua:346", onClick)
+    ns.SetScript(b, "OnLeave", "OnLeave RestedXP.lua:352", function(self) self.bg:SetColorTexture(unpack(base)) GameTooltip:Hide() end)
+    ns.SetScript(b, "OnClick", "OnClick RestedXP.lua:353", onClick)
     b:SetPushedTextOffset(0, -1)
     return b, UI
 end
@@ -484,7 +491,7 @@ local function Layout(parent, y, width)
             end
         end
         -- the waypoint belongs to this step: distance line below its elements
-        local waypoint = first and Waypoint()
+        local waypoint = first and not ArrowCentred() and Waypoint()
         if waypoint and (waypoint.step == nil or waypoint.step == step) then
             view.distance = view.distance or DistanceLine(parent)
             view.distance:ClearAllPoints()
@@ -637,6 +644,135 @@ ns.TrackerGuide = {
     end,
 }
 
+-- Big arrow in the upper screen centre (setting "Arrow"): lies flat on the ground and turns towards
+-- RestedXP's waypoint; below it the objective it leads to and the distance. Click-through.
+local ARROW_SIZE, ARROW_FRAMES, ARROW_COLS = 79, 64, 8 -- Media/GuideArrow.tga (tools/build_guide_arrow.py)
+local ARROW_TOP = 0.19 -- share of the screen height above it: clear of the top widgets and error texts
+-- lighter than the tab's colours: the grey shades of the picture darken them
+local ARROW_NEAR, ARROW_MID, ARROW_FAR = { 0.56, 0.89, 0.56 }, { 1, 0.88, 0.51 }, { 0.98, 0.53, 0.47 }
+local center
+local centerDemo = false
+
+local function OpenObjective(element)
+    return type(element) == "table" and not (element.completed or element.skip or element.textOnly and element.tag ~= "complete")
+end
+
+-- One line for the waypoint: the objective RestedXP ties it to, else the step's first open one, else
+-- the guide's own hint. Yellow ! and ? as in the tab.
+local function WaypointText(addon, waypoint)
+    local step = waypoint.step
+    local objective, text
+    if type(step) == "table" then
+        local parent = waypoint.parent
+        if OpenObjective(parent) and parent.step == step then objective = parent end
+        text = objective and ElementText(addon, objective)
+        for _, element in ipairs(not text and step.elements or {}) do
+            if OpenObjective(element) then
+                objective, text = element, ElementText(addon, element)
+                if text then break end
+            end
+        end
+    end
+    if not text then
+        objective = nil
+        text = type(waypoint.title) == "string" and waypoint.title ~= "" and waypoint.title or ElementText(addon, waypoint)
+    end
+    if type(text) ~= "string" then return "" end
+    text = text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    text = strtrim((text:gsub("\\n", " "):gsub("%s+", " ")))
+    local tag = objective and objective.tag
+    if text ~= "" and (tag == "accept" or tag == "turnin") then text = ElementIcon(addon, objective) .. " " .. text end
+    return text
+end
+
+local function TurnArrow(angle)
+    local turn = -angle % (2 * math.pi) -- clockwise
+    local mirrored = turn > math.pi
+    if mirrored then turn = 2 * math.pi - turn end
+    local cell = math.floor(turn / math.pi * (ARROW_FRAMES - 1) + 0.5)
+    if center.cell == cell and center.mirrored == mirrored then return end
+    center.cell, center.mirrored = cell, mirrored
+    local size = 1 / ARROW_COLS
+    local left, top = (cell % ARROW_COLS) * size, math.floor(cell / ARROW_COLS) * size
+    if mirrored then center.arrow:SetTexCoord(left + size, left, top, top + size)
+    else center.arrow:SetTexCoord(left, left + size, top, top + size) end
+end
+
+local function SetCenterText(goal, yards)
+    center.goal:SetText(goal)
+    center.distance:SetText(L["%d yd"]:format(math.floor(yards + 0.5)))
+    center.distance:ClearAllPoints()
+    center.distance:SetPoint("TOP", goal ~= "" and center.goal or center.arrow, "BOTTOM", 0, -2)
+end
+
+local function UpdateCenter(self, elapsed)
+    if centerDemo then return end
+    local addon, element = RXP(), Waypoint()
+    local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+    local angle, yards, ok
+    -- hideArrow: RestedXP has no waypoint now or you are in an instance; the level-up display takes the same spot
+    local levelUp = G("MeredanUILevelUp")
+    if addon and element and HBD and addon.hideArrow ~= true and not (levelUp and levelUp:IsShown()) then
+        ok, angle, yards = pcall(Direction, HBD, element)
+    end
+    local shown = (ok and angle ~= nil and yards ~= nil) or false
+    self.content:SetShown(shown)
+    if not shown then self.wait = 0 return end
+    TurnArrow(angle)
+    self.wait = (self.wait or 0) - elapsed
+    if self.wait > 0 and self.element == element then return end
+    self.wait, self.element = 0.2, element
+    self.arrow:SetVertexColor(DistanceColor(yards, ARROW_NEAR, ARROW_MID, ARROW_FAR))
+    SetCenterText(WaypointText(addon, element), yards)
+end
+
+local function BuildCenter()
+    center = CreateFrame("Frame", "MeredanUIGuideArrow", UIParent)
+    center:SetSize(ns.Snap(280), ns.Snap(ARROW_SIZE + 36))
+    center:SetFrameStrata("LOW") -- windows cover it
+    center:EnableMouse(false)
+    center.content = CreateFrame("Frame", nil, center) -- hidden without a direction; the outer frame keeps updating
+    center.content:SetAllPoints()
+    center.arrow = center.content:CreateTexture(nil, "ARTWORK")
+    center.arrow:SetTexture(ns.MEDIA .. "GuideArrow", nil, nil, "TRILINEAR")
+    center.arrow:SetSize(ns.Snap(ARROW_SIZE), ns.Snap(ARROW_SIZE))
+    center.arrow:SetPoint("TOP")
+    center.goal = ns.CreateText(center.content, 12, "CENTER", "OUTLINE")
+    center.goal:SetTextColor(0.953, 0.929, 0.878)
+    center.goal:SetPoint("TOP", center.arrow, "BOTTOM", 0, -2)
+    center.goal:SetWidth(ns.Snap(280)) -- longer texts end in "..."
+    center.distance = ns.CreateText(center.content, 11, "CENTER", "OUTLINE")
+    center.distance:SetTextColor(0.847, 0.796, 0.690)
+    ns.SetOnUpdate(center, "OnUpdate RestedXP.lua:746", UpdateCenter)
+end
+
+local function ApplyCenter()
+    local on = centerDemo or (ArrowCentred() and Enabled() and Ready())
+    if not on then
+        if center then center:Hide() end
+        return
+    end
+    if not center then BuildCenter() end
+    center:ClearAllPoints()
+    center:SetPoint("TOP", UIParent, "TOP", 0, -ns.Snap(UIParent:GetHeight() * ARROW_TOP))
+    center.wait = 0
+    center:Show()
+end
+
+ns.GuideArrowDemo = {
+    Start = function()
+        if not (ArrowCentred() and Enabled()) then return end
+        centerDemo = true
+        ApplyCenter()
+        TurnArrow(-math.rad(35))
+        center.arrow:SetVertexColor(DistanceColor(312, ARROW_NEAR, ARROW_MID, ARROW_FAR))
+        SetCenterText(L["%d/%d %s slain"]:format(3, 12, "Nightbane Dark Runner"), 312)
+        center.content:Show()
+    end,
+    Stop = function() centerDemo = false ApplyCenter() end,
+    IsActive = function() return centerDemo end,
+}
+
 -- RestedXP's small windows (Active Targets, Active Items) in mUI's look. Their buttons are secure
 -- (target macros, item use): never moved, resized or re-parented, only a thin edge is added to each,
 -- out of combat. RestedXP redraws its theme through UpdateSubTheme: the look is re-applied after it.
@@ -677,7 +813,7 @@ end
 local function SkinMini(window)
     if type(window) ~= "table" or window.muiHooked then return end
     window.muiHooked = true
-    if type(window.UpdateSubTheme) == "function" then ns.Hook("Hook RestedXP.lua:680", window, "UpdateSubTheme", RestyleMini) end
+    if type(window.UpdateSubTheme) == "function" then ns.Hook("Hook RestedXP.lua:816", window, "UpdateSubTheme", RestyleMini) end
     RestyleMini(window)
 end
 
@@ -689,7 +825,7 @@ local function SkinMiniWindows()
         SkinMini(targeting.activeTargetWindow)
         if not targeting.muiHooked and type(targeting.UpdateTargetFrame) == "function" then
             targeting.muiHooked = true
-            ns.Hook("Hook RestedXP.lua:692", targeting, "UpdateTargetFrame", function(self)
+            ns.Hook("Hook RestedXP.lua:828", targeting, "UpdateTargetFrame", function(self)
                 local window = self.activeTargetWindow
                 if window then
                     SkinButtons(window.enemyTargetButtons)
@@ -747,7 +883,7 @@ end
 local function HookPin(icon)
     if not icon or icon.muiPinHooked or type(icon.render) ~= "function" then return end
     icon.muiPinHooked = true
-    ns.Hook("Hook RestedXP.lua:750", icon, "render", RestylePin)
+    ns.Hook("Hook RestedXP.lua:886", icon, "render", RestylePin)
     if icon.activeObject then RestylePin(icon, icon.activeObject) end
 end
 
@@ -757,7 +893,7 @@ local function SetupPins()
     if not (pins and addon) then return end
     for _, name in ipairs({ "AddWorldMapIconMap", "AddMinimapIconMap" }) do
         if type(pins[name]) == "function" then
-            ns.Hook("Hook RestedXP.lua:760", pins, name, function(_, ref, icon) if ref == addon then HookPin(icon) end end)
+            ns.Hook("Hook RestedXP.lua:896", pins, name, function(_, ref, icon) if ref == addon then HookPin(icon) end end)
         end
     end
 end
@@ -846,10 +982,10 @@ local function SetupRoute()
     local map = G("MeredanUIMapCanvas")
     if not map or map.muiRouteHooked then return end
     map.muiRouteHooked = true
-    ns.HookScript(map, "OnShow", "OnShow RestedXP.lua:849", function() ns.After("Timer RestedXP.lua:849", 0, function() pcall(DrawRoute) end) end)
+    ns.HookScript(map, "OnShow", "OnShow RestedXP.lua:985", function() ns.After("Timer RestedXP.lua:985", 0, function() pcall(DrawRoute) end) end)
     for _, method in ipairs({ "OnMapChanged", "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
         if type(map[method]) == "function" then
-            ns.Hook("Hook RestedXP.lua:852", map, method, function() pcall(DrawRoute) end)
+            ns.Hook("Hook RestedXP.lua:988", map, method, function() pcall(DrawRoute) end)
         end
     end
 end
@@ -909,13 +1045,13 @@ BarItems = function()
     return list
 end
 
-DockLater = function() ns.After("Timer RestedXP.lua:912", 0, function() pcall(DockFrames) end) end
+DockLater = function() ns.After("Timer RestedXP.lua:1048", 0, function() pcall(DockFrames) end) end
 
 local function HookDock(frame)
     if not frame or frame.muiDockHooked then return end
     frame.muiDockHooked = true
-    ns.HookScript(frame, "OnShow", "OnShow RestedXP.lua:917", function() ns.After("Timer RestedXP.lua:917", 0, DockFrames) end)
-    ns.HookScript(frame, "OnHide", "OnHide RestedXP.lua:918", function() ns.After("Timer RestedXP.lua:918", 0, DockFrames) end)
+    ns.HookScript(frame, "OnShow", "OnShow RestedXP.lua:1053", function() ns.After("Timer RestedXP.lua:1053", 0, DockFrames) end)
+    ns.HookScript(frame, "OnHide", "OnHide RestedXP.lua:1054", function() ns.After("Timer RestedXP.lua:1054", 0, DockFrames) end)
 end
 
 local function SetupDock()
@@ -930,6 +1066,7 @@ end
 -- Keep RestedXP's window invisible while the tab exists; refresh the tracker on RestedXP's changes
 local function Apply()
     HideWindow(Enabled() and (Ready() or NeedsPick())) -- (no guide: its list is behind the tab's button)
+    ApplyCenter()
     if ns.RefreshTracker then ns.RefreshTracker() end
     pcall(SetupDock)
     pcall(SetupRoute) -- the map canvas exists once mUI's map was opened
@@ -970,49 +1107,49 @@ local function GuardSettings()
     guarding = false
 end
 
-ns:On("PLAYER_LOGIN", "RestedXP.lua:973", function()
+ns:On("PLAYER_LOGIN", "RestedXP.lua:1110", function()
     local ace = LibStub and LibStub("AceEvent-3.0", true)
     if ace then
         ace:Embed(listener)
         for _, message in ipairs({ "RXP_STEP_ACTIVATED", "RXP_STEP_DEACTIVATED", "RXP_STEP_COMPLETE",
             "RXP_OBJECTIVE_COMPLETE", "RXPGuidesV2_UpdateActiveSteps", "RXPGuidesV2_GuideStepsChanged" }) do
-            listener:RegisterMessage(message, function() ns.After("Timer RestedXP.lua:979", 0, Apply) end)
+            listener:RegisterMessage(message, function() ns.After("Timer RestedXP.lua:1116", 0, Apply) end)
         end
     end
     -- text-only changes (objective counts) reach RestedXP's window through UpdateText
-    ns.After("Timer RestedXP.lua:983", 1, function()
+    ns.After("Timer RestedXP.lua:1120", 1, function()
         local addon = RXP()
         local frame = addon and addon.RXPFrame and addon.RXPFrame.CurrentStepFrame
         if frame and type(frame.UpdateText) == "function" then
-            ns.Hook("Hook RestedXP.lua:987", frame, "UpdateText", function()
+            ns.Hook("Hook RestedXP.lua:1124", frame, "UpdateText", function()
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         -- RestedXP options that break the tab: off again right away (their switches call these), and a
         -- slow check for the window switch
         GuardSettings()
-        if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:994", addon, "UpdateArrowData", GuardSettings) end
+        if addon and type(addon.UpdateArrowData) == "function" then ns.Hook("Hook RestedXP.lua:1131", addon, "UpdateArrowData", GuardSettings) end
         if addon and type(addon.LoadGuideTable) == "function" then
             ns.Hook("Hook RestedXP.lua:LoadGuideTable", addon, "LoadGuideTable", function() ns.After("Timer RestedXP.lua:LoadGuideTable", 0, Apply) end)
         end
-        if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:998", addon, "UpdateItemFrame", GuardSettings) end
-        ns.NewTicker("Timer RestedXP.lua:999", 2, GuardSettings)
+        if addon and type(addon.UpdateItemFrame) == "function" then ns.Hook("Hook RestedXP.lua:1135", addon, "UpdateItemFrame", GuardSettings) end
+        ns.NewTicker("Timer RestedXP.lua:1136", 2, GuardSettings)
         -- items or targets changed: mUI's item bar follows
         if addon and type(addon.UpdateItemFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:1002", addon, "UpdateItemFrame", function()
+            ns.Hook("Hook RestedXP.lua:1139", addon, "UpdateItemFrame", function()
                 pcall(DockFrames) -- RestedXP made the window visible again
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         if addon and addon.targeting and type(addon.targeting.UpdateTargetFrame) == "function" then
-            ns.Hook("Hook RestedXP.lua:1008", addon.targeting, "UpdateTargetFrame", function()
+            ns.Hook("Hook RestedXP.lua:1145", addon.targeting, "UpdateTargetFrame", function()
                 pcall(DockFrames) -- RestedXP made the window visible again
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
         end
         -- new timer bars: invisible too while the tab is on, and shown in the tab
         if addon and type(addon.StartTimer) == "function" then
-            ns.Hook("Hook RestedXP.lua:1015", addon, "StartTimer", function()
+            ns.Hook("Hook RestedXP.lua:1152", addon, "StartTimer", function()
                 if hidden then FadeBars(true) end
                 if ns.RefreshTracker then ns.RefreshTracker() end
             end)
@@ -1021,12 +1158,12 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:973", function()
         if candy and candy.RegisterCallback then
             candy.RegisterCallback(listener, "LibCandyBar_Stop", function(_, bar)
                 if fadedBars[bar] then bar:SetAlpha(1) fadedBars[bar] = nil end
-                if ns.RefreshTracker then ns.After("Timer RestedXP.lua:1024", 0, ns.RefreshTracker) end
+                if ns.RefreshTracker then ns.After("Timer RestedXP.lua:1161", 0, ns.RefreshTracker) end
             end)
         end
         -- mUI's map canvas is built the first time the map opens: hook it then
         if ns.AttachHBDPins then
-            ns.Hook("Hook RestedXP.lua:1029", ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:1029", 0, function() pcall(DrawRoute) end) end)
+            ns.Hook("Hook RestedXP.lua:1166", ns, "AttachHBDPins", function() pcall(SetupRoute) ns.After("Timer RestedXP.lua:1166", 0, function() pcall(DrawRoute) end) end)
         end
         Apply()
         if ns.db.rxpSkin ~= false then
@@ -1036,10 +1173,10 @@ ns:On("PLAYER_LOGIN", "RestedXP.lua:973", function()
             -- the windows may be created later: skin them then
             local targeting = addon and addon.targeting
             if targeting and type(targeting.CreateTargetFrame) == "function" then
-                ns.Hook("Hook RestedXP.lua:1039", targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:1176", targeting, "CreateTargetFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
             if addon and type(addon.CreateActiveItemFrame) == "function" then
-                ns.Hook("Hook RestedXP.lua:1042", addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
+                ns.Hook("Hook RestedXP.lua:1179", addon, "CreateActiveItemFrame", function() pcall(SkinMiniWindows) pcall(SetupDock) end)
             end
         end
     end)
