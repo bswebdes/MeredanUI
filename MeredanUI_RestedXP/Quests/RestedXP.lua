@@ -647,7 +647,7 @@ ns.TrackerGuide = {
 -- Big arrow in the upper screen centre (setting "Arrow"): lies flat on the ground and turns towards
 -- RestedXP's waypoint; below it the objective it leads to and the distance. Click-through.
 local ARROW_SIZE, ARROW_FRAMES, ARROW_COLS = 79, 64, 8 -- Media/GuideArrow.tga (tools/build_guide_arrow.py)
-local ARROW_TOP = 0.19 -- share of the screen height above it: clear of the top widgets and error texts
+local ARROW_TOP = 0.15 -- share of the screen height above it: clear of the top widgets and error texts
 -- lighter than the tab's colours: the grey shades of the picture darken them
 local ARROW_NEAR, ARROW_MID, ARROW_FAR = { 0.56, 0.89, 0.56 }, { 1, 0.88, 0.51 }, { 0.98, 0.53, 0.47 }
 local center
