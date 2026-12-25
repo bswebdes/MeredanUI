@@ -156,6 +156,7 @@ function MeredanUIPage:AddButton(label, onClick) end
 ---@field sort? fun(a: MeredanUIMerchantItem, b: MeredanUIMerchantItem): boolean the first plugin with a sort wins
 ---@field bar? fun(parent: Frame): number build a bar once, return its height
 ---@field showBar? fun(): boolean the bar shows under the search box while true
+---@field line? fun(item: MeredanUIMerchantItem): string? (API 5) text for the grey line under the name
 
 ---@class MeredanUITalent
 ---@field entryID integer
