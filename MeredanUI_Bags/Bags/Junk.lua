@@ -2,6 +2,7 @@
 --   All marks are per character (a warrior sells the milk a mage keeps), set in the item's
 --   Alt+right-click menu. Protect and junk exclude each other; favorites count as protected.
 --   Protected = marked "Protect", a favorite or a profession tool: never deleted, never sold as junk.
+--   "Protect" and tools also stop a normal sale or delete (ToolGuard.lua), favorites don't.
 --   Junk = grey items plus items marked as junk.
 --   Delete: a button in the bag opens a list of the junk (cheapest first, with its worth); each
 --   click on "Delete" removes the next one - WoW lets addons delete one item per click.
@@ -174,13 +175,13 @@ local function Row(i)
     row.name:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
     row.name:SetWordWrap(false)
-    ns.SetScript(row, "OnEnter", "OnEnter Junk.lua:177", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Junk.lua:178", function(self)
         if not self.link then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetHyperlink(self.link)
         GameTooltip:Show()
     end)
-    ns.SetScript(row, "OnLeave", "OnLeave Junk.lua:183", function() GameTooltip:Hide() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Junk.lua:184", function() GameTooltip:Hide() end)
     dialog.rows[i] = row
     return row
 end
@@ -254,13 +255,13 @@ local function Create()
     dialog.delete:SetHeight(30)
     dialog.delete:SetPoint("BOTTOMRIGHT", -16, 16)
     dialog.delete.Text:SetTextColor(1, 0.45, 0.38) -- deleting is final: warm red, not the accent
-    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:257", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
+    ns.HookScript(dialog.delete, "OnLeave", "OnLeave Junk.lua:258", function(self) self.Text:SetTextColor(1, 0.45, 0.38) end)
     local cancel = UI.Button(dialog, CANCEL or L["Cancel"], function() dialog:Hide() end, 110)
     cancel:SetHeight(30)
     cancel:SetPoint("RIGHT", dialog.delete, "LEFT", -8, 0)
-    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:261", Refresh)
-    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:262", Refresh)
-    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:263", function() dialog:Hide() end)
+    ns.HookScript(dialog, "OnShow", "OnShow Junk.lua:262", Refresh)
+    ns:On("BAG_UPDATE_DELAYED", "Junk.lua:263", Refresh)
+    ns:On("PLAYER_REGEN_DISABLED", "Junk.lua:264", function() dialog:Hide() end)
 end
 
 -- next to the bag window (left of it), else in the middle of the screen

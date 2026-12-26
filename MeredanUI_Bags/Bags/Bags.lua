@@ -579,7 +579,8 @@ local function GetButton(bag, slot)
         -- Shift+right-click at a vendor: allow selling a protected profession tool with the next right-click
         if mouse == "RightButton" and IsShiftKeyDown()
             and C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant)
-            and ns.IsProfessionTool and ns.IsProfessionTool(self.muiItemID) and ns.AllowToolSale then
+            and ns.IsProfessionTool and ns.IsProfessionTool(self.muiItemID) and ns.AllowToolSale
+            and not (ns.BagItemMarked and ns.BagItemMarked(self.muiItemID)) then -- "Protect" has to be turned off instead
             ns.AllowToolSale(self.muiItemID)
         end
     end)
@@ -826,7 +827,7 @@ local function GetHeader(index)
         ns.SetFont(header.text, 12, nil, "displayLight") -- category names: thinner than window headings
         header.text:SetPoint("LEFT")
         header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        ns.SetScript(header, "OnClick", "OnClick Bags.lua:829", function(self, mouse)
+        ns.SetScript(header, "OnClick", "OnClick Bags.lua:830", function(self, mouse)
             if mouse == "RightButton" and not GetCursorInfo() then
                 MenuUtil.CreateContextMenu(self, function(_, root)
                     root:CreateTitle(SectionLabel(self.key))
@@ -836,8 +837,8 @@ local function GetHeader(index)
             end
             DropOnHeader(self)
         end)
-        ns.SetScript(header, "OnReceiveDrag", "OnReceiveDrag Bags.lua:839", DropOnHeader)
-        ns.SetScript(header, "OnEnter", "OnEnter Bags.lua:840", function(self)
+        ns.SetScript(header, "OnReceiveDrag", "OnReceiveDrag Bags.lua:840", DropOnHeader)
+        ns.SetScript(header, "OnEnter", "OnEnter Bags.lua:841", function(self)
             if GetCursorInfo() == "item" and self.key ~= FREE and self.key ~= QUIVER and self.key ~= SPECIAL then
                 self.text:SetTextColor(1, 1, 1)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -845,7 +846,7 @@ local function GetHeader(index)
                 GameTooltip:Show()
             end
         end)
-        ns.SetScript(header, "OnLeave", "OnLeave Bags.lua:848", function(self)
+        ns.SetScript(header, "OnLeave", "OnLeave Bags.lua:849", function(self)
             self.text:SetTextColor(unpack(ns.UI.HEADING))
             GameTooltip:Hide()
         end)
@@ -1249,7 +1250,7 @@ function CategoryMenu(button)
             Layout()
             if window.UpdateHeaderButtons then window.UpdateHeaderButtons() end
         end)
-        if ns.ToggleBagProtect then -- Junk.lua: never deleted or sold as junk, without being a favorite
+        if ns.ToggleBagProtect then -- Junk.lua, ToolGuard.lua: can't be deleted or sold, without being a favorite
             local protect = root:CreateCheckbox(L["Protect"], function() return ns.BagItemMarked(itemID) end, function()
                 ns.ToggleBagProtect(itemID)
                 Layout()
@@ -1258,7 +1259,7 @@ function CategoryMenu(button)
             if protect.SetTooltip then
                 protect:SetTooltip(function(tooltip)
                     tooltip:SetText(L["Protect"], 1, 1, 1)
-                    tooltip:AddLine(L["Never deleted or sold as junk."], 0.8, 0.8, 0.8, true)
+                    tooltip:AddLine(L["Can't be deleted or sold."], 0.8, 0.8, 0.8, true)
                 end)
             end
             local junkMark = root:CreateCheckbox(L["Mark as junk"], function() return ns.BagJunkMarked(itemID) end, function()
@@ -1332,7 +1333,7 @@ local function CreateWindow()
         tab:SetSize(tab.text:GetUnboundedStringWidth() + 16, 22)
         tab.line = UI.Diamond(tab, 6)
         tab.line:SetPoint("LEFT", 2, 0)
-        ns.SetScript(tab, "OnClick", "OnClick Bags.lua:1335", function() window.ShowView(key) end)
+        ns.SetScript(tab, "OnClick", "OnClick Bags.lua:1336", function() window.ShowView(key) end)
         tabs[key] = tab
         return tab
     end
@@ -1366,13 +1367,13 @@ local function CreateWindow()
         PlaySound(SOUNDKIT.UI_BAG_SORTING_01 or SOUNDKIT.IG_BACKPACK_OPEN)
     end, 22)
     sort:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    ns.HookScript(sort, "OnEnter", "OnEnter Bags.lua:1369", function(self)
+    ns.HookScript(sort, "OnEnter", "OnEnter Bags.lua:1370", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Sort bags"], 1, 1, 1)
         GameTooltip:AddLine(L["Stacks items and moves reagents into the reagent bag."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(sort, "OnLeave", "OnLeave Bags.lua:1375", function() GameTooltip:Hide() end)
+    ns.HookScript(sort, "OnLeave", "OnLeave Bags.lua:1376", function() GameTooltip:Hide() end)
     -- show/hide bag slots bottom right (default: off)
     local function UpdateBagSlots()
         for _, slotButton in pairs(bagSlots) do slotButton:SetShown(ns.db.bagsShowSlots == true) end
@@ -1401,24 +1402,24 @@ local function CreateWindow()
         slotsToggle:SetPoint("RIGHT", on and arrange or sort, "LEFT", -4, 0)
     end
     window.ApplyArrange()
-    ns.HookScript(slotsToggle, "OnEnter", "OnEnter Bags.lua:1404", function(self)
+    ns.HookScript(slotsToggle, "OnEnter", "OnEnter Bags.lua:1405", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Bag slots"], 1, 1, 1)
         GameTooltip:AddLine(L["Shows or hides your bags at the bottom (swap by dragging onto them)."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(slotsToggle, "OnLeave", "OnLeave Bags.lua:1410", function() GameTooltip:Hide() end)
+    ns.HookScript(slotsToggle, "OnLeave", "OnLeave Bags.lua:1411", function() GameTooltip:Hide() end)
     -- fishing bag: only while a pole is equipped (Loot/Fishing.lua loads after us -> look up at runtime)
     local fishing = UI.IconButton(window, "Fishing", function()
         if ns.Fishing then ns.Fishing.Toggle() end
     end, 22)
     fishing:SetPoint("RIGHT", slotsToggle, "LEFT", -4, 0)
-    ns.HookScript(fishing, "OnEnter", "OnEnter Bags.lua:1416", function(self)
+    ns.HookScript(fishing, "OnEnter", "OnEnter Bags.lua:1417", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Fishing bag"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(fishing, "OnLeave", "OnLeave Bags.lua:1421", function() GameTooltip:Hide() end)
+    ns.HookScript(fishing, "OnLeave", "OnLeave Bags.lua:1422", function() GameTooltip:Hide() end)
     -- Disenchant (#100): for enchanters. Click it, then the item. The visible button is ours; the
     -- click lands on a secure overlay (casting is protected) parented to UIParent, so the window
     -- never becomes protected, placed by coordinates and shown out of combat only (like the
@@ -1432,14 +1433,14 @@ local function CreateWindow()
     overlay:SetAttribute("type", "spell")
     overlay:SetAttribute("spell", DISENCHANT)
     overlay:Hide()
-    ns.SetScript(overlay, "OnEnter", "OnEnter Bags.lua:1435", function(self)
+    ns.SetScript(overlay, "OnEnter", "OnEnter Bags.lua:1436", function(self)
         disenchant.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(C_Spell.GetSpellName(DISENCHANT) or L["Disenchant"], 1, 1, 1)
         GameTooltip:AddLine(L["Click, then click the item to disenchant."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(overlay, "OnLeave", "OnLeave Bags.lua:1442", function()
+    ns.SetScript(overlay, "OnLeave", "OnLeave Bags.lua:1443", function()
         disenchant.icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
     end)
@@ -1465,12 +1466,12 @@ local function CreateWindow()
     sellOverlay:RegisterForClicks("AnyUp", "AnyDown")
     sellOverlay:SetAttribute("type", "macro")
     sellOverlay:Hide()
-    ns.SetScript(sellOverlay, "PreClick", "PreClick Bags.lua:1468", function(self)
+    ns.SetScript(sellOverlay, "PreClick", "PreClick Bags.lua:1469", function(self)
         if InCombatLockdown() then return end
         local nextItem = ns.MarkedJunkToSell and ns.MarkedJunkToSell()[1]
         self:SetAttribute("macrotext", nextItem and ("/use %d %d"):format(nextItem.bag, nextItem.slot) or "")
     end)
-    ns.SetScript(sellOverlay, "OnEnter", "OnEnter Bags.lua:1473", function(self)
+    ns.SetScript(sellOverlay, "OnEnter", "OnEnter Bags.lua:1474", function(self)
         sellJunk.icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Sell marked junk"], 1, 1, 1)
@@ -1478,7 +1479,7 @@ local function CreateWindow()
         GameTooltip:AddLine(L["%d marked items, one click each."]:format(count), 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(sellOverlay, "OnLeave", "OnLeave Bags.lua:1481", function()
+    ns.SetScript(sellOverlay, "OnLeave", "OnLeave Bags.lua:1482", function()
         sellJunk.icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
     end)
@@ -1495,13 +1496,13 @@ local function CreateWindow()
     end
     -- delete junk (Junk.lua): only while there is grey junk that may go
     local junk = UI.IconButton(window, "Broom", function() if ns.OpenJunkDelete then ns.OpenJunkDelete() end end, 22)
-    ns.HookScript(junk, "OnEnter", "OnEnter Bags.lua:1498", function(self)
+    ns.HookScript(junk, "OnEnter", "OnEnter Bags.lua:1499", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Delete junk"], 1, 1, 1)
         GameTooltip:AddLine(L["Grey items, one click each. Protected items stay."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.HookScript(junk, "OnLeave", "OnLeave Bags.lua:1504", function() GameTooltip:Hide() end)
+    ns.HookScript(junk, "OnLeave", "OnLeave Bags.lua:1505", function() GameTooltip:Hide() end)
     -- header row right to left: close, sort, bag slots, fishing (pole equipped), disenchant (known), junk
     local function UpdateHeaderButtons()
         local F = ns.Fishing
@@ -1531,33 +1532,33 @@ local function CreateWindow()
         end
         freeText:ClearAllPoints()
         freeText:SetPoint("RIGHT", left, "LEFT", -8, 0)
-        ns.After("Timer Bags.lua:1534", 0, SyncDisenchant) -- after the layout pass, so the button has its place
-        ns.After("Timer Bags.lua:1535", 0, SyncSell)
+        ns.After("Timer Bags.lua:1535", 0, SyncDisenchant) -- after the layout pass, so the button has its place
+        ns.After("Timer Bags.lua:1536", 0, SyncSell)
     end
     UpdateHeaderButtons()
     window.UpdateHeaderButtons = UpdateHeaderButtons -- marks change without a bag event (CategoryMenu)
-    ns.HookScript(window, "OnShow", "OnShow Bags.lua:1539", UpdateHeaderButtons)
-    ns.HookScript(window, "OnHide", "OnHide Bags.lua:1540", function()
+    ns.HookScript(window, "OnShow", "OnShow Bags.lua:1540", UpdateHeaderButtons)
+    ns.HookScript(window, "OnHide", "OnHide Bags.lua:1541", function()
         if arranging then window.StopArrange() end
         if not InCombatLockdown() then overlay:Hide() sellOverlay:Hide() end
     end)
-    ns.HookScript(window, "OnSizeChanged", "OnSizeChanged Bags.lua:1544", function() ns.After("Timer Bags.lua:1544", 0, SyncDisenchant) end)
-    ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1545", function() if window:IsShown() then UpdateHeaderButtons() end end)
-    ns:On("SPELLS_CHANGED", "Bags.lua:1546", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns.HookScript(window, "OnSizeChanged", "OnSizeChanged Bags.lua:1545", function() ns.After("Timer Bags.lua:1545", 0, SyncDisenchant) end)
+    ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:1546", function() if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("SPELLS_CHANGED", "Bags.lua:1547", function() if window:IsShown() then UpdateHeaderButtons() end end)
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do -- junk button
-        ns:On(event, "Bags.lua:1548", function() if window:IsShown() then UpdateHeaderButtons() end end)
+        ns:On(event, "Bags.lua:1549", function() if window:IsShown() then UpdateHeaderButtons() end end)
     end
-    ns:On("PLAYER_REGEN_DISABLED", "Bags.lua:1550", function() overlay:Hide() sellOverlay:Hide() end) -- protected: not movable in combat
-    ns:On("MERCHANT_SHOW", "Bags.lua:1551", function() merchantOpen = true if window:IsShown() then UpdateHeaderButtons() end end)
-    ns:On("MERCHANT_CLOSED", "Bags.lua:1552", function()
+    ns:On("PLAYER_REGEN_DISABLED", "Bags.lua:1551", function() overlay:Hide() sellOverlay:Hide() end) -- protected: not movable in combat
+    ns:On("MERCHANT_SHOW", "Bags.lua:1552", function() merchantOpen = true if window:IsShown() then UpdateHeaderButtons() end end)
+    ns:On("MERCHANT_CLOSED", "Bags.lua:1553", function()
         merchantOpen = false
         if window:IsShown() then UpdateHeaderButtons() end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1556", SyncDisenchant)
+    ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:1557", SyncDisenchant)
     -- tooltip over the display (FontStrings don't take mouse input)
     local freeHover = CreateFrame("Frame", nil, window)
     freeHover:SetAllPoints(freeText)
-    ns.SetScript(freeHover, "OnEnter", "OnEnter Bags.lua:1560", function(self)
+    ns.SetScript(freeHover, "OnEnter", "OnEnter Bags.lua:1561", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["%d free slots"]:format(freeText.muiFree or 0), 1, 1, 1)
         if (freeText.muiSpecial or 0) > 0 then
@@ -1565,7 +1566,7 @@ local function CreateWindow()
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(freeHover, "OnLeave", "OnLeave Bags.lua:1568", function() GameTooltip:Hide() end)
+    ns.SetScript(freeHover, "OnLeave", "OnLeave Bags.lua:1569", function() GameTooltip:Hide() end)
 
     searchBox = UI.EditBox(window, 22)
     UI.AddClearButton(searchBox)
@@ -1574,7 +1575,7 @@ local function CreateWindow()
     local hint = UI.Text(searchBox, 12, "LEFT", UI.MUTED)
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(L["Search"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bags.lua:1577", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Bags.lua:1578", function(self)
         hint:SetShown(self:GetText() == "")
         ApplySearch()
     end)
@@ -1751,10 +1752,10 @@ local function CreateWindow()
         local function Put()
             if CursorHasItem() then PutItemInBag(inventorySlot) else PickupBagFromSlot(inventorySlot) end
         end
-        ns.SetScript(slotButton, "OnClick", "OnClick Bags.lua:1754", Put)
-        ns.SetScript(slotButton, "OnDragStart", "OnDragStart Bags.lua:1755", function() PickupBagFromSlot(inventorySlot) end)
-        ns.SetScript(slotButton, "OnReceiveDrag", "OnReceiveDrag Bags.lua:1756", Put)
-        ns.SetScript(slotButton, "OnEnter", "OnEnter Bags.lua:1757", function(self)
+        ns.SetScript(slotButton, "OnClick", "OnClick Bags.lua:1755", Put)
+        ns.SetScript(slotButton, "OnDragStart", "OnDragStart Bags.lua:1756", function() PickupBagFromSlot(inventorySlot) end)
+        ns.SetScript(slotButton, "OnReceiveDrag", "OnReceiveDrag Bags.lua:1757", Put)
+        ns.SetScript(slotButton, "OnEnter", "OnEnter Bags.lua:1758", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             if not GameTooltip:SetInventoryItem("player", inventorySlot) then
                 GameTooltip:SetText(bag == 5 and L["Reagent bag"] or L["Bag slot"], 1, 1, 1)
@@ -1767,7 +1768,7 @@ local function CreateWindow()
                 end
             end
         end)
-        ns.SetScript(slotButton, "OnLeave", "OnLeave Bags.lua:1770", function()
+        ns.SetScript(slotButton, "OnLeave", "OnLeave Bags.lua:1771", function()
             GameTooltip:Hide()
             ApplySearch()
         end)
@@ -1801,7 +1802,7 @@ local function CreateWindow()
     window.PlaceBagSlots()
     window.UpdateBagSlots()
 
-    ns.SetScript(window, "OnShow", "OnShow Bags.lua:1804", function()
+    ns.SetScript(window, "OnShow", "OnShow Bags.lua:1805", function()
         if dirty then
             Layout()
         else
@@ -1819,7 +1820,7 @@ local function CreateWindow()
         end
         PlaySound(SOUNDKIT.IG_BACKPACK_OPEN)
     end)
-    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1822", function()
+    ns.SetScript(window, "OnHide", "OnHide Bags.lua:1823", function()
         PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE)
         searchBox:SetText("")
         searchBox:ClearFocus()
@@ -1873,7 +1874,7 @@ local function OnBlizzardBagCall(kind)
     if not window then return end
     if not batch then
         batch = { wasShown = window:IsShown() }
-        ns.After("Timer Bags.lua:1876", 0, ResolveBatch)
+        ns.After("Timer Bags.lua:1877", 0, ResolveBatch)
     end
     batch.kind = kind -- post-hooks fire inner first, so the last one is the outermost call
 end
@@ -1933,7 +1934,7 @@ local function SellJunkAndRepair()
         -- bags with protected grey items are left out for this call (Junk.lua) and set back after
         local restore = ns.ExcludeProtectedBags and ns.ExcludeProtectedBags()
         pcall(C_MerchantFrame.SellAllJunkItems)
-        if restore then ns.After("Timer Bags.lua:1936", 1, restore) end
+        if restore then ns.After("Timer Bags.lua:1937", 1, restore) end
     end
 
     if CanMerchantRepair() then
@@ -1958,7 +1959,7 @@ end
 
 -- Startup -------------------------------------------------------------------------------------
 
-ns:On("PLAYER_LOGIN", "Bags.lua:1961", function()
+ns:On("PLAYER_LOGIN", "Bags.lua:1962", function()
     if not Enabled() then return end
     if C_AddOns.IsAddOnLoaded("BetterBags") then
         ns.Print(L["BetterBags is active – mUI bags stay off. Disable it to use ours."])
@@ -1973,10 +1974,10 @@ ns:On("PLAYER_LOGIN", "Bags.lua:1961", function()
         and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME) then
         SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_MOUNT_EQUIPMENT_SLOT_FRAME, true)
     end
-    ns.After("Timer Bags.lua:1976", 2, ScanNewItems) -- items present at login don't count as new
+    ns.After("Timer Bags.lua:1977", 2, ScanNewItems) -- items present at login don't count as new
     for _, name in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag",
         "OpenBackpack", "CloseBackpack", "OpenBag", "CloseBag" }) do
-        if _G[name] then ns.Hook("Hook Bags.lua:1979", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
+        if _G[name] then ns.Hook("Hook Bags.lua:1980", name, function() OnBlizzardBagCall(HOOK_KIND[name]) end) end
     end
 end)
 
@@ -1992,7 +1993,7 @@ local function Refresh()
     end
     if pending then return end
     pending = true
-    ns.After("Timer Bags.lua:1995", 0.05, function()
+    ns.After("Timer Bags.lua:1996", 0.05, function()
         pending = false
         if window:IsShown() then Layout() end
     end)
@@ -2003,29 +2004,29 @@ function ns.ApplyBagArrange() -- setting bagArrange
     if window and window.ApplyArrange then window.ApplyArrange() end
     Refresh()
 end
-ns:On("BAG_UPDATE_DELAYED", "Bags.lua:2006", Refresh)
-ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:2007", function()     -- bag swapped: new slots get buttons out of combat
+ns:On("BAG_UPDATE_DELAYED", "Bags.lua:2007", Refresh)
+ns:On("BAG_CONTAINER_UPDATE", "Bags.lua:2008", function()     -- bag swapped: new slots get buttons out of combat
     ns.AfterCombat(EnsureButtons)
     Refresh()
 end)
-ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:2011", function()
+ns:On("PLAYER_REGEN_ENABLED", "Bags.lua:2012", function()
     if not missingInCombat then return end
     missingInCombat = false
     EnsureButtons()
     Refresh()
 end)
-ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:2017", Refresh)
-ns:On("QUEST_ACCEPTED", "Bags.lua:2018", Refresh)
-ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:2019", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
-ns:On("ITEM_LOCK_CHANGED", "Bags.lua:2020", function(_, bag, slot)
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Bags.lua:2018", Refresh)
+ns:On("QUEST_ACCEPTED", "Bags.lua:2019", Refresh)
+ns:On("UNIT_QUEST_LOG_CHANGED", "Bags.lua:2020", function(_, unit) if unit == "player" then Refresh() end end) -- fires for every group member
+ns:On("ITEM_LOCK_CHANGED", "Bags.lua:2021", function(_, bag, slot)
     local button = bag and slot and buttons[bag] and buttons[bag][slot]
     if button and button:IsShown() then
         local info = C_Container.GetContainerItemInfo(bag, slot)
         SetItemButtonDesaturated(button, info and info.isLocked)
     end
 end)
-ns:On("CURSOR_CHANGED", "Bags.lua:2027", function() if window and window:IsShown() then UpdateReagentSlots() end end)
-ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:2028", function()
+ns:On("CURSOR_CHANGED", "Bags.lua:2028", function() if window and window:IsShown() then UpdateReagentSlots() end end)
+ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:2029", function()
     if not (window and window:IsShown()) then return end
     for _, list in pairs(buttons) do
         for _, button in pairs(list) do
@@ -2033,5 +2034,5 @@ ns:On("BAG_UPDATE_COOLDOWN", "Bags.lua:2028", function()
         end
     end
 end)
-ns:On("MERCHANT_SHOW", "Bags.lua:2036", function() if window then SellJunkAndRepair() end end)
+ns:On("MERCHANT_SHOW", "Bags.lua:2037", function() if window then SellJunkAndRepair() end end)
 
