@@ -789,9 +789,10 @@ L["Bar at the top centre while you fly: destination and time left. The first fli
 -- Merchant restock (Bags/AutoBuy.lua)
 L["Restock at merchants"] = "Reabastecer en mercaderes"
 L["Restock ammunition and reagents"] = "Reabastecer munición y componentes"
-L["Tops up to the amount you set: with 320 arrows and 1000 wanted, 680 are bought. Always the best ammunition you can use, matching your ranged weapon (bow/crossbow: arrows, gun: bullets); new ammunition is put into the ammo slot."] = "Repone hasta la cantidad que fijes: con 320 flechas y 1000 deseadas, se compran 680. Siempre la mejor munición que puedes usar, según tu arma a distancia (arco/ballesta: flechas, arma de fuego: balas); la munición nueva se pone en la ranura de munición."
+L["Tops up to the amount you set: with 320 arrows and 1000 wanted, 680 are bought. Only ammunition for your level, matching your ranged weapon (bow/crossbow: arrows, gun: bullets); new ammunition is put into the ammo slot."] = "Repone hasta la cantidad que fijes: con 320 flechas y 1000 deseadas, se compran 680. Solo munición para tu nivel, según tu arma a distancia (arco/ballesta: flechas, arma de fuego: balas); la munición nueva se pone en la ranura de munición."
 L["Your class has nothing to restock."] = "Tu clase no tiene nada que reabastecer."
 L["Restocked: %s (%s)."] = "Reabastecido: %s (%s)."
+L["This merchant has no ammunition for your level."] = "Este vendedor no tiene munición para tu nivel."
 
 -- Merchant window (Bags/Merchant.lua)
 L["Merchant"] = "Mercader"
