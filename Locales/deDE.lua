@@ -1426,7 +1426,6 @@ L["\"Standard\" can't be renamed. Create a copy instead."] = "„Standard“ lä
 -- Group bar
 L["mUI group tools"] = "mUI-Gruppenleiste"
 L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."] = "Ersetzt Blizzards Schlachtzugsleiter-Leiste am linken Rand: Bereitschaftscheck, Rollencheck, Countdown, Markierungen, Pings und Gruppe verlassen."
-L["Group tools"] = "Gruppenleiste"
 L["Leader"] = "Anführer"
 L["Markers"] = "Markierungen"
 L["Unit"] = "Einheit"

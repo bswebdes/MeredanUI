@@ -1,12 +1,15 @@
 -- Group manager: replaces Blizzard's CompactRaidFrameManager in the mUI look (ready check, roles,
--- countdown, raid/world markers, ping restriction, leave buttons; collapsible tab on the left).
+-- countdown, raid/world markers, ping restriction, leave buttons). Closed it is a slim metal grip in
+-- the free margin on the left; the grip opens the window, the X closes it.
 -- Markers are secure buttons (raidtarget/worldmarker) so they work in combat; expand/tabs use
 -- SecureHandlerClickTemplate, layout changes only out of combat. Shown only while grouped.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 local L = ns.L
 
-local WIDTH, PAD, TAB_W, TAB_H = 230, 12, 18, 40
+local WIDTH, PAD = 230, 12
+-- Grip: the bar itself, the button it becomes on mouseover, and the clickable strip around the bar
+local GRIP_X, GRIP_W, GRIP_H, KNOB_X, KNOB, STRIP_W = 3, 5, 45, 6, 26, 12
 local INNER = WIDTH - 2 * PAD
 local CELL, GAP = 36, 5
 local ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
@@ -16,7 +19,7 @@ local UNIT_ORDER = { 8, 7, 6, 5, 4, 3, 2, 1 }
 -- Raid target icon -> world marker index (inverse of Blizzard's WORLD_RAID_MARKER_ORDER)
 local WORLD_FOR_ICON = { [8] = 8, [7] = 4, [6] = 1, [5] = 7, [4] = 2, [3] = 3, [2] = 6, [1] = 5 }
 
-local root, panel, tab
+local root, panel, grip
 local sections = {}
 local unitButtons, worldButtons = {}, {}
 local ticker
@@ -41,12 +44,12 @@ local function PingsEnabled() return C_Ping and C_Ping.IsPingSystemEnabled and C
 -- Widgets ------------------------------------------------------------------------------------------
 
 local function Tooltip(frame, text)
-    ns.HookScript(frame, "OnEnter", "OnEnter GroupManager.lua:44", function(self)
+    ns.HookScript(frame, "OnEnter", "OnEnter GroupManager.lua:47", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(type(text) == "function" and text() or text, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(frame, "OnLeave", "OnLeave GroupManager.lua:49", GameTooltip_Hide)
+    ns.HookScript(frame, "OnLeave", "OnLeave GroupManager.lua:52", GameTooltip_Hide)
 end
 
 local function SectionLabel(text)
@@ -67,8 +70,8 @@ local function Cell(button)
         local c = on and ns.UI.ACCENT or normal
         for _, e in ipairs(edges) do e:SetVertexColor(c[1], c[2], c[3], 1) end
     end
-    ns.HookScript(button, "OnEnter", "OnEnter GroupManager.lua:70", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
-    ns.HookScript(button, "OnLeave", "OnLeave GroupManager.lua:71", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter GroupManager.lua:73", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave GroupManager.lua:74", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
     button:SetMarked(false)
 end
 
@@ -82,7 +85,7 @@ local function Dropdown(parent, width, height, onClick)
     local arrow = ns.UI.Icon(button, "ChevronDown", 12, ns.UI.MUTED)
     arrow:SetPoint("RIGHT", -8, 0)
     button.arrow = arrow
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:85", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:88", onClick)
     return button
 end
 
@@ -92,7 +95,7 @@ local function IconButton(parent, icon, tip, onClick)
     Cell(button)
     button.icon = ns.UI.Icon(button, icon, 18)
     button.icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:95", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:98", onClick)
     Tooltip(button, tip)
     return button
 end
@@ -110,8 +113,8 @@ local function TextButton(parent, label, color, onClick)
     button.Text:SetPoint("CENTER")
     button.Text:SetText(label)
     button.color = color or ns.UI.TEXT
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:113", onClick)
-    ns.Hook("Hook GroupManager.lua:114", button, "SetEnabled", function(self, on)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:116", onClick)
+    ns.Hook("Hook GroupManager.lua:117", button, "SetEnabled", function(self, on)
         self.Text:SetTextColor(unpack(on and self.color or { 0.36, 0.39, 0.38 }))
     end)
     return button
@@ -204,7 +207,7 @@ local function ShowTabVisual(which)
     if ticker then ticker:Cancel(); ticker = nil end
     if which == "world" then
         UpdateWorldMarks()
-        ticker = ns.NewTicker("Timer GroupManager.lua:207", 0.5, function()
+        ticker = ns.NewTicker("Timer GroupManager.lua:210", 0.5, function()
             if panel:IsVisible() then UpdateWorldMarks() end
         end)
     else
@@ -318,7 +321,7 @@ local function MarkerTab(parent, label, key, x)
         local which = self:GetAttribute("which")
         if which == "unit" then unit:Show(); world:Hide() else world:Show(); unit:Hide() end
     ]=])
-    ns.HookScript(t, "OnClick", "OnClick GroupManager.lua:321", function()
+    ns.HookScript(t, "OnClick", "OnClick GroupManager.lua:324", function()
         ns.db.groupManagerTab = key
         ShowTabVisual(key)
     end)
@@ -333,15 +336,18 @@ local function Build()
     RegisterStateDriver(root, "visibility", DRIVER)
 
     panel = CreateFrame("Frame", nil, root, "SecureFrameTemplate")
-    panel:SetPoint("TOPLEFT")
     panel:SetSize(WIDTH, 300)
+    ns.OnLayout(function() -- same distance to the screen edge as the other frames
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPLEFT", root, "TOPLEFT", ns.Snap(ns.SCREEN_MARGIN) + ns.ThinShellReach(), ns.Snap(9))
+    end)
     panel:EnableMouse(true)
     local PANEL_BG = ns.RuneBackground(0.96) -- read at build time (frame material)
     ns.UI.Box(panel, PANEL_BG, true)
     ns.RuneFrame(panel)
 
     -- Header
-    sections.mode = Dropdown(panel, 150, 26, function(self)
+    sections.mode = Dropdown(panel, 121, 26, function(self)
         local items = {
             { value = "party", label = PARTY or "Party" },
             { value = "raid", label = RAID or "Raid" },
@@ -359,7 +365,7 @@ local function Build()
     sections.modeLabel = ns.UI.Text(panel, 14, "LEFT")
     sections.modeLabel:SetPoint("LEFT", sections.mode, "LEFT", 0, 0)
     sections.count = ns.UI.Text(panel, 13, "RIGHT", ns.UI.MUTED)
-    sections.count:SetPoint("RIGHT", panel, "TOPRIGHT", -PAD, -PAD - 13)
+    sections.count:SetPoint("RIGHT", panel, "TOPRIGHT", -PAD - 30, -PAD - 13)
 
     -- Leader
     sections.leaderLabel = SectionLabel(L["Leader"])
@@ -413,7 +419,7 @@ local function Build()
             ns.UI.OpenList(self, sections.pingItems, C_PartyInfo.GetRestrictPings(), function(value)
                 if demo then return end
                 C_PartyInfo.SetRestrictPings(value)
-                ns.After("Timer GroupManager.lua:416", 0.2, UpdatePings)
+                ns.After("Timer GroupManager.lua:422", 0.2, UpdatePings)
             end)
         end)
     end
@@ -428,48 +434,71 @@ local function Build()
         if ConfirmOrLeaveParty then ConfirmOrLeaveParty() else C_PartyInfo.LeaveParty(LE_PARTY_CATEGORY_INSTANCE) end
     end)
 
-    -- Tab: secure expand/collapse (works in combat)
-    tab = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate")
-    tab:SetSize(TAB_W, TAB_H)
-    tab:SetFrameLevel(panel:GetFrameLevel() + 5)
-    -- Seamless with the panel: opaque, no left edge (overlaps the panel border by 1 px),
-    -- accent line on top continues
-    local tabBg = tab:CreateTexture(nil, "BACKGROUND")
-    tabBg:SetAllPoints()
-    tabBg:SetColorTexture(PANEL_BG[1], PANEL_BG[2], PANEL_BG[3], 1)
-    local tabEdges = ns.AddBorder(tab)
-    tabEdges[3]:Hide()
-    local tabAccent = tab:CreateTexture(nil, "ARTWORK")
-    tabAccent:SetColorTexture(unpack(ns.UI.ACCENT))
-    tabAccent:SetPoint("TOPLEFT")
-    tabAccent:SetPoint("TOPRIGHT")
-    tabAccent:SetHeight(2)
-    tab.icon = ns.UI.Icon(tab, "ChevronDown", 12, ns.UI.ACCENT)
-    tab.icon:SetPoint("CENTER")
-    tab:SetFrameRef("panel", panel)
-    tab:SetAttribute("_onclick", [=[
-        local p = self:GetFrameRef("panel")
-        if p:IsShown() then p:Hide() else p:Show() end
-        self:ClearAllPoints()
-        self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", p:IsShown() and ]=] .. (WIDTH - 1) .. [=[ or 0, 0)
-        self:SetAttribute("open", p:IsShown())
+    -- Grip and X are secure: open/close and the wider click area on mouseover work in combat too
+    grip = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate,SecureHandlerEnterLeaveTemplate")
+    grip:SetPoint("TOPLEFT")
+    grip:SetSize(STRIP_W, GRIP_H)
+    grip:SetFrameLevel(panel:GetFrameLevel() + 5)
+    local px = ns.PixelSize()
+    local edge = grip:CreateTexture(nil, "BACKGROUND")
+    edge:SetColorTexture(0, 0, 0, 1)
+    edge:SetPoint("TOPLEFT", ns.Snap(GRIP_X), 0)
+    edge:SetSize(ns.Snap(GRIP_W) + 2 * px, GRIP_H)
+    local metal = grip:CreateTexture(nil, "ARTWORK")
+    metal:SetColorTexture(1, 1, 1, 1)
+    metal:SetPoint("TOPLEFT", edge, "TOPLEFT", px, -px)
+    metal:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", -px, px)
+    local material = ns.Material()
+    metal:SetGradient("HORIZONTAL", CreateColor(unpack(material.lit)), CreateColor(unpack(material.dark)))
+    -- Mouseover: the bar becomes a button (purely visual, the grip takes the click)
+    local knob = CreateFrame("Frame", nil, grip)
+    knob:SetSize(KNOB, KNOB)
+    knob:SetPoint("LEFT", ns.Snap(KNOB_X), 0)
+    ns.UI.Box(knob, { PANEL_BG[1], PANEL_BG[2], PANEL_BG[3], 1 }, true)
+    ns.RuneFrame(knob, { small = true })
+    ns.UI.Icon(knob, "Friends", 16, ns.UI.ACCENT):SetPoint("CENTER")
+    local function ShowKnob(on)
+        knob:SetShown(on)
+        edge:SetShown(not on)
+        metal:SetShown(not on)
+    end
+    ShowKnob(false)
+
+    local close = CreateFrame("Button", nil, panel, "SecureHandlerClickTemplate")
+    close:SetSize(24, 24)
+    close:SetPoint("CENTER", panel, "TOPRIGHT", -PAD - 10, -PAD - 13)
+    close.icon = ns.UI.Icon(close, "Close", 14)
+    close.icon:SetPoint("CENTER")
+    ns.HookScript(close, "OnEnter", "OnEnter GroupManager.lua:472", function() close.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(close, "OnLeave", "OnLeave GroupManager.lua:473", function() close.icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
+
+    grip:SetFrameRef("panel", panel)
+    close:SetFrameRef("panel", panel)
+    close:SetFrameRef("grip", grip)
+    local narrow = ("self:SetWidth(%d)"):format(STRIP_W)
+    grip:SetAttribute("_onenter", ("self:SetWidth(%d)"):format(KNOB_X + KNOB + 4))
+    grip:SetAttribute("_onleave", narrow)
+    grip:SetAttribute("_onclick", narrow .. [=[
+        self:GetFrameRef("panel"):Show()
+        self:Hide()
+        self:SetAttribute("open", true)
     ]=])
-    ns.SetScript(tab, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:457", function(self, name, value)
-        if name ~= "open" then return end
-        self.icon:SetRotation(value and -math.pi / 2 or math.pi / 2) -- < open, > closed
-        ns.db.groupManagerOpen = value and true or false
+    close:SetAttribute("_onclick", [=[
+        local g = self:GetFrameRef("grip")
+        self:GetFrameRef("panel"):Hide()
+        g:Show()
+        g:SetAttribute("open", false)
+    ]=])
+    ns.HookScript(grip, "OnEnter", "OnEnter GroupManager.lua:492", function(_, motion) if motion then ShowKnob(true) end end)
+    ns.HookScript(grip, "OnLeave", "OnLeave GroupManager.lua:493", function() ShowKnob(false) end)
+    ns.HookScript(grip, "OnHide", "OnHide GroupManager.lua:494", function() ShowKnob(false) end)
+    ns.HookScript(grip, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:495", function(_, name, value)
+        if name == "open" then ns.db.groupManagerOpen = value and true or false end
     end)
-    ns.HookScript(tab, "OnEnter", "OnEnter GroupManager.lua:462", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["Group tools"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    ns.HookScript(tab, "OnLeave", "OnLeave GroupManager.lua:467", GameTooltip_Hide)
 
     local open = ns.db.groupManagerOpen ~= false
     panel:SetShown(open)
-    tab:SetPoint("TOPLEFT", root, "TOPLEFT", open and (WIDTH - 1) or 0, 0)
-    tab:SetAttribute("open", open)
+    grip:SetShown(not open)
 end
 
 -- Preview: in a real group the bar is there anyway
@@ -502,7 +531,7 @@ local function HideBlizzard()
     manager:Hide()
 end
 
-ns:On("PLAYER_LOGIN", "GroupManager.lua:505", function()
+ns:On("PLAYER_LOGIN", "GroupManager.lua:534", function()
     if not Enabled() then return end
     ns.AfterCombat(function()
         Build()
@@ -519,9 +548,9 @@ local function OnRoster()
     UpdateLeave()
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "GroupManager.lua:522", OnRoster)
+    ns:On(event, "GroupManager.lua:551", OnRoster)
 end
-ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:524", function() if panel then UpdateUnitMarks() end end)
-ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:525", function() if panel then UpdateUnitMarks() end end)
-ns:On("UNIT_FLAGS", "GroupManager.lua:526", function() if panel and panel:IsVisible() then UpdateCount() end end)
-ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:527", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:553", function() if panel then UpdateUnitMarks() end end)
+ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:554", function() if panel then UpdateUnitMarks() end end)
+ns:On("UNIT_FLAGS", "GroupManager.lua:555", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:556", function() if panel and panel:IsVisible() then UpdateCount() end end)

@@ -1374,7 +1374,6 @@ L["Zone, clock, coordinates, tracking, addon menu and overview on the minimap."]
 L["\"Standard\" can't be renamed. Create a copy instead."] = "\"Standard\" ne peut pas être renommé. Créez plutôt une copie."
 L["mUI group tools"] = "Outils de groupe mUI"
 L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."] = "Remplace la barre de chef de raid de Blizzard sur le bord gauche : appel, vérification des rôles, compte à rebours, marqueurs, signaux et quitter le groupe."
-L["Group tools"] = "Outils de groupe"
 L["Leader"] = "Chef"
 L["Markers"] = "Marqueurs"
 L["Unit"] = "Unité"

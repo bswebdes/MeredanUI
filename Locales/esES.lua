@@ -1426,7 +1426,6 @@ L["\"Standard\" can't be renamed. Create a copy instead."] = "\"Standard\" no se
 -- Group bar
 L["mUI group tools"] = "Herramientas de grupo de mUI"
 L["Replaces Blizzard's raid leader bar on the left edge: ready check, role check, countdown, markers, pings and leave group."] = "Sustituye la barra de líder de banda de Blizzard en el borde izquierdo: ¿Listos?, comprobación de funciones, cuenta atrás, marcadores, avisos y abandonar grupo."
-L["Group tools"] = "Herramientas de grupo"
 L["Leader"] = "Líder"
 L["Markers"] = "Marcadores"
 L["Unit"] = "Unidad"
