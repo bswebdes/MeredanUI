@@ -1068,7 +1068,7 @@ local PAGES = {
         end,
     },
     {
-        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.17", -- volume field
+        key = "minimap", label = L["Minimap & info bar"], module = "Minimap", new = "0.9.24", -- pet experience
         build = function(page)
             page:AddTitle(L["Minimap & info bar"], L["The minimap and everything attached to it."])
             page:AddDropdown(L["Minimap size"], function()
@@ -1082,15 +1082,15 @@ local PAGES = {
                 Help(L["Zone, clock, coordinates, tracking, addon menu and overview on the minimap."]))
             page:AddHeader(L["Progress bars"])
             -- each progress bar has its own visibility (house favour follows reputation)
-            for _, bar in ipairs({ { "mode", L["Experience"] }, { "repMode", L["Reputation"] }, { "honorMode", L["Honor"] } }) do
+            for _, bar in ipairs({ { "mode", L["Experience"] }, { "petMode", L["Pet experience"], { new = "0.9.24" } }, { "repMode", L["Reputation"] }, { "honorMode", L["Honor"] } }) do
                 local field = bar[1]
-                page:AddDropdown(bar[2], VisibilityItems,
+                if field ~= "petMode" or ns.IS_FOREVER then page:AddDropdown(bar[2], VisibilityItems,
                     function() return ns.VisibilityMode(ns.db.xpBar[field]) end,
                     function(value)
                         ns.db.xpBar[field] = value
                         ns.UpdateXPBar()
                         ns.UpdateTrackingBars()
-                    end)
+                    end, bar[3]) end
             end
             page:AddDropdown(L["Quest XP"], QuestXPItems,
                 function() return ns.db.xpBar.quests end,

@@ -3,14 +3,15 @@
 --   open quests; rested bonus as a thin blue strip along the bottom.
 -- Tooltip: XP numbers, rested, XP/hour, time and kills to level, quest XP, time this level and
 -- session. Hidden at max level (reputation etc. live below the minimap, TrackingBars.lua).
+-- The pet XP bar has its own visibility and takes the XP bar's place when that one is hidden.
 -- Blizzard's own status bars are hidden.
 local ns = MeredanUI_NS -- the base's namespace (this file is in a module addon)
 if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update): stay asleep
 local L = ns.L
 
 local WIDTH, HEIGHT = 600, 12
-local ALPHA = 0.8 -- slightly see-through, also the pet bar (child)
-local PET_HEIGHT, PET_GAP = 4, 4 -- pet XP bar below (hunters)
+local ALPHA = 0.8 -- slightly see-through
+local PET_HEIGHT, PET_GAP = 4, 4 -- pet XP bar (hunters)
 local SECTIONS = 10 -- subtle tick lines like Blizzard's bar (every 10 %)
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -129,7 +130,7 @@ local function SetSegment(texture, from, to, height)
     texture:Show()
 end
 
-local function Update()
+local function UpdateOwn()
     if not bar then return end
     local settings = ns.db.xpBar
     if AtMaxLevel() or not ns.ShownByMode(settings.mode) then -- reputation etc.: bars below the minimap
@@ -150,17 +151,42 @@ local function Update()
     SetSegment(bar.rested, cur, cur + rested, 3 * ns.PixelSize()) -- rested: bottom strip, covers nothing
 end
 
+local function PlaceTop(frame)
+    ns.PlaceFromCenter(frame, "TOP", 0, UIParent:GetHeight() / 2 - ns.TopMargin() - ns.ThinShellReach())
+end
+
+-- Below the XP bar, or in its place while that one is hidden
+local function PlacePet()
+    if bar:IsShown() then
+        petBar:ClearAllPoints()
+        petBar:SetPoint("TOP", bar, "BOTTOM", 0, -(ns.Snap(PET_GAP) + 2 * ns.ThinShellReach()))
+    else
+        PlaceTop(petBar)
+    end
+end
+
 -- Pet XP (Forever: GetPetExperience as in Classic); only shown while the pet still gains XP
 local function UpdatePet()
     if not petBar then return end
+    local mode = ns.db.xpBar.petMode
     local xp, max = 0, 0
-    if UnitExists("pet") and GetPetExperience then xp, max = GetPetExperience() end
-    if not (max and max > 0) then
+    if ns.ShownByMode(mode) and UnitExists("pet") and GetPetExperience then xp, max = GetPetExperience() end
+    local level = ns.Plain(UnitLevel("pet"))
+    local maxLevel = GetMaxLevelForPlayerExpansion and GetMaxLevelForPlayerExpansion()
+    if not (max and max > 0) or (level and maxLevel and level >= maxLevel) then
         petBar:Hide()
         return
     end
+    PlacePet()
+    petBar.muiMouseover = ns.VisibilityMode(mode) == "mouseover"
     petBar:Show()
     petBar.fill:SetWidth(math.max(petBar:GetWidth() * math.min(xp / max, 1), 0.01))
+end
+
+-- The pet bar follows: it moves up when the XP bar goes
+local function Update()
+    UpdateOwn()
+    UpdatePet()
 end
 
 local function ShowPetTooltip(self)
@@ -278,14 +304,17 @@ local function Create()
         line:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
     end
 
-    ns.SetScript(bar, "OnEnter", "OnEnter XPBar.lua:281", ShowTooltip)
-    ns.SetScript(bar, "OnLeave", "OnLeave XPBar.lua:282", function() GameTooltip:Hide() end)
+    ns.SetScript(bar, "OnEnter", "OnEnter XPBar.lua:307", ShowTooltip)
+    ns.SetScript(bar, "OnLeave", "OnLeave XPBar.lua:308", function() GameTooltip:Hide() end)
 
-    -- Pet XP: same width, thin, directly below (parented to the XP bar: same visibility)
-    petBar = CreateFrame("Frame", "MeredanUIPetXPBar", bar)
+    -- Pet XP: same width, thin. Not a child of the XP bar, which is hidden at max level.
+    petBar = CreateFrame("Frame", "MeredanUIPetXPBar", UIParent)
     petBar:SetSize(bar:GetWidth(), ns.Snap(PET_HEIGHT))
-    petBar:SetPoint("TOP", bar, "BOTTOM", 0, -(ns.Snap(PET_GAP) + 2 * ns.ThinShellReach()))
+    petBar:SetFrameStrata("LOW")
     petBar:EnableMouse(true)
+    petBar.muiAlpha = ALPHA
+    petBar.muiHoverWith = bar -- thin: hovering the XP bar shows it too
+    petBar:SetAlpha(ALPHA)
     local petBack = petBar:CreateTexture(nil, "BACKGROUND")
     petBack:SetAllPoints()
     petBack:SetColorTexture(0.05, 0.04, 0.03, ns.PanelAlpha(0.9))
@@ -295,37 +324,39 @@ local function Create()
     petBar.fill:SetVertexColor(unpack(COLORS.pet))
     petBar.fill:SetPoint("TOPLEFT")
     petBar.fill:SetPoint("BOTTOMLEFT")
-    ns.SetScript(petBar, "OnEnter", "OnEnter XPBar.lua:298", ShowPetTooltip)
-    ns.SetScript(petBar, "OnLeave", "OnLeave XPBar.lua:299", function() GameTooltip:Hide() end)
+    ns.SetScript(petBar, "OnEnter", "OnEnter XPBar.lua:327", ShowPetTooltip)
+    ns.SetScript(petBar, "OnLeave", "OnLeave XPBar.lua:328", function() GameTooltip:Hide() end)
     petBar:Hide()
 
     -- Top center, 25 px from the edge; with the info bar at the top, below it (BUG-013)
     function ns.PlaceXPBar()
-        ns.PlaceFromCenter(bar, "TOP", 0, UIParent:GetHeight() / 2 - ns.TopMargin() - ns.ThinShellReach())
+        PlaceTop(bar)
+        PlacePet()
     end
     ns.OnLayout(ns.PlaceXPBar)
     ns.layoutFrames.xpbar = bar
     ns.RegisterMouseover(bar)
+    ns.RegisterMouseover(petBar)
 end
 
-ns:On("PLAYER_LOGIN", "XPBar.lua:311", function()
+ns:On("PLAYER_LOGIN", "XPBar.lua:342", function()
     HideBlizzard()
     Create()
     lastXP, lastMax = UnitXP("player"), UnitXPMax("player")
     UpdateQuestXP()
     Update()
-    UpdatePet()
 end)
 
-ns:On("UNIT_PET_EXPERIENCE", "XPBar.lua:320", UpdatePet)
-ns:On("UNIT_PET", "XPBar.lua:321", function(_, unit) if unit == "player" then ns.After("Timer XPBar.lua:321", 0.2, UpdatePet) end end)
-ns:On("PLAYER_ENTERING_WORLD", "XPBar.lua:322", function() ns.After("Timer XPBar.lua:322", 1, UpdatePet) end)
+ns:On("UNIT_PET_EXPERIENCE", "XPBar.lua:350", UpdatePet)
+ns:On("UNIT_LEVEL", "XPBar.lua:351", function(_, unit) if unit == "pet" then UpdatePet() end end)
+ns:On("UNIT_PET", "XPBar.lua:352", function(_, unit) if unit == "player" then ns.After("Timer XPBar.lua:352", 0.2, UpdatePet) end end)
+ns:On("PLAYER_ENTERING_WORLD", "XPBar.lua:353", function() ns.After("Timer XPBar.lua:353", 1, UpdatePet) end)
 
-ns:On("PLAYER_XP_UPDATE", "XPBar.lua:324", function() TrackXP(); Update() end)
-ns:On("PLAYER_LEVEL_UP", "XPBar.lua:325", function() ns.After("Timer XPBar.lua:325", 0.5, Update) end)
-ns:On("UPDATE_EXHAUSTION", "XPBar.lua:326", Update)
-ns:On("PLAYER_REGEN_DISABLED", "XPBar.lua:327", Update)
-ns:On("PLAYER_REGEN_ENABLED", "XPBar.lua:328", Update)
+ns:On("PLAYER_XP_UPDATE", "XPBar.lua:355", function() TrackXP(); Update() end)
+ns:On("PLAYER_LEVEL_UP", "XPBar.lua:356", function() ns.After("Timer XPBar.lua:356", 0.5, Update) end)
+ns:On("UPDATE_EXHAUSTION", "XPBar.lua:357", Update)
+ns:On("PLAYER_REGEN_DISABLED", "XPBar.lua:358", Update)
+ns:On("PLAYER_REGEN_ENABLED", "XPBar.lua:359", Update)
 ns.UpdateXPBar = function() Update() end
 -- Lowest visible top bar (XP or pet XP); e.g. the flight bar anchors below it
 function ns.XPBarBottom()
@@ -333,13 +364,13 @@ function ns.XPBarBottom()
     if bar and bar:IsVisible() then return bar end
 end
 -- Quest XP only matters below max level (no quest log scan at 60)
-ns.OnQuestsChanged("XPBar.lua:336", function()
+ns.OnQuestsChanged("XPBar.lua:367", function()
     if AtMaxLevel() then return end
     UpdateQuestXP()
     Update()
 end)
 -- Kill XP: the combat XP message arrives either before or after the XP update - handle both.
-ns:On("CHAT_MSG_COMBAT_XP_GAIN", "XPBar.lua:342", function()
+ns:On("CHAT_MSG_COMBAT_XP_GAIN", "XPBar.lua:373", function()
     if lastGain and lastGainTime and GetTime() - lastGainTime < 0.2 then
         session.kills = session.kills + 1
         session.killXP = session.killXP + lastGain
@@ -350,6 +381,6 @@ ns:On("CHAT_MSG_COMBAT_XP_GAIN", "XPBar.lua:342", function()
 end)
 
 -- theme switch in the settings: follow the unit frames right away
-ns.Hook("Hook XPBar.lua:353", ns, "RefreshStyle", function()
+ns.Hook("Hook XPBar.lua:384", ns, "RefreshStyle", function()
     if bar then bar.xp:SetVertexColor(unpack(XPColor())) end
 end)

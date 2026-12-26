@@ -651,7 +651,7 @@ local DEFAULTS = {
             spec = false, guild = false, friends = false, time = false, weaponskill = true, volume = false },
     },
     -- Progress bars: one visibility for XP, reputation, honor, house favor
-    xpBar = { mode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"
+    xpBar = { mode = "always", petMode = "always", repMode = "always", honorMode = "always", quests = "all" }, -- quests: "all", "complete", "none"
     ammoCounter = true,          -- ammo counter below the player frame (Forever only, with ammo only)
     autoSpellRanks = true,       -- Comfort, Forever: a new rank replaces the previous top rank on the bars (ActionBars/AutoSpells.lua)
     autoPlaceSpells = true,      -- Comfort, Forever: new spells go to the first free bar slot (ActionBars/AutoSpells.lua)
@@ -785,6 +785,8 @@ local function MigrateSettings(db)
     end
     -- v6: background opacity "Solid" (100 %) is gone, only 7 % above the theme value
     if version < 6 and db.panelOpacity == "solid" then db.panelOpacity = "normal" end
+    -- the pet XP bar used to follow the XP bar's visibility: start from that
+    if db.xpBar and db.xpBar.petMode == nil then db.xpBar.petMode = db.xpBar.mode end
     db.settingsVersion = 6
 end
 
@@ -897,7 +899,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:900", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:902", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1042,7 +1044,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1045", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1047", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1142,7 +1144,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1145", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1147", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1175,8 +1177,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1178", function()
-    ns.After("Timer Core.lua:1179", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1180", function()
+    ns.After("Timer Core.lua:1181", 5, function()
         CheckModuleVersions()
     end)
 end)

@@ -26,7 +26,7 @@ local COMMON = {
     ["actionBars.bar4"] = "always", ["actionBars.bar5"] = "always", ["actionBars.petbar"] = "always",
     ["actionBars.stancebar"] = "always",
     addonBar = "mouseover",
-    ["xpBar.mode"] = "always", ["xpBar.repMode"] = "always", ["xpBar.honorMode"] = "always",
+    ["xpBar.mode"] = "always", ["xpBar.petMode"] = "always", ["xpBar.repMode"] = "always", ["xpBar.honorMode"] = "always",
     chatFontSize = "medium", chatShortChannels = true, chatTimestamps = false, chatMentionSound = false,
     chatArrowKeys = true, chatHoverTips = true, chatScrollKeys = true,
     emoteBar = "hidden",
