@@ -146,8 +146,8 @@ local function LinkTrainers(text)
     table.sort(hits, function(a, b) return a.from > b.from end) -- back to front: positions stay valid
     local c = UI.ACCENT
     for _, hit in ipairs(hits) do
-        text = ("%s|cff%02x%02x%02x|Haddon:MeredanUI:trainer:%d|h%s %s|h|r%s"):format(text:sub(1, hit.from - 1),
-            math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255), hit.index, UI.IconMarkup("Pin", 13, c, 1),
+        text = ("%s|cff%02x%02x%02x|Haddon:MeredanUI:trainer:%d|h%s%s|h|r%s"):format(text:sub(1, hit.from - 1),
+            math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255), hit.index, UI.IconMarkup("Pin", 13, c, -5), -- -5: centred on the letters (measured; the line spacing lifts it)
             text:sub(hit.from, hit.to), text:sub(hit.to + 1))
     end
     return text, #hits > 0
