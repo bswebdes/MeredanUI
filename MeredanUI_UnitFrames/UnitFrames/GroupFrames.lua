@@ -898,8 +898,9 @@ local function Style(self, unit)
         place = function(spot, _, inset, bottomY)
             tankcd:SetSize(self.muiTankSize, self.muiTankSize)
             PlaceAt(tankcd, self, spot, inset, bottomY)
+            self.muiTankSpot = { spot, inset, bottomY }
         end,
-        hide = function() tankcd:Hide() end,
+        hide = function() tankcd:Hide(); self.muiTankSpot = nil end,
     }
     P.debuffs = {
         width = function()
@@ -1540,12 +1541,12 @@ local function ApplyDemo(button, data, phase)
     end
     if button.muiDemoTank then
         local tank = button.muiDemoTank
-        local placed = button.muiTankCDs:GetNumPoints() > 0
-        tank:ClearAllPoints()
-        if placed then tank:SetPoint("TOPLEFT", button.muiTankCDs, "TOPLEFT") end
+        -- at the button, not at the aura container: Blizzard forbids anchoring to that
+        local placed = button.muiTankSpot
         tank:SetSize(button.muiTankSize or ICON_SIZE, button.muiTankSize or ICON_SIZE)
+        if placed then PlaceAt(tank, button, placed[1], placed[2], placed[3]) end
         tank.Time:SetText(tostring(12 - phase * 3))
-        tank:SetShown(placed and button.muiTankShow and data.role == "TANK" or false)
+        tank:SetShown(placed ~= nil and button.muiTankShow and data.role == "TANK" or false)
     end
     -- Missing buff (example: Arcane Intellect)
     local missing = data.missing and data.missing[phase] and not button.muiMissingOff
