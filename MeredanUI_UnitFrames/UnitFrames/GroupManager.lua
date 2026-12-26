@@ -20,6 +20,8 @@ local root, panel, tab
 local sections = {}
 local unitButtons, worldButtons = {}, {}
 local ticker
+local demo -- preview (/mui t) without a group: shown as the leader of a full party
+local DRIVER = "[group] show; hide"
 
 local function Enabled() return ns.db and ns.db.groupManager ~= false end
 
@@ -29,7 +31,7 @@ local function Bool(v)
     return v and true or false
 end
 
-local function IsLeader() return Bool(UnitIsGroupLeader("player")) end
+local function IsLeader() return demo or Bool(UnitIsGroupLeader("player")) end
 local function HasRights()
     return IsLeader() or (IsInRaid() and Bool(UnitIsGroupAssistant("player")))
 end
@@ -39,12 +41,12 @@ local function PingsEnabled() return C_Ping and C_Ping.IsPingSystemEnabled and C
 -- Widgets ------------------------------------------------------------------------------------------
 
 local function Tooltip(frame, text)
-    ns.HookScript(frame, "OnEnter", "OnEnter GroupManager.lua:42", function(self)
+    ns.HookScript(frame, "OnEnter", "OnEnter GroupManager.lua:44", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(type(text) == "function" and text() or text, 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(frame, "OnLeave", "OnLeave GroupManager.lua:47", GameTooltip_Hide)
+    ns.HookScript(frame, "OnLeave", "OnLeave GroupManager.lua:49", GameTooltip_Hide)
 end
 
 local function SectionLabel(text)
@@ -65,8 +67,8 @@ local function Cell(button)
         local c = on and ns.UI.ACCENT or normal
         for _, e in ipairs(edges) do e:SetVertexColor(c[1], c[2], c[3], 1) end
     end
-    ns.HookScript(button, "OnEnter", "OnEnter GroupManager.lua:68", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
-    ns.HookScript(button, "OnLeave", "OnLeave GroupManager.lua:69", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
+    ns.HookScript(button, "OnEnter", "OnEnter GroupManager.lua:70", function() bg:SetColorTexture(unpack(ns.UI.HOVER)) end)
+    ns.HookScript(button, "OnLeave", "OnLeave GroupManager.lua:71", function() bg:SetColorTexture(unpack(ns.UI.FIELD)) end)
     button:SetMarked(false)
 end
 
@@ -80,7 +82,7 @@ local function Dropdown(parent, width, height, onClick)
     local arrow = ns.UI.Icon(button, "ChevronDown", 12, ns.UI.MUTED)
     arrow:SetPoint("RIGHT", -8, 0)
     button.arrow = arrow
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:83", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:85", onClick)
     return button
 end
 
@@ -90,9 +92,14 @@ local function IconButton(parent, icon, tip, onClick)
     Cell(button)
     button.icon = ns.UI.Icon(button, icon, 18)
     button.icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:93", onClick)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:95", onClick)
     Tooltip(button, tip)
     return button
+end
+
+-- Group actions do nothing in the preview
+local function Real(action)
+    return function() if not demo then action() end end
 end
 
 local function TextButton(parent, label, color, onClick)
@@ -103,8 +110,8 @@ local function TextButton(parent, label, color, onClick)
     button.Text:SetPoint("CENTER")
     button.Text:SetText(label)
     button.color = color or ns.UI.TEXT
-    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:106", onClick)
-    ns.Hook("Hook GroupManager.lua:107", button, "SetEnabled", function(self, on)
+    ns.SetScript(button, "OnClick", "OnClick GroupManager.lua:113", onClick)
+    ns.Hook("Hook GroupManager.lua:114", button, "SetEnabled", function(self, on)
         self.Text:SetTextColor(unpack(on and self.color or { 0.36, 0.39, 0.38 }))
     end)
     return button
@@ -162,8 +169,9 @@ end
 
 local function UpdateCount()
     local total, alive = GetNumGroupMembers(), 0
+    if demo then total, alive = 5, 5 end
     local prefix = IsInRaid() and "raid" or "party"
-    for i = 1, total do
+    for i = 1, demo and 0 or total do
         local unit = (prefix == "party" and i == total) and "player" or (prefix .. i)
         local dead = UnitIsDeadOrGhost(unit)
         local online = UnitIsConnected(unit)
@@ -196,7 +204,7 @@ local function ShowTabVisual(which)
     if ticker then ticker:Cancel(); ticker = nil end
     if which == "world" then
         UpdateWorldMarks()
-        ticker = ns.NewTicker("Timer GroupManager.lua:199", 0.5, function()
+        ticker = ns.NewTicker("Timer GroupManager.lua:207", 0.5, function()
             if panel:IsVisible() then UpdateWorldMarks() end
         end)
     else
@@ -310,7 +318,7 @@ local function MarkerTab(parent, label, key, x)
         local which = self:GetAttribute("which")
         if which == "unit" then unit:Show(); world:Hide() else world:Show(); unit:Hide() end
     ]=])
-    ns.HookScript(t, "OnClick", "OnClick GroupManager.lua:313", function()
+    ns.HookScript(t, "OnClick", "OnClick GroupManager.lua:321", function()
         ns.db.groupManagerTab = key
         ShowTabVisual(key)
     end)
@@ -322,7 +330,7 @@ local function Build()
     root:SetSize(1, 1)
     root:SetPoint("TOPLEFT", ns.Screen, "TOPLEFT", 0, -220)
     root:SetFrameStrata("MEDIUM")
-    RegisterStateDriver(root, "visibility", "[group] show; hide")
+    RegisterStateDriver(root, "visibility", DRIVER)
 
     panel = CreateFrame("Frame", nil, root, "SecureFrameTemplate")
     panel:SetPoint("TOPLEFT")
@@ -340,7 +348,7 @@ local function Build()
         }
         ns.UI.OpenList(self, items, IsInRaid() and "raid" or "party", function(value)
             local toRaid = value == "raid"
-            if toRaid == IsInRaid() then return end
+            if demo or toRaid == IsInRaid() then return end
             if not C_PartyInfo.AllowedToDoPartyConversion(toRaid) then
                 return UIErrorsFrame:AddMessage(L["Not possible right now."], 1, 0.1, 0.1)
             end
@@ -359,9 +367,9 @@ local function Build()
     row:SetSize(INNER, 34)
     sections.leaderRow = row
     local icons = {
-        IconButton(row, "Check", READY_CHECK or L["Ready check"], function() C_PartyInfo.DoReadyCheck() end),
-        IconButton(row, "RolePoll", ROLE_POLL or L["Role check"], function() InitiateRolePoll() end),
-        IconButton(row, "Countdown", L["Countdown (10 sec.)"], function() C_PartyInfo.DoCountdown(10) end),
+        IconButton(row, "Check", READY_CHECK or L["Ready check"], Real(function() C_PartyInfo.DoReadyCheck() end)),
+        IconButton(row, "RolePoll", ROLE_POLL or L["Role check"], Real(function() InitiateRolePoll() end)),
+        IconButton(row, "Countdown", L["Countdown (10 sec.)"], Real(function() C_PartyInfo.DoCountdown(10) end)),
         IconButton(row, "Settings", L["Group settings"], function() ns.ShowSettings("groupframes") end),
     }
     for i, b in ipairs(icons) do b:SetPoint("LEFT", (i - 1) * 46, 0) end
@@ -403,16 +411,17 @@ local function Build()
         }
         sections.pings = Dropdown(panel, INNER, 28, function(self)
             ns.UI.OpenList(self, sections.pingItems, C_PartyInfo.GetRestrictPings(), function(value)
+                if demo then return end
                 C_PartyInfo.SetRestrictPings(value)
-                ns.After("Timer GroupManager.lua:407", 0.2, UpdatePings)
+                ns.After("Timer GroupManager.lua:416", 0.2, UpdatePings)
             end)
         end)
     end
 
     -- Leave
-    sections.leave = TextButton(panel, PARTY_LEAVE or L["Leave group"], { 1, 0.38, 0.38 }, function()
+    sections.leave = TextButton(panel, PARTY_LEAVE or L["Leave group"], { 1, 0.38, 0.38 }, Real(function()
         C_PartyInfo.LeaveParty()
-    end)
+    end))
     for _, e in ipairs(sections.leave.edges) do e:SetVertexColor(0.29, 0.15, 0.15, 1) end
     sections.leave.SetMarked = function() end
     sections.leaveInstance = TextButton(panel, INSTANCE_PARTY_LEAVE or L["Leave instance group"], nil, function()
@@ -445,22 +454,39 @@ local function Build()
         self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", p:IsShown() and ]=] .. (WIDTH - 1) .. [=[ or 0, 0)
         self:SetAttribute("open", p:IsShown())
     ]=])
-    ns.SetScript(tab, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:448", function(self, name, value)
+    ns.SetScript(tab, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:457", function(self, name, value)
         if name ~= "open" then return end
         self.icon:SetRotation(value and -math.pi / 2 or math.pi / 2) -- < open, > closed
         ns.db.groupManagerOpen = value and true or false
     end)
-    ns.HookScript(tab, "OnEnter", "OnEnter GroupManager.lua:453", function(self)
+    ns.HookScript(tab, "OnEnter", "OnEnter GroupManager.lua:462", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L["Group tools"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(tab, "OnLeave", "OnLeave GroupManager.lua:458", GameTooltip_Hide)
+    ns.HookScript(tab, "OnLeave", "OnLeave GroupManager.lua:467", GameTooltip_Hide)
 
     local open = ns.db.groupManagerOpen ~= false
     panel:SetShown(open)
     tab:SetPoint("TOPLEFT", root, "TOPLEFT", open and (WIDTH - 1) or 0, 0)
     tab:SetAttribute("open", open)
+end
+
+-- Preview: in a real group the bar is there anyway
+function ns.GroupManagerTestStart()
+    if not root or IsInGroup() or InCombatLockdown() then return end
+    demo = true
+    RegisterStateDriver(root, "visibility", "show")
+    Layout()
+end
+function ns.GroupManagerTestStop()
+    if not demo then return end
+    demo = nil
+    ns.AfterCombat(function()
+        if demo then return end -- started again meanwhile
+        RegisterStateDriver(root, "visibility", DRIVER)
+        Layout()
+    end)
 end
 
 -- Hide Blizzard's manager (like HideBlizzardRaid in GroupFrames.lua)
@@ -476,7 +502,7 @@ local function HideBlizzard()
     manager:Hide()
 end
 
-ns:On("PLAYER_LOGIN", "GroupManager.lua:479", function()
+ns:On("PLAYER_LOGIN", "GroupManager.lua:505", function()
     if not Enabled() then return end
     ns.AfterCombat(function()
         Build()
@@ -493,9 +519,9 @@ local function OnRoster()
     UpdateLeave()
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "GroupManager.lua:496", OnRoster)
+    ns:On(event, "GroupManager.lua:522", OnRoster)
 end
-ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:498", function() if panel then UpdateUnitMarks() end end)
-ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:499", function() if panel then UpdateUnitMarks() end end)
-ns:On("UNIT_FLAGS", "GroupManager.lua:500", function() if panel and panel:IsVisible() then UpdateCount() end end)
-ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:501", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:524", function() if panel then UpdateUnitMarks() end end)
+ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:525", function() if panel then UpdateUnitMarks() end end)
+ns:On("UNIT_FLAGS", "GroupManager.lua:526", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:527", function() if panel and panel:IsVisible() then UpdateCount() end end)

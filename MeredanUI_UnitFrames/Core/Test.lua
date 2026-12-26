@@ -438,11 +438,12 @@ local function Start(quiet)
     startedSmall = SmallFrames()
     for unit, frame in pairs(startedSmall) do StartSmall(unit, frame) end
     if ns.GroupTestStart then ns.GroupTestStart() end
+    if ns.GroupManagerTestStart then ns.GroupManagerTestStart() end
     if ns.ThreatTestStart then ns.ThreatTestStart() end
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
 
-    ticker = ns.NewTicker("Timer Test.lua:445", 0.03, Animate)
+    ticker = ns.NewTicker("Timer Test.lua:446", 0.03, Animate)
     if not quiet then ns.Print(L["Test mode on. %s again to end it."], "/mui t") end
 end
 
@@ -485,6 +486,7 @@ local function Stop(quiet)
     for unit, frame in pairs(startedSmall or {}) do StopSmall(unit, frame) end
     startedSmall = nil
     if ns.GroupTestStop then ns.GroupTestStop() end
+    if ns.GroupManagerTestStop then ns.GroupManagerTestStop() end
     if ns.ThreatTestStop then ns.ThreatTestStop() end
     if ns.SwingTestStop then ns.SwingTestStop() end
     if ns.LootRollTestStop then ns.LootRollTestStop() end
@@ -503,6 +505,6 @@ ns.TestMode = { Start = Start, Stop = Stop, IsActive = function() return active 
 
 -- Entering combat ends test mode. PLAYER_REGEN_DISABLED fires before lockdown, so protected
 -- calls (RegisterUnitWatch) are still allowed here.
-ns:On("PLAYER_REGEN_DISABLED", "Test.lua:506", function()
+ns:On("PLAYER_REGEN_DISABLED", "Test.lua:508", function()
     if active then Stop() end
 end)
