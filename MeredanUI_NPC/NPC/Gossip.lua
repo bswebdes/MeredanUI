@@ -116,8 +116,9 @@ local function LinkTrainers(text)
     if not ns.Readable(text) or text == "" then return text, false end
     local UI = ns.UI
     local speaker = ns.Plain(UnitName("npc"))
-    local hits = {}
+    local hits, profession = {}, nil
     for i, t in ipairs(Trainers()) do
+        if t.name == speaker then profession = t.entry.p end
         local from, to = FindName(text, t.name)
         if from and t.name ~= speaker then
             local free = true
@@ -126,6 +127,21 @@ local function LinkTrainers(text)
             end
             if free then hits[#hits + 1] = { from = from, to = to, index = i } end
         end
+    end
+    -- "His name's Rotgath": a trainer naming a colleague of the same profession by first name; only the
+    -- first one in the text (the next may just be mentioned), a namesake on this map wins
+    if #hits == 0 and profession then
+        local here = C_Map.GetBestMapForUnit("player")
+        local best
+        for i, t in ipairs(Trainers()) do
+            local first = not t.entry.titled and t.entry.p == profession and t.name ~= speaker and t.name:match("^(%S+)%s")
+            local from, to
+            if first and #first > 3 then from, to = FindName(text, first) end
+            if from and (not best or from < best.from or from == best.from and t.entry[2] == here) then
+                best = { from = from, to = to, index = i }
+            end
+        end
+        hits[1] = best
     end
     table.sort(hits, function(a, b) return a.from > b.from end) -- back to front: positions stay valid
     local c = UI.ACCENT
@@ -183,9 +199,9 @@ local function Row(i)
     row.text = UI.Text(row, 13, "LEFT")
     row.text:SetPoint("LEFT", 42, 0)
     row.text:SetPoint("RIGHT", row.right, "LEFT", -10, 0)
-    ns.SetScript(row, "OnEnter", "OnEnter Gossip.lua:186", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER)) end)
-    ns.SetScript(row, "OnLeave", "OnLeave Gossip.lua:187", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD)) end)
-    ns.SetScript(row, "OnClick", "OnClick Gossip.lua:188", function(self)
+    ns.SetScript(row, "OnEnter", "OnEnter Gossip.lua:202", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD_HOVER)) end)
+    ns.SetScript(row, "OnLeave", "OnLeave Gossip.lua:203", function(self) self.bg:SetColorTexture(unpack(ns.PARCHMENT_CARD)) end)
+    ns.SetScript(row, "OnClick", "OnClick Gossip.lua:204", function(self)
         PlaySound(SOUNDKIT.IG_QUEST_LIST_SELECT)
         if self.onClick then self.onClick() end
     end)
@@ -289,12 +305,12 @@ local function CreateWindow()
     local goodbye = UI.Button(window, GOODBYE or "Goodbye", function() window:Hide() end, 110)
     goodbye:SetHeight(30)
     goodbye:SetPoint("BOTTOMRIGHT", -PAD, 16)
-    ns.HookScript(window, "OnShow", "OnShow Gossip.lua:292", function()
+    ns.HookScript(window, "OnShow", "OnShow Gossip.lua:308", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN)
         list:ScrollToTop()
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Gossip.lua:297", function()
+    ns.HookScript(window, "OnHide", "OnHide Gossip.lua:313", function()
         PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE)
         -- The game already closed the gossip (an option opened the bank, a vendor ...): ending the
         -- interaction now would close that next window right away
@@ -313,7 +329,7 @@ end
 
 -- Show ours only if Blizzard's frame actually opened (checked one frame later)
 local function ShowFor(kind, blizzard, unit)
-    ns.After("Timer Gossip.lua:316", 0, function()
+    ns.After("Timer Gossip.lua:332", 0, function()
         if not (blizzard and blizzard:IsShown()) then return end
         source = kind
         window:SetNpc(unit)
@@ -321,25 +337,25 @@ local function ShowFor(kind, blizzard, unit)
     end)
 end
 
-ns:On("PLAYER_LOGIN", "Gossip.lua:324", function()
+ns:On("PLAYER_LOGIN", "Gossip.lua:340", function()
     if not Enabled() or not GossipFrame then return end
     CreateWindow()
     -- Park invisibly: Blizzard only checks IsShown, and OnShow/OnHide do not fire while parked
     GossipFrame:SetParent(hidden)
-    ns:On("GOSSIP_SHOW", "Gossip.lua:329", function() ShowFor("gossip", GossipFrame, "npc") end)
-    ns:On("GOSSIP_CLOSED", "Gossip.lua:330", function()
+    ns:On("GOSSIP_SHOW", "Gossip.lua:345", function() ShowFor("gossip", GossipFrame, "npc") end)
+    ns:On("GOSSIP_CLOSED", "Gossip.lua:346", function()
         if source == "gossip" and window:IsShown() then
             serverClosed = true
             window:Hide()
         end
     end)
-    ns.OnQuestsChanged("Gossip.lua:336", function() if window:IsShown() then Layout() end end)
+    ns.OnQuestsChanged("Gossip.lua:352", function() if window:IsShown() then Layout() end end)
     -- Quest-only NPCs greet via Blizzard's QuestFrame, which NPC/Quest.lua parks
-    ns:On("QUEST_GREETING", "Gossip.lua:338", function() ShowFor("greeting", QuestFrame, "questnpc") end)
-    ns:On("QUEST_FINISHED", "Gossip.lua:339", function() if source == "greeting" and window:IsShown() then window:Hide() end end)
+    ns:On("QUEST_GREETING", "Gossip.lua:354", function() ShowFor("greeting", QuestFrame, "questnpc") end)
+    ns:On("QUEST_FINISHED", "Gossip.lua:355", function() if source == "greeting" and window:IsShown() then window:Hide() end end)
     for _, event in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE" }) do
         -- Quest picked: close the greeting without ending the quest interaction
-        ns:On(event, "Gossip.lua:342", function()
+        ns:On(event, "Gossip.lua:358", function()
             if source == "greeting" and window:IsShown() then
                 source = nil
                 window:Hide()
