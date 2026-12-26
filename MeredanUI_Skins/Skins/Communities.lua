@@ -510,6 +510,22 @@ end
 
 -- Tooltip: the player's other characters = members with the same note, right below Blizzard's note line
 local MAX_ALTS = 12
+local gapFont, gapLine
+-- Half-height empty line; the line object is reused by other tooltips, so its font goes back on leave
+local function AddGap()
+    if not gapFont then
+        gapFont = CreateFont("MeredanUITooltipAltGap")
+        gapFont:SetFont(ns.STYLE.font, 6, "")
+    end
+    GameTooltip:AddLine(" ")
+    gapLine = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
+    if gapLine then gapLine:SetFontObject(gapFont) end
+end
+local function ClearGap()
+    if gapLine then gapLine:SetFontObject(GameTooltipText) end
+    gapLine = nil
+end
+
 local function AltTooltip(row)
     local info, list = row.memberInfo, row.GetMemberList and row:GetMemberList()
     local key = NoteKey(info)
@@ -529,6 +545,8 @@ local function AltTooltip(row)
         GameTooltip:AddLine(info.name)
         GameTooltip:AddLine(info.memberNote)
     end
+    ClearGap()
+    AddGap()
     for i = 1, math.min(#alts, MAX_ALTS) do
         local alt = alts[i]
         local class = alt.classID and C_CreatureInfo.GetClassInfo(alt.classID)
@@ -552,11 +570,12 @@ local function SkinMemberRow(row)
     inactive:Hide()
     local function Mark(self) inactive:SetShown(IsInactive(self.memberInfo)) end
     for _, method in ipairs({ "SetMember", "UpdateNameFrame", "RefreshExpandedColumns" }) do
-        if row[method] then ns.Hook("Hook Communities.lua:555", row, method, Mark) end
+        if row[method] then ns.Hook("Hook Communities.lua:573", row, method, Mark) end
     end
-    if row.UpdateNameFrame then ns.Hook("Hook Communities.lua:557", row, "UpdateNameFrame", RowLayout) end
-    if row.RefreshExpandedColumns then ns.Hook("Hook Communities.lua:558", row, "RefreshExpandedColumns", RowLayout) end
-    ns.HookScript(row, "OnEnter", "OnEnter Communities.lua:559", AltTooltip)
+    if row.UpdateNameFrame then ns.Hook("Hook Communities.lua:575", row, "UpdateNameFrame", RowLayout) end
+    if row.RefreshExpandedColumns then ns.Hook("Hook Communities.lua:576", row, "RefreshExpandedColumns", RowLayout) end
+    ns.HookScript(row, "OnEnter", "OnEnter Communities.lua:577", AltTooltip)
+    ns.HookScript(row, "OnLeave", "OnLeave Communities.lua:578", ClearGap)
     local header = row.ProfessionHeader
     if type(header) == "table" then
         for _, key in ipairs({ "Left", "Middle", "Right" }) do Fade(header[key]) end
@@ -642,10 +661,10 @@ local function SkinSideTab(tab)
     end
     overview.updates[#overview.updates + 1] = Update
     -- Clicking a Blizzard tab closes the overview
-    ns.HookScript(tab, "OnClick", "OnClick Communities.lua:645", function() if overview.Close then overview.Close() end end)
-    ns.Hook("Hook Communities.lua:646", tab, "SetChecked", Update)
-    ns.HookScript(tab, "OnClick", "OnClick Communities.lua:647", Update)
-    ns.HookScript(tab, "OnShow", "OnShow Communities.lua:648", Update)
+    ns.HookScript(tab, "OnClick", "OnClick Communities.lua:664", function() if overview.Close then overview.Close() end end)
+    ns.Hook("Hook Communities.lua:665", tab, "SetChecked", Update)
+    ns.HookScript(tab, "OnClick", "OnClick Communities.lua:666", Update)
+    ns.HookScript(tab, "OnShow", "OnShow Communities.lua:667", Update)
     Update()
 end
 
@@ -697,16 +716,16 @@ local function SkinShell(f)
             self:SetSize(WIN_W, WIN_H)
         end
     end
-    ns.HookScript(f, "OnSizeChanged", "OnSizeChanged Communities.lua:700", function(self)
+    ns.HookScript(f, "OnSizeChanged", "OnSizeChanged Communities.lua:719", function(self)
         FitSize(self)
         if self:IsShown() and ns.ResetWindowPosition then
             ns.ResetWindowPosition(self, "guild")
         end
     end)
     FitSize(f)
-    ns.HookScript(f, "OnShow", "OnShow Communities.lua:707", function(self)
+    ns.HookScript(f, "OnShow", "OnShow Communities.lua:726", function(self)
         FitSize(self)
-        ns.After("Timer Communities.lua:709", 0, function()
+        ns.After("Timer Communities.lua:728", 0, function()
             if self:IsShown() and ns.ResetWindowPosition then
                 ns.ResetWindowPosition(self, "guild", not InCombatLockdown()) -- don't close anything in combat
             end
@@ -774,7 +793,7 @@ local function SkinMemberList(members)
     SkinCheck(members.ShowOfflineButton)
     -- Position per view (chat/members) is set by PlaceAll; Blizzard resets it here
     if members.RefreshLayout then
-        ns.Hook("Hook Communities.lua:777", members, "RefreshLayout", function(self) if PlaceAll then PlaceAll(self:GetParent()) end end)
+        ns.Hook("Hook Communities.lua:796", members, "RefreshLayout", function(self) if PlaceAll then PlaceAll(self:GetParent()) end end)
     end
     local display = members.ColumnDisplay
     if type(display) == "table" then
@@ -788,7 +807,7 @@ local function SkinMemberList(members)
         bar:SetHeight(26)
         SkinColumnHeaders(display)
         if display.LayoutColumns then
-            ns.Hook("Hook Communities.lua:791", display, "LayoutColumns", SkinColumnHeaders)
+            ns.Hook("Hook Communities.lua:810", display, "LayoutColumns", SkinColumnHeaders)
         end
     end
     HookScrollBox(members.ScrollBox, SkinMemberRow)
@@ -828,8 +847,8 @@ end
 
 local function SkinTabs(f)
     for _, key in ipairs(SIDE_TABS) do SkinSideTab(f[key]) end
-    if f.UpdateCommunitiesTabs then ns.Hook("Hook Communities.lua:831", f, "UpdateCommunitiesTabs", LayoutTabs) end
-    ns.HookScript(f, "OnShow", "OnShow Communities.lua:832", LayoutTabs)
+    if f.UpdateCommunitiesTabs then ns.Hook("Hook Communities.lua:850", f, "UpdateCommunitiesTabs", LayoutTabs) end
+    ns.HookScript(f, "OnShow", "OnShow Communities.lua:851", LayoutTabs)
     LayoutTabs(f)
 end
 
@@ -894,13 +913,13 @@ local function IconLink(button, iconName, tooltip)
     local icon = UI.Icon(button, iconName, 12, UI.TEXT)
     own[icon] = true
     icon:SetPoint("CENTER")
-    ns.HookScript(button, "OnEnter", "OnEnter Communities.lua:897", function(self)
+    ns.HookScript(button, "OnEnter", "OnEnter Communities.lua:916", function(self)
         icon:SetVertexColor(unpack(UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(tooltip or "", 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.HookScript(button, "OnLeave", "OnLeave Communities.lua:903", function()
+    ns.HookScript(button, "OnLeave", "OnLeave Communities.lua:922", function()
         icon:SetVertexColor(unpack(UI.TEXT))
         GameTooltip:Hide()
     end)
@@ -1014,13 +1033,13 @@ local function SkinDetails(details)
     empty:SetPoint("TOPLEFT", 12, -12)
     empty:SetText(ns.L["No guild information."])
     infoParts.empty = empty
-    ns.HookScript(details, "OnShow", "OnShow Communities.lua:1017", function()
-        if PlaceAll then PlaceAll(details:GetParent()) ns.After("Timer Communities.lua:1018", 0, function() PlaceAll(details:GetParent()) end) end
+    ns.HookScript(details, "OnShow", "OnShow Communities.lua:1036", function()
+        if PlaceAll then PlaceAll(details:GetParent()) ns.After("Timer Communities.lua:1037", 0, function() PlaceAll(details:GetParent()) end) end
     end)
     -- On show (without challenges) Blizzard puts text and pen back at the old position -
     -- reapply our layout afterwards
     if CommunitiesGuildInfoFrame_HideChallenges then
-        ns.Hook("Hook Communities.lua:1023", "CommunitiesGuildInfoFrame_HideChallenges", function(self)
+        ns.Hook("Hook Communities.lua:1042", "CommunitiesGuildInfoFrame_HideChallenges", function(self)
             if self == info then LayoutDetails(details) end
         end)
     end
@@ -1207,8 +1226,8 @@ local function SkinMemberDetail(detail)
         if detail:IsShown() and ns.ResetWindowPosition then ns.ResetWindowPosition(detail, "guildsub", false) end
         Fit()
     end
-    ns.HookScript(detail, "OnShow", "OnShow Communities.lua:1210", function() ns.After("Timer Communities.lua:1210", 0, Place) end)
-    if detail.DisplayMember then ns.Hook("Hook Communities.lua:1211", detail, "DisplayMember", function() ns.After("Timer Communities.lua:1211", 0, Fit) end) end
+    ns.HookScript(detail, "OnShow", "OnShow Communities.lua:1229", function() ns.After("Timer Communities.lua:1229", 0, Place) end)
+    if detail.DisplayMember then ns.Hook("Hook Communities.lua:1230", detail, "DisplayMember", function() ns.After("Timer Communities.lua:1230", 0, Fit) end) end
 end
 
 -- old dialog template (guild log, edit text, news filter): corner border removed, mUI popup
@@ -1301,9 +1320,9 @@ local function RecolorTree(frame, depth, fixed)
         if region.IsObjectType and region:IsObjectType("FontString") and not own[region] then
             if not recolored[region] then
                 recolored[region] = true
-                ns.Hook("Hook Communities.lua:1304", region, "SetTextColor", Recolor)
+                ns.Hook("Hook Communities.lua:1323", region, "SetTextColor", Recolor)
                 if not fixed then
-                    ns.Hook("Hook Communities.lua:1306", region, "SetFontObject", Bump)
+                    ns.Hook("Hook Communities.lua:1325", region, "SetFontObject", Bump)
                     Bump(region)
                 end
             end
@@ -1391,8 +1410,8 @@ local function SkinLikeOwnWindow(f)
         end
         if PlaceAll then PlaceAll(f) end
     end
-    ns.HookScript(f, "OnSizeChanged", "OnSizeChanged Communities.lua:1394", HeaderLayout)
-    ns.HookScript(f, "OnShow", "OnShow Communities.lua:1395", function() HeaderLayout() ns.After("Timer Communities.lua:1395", 0, HeaderLayout) end)
+    ns.HookScript(f, "OnSizeChanged", "OnSizeChanged Communities.lua:1413", HeaderLayout)
+    ns.HookScript(f, "OnShow", "OnShow Communities.lua:1414", function() HeaderLayout() ns.After("Timer Communities.lua:1414", 0, HeaderLayout) end)
     HeaderLayout()
     -- Chat in mUI font
     local messages = f.Chat and f.Chat.MessageFrame
@@ -1402,13 +1421,13 @@ local function SkinLikeOwnWindow(f)
         if messages and messages.SetFont then messages:SetFont(ns.FontFor("text"), ns.FontPx(size), "") end
     end
     local elapsed = 0
-    ns.HookScript(f, "OnShow", "OnShow Communities.lua:1405", function()
+    ns.HookScript(f, "OnShow", "OnShow Communities.lua:1424", function()
         UpdateTitle()
         ChatFont()
         RecolorTree(f, 0)
     end)
     -- Club change, new rows (members, entries): refresh lightly, only while open
-    ns.HookOnUpdate(f, "OnUpdate Communities.lua:1411", function(_, delta)
+    ns.HookOnUpdate(f, "OnUpdate Communities.lua:1430", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.5 then return end
         elapsed = 0
@@ -1592,12 +1611,12 @@ local function BuildOverview(f)
     hover:SetColorTexture(1, 1, 1, 0.08)
     local active = ns.AddBorder(tab, true, 2)
     for _, edge in ipairs(active) do edge:SetVertexColor(unpack(UI.ACCENT)) end
-    ns.SetScript(tab, "OnEnter", "OnEnter Communities.lua:1595", function(self)
+    ns.SetScript(tab, "OnEnter", "OnEnter Communities.lua:1614", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(ns.L["Overview"], 1, 1, 1)
         GameTooltip:Show()
     end)
-    ns.SetScript(tab, "OnLeave", "OnLeave Communities.lua:1600", function() GameTooltip:Hide() end)
+    ns.SetScript(tab, "OnLeave", "OnLeave Communities.lua:1619", function() GameTooltip:Hide() end)
 
     -- Content: covers the content area (Blizzard's view stays underneath, unchanged)
     local panel = CreateFrame("Frame", nil, f)
@@ -1659,14 +1678,14 @@ local function BuildOverview(f)
     mainsLabel:SetText(ns.L["Main characters only"])
     mainsOnly:SetWidth(mainsLabel:GetUnboundedStringWidth() + 22)
     local function SyncTick() tick:SetShown(ns.db.guildOverviewMains == true) end
-    ns.SetScript(mainsOnly, "OnClick", "OnClick Communities.lua:1662", function()
+    ns.SetScript(mainsOnly, "OnClick", "OnClick Communities.lua:1681", function()
         ns.db.guildOverviewMains = not ns.db.guildOverviewMains
         SyncTick()
         PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
         if Refresh then Refresh() end
     end)
-    ns.SetScript(mainsOnly, "OnEnter", "OnEnter Communities.lua:1668", function() mainsLabel:SetTextColor(unpack(UI.ACCENT)) end)
-    ns.SetScript(mainsOnly, "OnLeave", "OnLeave Communities.lua:1669", function() mainsLabel:SetTextColor(unpack(UI.TEXT)) end)
+    ns.SetScript(mainsOnly, "OnEnter", "OnEnter Communities.lua:1687", function() mainsLabel:SetTextColor(unpack(UI.ACCENT)) end)
+    ns.SetScript(mainsOnly, "OnLeave", "OnLeave Communities.lua:1688", function() mainsLabel:SetTextColor(unpack(UI.TEXT)) end)
     SyncTick()
 
     local founded = panel:CreateFontString(nil, "OVERLAY")
@@ -1693,7 +1712,7 @@ local function BuildOverview(f)
             if not asking or type(text) ~= "string" then return end
             if Parse(text) then
                 asking = false
-                if Refresh then ns.After("Timer Communities.lua:1696", 0, Refresh) end
+                if Refresh then ns.After("Timer Communities.lua:1715", 0, Refresh) end
                 return true -- don't show in chat
             end
             -- /ginfo first prints "Guild: <name>" - hide that too during the silent query
@@ -1704,7 +1723,7 @@ local function BuildOverview(f)
     local function AskGuildInfo()
         if not GuildInfo or GetTime() - askedAt < 60 then return end
         askedAt, asking = GetTime(), true
-        ns.After("Timer Communities.lua:1707", 3, function() asking = false end)
+        ns.After("Timer Communities.lua:1726", 3, function() asking = false end)
         GuildInfo()
     end
 
@@ -1913,10 +1932,10 @@ local function BuildOverview(f)
         panel:Show()
         Visuals()
         Refresh()
-        ns.After("Timer Communities.lua:1916", 0, Refresh) -- bar width is only known after layout
+        ns.After("Timer Communities.lua:1935", 0, Refresh) -- bar width is only known after layout
         AskGuildInfo()
     end
-    ns.SetScript(tab, "OnClick", "OnClick Communities.lua:1919", function()
+    ns.SetScript(tab, "OnClick", "OnClick Communities.lua:1938", function()
         PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
         if overview.open then overview.Close() else Open() end
     end)
@@ -1930,9 +1949,9 @@ local function BuildOverview(f)
             overview.Close()
         end
     end
-    ns.HookScript(f, "OnHide", "OnHide Communities.lua:1933", overview.Close)
-    ns:On("GUILD_ROSTER_UPDATE", "Communities.lua:1934", function() if overview.open then Refresh() end end)
-    ns:On("CLUB_MEMBER_PRESENCE_UPDATED", "Communities.lua:1935", function() if overview.open then Refresh() end end)
+    ns.HookScript(f, "OnHide", "OnHide Communities.lua:1952", overview.Close)
+    ns:On("GUILD_ROSTER_UPDATE", "Communities.lua:1953", function() if overview.open then Refresh() end end)
+    ns:On("CLUB_MEMBER_PRESENCE_UPDATED", "Communities.lua:1954", function() if overview.open then Refresh() end end)
     overview.panel = panel
     Visuals()
 end
@@ -1964,7 +1983,7 @@ local function Apply()
     Try(SkinOldDialog, _G.CommunitiesGuildNewsFiltersFrame)
     Try(SkinSettingsDialog, _G.CommunitiesSettingsDialog)
     if f.SetDisplayMode then
-        ns.Hook("Hook Communities.lua:1967", f, "SetDisplayMode", function(self) ns.After("Timer Communities.lua:1967", 0, function() PlaceAll(self) end) end)
+        ns.Hook("Hook Communities.lua:1986", f, "SetDisplayMode", function(self) ns.After("Timer Communities.lua:1986", 0, function() PlaceAll(self) end) end)
     end
     Try(PlaceAll, f)
 end
@@ -1988,10 +2007,10 @@ local function SquareIcon(button, iconName, rotation)
     icon:SetPoint("CENTER")
     if rotation then icon:SetRotation(rotation) end
     local function Reflect() icon:SetAlpha(button:IsEnabled() and 1 or 0.3) end
-    ns.HookScript(button, "OnEnable", "OnEnable Communities.lua:1991", Reflect)
-    ns.HookScript(button, "OnDisable", "OnDisable Communities.lua:1992", Reflect)
-    ns.HookScript(button, "OnEnter", "OnEnter Communities.lua:1993", function(self) if self:IsEnabled() then bg:SetColorTexture(unpack(UI.HOVER)) end end)
-    ns.HookScript(button, "OnLeave", "OnLeave Communities.lua:1994", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
+    ns.HookScript(button, "OnEnable", "OnEnable Communities.lua:2010", Reflect)
+    ns.HookScript(button, "OnDisable", "OnDisable Communities.lua:2011", Reflect)
+    ns.HookScript(button, "OnEnter", "OnEnter Communities.lua:2012", function(self) if self:IsEnabled() then bg:SetColorTexture(unpack(UI.HOVER)) end end)
+    ns.HookScript(button, "OnLeave", "OnLeave Communities.lua:2013", function() bg:SetColorTexture(unpack(UI.FIELD)) end)
     Reflect()
 end
 
@@ -2288,23 +2307,23 @@ local function SkinGuildControl(control)
             permBoxes.optionsLabel:SetPoint("LEFT", control, "TOPLEFT", 16, -66)
         end
     end
-    if GuildControlUI_SetupSelected then ns.Hook("Hook Communities.lua:2291", "GuildControlUI_SetupSelected", Relayout) end
-    if GuildControlUI_RankOrder_Update then ns.Hook("Hook Communities.lua:2292", "GuildControlUI_RankOrder_Update", SkinRankRows) end
+    if GuildControlUI_SetupSelected then ns.Hook("Hook Communities.lua:2310", "GuildControlUI_SetupSelected", Relayout) end
+    if GuildControlUI_RankOrder_Update then ns.Hook("Hook Communities.lua:2311", "GuildControlUI_RankOrder_Update", SkinRankRows) end
     if GuildControlUI_RankPermissions_Update then
-        ns.Hook("Hook Communities.lua:2294", "GuildControlUI_RankPermissions_Update", function(page) LayoutPerms(page) end)
+        ns.Hook("Hook Communities.lua:2313", "GuildControlUI_RankPermissions_Update", function(page) LayoutPerms(page) end)
     end
     if GuildControlUI_BankTabPermissions_Update then
-        ns.Hook("Hook Communities.lua:2297", "GuildControlUI_BankTabPermissions_Update", function(page) SkinChildren(page) end)
+        ns.Hook("Hook Communities.lua:2316", "GuildControlUI_BankTabPermissions_Update", function(page) SkinChildren(page) end)
     end
-    ns.HookScript(control, "OnShow", "OnShow Communities.lua:2299", function()
+    ns.HookScript(control, "OnShow", "OnShow Communities.lua:2318", function()
         Relayout()
-        ns.After("Timer Communities.lua:2301", 0.05, SkinRankRows) -- after placing: scroll names to the start of the field
+        ns.After("Timer Communities.lua:2320", 0.05, SkinRankRows) -- after placing: scroll names to the start of the field
     end)
     -- Page switching via the dropdown goes through an internal Blizzard function: re-arrange
     -- when pages are shown (rank dropdown above the divider, content below)
     for _, key in ipairs({ "orderFrame", "rankPermFrame", "bankTabFrame", "discordFrame" }) do
         local page = control[key]
-        if page then ns.HookScript(page, "OnShow", "OnShow Communities.lua:2307", function() ns.After("Timer Communities.lua:2307", 0, Relayout) end) end
+        if page then ns.HookScript(page, "OnShow", "OnShow Communities.lua:2326", function() ns.After("Timer Communities.lua:2326", 0, Relayout) end) end
     end
     Relayout()
 end
@@ -2330,8 +2349,8 @@ local function AdoptSubpanels()
             end
             Unmanage()
             if name == "GuildControlUI" then SkinGuildControl(panel) end
-            ns.HookScript(panel, "OnShow", "OnShow Communities.lua:2333", function(self)
-                ns.After("Timer Communities.lua:2334", 0, function()
+            ns.HookScript(panel, "OnShow", "OnShow Communities.lua:2352", function(self)
+                ns.After("Timer Communities.lua:2353", 0, function()
                     if self:IsShown() and ns.ResetWindowPosition then
                         ns.ResetWindowPosition(self, "guildsub", not InCombatLockdown())
                     end
@@ -2341,12 +2360,12 @@ local function AdoptSubpanels()
     end
 end
 
-ns:On("ADDON_LOADED", "Communities.lua:2344", function(_, name)
+ns:On("ADDON_LOADED", "Communities.lua:2363", function(_, name)
     if name == "Blizzard_Communities" then Apply() end
     if name == "Blizzard_GuildControlUI" or name == "Blizzard_Communities" then AdoptSubpanels() end
 end)
 
-ns:On("PLAYER_LOGIN", "Communities.lua:2349", function()
+ns:On("PLAYER_LOGIN", "Communities.lua:2368", function()
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_Communities") then Apply() end
     AdoptSubpanels()
 end)
