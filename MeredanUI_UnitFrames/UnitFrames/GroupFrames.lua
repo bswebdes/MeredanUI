@@ -307,7 +307,7 @@ end
 -- reached the group frames. Every 0.3 s in combat, then once more to clean up. Read-only.
 do
     local wasInCombat = false
-    ns.NewTicker("Timer GroupFrames.lua:309", 0.3, function()
+    ns.NewTicker("Timer GroupFrames.lua:310", 0.3, function()
         local combat = UnitAffectingCombat("player")
         if issecretvalue and issecretvalue(combat) then combat = false end
         local inCombat = combat or InCombatLockdown()
@@ -368,10 +368,10 @@ local function RefreshMissingBuffs()
     PrepareBuffs()
     for frame in pairs(missingFrames) do UpdateMissingBuff(frame) end
 end
-ns:On("PLAYER_LOGIN", "GroupFrames.lua:370", RefreshMissingBuffs)
-ns:On("SPELLS_CHANGED", "GroupFrames.lua:371", RefreshMissingBuffs)
-ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:372", RefreshMissingBuffs)
-ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:373", RefreshMissingBuffs)
+ns:On("PLAYER_LOGIN", "GroupFrames.lua:371", RefreshMissingBuffs)
+ns:On("SPELLS_CHANGED", "GroupFrames.lua:372", RefreshMissingBuffs)
+ns:On("GROUP_ROSTER_UPDATE", "GroupFrames.lua:373", RefreshMissingBuffs)
+ns:On("PLAYER_REGEN_ENABLED", "GroupFrames.lua:374", RefreshMissingBuffs)
 
 -- Group frame layout (settings per group size, ns.db.groupLayout) ------------------------------
 -- 9 spots; C belongs to the name. Parts take a spot (missing buff, debuffs, HoTs, marker); overlays
@@ -694,13 +694,13 @@ local function Style(self, unit)
     end
     -- Header buttons carry their unit as an attribute (Blizzard's UnitFrame_OnEnter expects
     -- self.unit and errors otherwise) - so show the tooltip ourselves at the default anchor
-    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:696", function(frame)
+    ns.SetScript(self, "OnEnter", "OnEnter GroupFrames.lua:697", function(frame)
         local target = UnitOf(frame)
         if not (target and UnitExists(target)) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, frame)
         GameTooltip:SetUnit(target)
     end)
-    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:702", function() GameTooltip:Hide() end)
+    ns.SetScript(self, "OnLeave", "OnLeave GroupFrames.lua:703", function() GameTooltip:Hide() end)
     local bg = self:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(unpack(ns.STYLE.panelColor))
@@ -898,8 +898,9 @@ local function Style(self, unit)
         place = function(spot, _, inset, bottomY)
             tankcd:SetSize(self.muiTankSize, self.muiTankSize)
             PlaceAt(tankcd, self, spot, inset, bottomY)
+            self.muiTankSpot = { spot, inset, bottomY }
         end,
-        hide = function() tankcd:Hide() end,
+        hide = function() tankcd:Hide(); self.muiTankSpot = nil end,
     }
     P.debuffs = {
         width = function()
@@ -1540,12 +1541,12 @@ local function ApplyDemo(button, data, phase)
     end
     if button.muiDemoTank then
         local tank = button.muiDemoTank
-        local placed = button.muiTankCDs:GetNumPoints() > 0
-        tank:ClearAllPoints()
-        if placed then tank:SetPoint("TOPLEFT", button.muiTankCDs, "TOPLEFT") end
+        -- at the button, not at the aura container: Blizzard forbids anchoring to that
+        local placed = button.muiTankSpot
         tank:SetSize(button.muiTankSize or ICON_SIZE, button.muiTankSize or ICON_SIZE)
+        if placed then PlaceAt(tank, button, placed[1], placed[2], placed[3]) end
         tank.Time:SetText(tostring(12 - phase * 3))
-        tank:SetShown(placed and button.muiTankShow and data.role == "TANK" or false)
+        tank:SetShown(placed ~= nil and button.muiTankShow and data.role == "TANK" or false)
     end
     -- Missing buff (example: Arcane Intellect)
     local missing = data.missing and data.missing[phase] and not button.muiMissingOff
@@ -1641,7 +1642,7 @@ local function StartHeader(header, kind)
     header:SetAttribute("showParty", true)
     local fill = math.max(TEST_COUNT[kind] - math.max(GetNumGroupMembers(), 1), 0)
     header:SetAttribute("startingIndex", 1 - fill)
-    ns.After("Timer GroupFrames.lua:1643", 0, function()
+    ns.After("Timer GroupFrames.lua:1645", 0, function()
         if testing ~= kind then return end
         for _, button in ipairs(Buttons(header)) do
             if not button:GetAttribute("unit") then -- placeholders only, real members stay
@@ -1657,7 +1658,7 @@ local function StartHeader(header, kind)
         demoPhase = 1
         UpdateDemo(header)
         if demoTicker then demoTicker:Cancel() end
-        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1659", DEMO_SECONDS, function()
+        demoTicker = ns.NewTicker("Timer GroupFrames.lua:1661", DEMO_SECONDS, function()
             if testing ~= kind then return end
             demoPhase = demoPhase % DEMO_PHASES + 1
             UpdateDemo(header)
@@ -1725,4 +1726,4 @@ end
 function ns.GroupTestStart() if not testing then ns.GroupDemo("group") end end
 function ns.GroupTestStop() if testing == "group" then ns.GroupDemoStop() end end
 
-ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1727", function() ns.GroupDemoStop() end)
+ns:On("PLAYER_REGEN_DISABLED", "GroupFrames.lua:1729", function() ns.GroupDemoStop() end)
