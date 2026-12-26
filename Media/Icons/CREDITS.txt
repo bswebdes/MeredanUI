@@ -30,6 +30,8 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   PopIn.tga       mdi:arrow-bottom-left-bold-box-outline
   Close.tga       mdi:close-thick
   Check.tga       mdi:check-bold
+  Pause.tga       mdi:pause
+  Play.tga        mdi:play
   Reset.tga       mdi:restore
   Mail.tga        mdi:email
   Heart.tga       mdi:heart
