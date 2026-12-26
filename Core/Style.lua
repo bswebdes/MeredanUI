@@ -372,7 +372,7 @@ ns.NewTicker("Timer Style.lua:371", 0.1, function()
     for frame in pairs(mouseoverFrames) do
         local full = frame.muiAlpha or 1 -- frames may rest below full opacity (XP bar)
         local alpha = full
-        if frame.muiMouseover and not Hovered(frame) then alpha = 0 end
+        if frame.muiMouseover and not Hovered(frame) and not (frame.muiHoverWith and Hovered(frame.muiHoverWith)) then alpha = 0 end
         if frame:GetAlpha() ~= alpha then frame:SetAlpha(alpha) end
     end
 end)
