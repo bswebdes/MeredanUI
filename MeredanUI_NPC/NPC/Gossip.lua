@@ -298,7 +298,7 @@ local function CreateWindow()
         local zone = t and C_Map.GetMapInfo(t.entry[2])
         if not zone then return end
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT")
-        GameTooltip:SetText(zone.name)
+        GameTooltip:SetText(("%s  |cffffffff%.1f, %.1f|r"):format(zone.name, t.entry[3], t.entry[4])) -- like the map
         GameTooltip:Show()
     end)
     ns.SetScript(list.child, "OnHyperlinkLeave", "OnHyperlinkLeave Gossip.lua", GameTooltip_Hide)
