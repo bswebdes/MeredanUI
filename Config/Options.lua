@@ -1405,7 +1405,7 @@ local PAGES = {
                 page:AddHeader(L["Restock at merchants"])
                 page:AddCheckbox(L["Restock ammunition and reagents"], function() return ns.db.autoBuy == true end,
                     Setter("autoBuy"),
-                    Help(L["Tops up to the amount you set: with 320 arrows and 1000 wanted, 680 are bought. Always the best ammunition you can use, matching your ranged weapon (bow/crossbow: arrows, gun: bullets); new ammunition is put into the ammo slot."]))
+                    Help(L["Tops up to the amount you set: with 320 arrows and 1000 wanted, 680 are bought. Only ammunition for your level, matching your ranged weapon (bow/crossbow: arrows, gun: bullets); new ammunition is put into the ammo slot."]))
                 local function Off(value) return value == 0 and L["Off"] or BreakUpLargeNumbers(value) end
                 local function Amount(key, default)
                     return function() return ns.AutoBuyAmount(key, default) end,

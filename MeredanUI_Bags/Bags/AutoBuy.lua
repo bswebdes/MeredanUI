@@ -2,7 +2,8 @@
 -- (320 arrows owned, 1000 wanted -> buy 680). Toggle and amounts: Settings > Bags.
 --
 -- Ammo: type follows the equipped ranged weapon (bow/crossbow -> arrows, gun -> bullets). Buys the
--- best ammo the vendor has that the player can use (highest required level <= player level).
+-- best ammo the vendor has that the player can use (highest required level <= player level), but
+-- nothing below the merchant tier for that level - except a small reserve when no fitting ammo is left.
 -- ALL ammo of that type in the bags counts toward the target, not just the new kind. The best
 -- kind gets equipped. Reagents: list from ClassReagents.lua (own class, vendor items only).
 -- Buys in Blizzard's steps (e.g. 200 arrows), rounded up to reach the target, capped by gold.
@@ -52,6 +53,18 @@ local function BestAmmo(ammoClass)
     return best, missing
 end
 
+-- Required levels of the ammo sold by ordinary merchants (Rough, Sharp, Razor, Jagged Arrow and the
+-- matching bullets)
+local AMMO_TIERS = { 40, 25, 10, 1 }
+local AMMO_RESERVE = 200
+local function FittingLevel()
+    local level = UnitLevel("player")
+    for _, tier in ipairs(AMMO_TIERS) do
+        if level >= tier then return tier end
+    end
+    return 1
+end
+
 -- Ammo of one type (arrows/bullets) in the bags; with except: everything but that item.
 -- Returns the total and the slots (for discarding old ammo).
 local function AmmoInBags(ammoClass, except)
@@ -69,6 +82,18 @@ local function AmmoInBags(ammoClass, except)
         end
     end
     return total, slots
+end
+
+-- How much of the merchant's too weak ammo to buy: only when no fitting ammo is left, up to the
+-- reserve. short = fitting ammo is below the target (worth a message).
+local function WeakAmmoNeed(ammoClass, target)
+    local total, slots = AmmoInBags(ammoClass)
+    local tier, fitting = FittingLevel(), 0
+    for _, entry in ipairs(slots) do
+        if (MinLevel(entry[3]) or 0) >= tier then fitting = fitting + entry[4] end
+    end
+    local need = fitting == 0 and math.max(math.min(AMMO_RESERVE, target) - total, 0) or 0
+    return need, fitting < target
 end
 
 -- ammo in the bags worse than best (lower required level)
@@ -109,7 +134,7 @@ local function DiscardOldAmmo()
         if not entry or CursorHasItem() then return end
         C_Container.PickupContainerItem(entry[1], entry[2])
         if CursorHasItem() then DeleteCursorItem() end
-        ns.After("Timer AutoBuy.lua:112", 0.2, Next)
+        ns.After("Timer AutoBuy.lua:137", 0.2, Next)
     end
     Next()
 end
@@ -149,7 +174,7 @@ local function Buy(index, quantity)
     local delay = 0
     while quantity > 0 do
         local portion = math.min(quantity, maxStack)
-        ns.After("Timer AutoBuy.lua:152", delay, function()
+        ns.After("Timer AutoBuy.lua:177", delay, function()
             if MerchantFrame and MerchantFrame:IsShown() then BuyMerchantItem(index, portion) end
         end)
         quantity = quantity - portion
@@ -181,11 +206,22 @@ local function Run(retry)
     if ammoClass then
         local index, missing = BestAmmo(ammoClass)
         if missing and not retry then
-            ns.After("Timer AutoBuy.lua:184", 0.6, function() Run(true) end) -- wait for item data, then rerun everything
+            ns.After("Timer AutoBuy.lua:209", 0.6, function() Run(true) end) -- wait for item data, then rerun everything
             return
         end
-        if index then
-            local itemID = GetMerchantItemID(index)
+        local itemID = index and GetMerchantItemID(index)
+        if itemID and (MinLevel(itemID) or 0) < FittingLevel() then
+            -- missing: a better kind may be on sale, its data just hasn't arrived
+            local need, short = 0, false
+            if not missing then need, short = WeakAmmoNeed(ammoClass, target) end
+            if need > 0 then
+                Purchase(index, itemID, need)
+                local ok, slot = pcall(GetInventorySlotInfo, "AmmoSlot")
+                if ok and slot and not GetInventoryItemID("player", slot) then equipAfter = itemID end
+            elseif short then
+                ns.Print(L["This merchant has no ammunition for your level."])
+            end
+        elseif itemID then
             -- worse ammo in the bags doesn't count (it can be discarded)
             local old = OldAmmo(ammoClass, itemID)
             local have = old > 0 and C_Item.GetItemCount(itemID) or AmmoInBags(ammoClass)
@@ -223,18 +259,18 @@ end
 
 -- only once per vendor visit (a second run would not count purchases still in transit)
 local ranThisVisit
-ns:On("MERCHANT_SHOW", "AutoBuy.lua:226", function()
+ns:On("MERCHANT_SHOW", "AutoBuy.lua:262", function()
     if not Enabled() or ranThisVisit then return end
     ranThisVisit = true
-    ns.After("Timer AutoBuy.lua:229", 0.3, function() Run(false) end)
+    ns.After("Timer AutoBuy.lua:265", 0.3, function() Run(false) end)
 end)
-ns:On("MERCHANT_CLOSED", "AutoBuy.lua:231", function() ranThisVisit = nil end)
+ns:On("MERCHANT_CLOSED", "AutoBuy.lua:267", function() ranThisVisit = nil end)
 
 -- equip new ammo once it arrives in the bags (out of combat)
-ns:On("BAG_UPDATE_DELAYED", "AutoBuy.lua:234", function()
+ns:On("BAG_UPDATE_DELAYED", "AutoBuy.lua:270", function()
     if not equipAfter or InCombatLockdown() or C_Item.GetItemCount(equipAfter) == 0 then return end
     local itemID, ammoClass = equipAfter, discardAfter
     equipAfter, discardAfter = nil, nil
     C_Item.EquipItemByName(itemID)
-    if ammoClass then ns.After("Timer AutoBuy.lua:239", 0.5, function() OfferDiscard(ammoClass, itemID) end) end
+    if ammoClass then ns.After("Timer AutoBuy.lua:275", 0.5, function() OfferDiscard(ammoClass, itemID) end) end
 end)
