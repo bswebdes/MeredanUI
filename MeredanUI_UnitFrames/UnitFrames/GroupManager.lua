@@ -1,5 +1,5 @@
 -- Group manager: replaces Blizzard's CompactRaidFrameManager in the mUI look (ready check, roles,
--- countdown, raid/world markers, ping restriction, leave buttons). Closed it is a slim metal grip in
+-- countdown, raid/world markers, ping restriction, leave buttons). Closed it is a slim framed grip in
 -- the free margin on the left; the grip opens the window, the X closes it.
 -- Markers are secure buttons (raidtarget/worldmarker) so they work in combat; expand/tabs use
 -- SecureHandlerClickTemplate, layout changes only out of combat. Shown only while grouped.
@@ -9,7 +9,7 @@ local L = ns.L
 
 local WIDTH, PAD = 230, 12
 -- Grip: the bar itself, the button it becomes on mouseover, and the clickable strip around the bar
-local GRIP_X, GRIP_W, GRIP_H, KNOB_X, KNOB, STRIP_W = 3, 5, 45, 6, 26, 12
+local GRIP_W, GRIP_H, KNOB_X, KNOB, STRIP_W = 4, 54, 6, 26, 13
 local INNER = WIDTH - 2 * PAD
 local CELL, GAP = 36, 5
 local ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
@@ -439,17 +439,15 @@ local function Build()
     grip:SetPoint("TOPLEFT")
     grip:SetSize(STRIP_W, GRIP_H)
     grip:SetFrameLevel(panel:GetFrameLevel() + 5)
-    local px = ns.PixelSize()
-    local edge = grip:CreateTexture(nil, "BACKGROUND")
-    edge:SetColorTexture(0, 0, 0, 1)
-    edge:SetPoint("TOPLEFT", ns.Snap(GRIP_X), 0)
-    edge:SetSize(ns.Snap(GRIP_W) + 2 * px, GRIP_H)
-    local metal = grip:CreateTexture(nil, "ARTWORK")
-    metal:SetColorTexture(1, 1, 1, 1)
-    metal:SetPoint("TOPLEFT", edge, "TOPLEFT", px, -px)
-    metal:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", -px, px)
-    local material = ns.Material()
-    metal:SetGradient("HORIZONTAL", CreateColor(unpack(material.lit)), CreateColor(unpack(material.dark)))
+    -- The bar: a narrow deep frame, its edge in the chosen frame material
+    local bar = CreateFrame("Frame", nil, grip)
+    bar:SetSize(ns.Snap(GRIP_W), GRIP_H - 2 * ns.ThinShellReach())
+    bar:SetPoint("LEFT", ns.PixelSize() + ns.ThinShellReach(), 0)
+    local fill = bar:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(1, 1, 1, 1)
+    fill:SetGradient("HORIZONTAL", CreateColor(0.17, 0.17, 0.185, 1), CreateColor(0.06, 0.065, 0.07, 1))
+    ns.AddThinShell(bar)
     -- Mouseover: the bar becomes a button (purely visual, the grip takes the click)
     local knob = CreateFrame("Frame", nil, grip)
     knob:SetSize(KNOB, KNOB)
@@ -459,8 +457,7 @@ local function Build()
     ns.UI.Icon(knob, "Friends", 16, ns.UI.ACCENT):SetPoint("CENTER")
     local function ShowKnob(on)
         knob:SetShown(on)
-        edge:SetShown(not on)
-        metal:SetShown(not on)
+        bar:SetShown(not on)
     end
     ShowKnob(false)
 
@@ -469,8 +466,8 @@ local function Build()
     close:SetPoint("CENTER", panel, "TOPRIGHT", -PAD - 10, -PAD - 13)
     close.icon = ns.UI.Icon(close, "Close", 14)
     close.icon:SetPoint("CENTER")
-    ns.HookScript(close, "OnEnter", "OnEnter GroupManager.lua:472", function() close.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
-    ns.HookScript(close, "OnLeave", "OnLeave GroupManager.lua:473", function() close.icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
+    ns.HookScript(close, "OnEnter", "OnEnter GroupManager.lua:469", function() close.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(close, "OnLeave", "OnLeave GroupManager.lua:470", function() close.icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
 
     grip:SetFrameRef("panel", panel)
     close:SetFrameRef("panel", panel)
@@ -489,10 +486,10 @@ local function Build()
         g:Show()
         g:SetAttribute("open", false)
     ]=])
-    ns.HookScript(grip, "OnEnter", "OnEnter GroupManager.lua:492", function(_, motion) if motion then ShowKnob(true) end end)
-    ns.HookScript(grip, "OnLeave", "OnLeave GroupManager.lua:493", function() ShowKnob(false) end)
-    ns.HookScript(grip, "OnHide", "OnHide GroupManager.lua:494", function() ShowKnob(false) end)
-    ns.HookScript(grip, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:495", function(_, name, value)
+    ns.HookScript(grip, "OnEnter", "OnEnter GroupManager.lua:489", function(_, motion) if motion then ShowKnob(true) end end)
+    ns.HookScript(grip, "OnLeave", "OnLeave GroupManager.lua:490", function() ShowKnob(false) end)
+    ns.HookScript(grip, "OnHide", "OnHide GroupManager.lua:491", function() ShowKnob(false) end)
+    ns.HookScript(grip, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:492", function(_, name, value)
         if name == "open" then ns.db.groupManagerOpen = value and true or false end
     end)
 
@@ -531,7 +528,7 @@ local function HideBlizzard()
     manager:Hide()
 end
 
-ns:On("PLAYER_LOGIN", "GroupManager.lua:534", function()
+ns:On("PLAYER_LOGIN", "GroupManager.lua:531", function()
     if not Enabled() then return end
     ns.AfterCombat(function()
         Build()
@@ -548,9 +545,9 @@ local function OnRoster()
     UpdateLeave()
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "GroupManager.lua:551", OnRoster)
+    ns:On(event, "GroupManager.lua:548", OnRoster)
 end
-ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:553", function() if panel then UpdateUnitMarks() end end)
-ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:554", function() if panel then UpdateUnitMarks() end end)
-ns:On("UNIT_FLAGS", "GroupManager.lua:555", function() if panel and panel:IsVisible() then UpdateCount() end end)
-ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:556", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:550", function() if panel then UpdateUnitMarks() end end)
+ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:551", function() if panel then UpdateUnitMarks() end end)
+ns:On("UNIT_FLAGS", "GroupManager.lua:552", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:553", function() if panel and panel:IsVisible() then UpdateCount() end end)
