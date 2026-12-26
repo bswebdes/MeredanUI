@@ -133,18 +133,47 @@ ns:On("DELETE_ITEM_CONFIRM", "ToolGuard.lua:120", function(_, itemName)
     end)
 end)
 
--- Vendor sales have no dialog to intercept. If a guarded item lands in the buyback list, buy it back
--- immediately (costs exactly the sale price, i.e. nothing) and warn.
+-- At a merchant the bag slot of a guarded item takes no right-click (Bags.lua: SyncSaleLock), and an
+-- item picked up there goes straight back, so it can't be dropped on the merchant. Safety net for
+-- everything else (e.g. another addon sells it): bought back at once for the sale price.
 -- Intentional sale (e.g. a spare fishing pole): Shift+right-click arms it, the next plain
 -- right-click sells. UseContainerItem from addon code is forbidden, so Blizzard's click must sell.
 local ARM_SECONDS = 15
 local buyingBack, allowSale, armTimer = false, nil, nil
 
+local function SetAllowed(itemID)
+    allowSale = itemID
+    -- one frame later: the slot must not get its right-click back within the click that allows it
+    ns.After("Timer ToolGuard.lua:147", 0, function() if ns.SyncSaleLocks then ns.SyncSaleLocks() end end)
+end
+
+function ns.SaleLocked(itemID)
+    return itemID ~= nil and allowSale ~= itemID and Guarded(itemID)
+end
+
+function ns.WarnSaleLocked(itemID, name)
+    Alert(GuardText(itemID, name or C_Item.GetItemNameByID(itemID)) .. "\n"
+        .. (Marked(itemID) and L["Turn off \"Protect\" (Alt+right-click) to sell it."]
+            or L["Shift+right-click, then right-click sells it anyway."]))
+end
+
+local function AtMerchant()
+    return C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant)
+end
+
+ns:On("CURSOR_CHANGED", "ToolGuard.lua:164", function()
+    if not AtMerchant() then return end
+    local itemID = CursorItem()
+    if not ns.SaleLocked(itemID) then return end
+    ClearCursor()
+    ns.WarnSaleLocked(itemID)
+end)
+
 function ns.AllowToolSale(itemID)
     if not itemID then return end
-    allowSale = itemID
+    SetAllowed(itemID)
     if armTimer then armTimer:Cancel() end
-    armTimer = ns.NewTimer("Timer ToolGuard.lua:147", ARM_SECONDS, function() allowSale = nil end)
+    armTimer = ns.NewTimer("Timer ToolGuard.lua:176", ARM_SECONDS, function() SetAllowed(nil) end)
     local name = C_Item.GetItemNameByID(itemID) or ""
     ns.Print(L["Right-click %s again within %d seconds to sell it."]:format(name, ARM_SECONDS))
 end
@@ -163,7 +192,7 @@ local function BuybackEntries()
     end
     return counts, newest
 end
-ns:On("MERCHANT_SHOW", "ToolGuard.lua:166", function() allowed = BuybackEntries() end)
+ns:On("MERCHANT_SHOW", "ToolGuard.lua:195", function() allowed = BuybackEntries() end)
 
 local MAX_TRIES = 3 -- e.g. bags full: then it stays in the buyback list
 local lastLink, lastCount, tries = nil, 0, 0
@@ -172,9 +201,9 @@ local CheckSales
 local function BuyBack(index)
     buyingBack = true
     BuybackItem(index)
-    ns.After("Timer ToolGuard.lua:175", 0.5, function()
+    ns.After("Timer ToolGuard.lua:204", 0.5, function()
         buyingBack = false
-        if C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant) then CheckSales(true) end
+        if AtMerchant() then CheckSales(true) end
     end)
 end
 
@@ -192,7 +221,7 @@ function CheckSales(quiet)
             index, soldID, soldLink = newest[link], itemID, link
         else
             if count > before and allowSale == itemID then
-                allowSale = nil
+                SetAllowed(nil)
                 if armTimer then armTimer:Cancel() end
             end
             allowed[link] = count
@@ -208,8 +237,6 @@ function CheckSales(quiet)
     end
     BuyBack(index)
     if again then return end
-    local marked = Marked(soldID)
-    Alert(GuardText(soldID, C_Item.GetItemNameByID(soldID) or soldLink) .. "\n"
-        .. (marked and L["Turn off \"Protect\" (Alt+right-click) to sell it."] or L["Shift+right-click, then right-click sells it anyway."]))
+    ns.WarnSaleLocked(soldID, C_Item.GetItemNameByID(soldID) or soldLink)
 end
-ns:On("MERCHANT_UPDATE", "ToolGuard.lua:215", function() CheckSales() end)
+ns:On("MERCHANT_UPDATE", "ToolGuard.lua:242", function() CheckSales() end)
