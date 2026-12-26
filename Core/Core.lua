@@ -545,6 +545,8 @@ local DEFAULTS = {
     chatBubbleClassColor = true, -- class-colour line at the bottom of player bubbles
     emoteBar = "hidden",         -- emote bar (Chat/EmoteBar.lua): "always", "mouseover", "hidden"
     emoteBarEmotes = {},         -- [emote] = true/false; missing = default (ns.EMOTE_DEFAULTS)
+    emoteBarVoiceEmotes = {},    -- same for the voice emotes (ns.VOICE_DEFAULTS)
+    emoteBarVoice = false,       -- the bar shows the voice emotes right now
     tooltipAuraSource = true,    -- buff/debuff tooltip: "From: name"
     tooltipIDs = true,           -- IDs (spells, items, NPCs ...) at the bottom of the tooltip
     mplusChests = true,          -- M+ timer: time left for +3/+2
@@ -899,7 +901,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:902", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:904", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1044,7 +1046,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1047", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1049", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1144,7 +1146,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1147", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1149", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1177,8 +1179,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1180", function()
-    ns.After("Timer Core.lua:1181", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1182", function()
+    ns.After("Timer Core.lua:1183", 5, function()
         CheckModuleVersions()
     end)
 end)
