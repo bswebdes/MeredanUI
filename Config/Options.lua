@@ -354,7 +354,7 @@ local PAGES = {
                 Setter("fontEverywhere", ns.ApplyGlobalFonts),
                 Help(L["Windows, menus and tooltips. Turning it off needs a reload."], true))
             page:AddDropdown(L["Screen margin"], StageItems, Getter("screenMargin"), Setter("screenMargin"),
-                Help(L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar."], true))
+                Help(L["Distance of everything to the screen edge. The bars at the bottom centre keep room for the info bar when it sits there."], true))
             page:AddHeader(L["Colours & material"])
             page:AddDropdown(L["Background opacity"], function()
                 return {
@@ -1112,7 +1112,7 @@ local PAGES = {
                     ns.db.infoBar.position = value
                     -- everything at the top moves below the bar there, or back up (ns.TopMargin)
                     if ns.Relayout then ns.Relayout() elseif ns.PlaceInfoBar then ns.PlaceInfoBar() end
-                end, { new = "0.9.16" })
+                end, { new = "0.9.16", help = L["Shift+drag a field on the bar to change the order."] })
             local fields = {}
             for _, entry in ipairs({
                 { "gold", L["Gold"] }, { "bags", L["Bags"] }, { "durability", L["Durability"] }, { "fps", "FPS" },
