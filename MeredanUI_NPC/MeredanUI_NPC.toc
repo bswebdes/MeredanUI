@@ -12,6 +12,7 @@
 
 NPC/Merchant.lua
 NPC/Trainer.lua
+NPC/ProfessionTrainers.lua
 NPC/Gossip.lua
 NPC/Quest.lua
 NPC/ItemText.lua
