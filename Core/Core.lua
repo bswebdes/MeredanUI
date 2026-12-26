@@ -566,6 +566,8 @@ local DEFAULTS = {
     chatBubbleClassColor = true, -- class-colour line at the bottom of player bubbles
     emoteBar = "hidden",         -- emote bar (Chat/EmoteBar.lua): "always", "mouseover", "hidden"
     emoteBarEmotes = {},         -- [emote] = true/false; missing = default (ns.EMOTE_DEFAULTS)
+    emoteBarVoiceEmotes = {},    -- same for the voice emotes (ns.VOICE_DEFAULTS)
+    emoteBarVoice = false,       -- the bar shows the voice emotes right now
     tooltipAuraSource = true,    -- buff/debuff tooltip: "From: name"
     tooltipIDs = true,           -- IDs (spells, items, NPCs ...) at the bottom of the tooltip
     mplusChests = true,          -- M+ timer: time left for +3/+2

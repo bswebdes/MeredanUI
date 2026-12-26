@@ -18,9 +18,26 @@ ns.EMOTE_GROUPS = {
     { title = "Celebrating & fun", list = { "CHEER", "APPLAUD", "DANCE", "CONGRATULATE", "VICTORY", "KISS", "FLIRT", "WINK", "CHICKEN", "RUDE" } },
     { title = "Posture & gestures", list = { "SIT", "STAND", "KNEEL", "SLEEP", "LEAN", "POINT", "FLEX", "BEG", "PRAY", "ROAR", "THREATEN", "TALK", "EAT", "DRINK" } },
 }
+-- Voice emotes: the character calls them out (Blizzard's TextEmoteSpeechList). Own bar, own picks.
+ns.VOICE_EMOTES = { "HELPME", "INCOMING", "CHARGE", "FLEE", "ATTACKMYTARGET", "OPENFIRE", "HEALME", "OOM", "FOLLOW", "WAIT",
+    "HELLO", "BYE", "THANK", "WELCOME", "CONGRATULATE", "CHEER", "NOD", "NO", "FLIRT", "JOKE", "TRAIN", "RASP", "FORTHEALLIANCE" }
+ns.VOICE_DEFAULTS = {
+    HELPME = true, INCOMING = true, CHARGE = true, FLEE = true, ATTACKMYTARGET = true, OPENFIRE = true,
+    HEALME = true, OOM = true, FOLLOW = true, WAIT = true, HELLO = true, THANK = true,
+}
+-- their slash commands read badly as names ("Helpme", "Oom")
+local VOICE_LABELS = {
+    HELPME = "Help me!", INCOMING = "Incoming!", CHARGE = "Charge!", FLEE = "Flee!", ATTACKMYTARGET = "Attack my target!",
+    OPENFIRE = "Open fire!", HEALME = "Heal me!", OOM = "Out of mana!", FOLLOW = "Follow me!", WAIT = "Wait!",
+    NOD = "Nod", JOKE = "Joke", TRAIN = "Train", RASP = "Raspberry",
+    FORTHEHORDE = "For the Horde!", FORTHEALLIANCE = "For the Alliance!",
+}
+ns.EMOTE_GROUPS[#ns.EMOTE_GROUPS + 1] = { title = "Voice", list = ns.VOICE_EMOTES, voice = true }
 ns.EMOTES = {}
 for _, group in ipairs(ns.EMOTE_GROUPS) do
-    for _, token in ipairs(group.list) do ns.EMOTES[#ns.EMOTES + 1] = token end
+    if not group.voice then
+        for _, token in ipairs(group.list) do ns.EMOTES[#ns.EMOTES + 1] = token end
+    end
 end
 -- Defaults: the most common RP emotes (twelve, the bar's maximum)
 ns.EMOTE_MAX = 12
@@ -30,11 +47,12 @@ ns.EMOTE_DEFAULTS = {
 }
 
 local bar
-local buttons = {}
+local buttons, voiceButtons = {}, {}
 
 -- "/wave" -> "Wave" (Blizzard's localized slash command)
 local labels
 function ns.EmoteLabel(token)
+    if VOICE_LABELS[token] then return L[VOICE_LABELS[token]] end
     if not labels then
         labels = {}
         for i = 1, (MAXEMOTEINDEX or 600) do
@@ -48,16 +66,24 @@ function ns.EmoteLabel(token)
     return labels[token] or token:lower():gsub("^%l", string.upper)
 end
 
-local function Chosen(token)
-    local choice = ns.db.emoteBarEmotes and ns.db.emoteBarEmotes[token]
-    if choice == nil then return ns.EMOTE_DEFAULTS[token] or false end
+local function Chosen(token, voice)
+    local picks = ns.db[voice and "emoteBarVoiceEmotes" or "emoteBarEmotes"]
+    local choice = picks and picks[token]
+    if choice == nil then return (voice and ns.VOICE_DEFAULTS or ns.EMOTE_DEFAULTS)[token] or false end
     return choice
 end
 ns.EmoteChosen = Chosen
 
-function ns.EmoteChosenCount()
+function ns.SetEmoteChosen(token, voice, value)
+    local key = voice and "emoteBarVoiceEmotes" or "emoteBarEmotes"
+    ns.db[key] = ns.db[key] or {}
+    ns.db[key][token] = value
+    ns.UpdateEmoteBar()
+end
+
+function ns.EmoteChosenCount(voice)
     local count = 0
-    for _, token in ipairs(ns.EMOTES) do if Chosen(token) then count = count + 1 end end
+    for _, token in ipairs(voice and ns.VOICE_EMOTES or ns.EMOTES) do if Chosen(token, voice) then count = count + 1 end end
     return count
 end
 
@@ -76,13 +102,13 @@ local function EmoteColor()
     return { 1, 0.5, 0.25 }
 end
 
-local function CreateButton(token)
+local function CreateButton(token, voice)
     local button = CreateFrame("Button", nil, bar)
     button:SetSize(ns.Snap(SIZE), ns.Snap(SIZE))
     local bg = ns.UI.Box(button, ns.STYLE.panelColor)
     button.icon = ns.UI.Icon(button, "Emote" .. token, SIZE - 8, EmoteColor())
     button.icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:85", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:111", function(self)
         bg:SetColorTexture(unpack(ns.UI.HOVER))
         self.icon:SetVertexColor(unpack(ns.UI.ACCENT))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -92,13 +118,14 @@ local function CreateButton(token)
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:95", function(self)
+    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:121", function(self)
         bg:SetColorTexture(unpack(ns.STYLE.panelColor))
         self.icon:SetVertexColor(unpack(EmoteColor()))
         GameTooltip:Hide()
     end)
-    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:100", function() Perform(token) end)
-    buttons[token] = button
+    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:126", function() Perform(token) end)
+    local set = voice and voiceButtons or buttons
+    set[token] = button
     return button
 end
 
@@ -124,7 +151,7 @@ local function RPButton()
         if on then bg:SetColorTexture(a[1], a[2], a[3], 0.45) else bg:SetColorTexture(unpack(ns.STYLE.panelColor)) end
     end
     button.UpdateColor = Color
-    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:127", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua:154", function(self)
         bg:SetColorTexture(unpack(ns.UI.HOVER))
         self.icon:SetVertexColor(1, 1, 1)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -132,31 +159,85 @@ local function RPButton()
         GameTooltip:AddLine(L["Hides everything except chat and emotes. Again to show it all. Also: /rp"], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:135", function()
+    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua:162", function()
         Color()
         GameTooltip:Hide()
     end)
-    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:139", function() if ns.ToggleRPMode then ns.ToggleRPMode() end end)
+    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua:166", function() if ns.ToggleRPMode then ns.ToggleRPMode() end end)
     Color()
     ns.rpButton = button
     return button
 end
 
-local function Layout()
+local function VoiceShown()
+    return ns.db.emoteBarVoice and ns.EmoteChosenCount(true) > 0
+end
+
+local Layout
+-- Switches between emotes and voice emotes (accent-tinted while the voice emotes show)
+local voiceToggle
+local function VoiceToggle()
+    if voiceToggle then return voiceToggle end
+    local button = CreateFrame("Button", nil, bar)
+    button:SetSize(ns.Snap(SIZE), ns.Snap(SIZE))
+    local bg = ns.UI.Box(button, ns.STYLE.panelColor)
+    button.icon = ns.UI.Icon(button, "EmoteVOICE", SIZE - 8, nil, true)
+    button.icon:SetPoint("CENTER")
+    function button.UpdateColor()
+        local on, a = VoiceShown(), ns.UI.ACCENT
+        button.icon:SetVertexColor(unpack(on and { 1, 1, 1 } or a))
+        if on then bg:SetColorTexture(a[1], a[2], a[3], 0.45) else bg:SetColorTexture(unpack(ns.STYLE.panelColor)) end
+    end
+    ns.SetScript(button, "OnEnter", "OnEnter EmoteBar.lua voice", function(self)
+        bg:SetColorTexture(unpack(ns.UI.HOVER))
+        self.icon:SetVertexColor(1, 1, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Voice"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    ns.SetScript(button, "OnLeave", "OnLeave EmoteBar.lua voice", function(self)
+        self.UpdateColor()
+        GameTooltip:Hide()
+    end)
+    ns.SetScript(button, "OnClick", "OnClick EmoteBar.lua voice", function()
+        ns.db.emoteBarVoice = not VoiceShown()
+        Layout()
+    end)
+    voiceToggle = button
+    return button
+end
+
+function Layout()
     if not bar then return end
     local size, gap = ns.Snap(SIZE), GAP_PIXELS * ns.PixelSize()
-    local x, shown = 0, 0
-    for _, token in ipairs(ns.EMOTES) do
-        local button = buttons[token] or CreateButton(token)
-        if Chosen(token) and shown < ns.EMOTE_MAX then -- older picks beyond twelve stay hidden
-            shown = shown + 1
-            button:ClearAllPoints()
-            button:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
-            button:Show()
-            x = x + size + gap
-        else
-            button:Hide()
+    local voiceOn = VoiceShown()
+    local function Place(list, set, voice)
+        local visible = (voice or false) == (voiceOn or false)
+        local shown = 0
+        for _, token in ipairs(list) do
+            local button = set[token] or CreateButton(token, voice)
+            if Chosen(token, voice) and shown < ns.EMOTE_MAX then -- older picks beyond twelve stay hidden
+                button:ClearAllPoints()
+                button:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", shown * (size + gap), 0)
+                button:SetShown(visible)
+                shown = shown + 1
+            else
+                button:Hide()
+            end
         end
+        return shown
+    end
+    local count = Place(ns.EMOTES, buttons, false)
+    local voiceCount = Place(ns.VOICE_EMOTES, voiceButtons, true)
+    -- room for the longer of the two: the end buttons and the chat (as wide as the bar) stay put on a switch
+    local x = math.max(count, voiceCount) * (size + gap)
+    local toggle = VoiceToggle()
+    toggle:SetShown(voiceCount > 0)
+    if voiceCount > 0 then
+        toggle:ClearAllPoints()
+        toggle:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
+        toggle.UpdateColor()
+        x = x + size + gap
     end
     -- RP button last, same spacing
     local rp = RPButton()
@@ -171,6 +252,7 @@ function ns.UpdateEmoteBar()
     if not bar then return end
     local color = EmoteColor()
     for _, button in pairs(buttons) do button.icon:SetVertexColor(unpack(color)) end
+    for _, button in pairs(voiceButtons) do button.icon:SetVertexColor(unpack(color)) end
     Layout()
     local mode = Mode()
     bar:SetShown(mode ~= "hidden")
@@ -198,9 +280,10 @@ function ns.EmoteBarReserve()
     return ns.Snap(SIZE) + ns.Snap(28) -- gap to the chat
 end
 
-ns:On("PLAYER_LOGIN", "EmoteBar.lua:201", function()
+ns:On("PLAYER_LOGIN", "EmoteBar.lua:283", function()
     bar = CreateFrame("Frame", "MeredanUIEmoteBar", UIParent)
     bar:SetFrameStrata("LOW")
+    if UnitFactionGroup("player") == "Horde" then ns.VOICE_EMOTES[#ns.VOICE_EMOTES] = "FORTHEHORDE" end
     Layout()
     ns.layoutFrames.emotes = bar
     if ns.RegisterMouseover then ns.RegisterMouseover(bar) end
@@ -210,6 +293,6 @@ ns:On("PLAYER_LOGIN", "EmoteBar.lua:201", function()
 end)
 
 -- Chat colors changed: recolor icons
-ns:On("UPDATE_CHAT_COLOR", "EmoteBar.lua:213", function(_, chatType)
+ns:On("UPDATE_CHAT_COLOR", "EmoteBar.lua:296", function(_, chatType)
     if chatType == "EMOTE" or chatType == "TEXT_EMOTE" then ns.UpdateEmoteBar() end
 end)

@@ -1129,7 +1129,7 @@ local PAGES = {
         end,
     },
     {
-        key = "chat", label = L["Chat"], module = "Chat",
+        key = "chat", label = L["Chat"], module = "Chat", new = "0.9.24", -- voice emotes
         build = function(page)
             page:AddTitle(L["Chat"], L["Text, sounds and extras of the chat window."])
             page:AddHeader(L["Chat window"])
@@ -1215,12 +1215,14 @@ local PAGES = {
                         for _, row in ipairs(rows) do row:SetShown(i == index) end
                     end
                 end
+                local categoryHelp = Help(L["12 emotes and 12 voice emotes. The megaphone on the bar switches."])
+                categoryHelp.new = "0.9.24"
                 page:AddDropdown(L["Category"], function()
                     local items = {}
                     for i, group in ipairs(ns.EMOTE_GROUPS or {}) do items[#items + 1] = { value = i, label = L[group.title] } end
                     return items
                 end, function() return selectedGroup end, ShowGroup,
-                    Help(L["Up to 12 emotes on the bar, plus the RP mode button."]))
+                    categoryHelp)
                 local startY, maxY = page.y, page.y
                 for i, group in ipairs(ns.EMOTE_GROUPS or {}) do
                     page.y = startY
@@ -1229,14 +1231,13 @@ local PAGES = {
                     for _, token in ipairs(group.list) do
                         emotes[#emotes + 1] = {
                             label = ns.EmoteLabel(token),
-                            get = function() return ns.EmoteChosen(token) end,
+                            get = function() return ns.EmoteChosen(token, group.voice) end,
                             -- twelve picked: the rest is greyed out until one is removed
                             disabled = function()
-                                return not ns.EmoteChosen(token) and ns.EmoteChosenCount() >= ns.EMOTE_MAX
+                                return not ns.EmoteChosen(token, group.voice) and ns.EmoteChosenCount(group.voice) >= ns.EMOTE_MAX
                             end,
                             set = function(value)
-                                ns.db.emoteBarEmotes[token] = value
-                                if ns.UpdateEmoteBar then ns.UpdateEmoteBar() end
+                                ns.SetEmoteChosen(token, group.voice, value)
                                 page:Refresh() -- other checkboxes grey out or come back
                             end,
                         }

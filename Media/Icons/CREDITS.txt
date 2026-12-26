@@ -113,6 +113,23 @@ https://pictogrammers.com/library/mdi/ – https://github.com/Templarian/Materia
   EmoteCONFUSED.tga    mdi:emoticon-confused
   EmoteVICTORY.tga     mdi:flag-checkered
   EmoteTHREATEN.tga    mdi:sword
+  EmoteVOICE.tga       mdi:bullhorn
+  EmoteHELPME.tga      mdi:lifebuoy
+  EmoteINCOMING.tga    mdi:alert
+  EmoteCHARGE.tga      mdi:sword-cross
+  EmoteFLEE.tga        mdi:run-fast
+  EmoteATTACKMYTARGET.tga mdi:target
+  EmoteOOM.tga         mdi:water-off
+  EmoteFOLLOW.tga      mdi:shoe-print
+  EmoteWAIT.tga        mdi:hand-back-right
+  EmoteHEALME.tga      mdi:heart-plus
+  EmoteOPENFIRE.tga    mdi:bow-arrow
+  EmoteRASP.tga        mdi:emoticon-tongue-outline
+  EmoteNOD.tga         mdi:check-circle
+  EmoteJOKE.tga        mdi:emoticon-cool
+  EmoteTRAIN.tga       mdi:train
+  EmoteFORTHEHORDE.tga mdi:flag-variant
+  EmoteFORTHEALLIANCE.tga mdi:flag-variant
   ReagentArrow.tga    mdi:arrow-projectile
   ReagentBullet.tga   mdi:ammunition
   ReagentShard.tga    mdi:cards-diamond
