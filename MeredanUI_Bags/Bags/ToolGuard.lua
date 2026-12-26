@@ -1,4 +1,5 @@
--- Protects profession tools from accidental deletion (setting "Bags > Protect profession tools"):
+-- Items marked "Protect" (Junk.lua) can't be deleted or sold to a merchant until the mark is removed.
+-- Protects profession tools the same way (setting "Bags > Protect profession tools"):
 --   on (default): deletion is cancelled, the tool stays in the bag and an alert is shown.
 --   off:          Blizzard's delete dialog gets a big red "PROFESSION TOOL!" banner.
 -- Detection: fixed list of tools (Classic/Forever) plus all fishing poles.
@@ -30,6 +31,14 @@ local function IsTool(itemID)
 end
 ns.IsProfessionTool = IsTool
 
+local function Marked(itemID) return ns.BagItemMarked ~= nil and ns.BagItemMarked(itemID) end
+local function Guarded(itemID)
+    return Marked(itemID) or (ns.db.protectTools ~= false and IsTool(itemID))
+end
+local function GuardText(itemID, name)
+    return (Marked(itemID) and L["%s is protected."] or L["%s is a profession tool and protected."]):format(name or "")
+end
+
 local function CursorItem()
     local kind, itemID = GetCursorInfo()
     if kind == "item" then return itemID end
@@ -55,7 +64,7 @@ local function Alert(text)
         fadeIn:SetFromAlpha(0) fadeIn:SetToAlpha(1) fadeIn:SetDuration(0.25) fadeIn:SetOrder(1)
         local fadeOut = alert.anim:CreateAnimation("Alpha")
         fadeOut:SetFromAlpha(1) fadeOut:SetToAlpha(0) fadeOut:SetDuration(0.8) fadeOut:SetStartDelay(3) fadeOut:SetOrder(2)
-        ns.SetScript(alert.anim, "OnFinished", "OnFinished ToolGuard.lua:58", function() alert:Hide() end)
+        ns.SetScript(alert.anim, "OnFinished", "OnFinished ToolGuard.lua:67", function() alert:Hide() end)
     end
     alert.text:SetText(text)
     alert.anim:Stop()
@@ -87,7 +96,7 @@ local function ShowBanner(dialog, itemName)
         banner.text = UI.Text(banner, 12, "LEFT", { 1, 0.8, 0.75 })
         banner.text:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
         banner.text:SetPoint("RIGHT", -12, 0)
-        ns.SetOnUpdate(banner, "OnUpdate ToolGuard.lua:90", function(self)
+        ns.SetOnUpdate(banner, "OnUpdate ToolGuard.lua:99", function(self)
             if not (self.dialog and self.dialog:IsShown()) then self:Hide() end
         end)
     end
@@ -108,23 +117,23 @@ local function VisibleDeleteDialog()
     end
 end
 
-ns:On("DELETE_ITEM_CONFIRM", "ToolGuard.lua:111", function(_, itemName)
+ns:On("DELETE_ITEM_CONFIRM", "ToolGuard.lua:120", function(_, itemName)
     local itemID = CursorItem()
-    if not IsTool(itemID) then return end
+    if not (IsTool(itemID) or Marked(itemID)) then return end
     -- Blizzard shows the dialog during this same event; one frame later it is guaranteed to exist
-    ns.After("Timer ToolGuard.lua:115", 0, function()
+    ns.After("Timer ToolGuard.lua:124", 0, function()
         local dialog, which = VisibleDeleteDialog()
-        if ns.db.protectTools ~= false then
+        if Guarded(itemID) then
             if which then StaticPopup_Hide(which) end
-            ClearCursor() -- tool stays in the bag
-            Alert(L["%s is a profession tool and protected."]:format(itemName or ""))
+            ClearCursor() -- item stays in the bag
+            Alert(GuardText(itemID, itemName))
         elseif dialog then
             ShowBanner(dialog, itemName)
         end
     end)
 end)
 
--- Vendor sales have no dialog to intercept. If a tool lands in the buyback list, buy it back
+-- Vendor sales have no dialog to intercept. If a guarded item lands in the buyback list, buy it back
 -- immediately (costs exactly the sale price, i.e. nothing) and warn.
 -- Intentional sale (e.g. a spare fishing pole): Shift+right-click arms it, the next plain
 -- right-click sells. UseContainerItem from addon code is forbidden, so Blizzard's click must sell.
@@ -135,37 +144,72 @@ function ns.AllowToolSale(itemID)
     if not itemID then return end
     allowSale = itemID
     if armTimer then armTimer:Cancel() end
-    armTimer = ns.NewTimer("Timer ToolGuard.lua:138", ARM_SECONDS, function() allowSale = nil end)
+    armTimer = ns.NewTimer("Timer ToolGuard.lua:147", ARM_SECONDS, function() allowSale = nil end)
     local name = C_Item.GetItemNameByID(itemID) or ""
     ns.Print(L["Right-click %s again within %d seconds to sell it."]:format(name, ARM_SECONDS))
 end
 
--- Only react to a fresh sale (buyback list grew, or is full and its newest entry changed).
--- Our own buyback shrinks the list, so it triggers no alert.
-local lastCount, lastLink = 0, nil
-local function Snapshot()
-    lastCount = GetNumBuybackItems and GetNumBuybackItems() or 0
-    lastLink = lastCount > 0 and GetBuybackItemLink(lastCount) or nil
+-- Buyback entries per item link that may stay there. More of a guarded item than that = just sold.
+-- Counting instead of looking at the newest entry catches several quick sales in a row.
+local allowed = {}
+local function BuybackEntries()
+    local counts, newest = {}, {}
+    for i = 1, GetNumBuybackItems and GetNumBuybackItems() or 0 do
+        local link = GetBuybackItemLink(i)
+        if link then
+            counts[link] = (counts[link] or 0) + 1
+            newest[link] = i
+        end
+    end
+    return counts, newest
 end
-ns:On("MERCHANT_SHOW", "ToolGuard.lua:150", Snapshot)
+ns:On("MERCHANT_SHOW", "ToolGuard.lua:166", function() allowed = BuybackEntries() end)
 
-ns:On("MERCHANT_UPDATE", "ToolGuard.lua:152", function()
-    local prevCount, prevLink = lastCount, lastLink
-    Snapshot()
-    if ns.db.protectTools == false or buyingBack then return end
-    local count, link = lastCount, lastLink
-    local sold = count > prevCount or (count == prevCount and count >= (BUYBACK_ITEMS_PER_PAGE or 12) and link ~= prevLink)
-    if not sold or not link then return end
-    local itemID = C_Item.GetItemInfoInstant(link)
-    if not IsTool(itemID) then return end
-    if allowSale == itemID then
-        allowSale = nil
-        if armTimer then armTimer:Cancel() end
+local MAX_TRIES = 3 -- e.g. bags full: then it stays in the buyback list
+local lastLink, lastCount, tries = nil, 0, 0
+local CheckSales
+-- One buyback at a time: the list shifts with each one, so the next index is only known afterwards
+local function BuyBack(index)
+    buyingBack = true
+    BuybackItem(index)
+    ns.After("Timer ToolGuard.lua:175", 0.5, function()
+        buyingBack = false
+        if C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant) then CheckSales(true) end
+    end)
+end
+
+function CheckSales(quiet)
+    if buyingBack then return end
+    local counts, newest = BuybackEntries()
+    for link in pairs(allowed) do
+        if not counts[link] then allowed[link] = nil end
+    end
+    local index, soldID, soldLink
+    for link, count in pairs(counts) do
+        local itemID = C_Item.GetItemInfoInstant(link)
+        local before = allowed[link] or 0
+        if count > before and Guarded(itemID) and allowSale ~= itemID then
+            index, soldID, soldLink = newest[link], itemID, link
+        else
+            if count > before and allowSale == itemID then
+                allowSale = nil
+                if armTimer then armTimer:Cancel() end
+            end
+            allowed[link] = count
+        end
+    end
+    if not index then return end
+    local again = quiet and soldLink == lastLink and counts[soldLink] >= lastCount -- not bought back yet
+    tries = again and tries + 1 or 1
+    lastLink, lastCount = soldLink, counts[soldLink]
+    if tries > MAX_TRIES then
+        allowed[soldLink] = counts[soldLink]
         return
     end
-    buyingBack = true
-    BuybackItem(count)
-    ns.After("Timer ToolGuard.lua:168", 0.5, function() buyingBack = false Snapshot() end)
-    Alert(L["%s is a profession tool and protected."]:format(C_Item.GetItemNameByID(itemID) or link)
-        .. "\n" .. L["Shift+right-click, then right-click sells it anyway."])
-end)
+    BuyBack(index)
+    if again then return end
+    local marked = Marked(soldID)
+    Alert(GuardText(soldID, C_Item.GetItemNameByID(soldID) or soldLink) .. "\n"
+        .. (marked and L["Turn off \"Protect\" (Alt+right-click) to sell it."] or L["Shift+right-click, then right-click sells it anyway."]))
+end
+ns:On("MERCHANT_UPDATE", "ToolGuard.lua:215", function() CheckSales() end)
