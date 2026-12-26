@@ -715,11 +715,11 @@ function ns.InfoBarTooltipOwner(cell)
     end
 end
 
--- Order: Shift+drag moves a field, per character (ns.char.infoBarOrder = list of keys). Keys of fields that are off or whose
+-- Order: Shift+drag moves a field (infoBar.order = list of keys). Keys of fields that are off or whose
 -- addon isn't loaded keep their place in the list; fields not in it come last.
 local function OrderedKeys()
     local keys, seen = {}, {}
-    for _, key in ipairs(ns.char and ns.char.infoBarOrder or {}) do
+    for _, key in ipairs(ns.db.infoBar.order or {}) do
         if not seen[key] then
             seen[key] = true
             keys[#keys + 1] = key
@@ -735,7 +735,7 @@ local function OrderedKeys()
 end
 
 local function SortCells(list)
-    if not (ns.char and ns.char.infoBarOrder) then return end
+    if not ns.db.infoBar.order then return end
     local rank = {}
     for i, key in ipairs(OrderedKeys()) do rank[key] = i end
     table.sort(list, function(a, b) return rank[a.field.key] < rank[b.field.key] end)
@@ -749,7 +749,7 @@ local function MoveField(key, target, after)
         if k ~= key then keys[#keys + 1] = k end
         if k == target and after then keys[#keys + 1] = key end
     end
-    ns.char.infoBarOrder = keys
+    ns.db.infoBar.order = keys
     SortCells(bar.muiShown)
 end
 
@@ -786,7 +786,7 @@ local function DragStep(grab)
 end
 
 local function StartDrag(cell)
-    if dragging or not ns.char or not IsShiftKeyDown() or not cell.muiX then return end
+    if dragging or not IsShiftKeyDown() or not cell.muiX then return end
     dragging, dragX = cell, cell.muiX
     cell.muiDragged = true
     cell:SetFrameLevel(bar:GetFrameLevel() + 5)
