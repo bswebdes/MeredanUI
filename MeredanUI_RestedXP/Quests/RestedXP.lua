@@ -143,7 +143,7 @@ local function BuildTop(parent)
     end, 22)
     top.menu:SetPoint("TOPRIGHT", 0, 0)
     ns.HookScript(top.menu, "OnEnter", "OnEnter RestedXP.lua:145", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetOwner(self, ns.TrackerOnLeft and ns.TrackerOnLeft() and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
         GameTooltip:SetText(L["Pick a guide"], 1, 1, 1)
         GameTooltip:Show()
     end)
@@ -215,7 +215,7 @@ local function ElementRow(parent, i)
         if element.url then self.hover:Show() end
         local tip = type(element.tooltip) == "string" and element.tooltip
         if tip then
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetOwner(self, ns.TrackerOnLeft and ns.TrackerOnLeft() and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
             GameTooltip:SetText(tip, 1, 1, 1, 1, true)
             GameTooltip:Show()
         end
