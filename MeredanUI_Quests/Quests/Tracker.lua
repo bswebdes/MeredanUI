@@ -156,25 +156,24 @@ local function TabBar()
     pause.icon = UI.Icon(pause, "Pause", 14, UI.MUTED)
     pause.icon:SetPoint("CENTER")
     function pause:Sync()
-        local guide = ns.TrackerGuide
-        local paused = guide.Paused()
-        self:SetShown(guide.CanPause())
+        local paused = ns.TrackerGuide and ns.TrackerGuide.Paused()
+        self:SetShown(ns.TrackerGuide and ns.TrackerGuide.CanPause() or false)
         ns.SetIcon(self.icon, paused and "Play" or "Pause")
         self.icon:SetVertexColor(unpack((paused or self:IsMouseOver()) and UI.ACCENT or UI.MUTED))
     end
     function pause:Tip()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(ns.TrackerGuide.Paused() and L["Resume guide"] or L["Pause guide"], 1, 1, 1)
+        GameTooltip:SetText(ns.TrackerGuide and ns.TrackerGuide.Paused() and L["Resume guide"] or L["Pause guide"], 1, 1, 1)
         GameTooltip:Show()
     end
-    ns.SetScript(pause, "OnClick", "OnClick Tracker.lua:170", function(self)
+    ns.SetScript(pause, "OnClick", "OnClick Tracker.lua:169", function(self)
         PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
-        ns.TrackerGuide.TogglePause()
+        if ns.TrackerGuide then ns.TrackerGuide.TogglePause() end
         self:Sync()
         self:Tip()
     end)
-    ns.SetScript(pause, "OnEnter", "OnEnter Tracker.lua:176", function(self) self:Sync() self:Tip() end)
-    ns.SetScript(pause, "OnLeave", "OnLeave Tracker.lua:177", function(self) self:Sync() GameTooltip:Hide() end)
+    ns.SetScript(pause, "OnEnter", "OnEnter Tracker.lua:175", function(self) self:Sync() self:Tip() end)
+    ns.SetScript(pause, "OnLeave", "OnLeave Tracker.lua:176", function(self) self:Sync() GameTooltip:Hide() end)
     tabBar.pause = pause
     tabBar.line = tabBar:CreateTexture(nil, "ARTWORK")
     tabBar.line:SetHeight(1)
@@ -384,14 +383,14 @@ local function Row(i)
     row.item.active:SetAllPoints()
     for _, e in ipairs(ns.AddBorder(row.item.active, nil, 2)) do e:SetVertexColor(unpack(DONE)) end
     row.item.active:Hide()
-    ns.SetScript(row.item, "OnClick", "OnClick Tracker.lua:387", function() C_SuperTrack.SetSuperTrackedQuestID(row.questID) end)
-    ns.SetScript(row.item, "OnEnter", "OnEnter Tracker.lua:388", function(self)
+    ns.SetScript(row.item, "OnClick", "OnClick Tracker.lua:386", function() C_SuperTrack.SetSuperTrackedQuestID(row.questID) end)
+    ns.SetScript(row.item, "OnEnter", "OnEnter Tracker.lua:387", function(self)
         row.hover:Show()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         if self.logIndex then GameTooltip:SetQuestLogSpecialItem(self.logIndex) else GameTooltip:SetItemByID(self.itemID) end
         GameTooltip:Show()
     end)
-    ns.SetScript(row.item, "OnLeave", "OnLeave Tracker.lua:394", function() row.hover:Hide(); GameTooltip:Hide() end)
+    ns.SetScript(row.item, "OnLeave", "OnLeave Tracker.lua:393", function() row.hover:Hide(); GameTooltip:Hide() end)
     row.item:Hide()
     -- Questie: nearest objective / turn-in with distance; click opens the map there
     row.dist = CreateFrame("Button", nil, row)
@@ -401,10 +400,10 @@ local function Row(i)
     row.dist.arrow:SetPoint("LEFT", 0, 0)
     row.dist.text = UI.Text(row.dist, 12, "LEFT", UI.MUTED)
     row.dist.text:SetWordWrap(false)
-    ns.SetScript(row.dist, "OnClick", "OnClick Tracker.lua:404", function(self)
+    ns.SetScript(row.dist, "OnClick", "OnClick Tracker.lua:403", function(self)
         if self.target and self.target.uiMapID and ns.OpenWorldMap then ns.OpenWorldMap(self.target.uiMapID) end
     end)
-    ns.SetScript(row.dist, "OnEnter", "OnEnter Tracker.lua:407", function(self)
+    ns.SetScript(row.dist, "OnEnter", "OnEnter Tracker.lua:406", function(self)
         row.hover:Show()
         self.text:SetTextColor(unpack(UI.TEXT))
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -413,15 +412,15 @@ local function Row(i)
         GameTooltip:AddLine(L["Click: show on map"], 0.56, 0.8, 0.71)
         GameTooltip:Show()
     end)
-    ns.SetScript(row.dist, "OnLeave", "OnLeave Tracker.lua:416", function(self)
+    ns.SetScript(row.dist, "OnLeave", "OnLeave Tracker.lua:415", function(self)
         row.hover:Hide()
         self.text:SetTextColor(unpack(UI.MUTED))
         GameTooltip:Hide()
     end)
     row.dist:Hide()
-    ns.SetScript(row, "OnEnter", "OnEnter Tracker.lua:422", function(self) self.hover:Show() end)
-    ns.SetScript(row, "OnLeave", "OnLeave Tracker.lua:423", function(self) self.hover:Hide() end)
-    ns.SetScript(row, "OnClick", "OnClick Tracker.lua:424", function(self, button)
+    ns.SetScript(row, "OnEnter", "OnEnter Tracker.lua:421", function(self) self.hover:Show() end)
+    ns.SetScript(row, "OnLeave", "OnLeave Tracker.lua:422", function(self) self.hover:Hide() end)
+    ns.SetScript(row, "OnClick", "OnClick Tracker.lua:423", function(self, button)
         if self.recipeID then
             if button == "RightButton" then return RecipeMenu(self) end
             if IsShiftKeyDown() then C_TradeSkillUI.SetRecipeTracked(self.recipeID, false, false) end
@@ -539,7 +538,7 @@ local function ItemButton(i)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints(button.icon)
     hover:SetColorTexture(1, 1, 1, 0.15)
-    ns.SetScript(button, "OnEnter", "OnEnter Tracker.lua:542", function(self)
+    ns.SetScript(button, "OnEnter", "OnEnter Tracker.lua:541", function(self)
         if self.rxpTarget then -- RestedXP target: its name, green friendly, red enemy
             GameTooltip:SetOwner(self, OnLeft() and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
             local friendly = self.rxpTarget == "friendly"
@@ -554,7 +553,7 @@ local function ItemButton(i)
         if title then GameTooltip:AddLine(title, DONE[1], DONE[2], DONE[3]) end
         GameTooltip:Show()
     end)
-    ns.SetScript(button, "OnLeave", "OnLeave Tracker.lua:557", function() GameTooltip:Hide() end)
+    ns.SetScript(button, "OnLeave", "OnLeave Tracker.lua:556", function() GameTooltip:Hide() end)
     -- fixed slots: active top right of the layer, others below (with some spacing)
     if i == 1 then
         button:SetPoint("TOPRIGHT", itemLayer, "TOPRIGHT", 0, -2)
@@ -1448,7 +1447,7 @@ end
 local function Schedule()
     if pending or not tracker then return end
     pending = true
-    ns.After("Timer Tracker.lua:1451", 0.2, Run)
+    ns.After("Timer Tracker.lua:1450", 0.2, Run)
 end
 local function Refresh()
     pendingForce = true
@@ -1559,8 +1558,8 @@ local watcher
 local function SetupBossHiding()
     watcher = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
     watcher:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
-    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1562", function() bossHidden = true; tracker:Hide() end)
-    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1563", function() bossHidden = false; Refresh() end)
+    ns.SetScript(watcher, "OnHide", "OnHide Tracker.lua:1561", function() bossHidden = true; tracker:Hide() end)
+    ns.SetScript(watcher, "OnShow", "OnShow Tracker.lua:1562", function() bossHidden = false; Refresh() end)
     RegisterStateDriver(watcher, "muiboss", BOSS_STATE)
     itemLayer:SetAttribute("_onstate-muiboss", BOSS_SNIPPET)
     RegisterStateDriver(itemLayer, "muiboss", BOSS_STATE)
@@ -1650,7 +1649,7 @@ local function Setup()
         end
     end
     scroll:EnableMouseWheel(true)
-    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1653", function(_, delta)
+    ns.SetScript(scroll, "OnMouseWheel", "OnMouseWheel Tracker.lua:1652", function(_, delta)
         tracker.offset = math.max(tracker.offset - delta * 40, 0)
         tracker.UpdateScroll()
     end)
@@ -1680,7 +1679,7 @@ local function Setup()
     end
     SyncItemLayer()
 
-    ns.Hook("Hook Tracker.lua:1683", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1683", 0, function() SyncItemLayer() Refresh() end) end)
+    ns.Hook("Hook Tracker.lua:1682", anchor, "SetPoint", function() ns.After("Timer Tracker.lua:1682", 0, function() SyncItemLayer() Refresh() end) end)
     ns.OnLayout(PlaceAnchorDefault)
     ns.layoutFrames.questlog = anchor
     -- left: follow the damage meter (on/off, more rows in raids)
@@ -1696,23 +1695,23 @@ local function Setup()
     if ns.PlaceBossFrames then ns.PlaceBossFrames() end -- boss frames to the left of it
     ns.ClampQuestlogHeight = Refresh
     if ns.TestMode then
-        ns.Hook("Hook Tracker.lua:1699", ns.TestMode, "Start", Refresh)
-        ns.Hook("Hook Tracker.lua:1700", ns.TestMode, "Stop", Refresh)
+        ns.Hook("Hook Tracker.lua:1698", ns.TestMode, "Start", Refresh)
+        ns.Hook("Hook Tracker.lua:1699", ns.TestMode, "Stop", Refresh)
     end
     -- boss frames come and go (also in combat): tracker follows
-    ns.After("Timer Tracker.lua:1703", 1, function()
+    ns.After("Timer Tracker.lua:1702", 1, function()
         for i = 1, 5 do
             for _, prefix in ipairs(SIDE_COLUMN) do
                 local boss = ns.sideFrames and ns.sideFrames[prefix .. i]
                 if boss then
-                    ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1708", Refresh)
-                    ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1709", Refresh)
+                    ns.HookScript(boss, "OnShow", "OnShow Tracker.lua:1707", Refresh)
+                    ns.HookScript(boss, "OnHide", "OnHide Tracker.lua:1708", Refresh)
                 end
             end
         end
     end)
 
-    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1715", function(self, elapsed)
+    ns.SetOnUpdate(tracker, "OnUpdate Tracker.lua:1714", function(self, elapsed)
         -- Questie distances: text every second, arrow ~20x per second (facing changes quickly)
         if hasTargets and self:IsVisible() then
             self.arrowElapsed = (self.arrowElapsed or 0) + elapsed
@@ -1738,14 +1737,14 @@ local function Setup()
     -- the frequent ones (every kill, every loot) only rebuild on a real change
     for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "SUPER_TRACKING_CHANGED", "QUEST_ACCEPTED",
         "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA" }) do
-        ns:On(event, "Tracker.lua:1741", RefreshIfChanged)
+        ns:On(event, "Tracker.lua:1740", RefreshIfChanged)
     end
     for _, event in ipairs({ "SCENARIO_UPDATE", "SCENARIO_CRITERIA_UPDATE", "TRACKED_RECIPE_UPDATE" }) do
-        ns:On(event, "Tracker.lua:1744", Refresh)
+        ns:On(event, "Tracker.lua:1743", Refresh)
     end
     -- Loot fires this constantly: only rebuild when bag contents are shown (quest items, recipe
     -- reagents) or Questie may know items for tracked quests
-    ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1748", function()
+    ns:On("BAG_UPDATE_DELAYED", "Tracker.lua:1747", function()
         if #lastItems > 0 or QuestieOn("trackerQuestieItems")
             or (C_TradeSkillUI.GetRecipesTracked and #(C_TradeSkillUI.GetRecipesTracked(false) or {}) > 0) then
             RefreshIfChanged()
@@ -1765,9 +1764,9 @@ local function Setup()
             end
         end)
     end
-    ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1768", UpdateCooldowns)
-    ns:On("UPDATE_BINDINGS", "Tracker.lua:1769", UpdateHotkey)
-    ns:On("ENCOUNTER_END", "Tracker.lua:1770", function(_, encounterID, name, _, _, success)
+    ns:On("BAG_UPDATE_COOLDOWN", "Tracker.lua:1767", UpdateCooldowns)
+    ns:On("UPDATE_BINDINGS", "Tracker.lua:1768", UpdateHotkey)
+    ns:On("ENCOUNTER_END", "Tracker.lua:1769", function(_, encounterID, name, _, _, success)
         if success == 1 then
             kills[encounterID] = true
             if name then kills[name] = true end
@@ -1808,13 +1807,13 @@ local function Setup()
         ns.AfterCombat(UpdateInstanceFlag)
         Refresh()
     end
-    ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1811", OnEnterWorld)
+    ns:On("PLAYER_ENTERING_WORLD", "Tracker.lua:1810", OnEnterWorld)
     OnEnterWorld()
     -- "Collapse in combat": quests fold while fighting, back afterwards
-    ns:On("PLAYER_REGEN_DISABLED", "Tracker.lua:1814", function()
+    ns:On("PLAYER_REGEN_DISABLED", "Tracker.lua:1813", function()
         if OptOn("trackerCombatCollapse") then combatCollapse = true; Refresh() end
     end)
-    ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1817", function()
+    ns:On("PLAYER_REGEN_ENABLED", "Tracker.lua:1816", function()
         if combatCollapse then combatCollapse = false; Refresh() end
     end)
     ns.RefreshTracker = Refresh
@@ -1824,7 +1823,7 @@ local function Setup()
 end
 
 -- after buffs and action bars (they set up on login)
-ns:On("PLAYER_LOGIN", "Tracker.lua:1827", function()
+ns:On("PLAYER_LOGIN", "Tracker.lua:1826", function()
     CreateItemLayer()
-    ns.After("Timer Tracker.lua:1829", 0.2, Setup)
+    ns.After("Timer Tracker.lua:1828", 0.2, Setup)
 end)
