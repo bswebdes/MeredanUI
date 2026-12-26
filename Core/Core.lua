@@ -926,7 +926,7 @@ local function DropRealmlessEntry(root, fullName, realKey)
     end
 end
 
-ns:On("ADDON_LOADED", "Core.lua:927", function(_, name)
+ns:On("ADDON_LOADED", "Core.lua:929", function(_, name)
     -- Only react to our own addon but keep the event registered: modules wait for
     -- Blizzard load-on-demand addons (e.g. Blizzard_TimeManager).
     if name ~= ADDON_NAME then return end
@@ -1071,7 +1071,7 @@ local function ResolvePendingChar()
     DropRealmlessEntry(root, fullName, key)
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1072", function()
+ns:On("PLAYER_LOGIN", "Core.lua:1074", function()
     ResolvePendingChar()
     ns.Debug("v%s, %s", ns.VERSION, ns.IS_FOREVER and "Forever" or "Retail")
     -- Greeting: full brand name, muted version, name in class color, hint to /mui
@@ -1171,7 +1171,7 @@ end
 function ns.FollowFrame(layer, target)
     local watcher = CreateFrame("Frame", nil, target)
     local lastL, lastB, lastW, lastH
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1172", function()
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1174", function()
         if InCombatLockdown() then return end
         local l, b, w, h = target:GetRect()
         if not l then return end
@@ -1204,8 +1204,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1205", function()
-    ns.After("Timer Core.lua:1206", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1207", function()
+    ns.After("Timer Core.lua:1208", 5, function()
         CheckModuleVersions()
     end)
 end)
