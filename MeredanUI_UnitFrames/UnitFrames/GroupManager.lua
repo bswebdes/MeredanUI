@@ -8,8 +8,8 @@ if not (ns and ns.ModuleLoaded) then return end -- older mUI base (half update):
 local L = ns.L
 
 local WIDTH, PAD = 230, 12
--- Grip: the bar itself, the button it becomes on mouseover, and the clickable strip around the bar
-local GRIP_W, GRIP_H, KNOB_X, KNOB, STRIP_W = 4, 54, 6, 26, 13
+-- Grip: the bar and the clickable strip around it (as wide as the smallest screen margin)
+local GRIP_W, GRIP_H, STRIP_W = 4, 54, 15
 local INNER = WIDTH - 2 * PAD
 local CELL, GAP = 36, 5
 local ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
@@ -434,8 +434,8 @@ local function Build()
         if ConfirmOrLeaveParty then ConfirmOrLeaveParty() else C_PartyInfo.LeaveParty(LE_PARTY_CATEGORY_INSTANCE) end
     end)
 
-    -- Grip and X are secure: open/close and the wider click area on mouseover work in combat too
-    grip = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate,SecureHandlerEnterLeaveTemplate")
+    -- Grip and X are secure: open/close works in combat too
+    grip = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate")
     grip:SetPoint("TOPLEFT")
     grip:SetSize(STRIP_W, GRIP_H)
     grip:SetFrameLevel(panel:GetFrameLevel() + 5)
@@ -446,36 +446,29 @@ local function Build()
     local fill = bar:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints()
     fill:SetColorTexture(1, 1, 1, 1)
-    fill:SetGradient("HORIZONTAL", CreateColor(0.17, 0.17, 0.185, 1), CreateColor(0.06, 0.065, 0.07, 1))
     ns.AddThinShell(bar)
-    -- Mouseover: the bar becomes a button (purely visual, the grip takes the click)
-    local knob = CreateFrame("Frame", nil, grip)
-    knob:SetSize(KNOB, KNOB)
-    knob:SetPoint("LEFT", ns.Snap(KNOB_X), 0)
-    ns.UI.Box(knob, { PANEL_BG[1], PANEL_BG[2], PANEL_BG[3], 1 }, true)
-    ns.RuneFrame(knob, { small = true })
-    ns.UI.Icon(knob, "Friends", 16, ns.UI.ACCENT):SetPoint("CENTER")
-    local function ShowKnob(on)
-        knob:SetShown(on)
-        bar:SetShown(not on)
+    -- Mouseover: the same bar, lit in the accent colour
+    local dark = { CreateColor(0.17, 0.17, 0.185, 1), CreateColor(0.06, 0.065, 0.07, 1) }
+    local a = ns.UI.ACCENT
+    local lit = { CreateColor(a[1], a[2], a[3], 1), CreateColor(a[1] * 0.55, a[2] * 0.55, a[3] * 0.55, 1) }
+    local function Light(on)
+        local c = on and lit or dark
+        fill:SetGradient("HORIZONTAL", c[1], c[2])
     end
-    ShowKnob(false)
+    Light(false)
 
     local close = CreateFrame("Button", nil, panel, "SecureHandlerClickTemplate")
     close:SetSize(24, 24)
     close:SetPoint("CENTER", panel, "TOPRIGHT", -PAD - 10, -PAD - 13)
     close.icon = ns.UI.Icon(close, "Close", 14)
     close.icon:SetPoint("CENTER")
-    ns.HookScript(close, "OnEnter", "OnEnter GroupManager.lua:469", function() close.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
-    ns.HookScript(close, "OnLeave", "OnLeave GroupManager.lua:470", function() close.icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
+    ns.HookScript(close, "OnEnter", "OnEnter GroupManager.lua:465", function() close.icon:SetVertexColor(unpack(ns.UI.ACCENT)) end)
+    ns.HookScript(close, "OnLeave", "OnLeave GroupManager.lua:466", function() close.icon:SetVertexColor(unpack(ns.UI.TEXT)) end)
 
     grip:SetFrameRef("panel", panel)
     close:SetFrameRef("panel", panel)
     close:SetFrameRef("grip", grip)
-    local narrow = ("self:SetWidth(%d)"):format(STRIP_W)
-    grip:SetAttribute("_onenter", ("self:SetWidth(%d)"):format(KNOB_X + KNOB + 4))
-    grip:SetAttribute("_onleave", narrow)
-    grip:SetAttribute("_onclick", narrow .. [=[
+    grip:SetAttribute("_onclick", [=[
         self:GetFrameRef("panel"):Show()
         self:Hide()
         self:SetAttribute("open", true)
@@ -486,10 +479,10 @@ local function Build()
         g:Show()
         g:SetAttribute("open", false)
     ]=])
-    ns.HookScript(grip, "OnEnter", "OnEnter GroupManager.lua:489", function(_, motion) if motion then ShowKnob(true) end end)
-    ns.HookScript(grip, "OnLeave", "OnLeave GroupManager.lua:490", function() ShowKnob(false) end)
-    ns.HookScript(grip, "OnHide", "OnHide GroupManager.lua:491", function() ShowKnob(false) end)
-    ns.HookScript(grip, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:492", function(_, name, value)
+    ns.HookScript(grip, "OnEnter", "OnEnter GroupManager.lua:482", function() Light(true) end)
+    ns.HookScript(grip, "OnLeave", "OnLeave GroupManager.lua:483", function() Light(false) end)
+    ns.HookScript(grip, "OnHide", "OnHide GroupManager.lua:484", function() Light(false) end)
+    ns.HookScript(grip, "OnAttributeChanged", "OnAttributeChanged GroupManager.lua:485", function(_, name, value)
         if name == "open" then ns.db.groupManagerOpen = value and true or false end
     end)
 
@@ -528,7 +521,7 @@ local function HideBlizzard()
     manager:Hide()
 end
 
-ns:On("PLAYER_LOGIN", "GroupManager.lua:531", function()
+ns:On("PLAYER_LOGIN", "GroupManager.lua:524", function()
     if not Enabled() then return end
     ns.AfterCombat(function()
         Build()
@@ -545,9 +538,9 @@ local function OnRoster()
     UpdateLeave()
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "GroupManager.lua:548", OnRoster)
+    ns:On(event, "GroupManager.lua:541", OnRoster)
 end
-ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:550", function() if panel then UpdateUnitMarks() end end)
-ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:551", function() if panel then UpdateUnitMarks() end end)
-ns:On("UNIT_FLAGS", "GroupManager.lua:552", function() if panel and panel:IsVisible() then UpdateCount() end end)
-ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:553", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("RAID_TARGET_UPDATE", "GroupManager.lua:543", function() if panel then UpdateUnitMarks() end end)
+ns:On("PLAYER_TARGET_CHANGED", "GroupManager.lua:544", function() if panel then UpdateUnitMarks() end end)
+ns:On("UNIT_FLAGS", "GroupManager.lua:545", function() if panel and panel:IsVisible() then UpdateCount() end end)
+ns:On("PLAYER_FLAGS_CHANGED", "GroupManager.lua:546", function() if panel and panel:IsVisible() then UpdateCount() end end)
