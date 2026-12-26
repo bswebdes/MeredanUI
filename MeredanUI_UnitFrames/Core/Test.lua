@@ -436,6 +436,7 @@ local function Start(quiet)
     startedSmall = SmallFrames()
     for unit, frame in pairs(startedSmall) do StartSmall(unit, frame) end
     if ns.GroupTestStart then ns.GroupTestStart() end
+    if ns.GroupManagerTestStart then ns.GroupManagerTestStart() end
     if ns.ThreatTestStart then ns.ThreatTestStart() end
     if ns.SwingTestStart then ns.SwingTestStart() end
     if ns.LootRollTestStart then ns.LootRollTestStart() end
@@ -483,6 +484,7 @@ local function Stop(quiet)
     for unit, frame in pairs(startedSmall or {}) do StopSmall(unit, frame) end
     startedSmall = nil
     if ns.GroupTestStop then ns.GroupTestStop() end
+    if ns.GroupManagerTestStop then ns.GroupManagerTestStop() end
     if ns.ThreatTestStop then ns.ThreatTestStop() end
     if ns.SwingTestStop then ns.SwingTestStop() end
     if ns.LootRollTestStop then ns.LootRollTestStop() end
