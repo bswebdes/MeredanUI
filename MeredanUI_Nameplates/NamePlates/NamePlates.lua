@@ -1,6 +1,7 @@
 -- Nameplates (oUF): layout like Blizzard's default plates, flat MUI look.
 --
 --   [D][D][D]                      [B][B]       <- own debuffs left, purgeable buffs right
+--                                                  (settings: everyone's debuffs, all buffs)
 --   +-----------------------------------+
 --   | Name                         87 % | [CC]  <- health bar in priority color
 --   +-----------------------------------+
@@ -72,14 +73,14 @@ local function UpdateKickSpell()
         end
     end
 end
-ns:On("PLAYER_LOGIN", "NamePlates.lua:75", UpdateKickSpell)
-ns:On("SPELLS_CHANGED", "NamePlates.lua:76", UpdateKickSpell)
+ns:On("PLAYER_LOGIN", "NamePlates.lua:76", UpdateKickSpell)
+ns:On("SPELLS_CHANGED", "NamePlates.lua:77", UpdateKickSpell)
 
 -- Names above heads (world names) in our font - WoW reads this when the world loads
 UNIT_NAME_FONT = ns.DEFAULT_FONT
 
 local inInstance = false -- dungeon or raid: enemy type colors
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:82", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:83", function()
     local _, instanceType = IsInInstance()
     inInstance = instanceType == "party" or instanceType == "raid"
 end)
@@ -122,7 +123,7 @@ local function IsTank()
     return specTank
 end
 for _, event in ipairs({ "PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "NamePlates.lua:125", function() specTank = nil end)
+    ns:On(event, "NamePlates.lua:126", function() specTank = nil end)
 end
 
 -- Other tanks in the group, rebuilt on roster/role changes instead of per threat check
@@ -139,7 +140,7 @@ local function UpdateOtherTanks()
     end
 end
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do
-    ns:On(event, "NamePlates.lua:142", UpdateOtherTanks)
+    ns:On(event, "NamePlates.lua:143", UpdateOtherTanks)
 end
 
 -- Enemy type: boss, lieutenant, caster (has mana), melee, trivial
@@ -358,8 +359,37 @@ local function CreateAuraRow(self, filterOptions, size, anchor, growthX, x, y, c
     auras.showDuration = true
     auras.durationFormatter = ns.DurationFormatter
     auras.PostCreateButton = ns.StyleAuraButton
-    for _, group in ipairs(filterOptions) do B.AuraGroup(auras, "plates", group[1], group[2]) end
-    return auras
+    local keys = {}
+    for i, group in ipairs(filterOptions) do keys[i] = B.AuraGroup(auras, "plates", group[1], group[2]) end
+    return auras, keys
+end
+
+-- Settings "Only your debuffs" (npOwnDebuffs) and "All buffs" (npAllBuffs), #255, without reload.
+-- With one of them the rows wrap after 4 debuffs and 3 buffs: together exactly the plate's width,
+-- so a long debuff row can't run into the buffs.
+local OWN_ROW, BUFF_ROW = 5, 4          -- icons per line, default look
+local OWN_ROW_ALL, BUFF_ROW_ALL = 4, 3  -- ... with everyone's debuffs or all buffs
+local OTHERS_MAX, BUFFS_MAX, IMPORTANT_MAX = 3, 3, 2
+local IMPORTANT, OTHER_BUFFS = "HELPFUL|IMPORTANT", "HELPFUL|!RAID_PLAYER_DISPELLABLE"
+local auraPlates = {} -- every built plate's rows: { debuffs, buffs, buffKey, othersKey }
+local function ApplyAuraOptions(rows)
+    local others, allBuffs = ns.db.npOwnDebuffs == false, ns.db.npAllBuffs == true
+    -- the extra group (and its icons) exists only once somebody wants it
+    if others and not rows.othersKey then
+        rows.othersKey = B.AuraGroup(rows.debuffs, "plates", "HARMFUL|!PLAYER|INCLUDE_NAME_PLATE_ONLY",
+            { maxFrameCount = OTHERS_MAX, desaturate = true })
+    end
+    if rows.othersKey then rows.debuffs:SetAuraGroupEnabled(rows.othersKey, others) end
+    rows.buffs:SetAuraGroupFilterString(rows.buffKey, allBuffs and OTHER_BUFFS or IMPORTANT)
+    rows.buffs:SetAuraGroupMaxFrameCount(rows.buffKey, allBuffs and BUFFS_MAX or IMPORTANT_MAX)
+    local more = others or allBuffs
+    rows.debuffs:SetFlowLayoutMaximumLineSize((more and OWN_ROW_ALL or OWN_ROW) * (AURA + 2))
+    rows.buffs:SetFlowLayoutMaximumLineSize((more and BUFF_ROW_ALL or BUFF_ROW) * (AURA + 2))
+end
+function ns.ApplyPlateAuras()
+    ns.AfterCombat(function()
+        for _, rows in ipairs(auraPlates) do ApplyAuraOptions(rows) end
+    end)
 end
 
 local function Style(self, unit)
@@ -528,7 +558,7 @@ local function Style(self, unit)
     end
     -- The interrupt can come off cooldown mid-cast: refresh the color regularly
     local elapsedSince = 0
-    B.HookOnUpdate(castbar, "OnUpdate NamePlates.lua:531", function(bar, elapsed)
+    B.HookOnUpdate(castbar, "OnUpdate NamePlates.lua:561", function(bar, elapsed)
         elapsedSince = elapsedSince + elapsed
         if elapsedSince > 0.1 then
             elapsedSince = 0
@@ -540,14 +570,16 @@ local function Style(self, unit)
 
     -- Auras: own debuffs top left, purgeable/soothable buffs top right,
     -- crowd control to the right of the plate
-    self.AuraRows = {
-        CreateAuraRow(self, { { "HARMFUL|PLAYER|INCLUDE_NAME_PLATE_ONLY", { maxFrameCount = 5 } } },
-            AURA, "BOTTOMLEFT", "RIGHT", 0, GAP + 2 * px, 5),
-        CreateAuraRow(self, {
-            { "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 3, dispelBand = "helpful" } },
-            { "HELPFUL|IMPORTANT", { maxFrameCount = 2 } },
-        }, AURA, "BOTTOMRIGHT", "LEFT", 0, GAP + 2 * px, 4),
-    }
+    local debuffs = CreateAuraRow(self, { { "HARMFUL|PLAYER|INCLUDE_NAME_PLATE_ONLY", { maxFrameCount = 5 } } },
+        AURA, "BOTTOMLEFT", "RIGHT", 0, GAP + 2 * px, OWN_ROW)
+    local buffs, buffKeys = CreateAuraRow(self, {
+        { "HELPFUL|RAID_PLAYER_DISPELLABLE", { maxFrameCount = 3, dispelBand = "helpful" } },
+        { IMPORTANT, { maxFrameCount = IMPORTANT_MAX } },
+    }, AURA, "BOTTOMRIGHT", "LEFT", 0, GAP + 2 * px, BUFF_ROW)
+    self.AuraRows = { debuffs, buffs }
+    local rows = { debuffs = debuffs, buffs = buffs, buffKey = buffKeys[2] }
+    auraPlates[#auraPlates + 1] = rows
+    ApplyAuraOptions(rows)
     local cc = B.CreateAuras(self, { initialAnchor = "LEFT", growthX = "RIGHT", growthY = "UP", layoutLimit = 2 * (CC_AURA + 2) })
     cc:SetPoint("LEFT", health, "RIGHT", GAP + 2 * px, 0)
     cc:SetSize(2 * (CC_AURA + 2), CC_AURA)
@@ -635,7 +667,7 @@ local function Cached(cache, key, scan, unit)
     if value == NONE then return nil end
     return value
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:638", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:670", function()
     wipe(progressCache); wipe(titleCache); wipe(ownerCache)
     cacheCount = 0
 end)
@@ -835,7 +867,7 @@ local function NotSimplified(unit)
     end
 end
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateIsSimplified then
-    ns.Hook("Hook NamePlates.lua:838", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:870", NamePlateUnitFrameMixin, "UpdateIsSimplified", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         if nameplate and nameplate.unitFrame and nameplate.unitFrame.isNamePlate then NotSimplified(blizzFrame.unit) end
     end)
@@ -844,7 +876,7 @@ end
 -- Blizzard's (hidden) plate frame resets the hit area to its own bar on every update - set ours
 -- again right after (same tick, allowed in combat too)
 if NamePlateUnitFrameMixin and NamePlateUnitFrameMixin.UpdateHitTestArea then
-    ns.Hook("Hook NamePlates.lua:847", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
+    ns.Hook("Hook NamePlates.lua:879", NamePlateUnitFrameMixin, "UpdateHitTestArea", function(blizzFrame)
         local nameplate = blizzFrame.GetNamePlateFrame and blizzFrame:GetNamePlateFrame()
         local frame = nameplate and nameplate.unitFrame
         if frame and frame.isNamePlate and frame:IsShown() then SetHitBox(frame) end
@@ -1050,7 +1082,7 @@ oUF:Factory(function(self)
     -- Blizzard resets the plate size to its own on every options/window change (also on login),
     -- after which plates stack too tightly. Re-apply our size right away.
     if NamePlateDriverFrame and NamePlateDriverFrame.UpdateNamePlateSize then
-        ns.Hook("Hook NamePlates.lua:1053", NamePlateDriverFrame, "UpdateNamePlateSize", function()
+        ns.Hook("Hook NamePlates.lua:1085", NamePlateDriverFrame, "UpdateNamePlateSize", function()
             ns.AfterCombat(function() C_NamePlate.SetNamePlateSize(PLATE_W, PLATE_H) end)
         end)
     end
@@ -1071,7 +1103,7 @@ oUF:Factory(function(self)
         alpha(frame)
         UpdateWidgets(frame, unit)
         -- Questie adds its icon on the same event (only with Questie: no timer per plate otherwise)
-        if questie then ns.After("Timer NamePlates.lua:1074", 0, function() PlaceQuestieIcon(frame) end) end
+        if questie then ns.After("Timer NamePlates.lua:1106", 0, function() PlaceQuestieIcon(frame) end) end
     end)
     driver:SetTargetCallback(function() end)
     driver:SetRemovedCallback(function(frame) HideWidgets(frame) end)
@@ -1084,7 +1116,7 @@ oUF:Factory(function(self)
         end)
     end
     ResetInsets()
-    ns.After("Timer NamePlates.lua:1087", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
+    ns.After("Timer NamePlates.lua:1119", 0, ResetInsets) -- after oUF's own PLAYER_LOGIN
     -- Stack enemy plates instead of overlapping (Blizzard option, set once; your later choice wins)
     if not ns.db.nameplatesStackSet and C_CVar.GetCVar("nameplateStackingTypes") then
         ns.AfterCombat(function()
@@ -1144,7 +1176,7 @@ function ns.SetMuiNames(useMui)
         ns.LookCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", useMui and "1" or nil)
     end)
 end
-ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1147", function()
+ns:On("PLAYER_ENTERING_WORLD", "NamePlates.lua:1179", function()
     if ns.db and ns.db.npMuiNames ~= false and ns.ModuleOn("nameplates") then ns.SetMuiNames(true) end
 end)
 
@@ -1159,7 +1191,7 @@ function ns.RefreshNamePlates()
     end
 end
 
-ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1162", function()
+ns:On("PLAYER_TARGET_CHANGED", "NamePlates.lua:1194", function()
     for frame in pairs(plates) do UpdateAlpha(frame) end
 end)
 -- Quest progress changed: update all plates once, batched (events arrive in bursts)
@@ -1167,23 +1199,23 @@ local questPending = false
 local function QueueQuestUpdate()
     if questPending then return end
     questPending = true
-    ns.After("Timer NamePlates.lua:1170", 0.2, function()
+    ns.After("Timer NamePlates.lua:1202", 0.2, function()
         questPending = false
         wipe(progressCache) -- progress changed: scan again
         for frame in pairs(plates) do if UnitOf(frame) then UpdateNamePrefix(frame) end end
     end)
 end
-ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1176", QueueQuestUpdate)
-ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1177", QueueQuestUpdate)
+ns:On("QUEST_LOG_UPDATE", "NamePlates.lua:1208", QueueQuestUpdate)
+ns:On("UNIT_CLASSIFICATION_CHANGED", "NamePlates.lua:1209", QueueQuestUpdate)
 -- level up of a mob (rare, but e.g. scaling): refresh its level text
-ns:On("UNIT_LEVEL", "NamePlates.lua:1179", function(_, unit)
+ns:On("UNIT_LEVEL", "NamePlates.lua:1211", function(_, unit)
     if type(unit) ~= "string" or not unit:find("^nameplate") then return end
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if plate and plate.unitFrame and plates[plate.unitFrame] then UpdateNamePrefix(plate.unitFrame) end
 end)
-ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1184", QueueQuestUpdate)
-ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1185", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
-ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1186", function()
+ns:On("QUEST_LOG_CRITERIA_UPDATE", "NamePlates.lua:1216", QueueQuestUpdate)
+ns:On("UNIT_QUEST_LOG_CHANGED", "NamePlates.lua:1217", function(_, unit) if unit == "player" then QueueQuestUpdate() end end)
+ns:On("SCENARIO_CRITERIA_UPDATE", "NamePlates.lua:1218", function()
     for frame in pairs(plates) do if UnitOf(frame) then UpdateForces(frame) end end
 end)
 local function RecolorAll()
@@ -1191,13 +1223,13 @@ local function RecolorAll()
         if UnitOf(frame) and not frame.isFriendly then UpdateHealthColor(frame) end
     end
 end
-ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1194", RecolorAll)
-ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1195", RecolorAll)
+ns:On("PLAYER_REGEN_DISABLED", "NamePlates.lua:1226", RecolorAll)
+ns:On("PLAYER_REGEN_ENABLED", "NamePlates.lua:1227", RecolorAll)
 -- Threat changes come per mob: recolor only that plate. Other tokens (target, boss1 ...) or
 -- events without unit: one batched pass over all plates (threat events are unreliable in
 -- Forever, so nothing is dropped).
 local recolorPending = false
-ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1200", function(_, unit)
+ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1232", function(_, unit)
     if unit and not issecretvalue(unit) then
         -- tokens like "target" or "boss1" never equal a plate's "nameplateN": ask the client for the plate
         -- some tokens are refused by the call (target-of-target and alike): then the batched pass below
@@ -1211,7 +1243,7 @@ ns:On("UNIT_THREAT_LIST_UPDATE", "NamePlates.lua:1200", function(_, unit)
     end
     if recolorPending then return end
     recolorPending = true
-    ns.After("Timer NamePlates.lua:1214", 0.2, function()
+    ns.After("Timer NamePlates.lua:1246", 0.2, function()
         recolorPending = false
         RecolorAll()
     end)
@@ -1239,7 +1271,7 @@ local function UpdateHover()
         hoverTicker = nil
     end
 end
-ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1242", function()
+ns:On("UPDATE_MOUSEOVER_UNIT", "NamePlates.lua:1274", function()
     UpdateHover()
-    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1244", 0.1, UpdateHover) end
+    if not hoverTicker then hoverTicker = ns.NewTicker("Timer NamePlates.lua:1276", 0.1, UpdateHover) end
 end)
