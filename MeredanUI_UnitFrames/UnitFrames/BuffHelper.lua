@@ -196,7 +196,7 @@ local function Update()
     if first.unit:find("^nameplate") then
         -- casting at a nameplate token does nothing in Forever (no cast, no error): target the
         -- player by name, cast, then go back to the previous target (like BuffYou)
-        button:SetAttribute("type", "macro")
+        button:SetAttribute("type", "macro"); button:SetAttribute("unit", nil) -- a group member who left would block the click
         button:SetAttribute("macrotext", ("/target %s\n/cast %s\n/targetlasttarget"):format(name, spell))
     else
         button:SetAttribute("type", "spell")
