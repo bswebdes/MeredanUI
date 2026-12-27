@@ -690,7 +690,7 @@ local function Style(self, unit)
         Group(debuffRow, "debuffCount", debuffs, "frames", "HARMFUL|PLAYER", { maxFrameCount = S.debuffCount, dispelBand = "harmful" })
         TrackOthers(unit, debuffs, Group(debuffRow, "debuffCount", debuffs, "frames", "HARMFUL|!PLAYER", { maxFrameCount = S.debuffCount, desaturate = true }))
         -- Enemies: all buffs, the ones you can remove first with the dispel band (e.g. Enrage), one row.
-        -- Friendly targets: their own rows in the same place (setting, off by default).
+        -- Friendly targets: their own rows in the same place (setting, short ones by default).
         buffs:SetClipsChildren(true)
         local friendBuffs = CreateAuraRow(self, S, true, S.friendBuff, S.width, S.friendInset, S.aurasAbove)
         local friendRow = { container = friendBuffs, R = S, above = true, size = "friendBuff", inset = "friendInset", offset = "aurasAbove", groups = {} }

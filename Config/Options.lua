@@ -668,7 +668,7 @@ local PAGES = {
                             { value = "short", label = L["Under 5 min"] },
                             { value = "all", label = L["All"] },
                         }
-                    end, function() return ns.db.friendBuffsTarget or "off" end, Setter("friendBuffsTarget", ns.ApplyFriendBuffs),
+                    end, function() return ns.db.friendBuffsTarget or "short" end, Setter("friendBuffsTarget", ns.ApplyFriendBuffs),
                         WithDefault("friendBuffsTarget", Help(L["Under 5 min: HoTs, shields and procs, without the long class buffs."])))
                     p:AddDropdown(L["Count"], function()
                         local list = {}
