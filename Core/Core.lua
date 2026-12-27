@@ -516,7 +516,7 @@ local DEFAULTS = {
     roleIconTank = true, roleIconHealer = true, roleIconDamager = false, -- role icons on group frames
     -- displayFont: "cinzel" or "mui" for titles/headings; nil = account default (ns.DisplayFontChoice)
     minimapExtras = "always", -- texts (zone, clock, coordinates) and icons: "always" or "mouseover"
-    friendBuffsTarget = "off", -- buffs on friendly targets: "off", "short" (up to 5 min), "all"
+    friendBuffsTarget = "short", -- buffs on friendly targets: "off", "short" (up to 5 min), "all"
     friendBuffRowsTarget = 1, -- 8 per row, 1-4 rows
     frameSize = "medium", -- player + target (pet, target of target, focus scale along): "small", "medium", "large"
     bossSize = "medium",  -- boss frames: "small", "medium", "large"
