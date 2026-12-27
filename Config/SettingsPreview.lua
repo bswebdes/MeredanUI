@@ -1030,8 +1030,8 @@ BUILDERS.nameplates = {
         local plateLabels = { L["mUI nameplates"] }
         Part(p.health, L["Health bar"], { L["Enemies"], L["mUI nameplates"] })
         Part(p.castFrame, L["Cast bar"], plateLabels)
-        Part(p.debuffs, L["Debuffs"], plateLabels)
-        Part(p.buffs, L["Buffs"], plateLabels)
+        Part(p.debuffs, L["Debuffs"], { L["Only your debuffs"], L["mUI nameplates"] })
+        Part(p.buffs, L["Buffs"], { L["All buffs"], L["mUI nameplates"] })
         Part(p.cc, L["Crowd control"], plateLabels)
         Part(p.name, L["Name"], plateLabels)
         Part(p.level, L["Level"], plateLabels)
