@@ -1,5 +1,21 @@
 # MeredanUI Changelog
 
+## v0.9.24
+- Guild window: the member list next to the chat shows class icon, rank and note, and how long someone has been offline. Hover a member to see their other characters (matched by the same member note). The Overview tab lists who has been away the longest
+- Emote bar: voice emotes. The megaphone on the bar switches to a second set with its own 12 spots: "Help me!", "Incoming!", "Charge!" and more
+- Professions: when a trainer tells you who teaches the next rank, click the name to open the map with a pin
+- RestedXP: pause button in the quest tracker. It hides the arrow, map icons, lines and items of the guide until you continue
+- Info bar: Shift+drag a field on the bar to change the order. The bars at the bottom centre move down when the info bar is at the top or hidden
+- Bags: "Show all categories" while arranging also shows the empty ones, "Only this character" gives a character its own order
+- Bags: protected items can no longer be sold or deleted, a right-click at a merchant does nothing
+- Pet XP bar: stays at max level while your pet still gains XP, has its own visibility setting and takes the place of your XP bar when that is hidden
+- Restock: only buys ammo for your level and tells you when a merchant has none. If you are out of fitting ammo it still buys a small reserve
+- Crafting queue: icons and numbers instead of long texts, the amount to buy is always readable
+- Group tools: a slim grip at the screen edge instead of the arrow
+- Fixed: arranged bag categories moved back to their default place while they were empty
+- Fixed: the group tools arrow covered the quest tracker on the left side
+- Fixed: the icon for recent allies in chat sat above the text line
+
 ## v0.9.23
 - RestedXP: the waypoint arrow can now sit in the upper middle of your screen, with the current objective and the distance below it. Settings > Quests > RestedXP > Arrow. The small arrow in the quest tracker stays the default
 - Fixed: item tooltips and the professions window also counted items of characters of the other faction or on another server. A character that is missing now shows up again after logging in with it once

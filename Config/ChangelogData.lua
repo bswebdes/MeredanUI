@@ -2,6 +2,22 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.24", items = {
+        "Guild window: the member list next to the chat shows class icon, rank and note, and how long someone has been offline. Hover a member to see their other characters (matched by the same member note). The Overview tab lists who has been away the longest",
+        "Emote bar: voice emotes. The megaphone on the bar switches to a second set with its own 12 spots: \"Help me!\", \"Incoming!\", \"Charge!\" and more",
+        "Professions: when a trainer tells you who teaches the next rank, click the name to open the map with a pin",
+        "RestedXP: pause button in the quest tracker. It hides the arrow, map icons, lines and items of the guide until you continue",
+        "Info bar: Shift+drag a field on the bar to change the order. The bars at the bottom centre move down when the info bar is at the top or hidden",
+        "Bags: \"Show all categories\" while arranging also shows the empty ones, \"Only this character\" gives a character its own order",
+        "Bags: protected items can no longer be sold or deleted, a right-click at a merchant does nothing",
+        "Pet XP bar: stays at max level while your pet still gains XP, has its own visibility setting and takes the place of your XP bar when that is hidden",
+        "Restock: only buys ammo for your level and tells you when a merchant has none. If you are out of fitting ammo it still buys a small reserve",
+        "Crafting queue: icons and numbers instead of long texts, the amount to buy is always readable",
+        "Group tools: a slim grip at the screen edge instead of the arrow",
+        "Fixed: arranged bag categories moved back to their default place while they were empty",
+        "Fixed: the group tools arrow covered the quest tracker on the left side",
+        "Fixed: the icon for recent allies in chat sat above the text line",
+    } },
     { version = "v0.9.23", items = {
         "RestedXP: the waypoint arrow can now sit in the upper middle of your screen, with the current objective and the distance below it. Settings > Quests > RestedXP > Arrow. The small arrow in the quest tracker stays the default",
         "Fixed: item tooltips and the professions window also counted items of characters of the other faction or on another server. A character that is missing now shows up again after logging in with it once",
@@ -24,11 +40,5 @@ ns.CHANGELOG = {
     } },
     { version = "v0.9.19", hotfix = true, items = {
         "Fixed: switching specs put the new spec's spells into free action bar slots, even ones you had cleared",
-    } },
-    { version = "v0.9.18", hotfix = true, items = {
-        "Fixed: with the info bar at the top it covered the XP bar. Everything at the top of the screen (XP bar, minimap, buffs, damage meter, quest tracker, toasts) now stays below it",
-        "Fixed: a blocked action in combat when the damage meter showed up while the quest tracker sat on the left",
-        "Fixed: \"Copy report\" in the developer tools showed an empty window",
-        "Fixed: \"Show as bar\" in the reputation list could block the action bar layout in combat",
     } },
 }
