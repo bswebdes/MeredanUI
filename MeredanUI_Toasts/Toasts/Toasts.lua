@@ -933,15 +933,26 @@ local function AnchorHidden(region)
     return not region:IsVisible() or (region.GetEffectiveAlpha and region:GetEffectiveAlpha() < 0.05)
 end
 
+-- Blizzard forgets that its "unspent talent points" tip was closed and shows it again on every talent
+-- event: one toast per session, and none after the level-up display has announced the point
+local talentTipDone
+
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:937", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:941", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:941", 0, function()
+        ns.After("Timer Toasts.lua:945", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)
+        if text == TALENT_MICRO_BUTTON_UNSPENT_TALENTS then
+            if talentTipDone then return end
+            talentTipDone = true
+        end
         Add({ title = L["Tip"], text = (text:gsub("\n+", " ")), icon = ns.IconPath("Assistant"), color = { 0.56, 0.8, 0.71 } })
+    end)
+    ns:On("PLAYER_LEVEL_UP", "Toasts.lua:955", function(_, _, _, _, talents)
+        if Readable(talents) and talents > 0 and ns.LevelUpDisplayOn and ns.LevelUpDisplayOn() then talentTipDone = true end
     end)
 end
