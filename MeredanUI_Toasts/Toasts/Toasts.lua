@@ -938,11 +938,11 @@ end
 local talentTipDone
 
 if HelpTip and HelpTip.Show then
-    ns.Hook("Hook Toasts.lua:937", HelpTip, "Show", function(_, parent, info, relativeRegion)
+    ns.Hook("Hook Toasts.lua:941", HelpTip, "Show", function(_, parent, info, relativeRegion)
         if not (Enabled() and info and info.text) then return end
         if not AnchorHidden(relativeRegion or parent) then return end
         local text = info.text
-        ns.After("Timer Toasts.lua:941", 0, function()
+        ns.After("Timer Toasts.lua:945", 0, function()
             if HelpTip.Acknowledge then pcall(HelpTip.Acknowledge, HelpTip, parent, text) end
             if HelpTip.Hide then pcall(HelpTip.Hide, HelpTip, parent, text) end
         end)
