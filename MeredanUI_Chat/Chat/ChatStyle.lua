@@ -94,6 +94,19 @@ local function ShowCopyWindow(title, text)
         box:SetTextColor(unpack(UI.TEXT))
         box:SetPoint("TOPLEFT")
         ns.SetScript(box, "OnEscapePressed", "OnEscapePressed ChatStyle.lua:96", function() copyWindow:Hide() end)
+        -- On the first open the text can still grow after it was measured. Fit one frame later:
+        -- resizing the area during the layout leaves the box blank (#228)
+        local waiting
+        ns.SetScript(box, "OnSizeChanged", "OnSizeChanged ChatStyle.lua:100", function()
+            if waiting then return end
+            waiting = true
+            ns.After("Timer ChatStyle.lua:103", 0, function()
+                waiting = false
+                local atEnd = scroll:GetVerticalScroll() >= scroll.child:GetHeight() - scroll:GetHeight() - 1
+                scroll:SetContentHeight(box:GetHeight())
+                if atEnd then scroll:ScrollTo(box:GetHeight()) end
+            end)
+        end)
         copyWindow.box, copyWindow.scroll = box, scroll
     end
     local window, box = copyWindow, copyWindow.box
