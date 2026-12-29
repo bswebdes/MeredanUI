@@ -1,6 +1,7 @@
 -- Stats for the character window (player and pet): same groups and entries as Blizzard's
 -- PAPERDOLL_STATCATEGORIES, but computed ourselves. Many values can be secret
--- (SecretWhenUnitStatsRestricted) - then we show "-" instead of computing.
+-- (SecretWhenUnitStatsRestricted): what needs no maths is still shown live (the game formats secret
+-- values), every other row keeps its last readable value (WithLast).
 --
 -- ns.Char.StatRows(unit) -> { { header = "General", group = "general" }, { label, value, color, tip = function() ... } ... }
 -- ns.Char.Resistances(unit) -> { { name, value, color, icon } x 5 }
@@ -80,7 +81,7 @@ end
 
 local function General(rows, unit)
     local health = UnitHealthMax(unit)
-    rows[#rows + 1] = { label = HEALTH, value = Secret(health) and "–" or Num(health) }
+    rows[#rows + 1] = { label = HEALTH, value = Num(health) }
     -- Item level: average of equipped gear
     if unit == "player" then
         local best, equipped = GetAverageItemLevel()
@@ -153,7 +154,7 @@ local function Primary(rows, unit)
         local _, effective, pos, neg = UnitStat(unit, i)
         local name = _G["SPELL_STAT" .. i .. "_NAME"] or ("Stat " .. i)
         if Secret(effective, pos, neg) then
-            rows[#rows + 1] = { label = name, value = "–" }
+            rows[#rows + 1] = { label = name, value = Num(effective) }
         else
             local base = effective - pos - neg
             local lines = {}
@@ -182,6 +183,9 @@ local function DamageText(low, high)
     return ("%d–%d"):format(math.max(math.floor(low), 1), math.ceil(high))
 end
 
+-- the same for secret values: no maths, the format does the rounding
+local function LiveDamage(low, high) return ("%.0f–%.0f"):format(low, high) end
+
 -- Weapon skill line under the damage tooltip, like Blizzard's pane (CharacterDamageFrame_OnEnter)
 local SKILL_BY_SUBCLASS -- Enum.ItemWeaponSubclass -> skill line ID
 local function WeaponSkillLine(slot)
@@ -208,6 +212,7 @@ local function WeaponSkillLine(slot)
     end
     local info = skillID and Call(C_SkillInfo.GetSkillLineInfoByID, skillID)
     if not (info and info.name and info.rank and info.maxRank) then return nil end
+    if issecretvalue(info.modifier) then return nil end
     local rank = (info.modifier and info.modifier ~= 0) and ("%d (%+d)/%d"):format(info.rank, info.modifier, info.maxRank)
         or ("%d/%d"):format(info.rank, info.maxRank)
     local label = Explain("WEAPON_SKILL_PAPERDOLLFRAME_FORMAT", info.name) or info.name
@@ -231,9 +236,14 @@ end
 
 local function Weapons(rows, unit)
     local minMain, maxMain, minOff, maxOff, pos, neg = UnitDamage(unit)
-    if not Secret(minMain, maxMain) and minMain then
+    local label = unit == "pet" and DAMAGE or Char.G("INVTYPE_WEAPONMAINHAND", "Main hand")
+    if Secret(minMain, maxMain) then
+        rows[#rows + 1] = { label = label, value = LiveDamage(minMain, maxMain) }
+        if unit == "player" and IsDualWielding() then
+            rows[#rows + 1] = { label = Char.G("INVTYPE_WEAPONOFFHAND", "Off hand"), value = LiveDamage(minOff, maxOff) }
+        end
+    elseif minMain then
         local speed, offSpeed = UnitAttackSpeed(unit)
-        local label = unit == "pet" and DAMAGE or Char.G("INVTYPE_WEAPONMAINHAND", "Main hand")
         local tip
         if not Secret(speed) and speed and speed > 0 then
             tip = Tip(label, ("%s %.2f"):format(Char.G("WEAPON_SPEED", "Speed"), speed),
@@ -249,7 +259,9 @@ local function Weapons(rows, unit)
     end
     if unit == "player" and IsRangedWeapon and IsRangedWeapon() then
         local speed, low, high = UnitRangedDamage(unit)
-        if not Secret(speed, low, high) and high and high > 0 then
+        if Secret(speed, low, high) then
+            rows[#rows + 1] = { label = Char.G("INVTYPE_RANGED", "Ranged"), value = LiveDamage(low, high) }
+        elseif high and high > 0 then
             rows[#rows + 1] = { label = Char.G("INVTYPE_RANGED", "Ranged"), value = DamageText(low, high),
                 tip = speed > 0 and Tip(Char.G("INVTYPE_RANGED", "Ranged"), ("%s %.2f"):format(Char.G("WEAPON_SPEED", "Speed"), speed),
                     ("%s %.1f"):format(L["DPS"], (low + high) / 2 / speed), WeaponSkillLine(INVSLOT_RANGED)) or nil }
@@ -404,8 +416,10 @@ local function Defense(rows, unit)
         if dodge and dodge > 0 then rows[#rows + 1] = { label = Char.G("STAT_DODGE", "Dodge"), value = Pct(dodge) } end
     end
     local base, effective = UnitArmor(unit)
-    if not Secret(base, effective) and effective then
-        local label = Char.G("STAT_ARMOR", "Armor")
+    local label = Char.G("STAT_ARMOR", "Armor")
+    if Secret(base, effective) then
+        rows[#rows + 1] = { label = label, value = Num(effective) }
+    elseif effective then
         local effectiveness = C_PaperDollInfo.GetArmorEffectiveness and Call(C_PaperDollInfo.GetArmorEffectiveness, effective, UnitEffectiveLevel(unit))
         local reduction, line = effectiveness and effectiveness * 100, nil
         if reduction then
@@ -435,30 +449,58 @@ Char.STAT_GROUPS = {
 -- pure casters: their modifiers are mostly spell stats
 local CASTERS = { MAGE = true, PRIEST = true, WARLOCK = true }
 
+-- Rows that need maths (attack power, hit, crit, defense, dodge ...) can't be read while the game locks
+-- the stats. They keep the last readable value, so the window neither empties nor jumps in a fight.
+-- Forgotten when the gear or the pet changes: then the old numbers would be wrong.
+local last = { player = {}, pet = {} } -- unit -> group key -> rows
+ns:On("PLAYER_EQUIPMENT_CHANGED", "Stats.lua: gear", function() wipe(last.player) end)
+ns:On("UNIT_PET", "Stats.lua: pet", function(_, owner) if owner == "player" then wipe(last.pet) end end)
+
+local function WithLast(rows, unit, key, Fill)
+    local new = {}
+    Fill(new, unit)
+    if not Secret(select(2, UnitStat(unit, 1))) then
+        last[unit][key] = new
+    elseif last[unit][key] then
+        local live = {}
+        for _, row in ipairs(new) do live[row.label] = row end
+        local merged = {}
+        for _, row in ipairs(last[unit][key]) do
+            merged[#merged + 1] = live[row.label] or row
+            live[row.label] = nil
+        end
+        for _, row in ipairs(new) do
+            if live[row.label] then merged[#merged + 1] = row end
+        end
+        new = merged
+    end
+    for _, row in ipairs(new) do rows[#rows + 1] = row end
+end
+
 function Char.StatRows(unit)
     local rows = {}
     local function Header(text, group) rows[#rows + 1] = { header = text, group = group } end
     if unit == "pet" then
         Header(Char.G("STAT_CATEGORY_GENERAL", "General"), "general")
-        General(rows, unit)
+        WithLast(rows, unit, "general", General)
         Header(Char.G("STAT_CATEGORY_COMBAT", "Combat"), "weapons")
-        Defense(rows, unit) -- armor (and dodge) first, like Blizzard
-        Weapons(rows, unit)
-        Modifiers(rows, unit)
+        WithLast(rows, unit, "defense", Defense) -- armor (and dodge) first, like Blizzard
+        WithLast(rows, unit, "weapons", Weapons)
+        WithLast(rows, unit, "modifiers", Modifiers)
         return rows
     end
     Header(Char.G("STAT_CATEGORY_GENERAL", "General"), "general")
-    General(rows, unit)
+    WithLast(rows, unit, "general", General)
     Header(Char.G("STAT_CATEGORY_PRIMARY_ATTRIBUTES", "Attributes"), "attributes")
-    Primary(rows, unit)
+    WithLast(rows, unit, "primary", Primary)
     Header(Char.G("STAT_CATEGORY_WEAPONS", "Weapons"), "weapons")
-    Weapons(rows, unit)
+    WithLast(rows, unit, "weapons", Weapons)
     local before = #rows
     Header(Char.G("STAT_CATEGORY_MODIFIERS", "Modifiers"), CASTERS[select(2, UnitClass(unit))] and "spell" or "modifiers")
-    Modifiers(rows, unit)
+    WithLast(rows, unit, "modifiers", Modifiers)
     if #rows == before + 1 then rows[#rows] = nil end -- drop empty group
     Header(Char.G("STAT_CATEGORY_DEFENSE", "Defense"), "defense")
-    Defense(rows, unit)
+    WithLast(rows, unit, "defense", Defense)
     return rows
 end
 
