@@ -2,6 +2,10 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.26", hotfix = true, items = {
+        "Fixed: Questie's icons were missing on mUI's map with Questie 12.21 and newer",
+        "Fixed: the spell cards of the spellbook and the professions overview showed through other windows in front of them",
+    } },
     { version = "v0.9.25", items = {
         "Questie: new setting to show its icons on the continent map. Off by default, because many icons can slow down the map. Settings > Quests > Questie",
         "Bags: new setting \"Favorites in their own row\". Turn it off and other categories can sit next to your favorites",
@@ -43,12 +47,5 @@ ns.CHANGELOG = {
     { version = "v0.9.21", hotfix = true, items = {
         "Fixed: the weapon skill reminder said on every login that you haven't learned fist weapons, although you had",
         "Fixed: \"Copy report\" in the developer tools still showed an empty window while the chat module was off",
-    } },
-    { version = "v0.9.20", hotfix = true, items = {
-        "Fixed: saving, renaming and deleting your own talent builds in the talent advisor threw an error",
-        "Character window: right-click an equipped item with a use effect (like an on-use trinket) to use it, out of combat",
-        "Character window: equipped items show their cooldown",
-        "Settings: Screen margin steps are now Small / Standard / Large, like Size",
-        "Fixed: an error for every minimap marker of Pretty Wide Quest Log with Questie",
     } },
 }

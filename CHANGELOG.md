@@ -1,5 +1,9 @@
 # MeredanUI Changelog
 
+## v0.9.26 (Hotfix)
+- Fixed: Questie's icons were missing on mUI's map with Questie 12.21 and newer
+- Fixed: the spell cards of the spellbook and the professions overview showed through other windows in front of them
+
 ## v0.9.25
 - Questie: new setting to show its icons on the continent map. Off by default, because many icons can slow down the map. Settings > Quests > Questie
 - Bags: new setting "Favorites in their own row". Turn it off and other categories can sit next to your favorites
