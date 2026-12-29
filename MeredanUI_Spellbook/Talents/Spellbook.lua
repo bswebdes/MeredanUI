@@ -296,8 +296,8 @@ local function Card(i)
             or C_SpellBook.GetSpellBookItemLink(self.entry.slot, self.entry.bank)
         if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
     end)
-    -- a click on a card brings the window to the front, like a click anywhere else on it
-    ns.HookScript(card, "PostClick", "PostClick Spellbook.lua:300", function()
+    -- pressing a card (click or drag) raises the card layer: bring its window along
+    ns.HookScript(card, "OnMouseDown", "OnMouseDown Spellbook.lua:300", function()
         if not InCombatLockdown() then window:Raise() end
     end)
     ns.SetScript(card, "OnDragStart", "OnDragStart Spellbook.lua:303", function(self)

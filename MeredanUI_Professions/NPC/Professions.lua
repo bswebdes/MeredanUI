@@ -1524,8 +1524,8 @@ local function SpellButton(parent, i)
     ns.SetScript(button, "OnDragStart", "OnDragStart Professions.lua:1524", function(self)
         if self.spellID and not InCombatLockdown() then C_Spell.PickupSpell(self.spellID) end
     end)
-    -- a click on a card brings the window to the front, like a click anywhere else on it
-    ns.HookScript(button, "PostClick", "PostClick Professions.lua:1528", function()
+    -- pressing a card (click or drag) raises the card layer: bring its window along
+    ns.HookScript(button, "OnMouseDown", "OnMouseDown Professions.lua:1528", function()
         if not InCombatLockdown() then window:Raise() end
     end)
     button:SetHeight(SPELL_CARD_H)
