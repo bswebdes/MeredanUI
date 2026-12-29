@@ -14,7 +14,7 @@
 local _, ns = ...
 local L = ns.L
 
-local API = { VERSION = 4 } -- 2: SetTalentTooltipHandler; 3: style helpers, Hook/HookScript/After, SetTemporaryCVar, item button decorations, merchant filters, unit frames, action buttons, nameplate info, ToastShown, chat anchor; 4: the rest of the window parts in API.UI, field/hover colours
+local API = { VERSION = 5 } -- 2: SetTalentTooltipHandler; 3: style helpers, Hook/HookScript/After, SetTemporaryCVar, item button decorations, merchant filters, unit frames, action buttons, nameplate info, ToastShown, chat anchor; 4: the rest of the window parts in API.UI, field/hover colours; 5: merchant card line
 _G.MeredanUI_API = API
 
 local plugins, order = {}, {}
@@ -473,7 +473,8 @@ ns.merchantPlugins = {}
 -- (API 3) Filter, sort and an own bar on the shop page of mUI's merchant window. def = { key, filter =
 -- function(item) -> false hides it, sort = function(a, b) -> true when a comes first (the first plugin with
 -- a sort wins), bar = function(parent) builds a bar once and returns its height, showBar = function() ->
--- the bar shows under the search box while true }. item = { index (merchant index for
+-- the bar shows under the search box while true, (API 5) line = function(item) -> text added to the grey
+-- line under the item's name, nil adds nothing }. item = { index (merchant index for
 -- GetMerchantItemInfo/BuyMerchantItem), link, name, price, count, quality, usable }.
 function API.AddMerchantFilter(def)
     Check(def, "table", "AddMerchantFilter: table expected")
@@ -482,7 +483,8 @@ function API.AddMerchantFilter(def)
         filter = type(def.filter) == "function" and Safe("merchant filter " .. def.key, def.filter) or nil,
         sort = type(def.sort) == "function" and Safe("merchant sort " .. def.key, def.sort) or nil,
         bar = type(def.bar) == "function" and Safe("merchant bar " .. def.key, def.bar) or nil,
-        showBar = type(def.showBar) == "function" and Safe("merchant bar " .. def.key, def.showBar) or nil }
+        showBar = type(def.showBar) == "function" and Safe("merchant bar " .. def.key, def.showBar) or nil,
+        line = type(def.line) == "function" and Safe("merchant line " .. def.key, def.line) or nil }
     for i, old in ipairs(ns.merchantPlugins) do
         if old.key == entry.key then table.remove(ns.merchantPlugins, i) break end
     end

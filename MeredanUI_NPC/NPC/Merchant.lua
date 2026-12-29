@@ -316,8 +316,9 @@ local function QueueItem(i)
     return item
 end
 
--- Plugins (MeredanUI_API.AddMerchantFilter): their bars under the search box (shop page), their filters
--- and the first sort on the shop entries. Returns the frame the next block hangs from.
+-- Plugins (MeredanUI_API.AddMerchantFilter): their bars under the search box (shop page), their filters,
+-- their text on the grey line of a card and the first sort on the shop entries. Returns the frame the next
+-- block hangs from.
 local function UpdatePluginBar()
     local plugins = ns.merchantPlugins
     if not (pluginBar and plugins and #plugins > 0) then return searchBox end
@@ -354,6 +355,14 @@ local function PluginEntries(entries)
             if plugin.filter and plugin.filter(entry) == false then keep = false break end
         end
         if keep then kept[#kept + 1] = entry end
+    end
+    for _, entry in ipairs(kept) do
+        for _, plugin in ipairs(plugins) do
+            local text = plugin.line and plugin.line(entry)
+            if type(text) == "string" and text ~= "" then
+                entry.sub = (entry.sub and entry.sub ~= "") and (entry.sub .. " · " .. text) or text
+            end
+        end
     end
     for _, plugin in ipairs(plugins) do
         if plugin.sort then
