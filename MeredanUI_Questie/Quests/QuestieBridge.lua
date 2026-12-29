@@ -139,6 +139,57 @@ local function HookMinimapIcons()
     end
 end
 
+-- Scale of Questie's icons in canvas units: zone maps keep them at the size of the map; on continent
+-- and world maps they start at Questie's own size on screen.
+local typedMap, wide -- looked up once per map, there can be thousands of icons
+local function IconScale()
+    local mapID = mapCanvas:GetMapID()
+    if mapID ~= typedMap then
+        local info = mapID and C_Map.GetMapInfo(mapID)
+        typedMap, wide = mapID, info and info.mapType <= Enum.UIMapType.Continent
+    end
+    local scroll = mapCanvas.ScrollContainer
+    return wide and scroll.zoomLevels and 1 / scroll:GetScaleForMinZoom() or 1
+end
+
+-- Questie 12.21+ draws all icons on one shared pin as large as the map and sizes them itself, from the
+-- map it asks for in there. While it does, the pin answers with this stand-in, so the icons get
+-- IconScale() like the single pins of older versions.
+local sizing = {
+    ScrollContainer = {}, -- no zoom levels: Questie adds nothing for the zoom
+    GetCanvas = function() return mapCanvas:GetCanvas() end,
+    GetCanvasScale = function() return 1 / IconScale() end,
+    GetGlobalPinScale = function() return 1 end,
+}
+local function SizingMap() return sizing end
+local function WrapLayer(frame)
+    for _, name in ipairs({ "OnAcquired", "ApplyCurrentScale", "OnCanvasSizeChanged" }) do
+        local original = frame[name]
+        if type(original) == "function" then
+            frame[name] = function(pin, ...)
+                local getMap = pin.GetMap
+                pin.GetMap = SizingMap
+                local ok, err = pcall(original, pin, ...)
+                pin.GetMap = getMap
+                if not ok then geterrorhandler()(err) end
+            end
+        end
+    end
+end
+
+-- Questie 12.21+: no pin per icon any more, so the icons are hooked when Questie registers them
+local mapIconsHooked = false
+local function HookMapIcons(pins)
+    if mapIconsHooked then return end
+    mapIconsHooked = true
+    for icon in pins.EnumerateRegisteredWorldMapIcons() do HookIcon(icon) end
+    for _, name in ipairs({ "AddWorldMapIconMap", "AddWorldMapIconWorld" }) do
+        if type(pins[name]) == "function" then
+            ns.Hook("Hook QuestieBridge.lua:188", pins, name, function(_, _, icon) HookIcon(icon) end)
+        end
+    end
+end
+
 local function MoveProvider()
     if not (ready and mapCanvas) then return end
     local pins = HBDPins()
@@ -151,23 +202,22 @@ local function MoveProvider()
         mapCanvas:SetMapID(G("MapUtil").GetDisplayableMapForPlayer())
         if not mapCanvas:GetMapID() then return end
     end
+    local shared = type(pins.EnumerateRegisteredWorldMapIcons) == "function" -- Questie 12.21+
+    if shared then HookMapIcons(pins) end
     if not mapCanvas.pinPools[PinTemplate()] then
-        local typedMap, wide -- looked up once per map, there can be thousands of icons
         local function create()
             local frame = CreateFrame("Frame", nil, mapCanvas:GetCanvas())
             frame:SetSize(1, 1)
             Mixin(frame, pinMixin)
+            if shared then
+                WrapLayer(frame)
+                return frame
+            end
             -- our pin frame: wrap OnAcquired to hook each Questie icon it carries (once per icon)
             local acquired = frame.OnAcquired
             frame.OnAcquired = function(pin, icon, ...)
-                -- WorldMap.lua skips these pins when the zoom changes. Zone maps keep them at the size of
-                -- the map; on continent and world maps they start at Questie's own size on screen.
-                local mapID = mapCanvas:GetMapID()
-                if mapID ~= typedMap then
-                    local info = C_Map.GetMapInfo(mapID)
-                    typedMap, wide = mapID, info and info.mapType <= Enum.UIMapType.Continent
-                end
-                pin:SetScale(wide and 1 / mapCanvas.ScrollContainer:GetScaleForMinZoom() or 1)
+                -- WorldMap.lua skips these pins when the zoom changes: they get their scale here
+                pin:SetScale(IconScale())
                 acquired(pin, icon, ...)
                 HookIcon(icon)
             end
@@ -186,7 +236,12 @@ local function MoveProvider()
     end
     local ok, err = pcall(function()
         local old = provider:GetMap()
-        if old then old:RemoveDataProvider(provider) end
+        if old then
+            -- Questie 12.21+ keeps using its shared pin until that is released: without this all icons
+            -- stay on Blizzard's hidden map (BUG-023)
+            old:RemoveAllPinsByTemplate(PinTemplate())
+            old:RemoveDataProvider(provider)
+        end
         mapCanvas:AddDataProvider(provider)
         provider.forceUpdate = true
         provider:RefreshAllData()
@@ -197,7 +252,7 @@ end
 -- "Hold Shift" (detailed icon tooltip): Questie redraws it on Shift only over Blizzard's WorldMapFrame;
 -- do the same over mUI's map with Questie's own rebuild function
 local shiftWatch = CreateFrame("Frame")
-ns.SetScript(shiftWatch, "OnEvent", "OnEvent QuestieBridge.lua:200", function(_, _, key)
+ns.SetScript(shiftWatch, "OnEvent", "OnEvent QuestieBridge.lua:255", function(_, _, key)
     if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
     if not (mapCanvas and mapCanvas:IsVisible() and mapCanvas:IsMouseOver()) then return end
     local tip = GameTooltip
@@ -216,7 +271,7 @@ function Bridge.AttachMap(canvas)
     shiftWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
     MoveProvider()
     -- if Questie (or a newer copy of its library) registers with WorldMapFrame again: move back
-    ns.HookScript(canvas, "OnShow", "OnShow QuestieBridge.lua:219", MoveProvider)
+    ns.HookScript(canvas, "OnShow", "OnShow QuestieBridge.lua:274", MoveProvider)
 end
 
 function Bridge.IconsShown()
@@ -312,7 +367,7 @@ end
 
 -- Cached per quest: the tracker asks on every rebuild for each finished quest. "Nearest" finisher
 -- depends on where you are, so a zone change clears it.
-ns:On("ZONE_CHANGED_NEW_AREA", "QuestieBridge.lua:315", function() wipe(turnInCache) end)
+ns:On("ZONE_CHANGED_NEW_AREA", "QuestieBridge.lua:370", function() wipe(turnInCache) end)
 function Bridge.TurnIn(questID)
     local cached = turnInCache[questID]
     if cached == nil then
@@ -377,7 +432,7 @@ function Bridge.ShowOnMap(questID, objectiveIndex)
     ns.OpenWorldMap(target.uiMapID)
     local utils = Module("TrackerUtils")
     -- after the map has placed its pins
-    ns.After("Timer QuestieBridge.lua:380", 0.1, function()
+    ns.After("Timer QuestieBridge.lua:435", 0.1, function()
         if not utils then return end
         if objectiveIndex and type(utils.FlashObjective) == "function" and quest.Objectives[objectiveIndex] then
             pcall(utils.FlashObjective, utils, quest.Objectives[objectiveIndex])
@@ -546,7 +601,7 @@ local function OnQuestieReady()
     wipe(readyCallbacks)
 end
 
-ns:On("PLAYER_LOGIN", "QuestieBridge.lua:549", function()
+ns:On("PLAYER_LOGIN", "QuestieBridge.lua:604", function()
     if not QuestieLoaded() then return end
     local api = G("Questie").API
     if type(api) == "table" and type(api.RegisterOnReady) == "function" then
