@@ -1,5 +1,18 @@
 # MeredanUI Changelog
 
+## v0.9.25
+- Questie: new setting to show its icons on the continent map. Off by default, because many icons can slow down the map. Settings > Quests > Questie
+- Bags: new setting "Favorites in their own row". Turn it off and other categories can sit next to your favorites
+- Bags: the gold corners on favorites are smaller now, and you can turn them off
+- Spellbook: the class trainer tab hides when there is nothing left to learn and comes back with new spells
+- Info bar: the guild and friends lists show the highest levels first
+- Fixed: character window stats showed dashes while the game locks them, for example in combat
+- Fixed: Lua error on the Skills tab of the character window in combat
+- Fixed: Blizzard's stance bar could lose its place and show a warning when mUI's action bars are off
+- Fixed: the buff button could stop reacting to clicks after a group member left
+- Fixed: the newest lines in the chat history were cut off
+- Fixed: the tip about unspent talent points came up more than once
+
 ## v0.9.24
 - Guild window: the member list next to the chat shows class icon, rank and note, and how long someone has been offline. Hover a member to see their other characters (matched by the same member note). The Overview tab lists who has been away the longest
 - Emote bar: voice emotes. The megaphone on the bar switches to a second set with its own 12 spots: "Help me!", "Incoming!", "Charge!" and more
