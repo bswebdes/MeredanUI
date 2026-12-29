@@ -1110,11 +1110,12 @@ Char.AddTab({
         "PET_STATS_UPDATE", "UNIT_PET", "UNIT_PET_EXPERIENCE", "UNIT_HAPPINESS", "EQUIPMENT_SETS_CHANGED",
         "EQUIPMENT_SWAP_FINISHED", "KNOWN_TITLES_UPDATE", "UNIT_MODEL_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE",
         "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", -- class quests sub-view
+        "PLAYER_REGEN_ENABLED", -- stats are readable again after a fight
     },
 })
 
 -- Entering combat: hide secure overlays while still allowed (fires before lockdown)
-ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1117", function()
+ns:On("PLAYER_REGEN_DISABLED", "Doll.lua:1118", function()
     HideTargets()
     HideUsers()
 end)
@@ -1125,6 +1126,6 @@ ns:On("BAG_UPDATE_COOLDOWN", "Doll.lua:cooldown", function()
 end)
 
 -- Reload the model when appearance changes (shapeshift, gear)
-ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1128", function(_, unit)
+ns:On("UNIT_MODEL_CHANGED", "Doll.lua:1129", function(_, unit)
     if view and view:IsVisible() and (unit == "player" or unit == "pet") and view.model.unit == unit then ShowUnit(unit) end
 end)

@@ -23,6 +23,11 @@ local function Shown(info)
 end
 
 local function RankText(info)
+    if issecretvalue(info.modifier) then
+        -- stats are locked by the game: its own formatter leaves the bonus out when it is 0
+        local bonus = C_StringUtil.WrapString(C_StringUtil.TruncateWhenZero(info.modifier), " |cff6ed278(+", ")|r")
+        return ("%d%s/%d"):format(info.rank, bonus, info.maxRank)
+    end
     if info.modifier and info.modifier ~= 0 then
         return ("%d |cff6ed278(%+d)|r/%d"):format(info.rank, info.modifier, info.maxRank)
     end
@@ -53,7 +58,7 @@ local function Refresh(view)
     for index = 1, C_SkillInfo.GetNumSkillLines() do
         local info = C_SkillInfo.GetSkillLineInfo(index)
         if info and info.parentSkillLineID == 0 and Shown(info) then
-            if info.skillID == DEFENSE_SKILL_ID then info.modifier = select(2, UnitDefenseSkill("player")) or 0 end
+            if info.skillID == DEFENSE_SKILL_ID then info.modifier = select(2, UnitDefenseSkill("player")) end
             if info.isHeader then
                 entries[#entries + 1] = {
                     header = true, text = info.name, collapsed = info.isCollapsed,
@@ -95,7 +100,7 @@ local function Refresh(view)
         text = selected.description,
     }
     local ranged = WEAPONS[selected.skillID]
-    if ranged ~= nil then
+    if ranged ~= nil and not issecretvalue(selected.modifier) then
         local skill = selected.rank + (selected.modifier or 0)
         local boss = RAID_BOSS_LEVEL - UnitLevel("player")
         data.sub = L["Weapon skill"]
