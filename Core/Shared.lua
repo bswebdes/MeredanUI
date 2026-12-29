@@ -21,6 +21,15 @@ function ns.ExtraBarWidth()
     return 12 * ns.Snap(ns.EXTRA_BAR_BUTTON) + 11 * ns.MAIN_BAR.gapPixels * ns.PixelSize()
 end
 
+-- Holders of the pet, stance and totem bar (filled by the action bar module). Older versions let Edit
+-- Mode save these names as anchors for Blizzard's bars. Without the frame Blizzard's bar loses its place
+-- (invisible, "Couldn't find region"), so they exist without the module too, with a usable default spot.
+for i, name in ipairs({ "MeredanUIStanceBar", "MeredanUIPetBar", "MeredanUITotemBar" }) do
+    local holder = CreateFrame("Frame", name, UIParent, "SecureHandlerStateTemplate")
+    holder:SetSize(320, 30)
+    holder:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 130 + (i - 1) * 36)
+end
+
 -- Own characters ----------------------------------------------------------------------------------
 -- Server number in the player GUID ("Player-6952-..."): on PvE, Forever reports no realm name or
 -- realm ID at all, so the GUID is the only reliable source
@@ -326,14 +335,14 @@ local function CheckDruidForm()
     end
 end
 
-ns:On("PLAYER_LOGIN", "Shared.lua:329", function()
+ns:On("PLAYER_LOGIN", "Shared.lua:338", function()
     role, spec = nil, nil
     if not ns.IS_FOREVER then return end
     if select(2, UnitClass("player")) == "DRUID" then
-        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:333", CheckDruidForm)
+        ns:On("UPDATE_SHAPESHIFT_FORM", "Shared.lua:342", CheckDruidForm)
         CheckDruidForm()
     end
     for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
-        pcall(ns.On, ns, event, "Shared.lua:337", function() role, spec = nil, nil end)
+        pcall(ns.On, ns, event, "Shared.lua:346", function() role, spec = nil, nil end)
     end
 end)

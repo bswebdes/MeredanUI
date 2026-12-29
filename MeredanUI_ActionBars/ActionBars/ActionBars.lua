@@ -71,11 +71,8 @@ local MAIN_ONSTATE = ([[
 
 local hidden = CreateFrame("Frame")
 hidden:Hide()
--- Created at load: older versions let Edit Mode save these names as anchors for Blizzard's pet/
--- stance bar; a missing name gives "Couldn't find region" warnings on every layout update.
-local petHolder = CreateFrame("Frame", "MeredanUIPetBar", UIParent, "SecureHandlerStateTemplate")
-local stanceHolder = CreateFrame("Frame", "MeredanUIStanceBar", UIParent, "SecureHandlerStateTemplate")
-local totemHolder = CreateFrame("Frame", "MeredanUITotemBar", UIParent, "SecureHandlerStateTemplate")
+-- the base creates them, so they exist without this module too (Core/Shared.lua)
+local petHolder, stanceHolder, totemHolder = _G["MeredanUIPetBar"], _G["MeredanUIStanceBar"], _G["MeredanUITotemBar"]
 local bars = {}
 ns.actionBars = bars -- for keybind mode (KeyBind.lua)
 
@@ -149,7 +146,7 @@ local function Mirror(region, outline, extraCheck)
         end
     end
     for _, method in ipairs({ "Show", "Hide", "SetShown" }) do
-        if region[method] then ns.Hook("Hook ActionBars.lua:152", region, method, Sync) end
+        if region[method] then ns.Hook("Hook ActionBars.lua:149", region, method, Sync) end
     end
     return Sync
 end
@@ -162,7 +159,7 @@ AddSpecialHighlights = function(button)
         Mirror(button.SpellHighlightTexture, outline)
         -- Blizzard's blink animation would make the texture visible again
         if button.SpellHighlightAnim then
-            ns.Hook("Hook ActionBars.lua:165", button.SpellHighlightAnim, "Play", function(anim) anim:Stop() end)
+            ns.Hook("Hook ActionBars.lua:162", button.SpellHighlightAnim, "Play", function(anim) anim:Stop() end)
         end
     end
     -- Pet attack: Blizzard flashes a red area constantly while attacking; use a calm thin red outline
@@ -170,8 +167,8 @@ AddSpecialHighlights = function(button)
         button.Flash:SetAlpha(0)
         local outline = CreateOutline(button, { 0.9, 0.25, 0.25 }, 5, true)
         outline:Hide()
-        ns.Hook("Hook ActionBars.lua:173", button, "StartFlash", function() outline:Show() end)
-        ns.Hook("Hook ActionBars.lua:174", button, "StopFlash", function() outline:Hide() end)
+        ns.Hook("Hook ActionBars.lua:170", button, "StartFlash", function() outline:Show() end)
+        ns.Hook("Hook ActionBars.lua:171", button, "StopFlash", function() outline:Hide() end)
         if button.IsFlashing and button:IsFlashing() then outline:Show() end
     end
     -- Pet autocast: thin, slowly pulsing outline while autocast is on
@@ -182,7 +179,7 @@ AddSpecialHighlights = function(button)
         AddPulse(outline, 0.3, 0.8)
         local enabled = false
         local Sync = Mirror(autoCast, outline, function() return enabled end)
-        ns.Hook("Hook ActionBars.lua:185", autoCast, "ShowAutoCastEnabled", function(_, on)
+        ns.Hook("Hook ActionBars.lua:182", autoCast, "ShowAutoCastEnabled", function(_, on)
             enabled = on and true or false
             Sync()
         end)
@@ -243,7 +240,7 @@ local function StyleButton(button)
         button.HotKey:ClearAllPoints()
         button.HotKey:SetPoint("TOPRIGHT", -math.floor(4 * scale + 0.5), -math.floor(5 * scale + 0.5)) -- inside the icon, clear of the frame
         button.HotKey:SetJustifyH("RIGHT")
-        ns.Hook("Hook ActionBars.lua:246", button.HotKey, "SetText", function(self, text)
+        ns.Hook("Hook ActionBars.lua:243", button.HotKey, "SetText", function(self, text)
             if self.muiSetting then return end
             -- Blizzard's own buttons (extra action) write the long key name ("s-Middle Mouse"),
             -- so shorten the raw binding instead
@@ -376,7 +373,7 @@ end
 local highlightEvents = CreateFrame("Frame")
 highlightEvents:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
 highlightEvents:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
-ns.SetScript(highlightEvents, "OnEvent", "OnEvent ActionBars.lua:379", function() for _, button in ipairs(highlightButtons) do UpdateProc(button) end end)
+ns.SetScript(highlightEvents, "OnEvent", "OnEvent ActionBars.lua:376", function() for _, button in ipairs(highlightButtons) do UpdateProc(button) end end)
 if EventRegistry then
     EventRegistry:RegisterCallback("AssistedCombatManager.OnAssistedHighlightSpellChange", UpdateAllHighlights, highlightEvents)
     EventRegistry:RegisterCallback("AssistedCombatManager.OnSetUseAssistedHighlight", UpdateAllHighlights, highlightEvents)
@@ -534,8 +531,8 @@ local function CreateBar(def)
     ApplyButtonCount(header)
     -- placement ends up in SetPoint (header dragging in StopMovingOrSizing)
     local function Update() UpdateFlyoutDirection(header) end
-    ns.Hook("Hook ActionBars.lua:537", header, "SetPoint", Update)
-    ns.Hook("Hook ActionBars.lua:538", header, "StopMovingOrSizing", Update)
+    ns.Hook("Hook ActionBars.lua:534", header, "SetPoint", Update)
+    ns.Hook("Hook ActionBars.lua:535", header, "StopMovingOrSizing", Update)
     return header
 end
 
@@ -548,8 +545,8 @@ local function ApplyButtonLock()
         for _, button in ipairs(bar.buttons or {}) do button:SetAttribute("buttonlock", locked) end
     end
 end
-ns:On("CVAR_UPDATE", "ActionBars.lua:551", function(_, name) if name == "lockActionBars" or name == "LOCK_ACTIONBAR" then ApplyButtonLock() end end)
-ns:On("PLAYER_ENTERING_WORLD", "ActionBars.lua:552", ApplyButtonLock)
+ns:On("CVAR_UPDATE", "ActionBars.lua:548", function(_, name) if name == "lockActionBars" or name == "LOCK_ACTIONBAR" then ApplyButtonLock() end end)
+ns:On("PLAYER_ENTERING_WORLD", "ActionBars.lua:549", ApplyButtonLock)
 
 -- Blizzard's Press and Hold Casting (Options > Combat, CVar ActionButtonUseKeyHeldSpell) repeats a
 -- held spell only for a key that runs Blizzard's own binding (ActionButtonDown -> UseAction with
@@ -607,12 +604,12 @@ local function ShowPress(barName, id, down)
     end
 end
 if ActionButtonDown and ActionButtonUp then
-    ns.Hook("Hook ActionBars.lua:610", "ActionButtonDown", function(id) ShowPress("MainActionBar", id, true) end)
-    ns.Hook("Hook ActionBars.lua:611", "ActionButtonUp", function(id) ShowPress("MainActionBar", id, false) end)
+    ns.Hook("Hook ActionBars.lua:607", "ActionButtonDown", function(id) ShowPress("MainActionBar", id, true) end)
+    ns.Hook("Hook ActionBars.lua:608", "ActionButtonUp", function(id) ShowPress("MainActionBar", id, false) end)
 end
 if MultiActionButtonDown and MultiActionButtonUp then
-    ns.Hook("Hook ActionBars.lua:614", "MultiActionButtonDown", function(barName, id) ShowPress(barName, id, true) end)
-    ns.Hook("Hook ActionBars.lua:615", "MultiActionButtonUp", function(barName, id) ShowPress(barName, id, false) end)
+    ns.Hook("Hook ActionBars.lua:611", "MultiActionButtonDown", function(barName, id) ShowPress(barName, id, true) end)
+    ns.Hook("Hook ActionBars.lua:612", "MultiActionButtonUp", function(barName, id) ShowPress(barName, id, false) end)
 end
 
 -- Keys: Blizzard's binds (ACTIONBUTTON1, MULTIACTIONBAR1BUTTON1 ...) click our buttons, unless
@@ -733,7 +730,7 @@ end
 local FADE_TIME = 0.15
 -- The fader hides itself once every bar reached its target; WakeFader restarts it.
 local fader = CreateFrame("Frame")
-ns.SetOnUpdate(fader, "OnUpdate ActionBars.lua:736", function(self, elapsed)
+ns.SetOnUpdate(fader, "OnUpdate ActionBars.lua:733", function(self, elapsed)
     local step = elapsed / FADE_TIME
     local busy = false
     for _, frame in pairs(framesByKey) do
@@ -795,7 +792,7 @@ function ns.ApplyActionBarVisibility()
         if mode == "hidden" and frame:IsShown() and frame:GetAlpha() > 0 then
             -- fade out first, then really hide (the state driver hides instantly)
             frame.muiTarget = 0
-            ns.After("Timer ActionBars.lua:798", FADE_TIME, function()
+            ns.After("Timer ActionBars.lua:795", FADE_TIME, function()
                 if InCombatLockdown() or BarMode(key) ~= "hidden" then return end
                 RegisterStateDriver(frame, "visibility", rule)
             end)
@@ -807,7 +804,7 @@ function ns.ApplyActionBarVisibility()
     end
     fader:Show()
     -- quest tracker (right) and chat (left) move aside or back
-    ns.After("Timer ActionBars.lua:810", 0, function() if ns.Relayout then ns.Relayout() end end)
+    ns.After("Timer ActionBars.lua:807", 0, function() if ns.Relayout then ns.Relayout() end end)
 end
 
 -- An open flyout is parented to its bar's button and sits beside it: mouse over it counts as over the bar
@@ -828,7 +825,7 @@ local function MouseOverFlyout(frame)
 end
 
 -- Mouseover: poll every 0.1 s (alpha may be set in combat)
-ns.NewTicker("Timer ActionBars.lua:831", 0.1, function()
+ns.NewTicker("Timer ActionBars.lua:828", 0.1, function()
     local inCombat = InCombatLockdown()
     for _, frame in pairs(framesByKey) do
         if frame.muiCombat and inCombat then
@@ -863,7 +860,7 @@ local function HideDecoration(texture, onTexture)
         -- after every set/show by Blizzard, clear and hide it again; the new texture goes to
         -- our rebuild (onTexture)
         for _, method in ipairs({ "SetTexture", "SetAtlas", "Show" }) do
-            ns.Hook("Hook ActionBars.lua:866", texture, method, function(self, file)
+            ns.Hook("Hook ActionBars.lua:863", texture, method, function(self, file)
                 if self.muiHiding then return end
                 if onTexture and method ~= "Show" and file then onTexture(method, file) end
                 self.muiHiding = true
@@ -920,7 +917,7 @@ local function SkinExtraButtons()
         HideDecoration(ExtraActionButton1.style, BuildBossDecoration(ExtraActionButton1))
     end
     if ZoneAbilityFrame and ZoneAbilityFrame.UpdateDisplayedZoneAbilities then
-        ns.Hook("Hook ActionBars.lua:923", ZoneAbilityFrame, "UpdateDisplayedZoneAbilities", SkinZoneButtons)
+        ns.Hook("Hook ActionBars.lua:920", ZoneAbilityFrame, "UpdateDisplayedZoneAbilities", SkinZoneButtons)
         SkinZoneButtons(ZoneAbilityFrame)
     end
 end
@@ -995,6 +992,7 @@ local function Setup()
         AdoptBlizzardBar(PetActionBar, petHolder, "PetActionButton", 10, 10, petSize, "petbar")
         -- clear of the pet frame's deep shell (4 lines + 2 units band)
         local shell = 4 * ns.PixelSize() + ns.Snap(2)
+        petHolder:ClearAllPoints()
         petHolder:SetPoint("TOPLEFT", pet, "BOTTOMLEFT", 0, -(gap + shell))
         -- buttons are rounded to whole pixels, so the row ends up a few pixels off the pet frame width;
         -- match the frame to the row so both end flush
@@ -1006,6 +1004,7 @@ local function Setup()
     -- stance bar above the Alt bar, one button in from the left, grows right (default: mouseover)
     if StanceBar then
         AdoptBlizzardBar(StanceBar, stanceHolder, "StanceButton", 10, 10, SMALL_SIZE, "stancebar")
+        stanceHolder:ClearAllPoints()
         if healer then
             -- healer: left of the bottom rows, level with the main bar (cast bar sits above)
             stanceHolder:SetPoint("BOTTOMRIGHT", main, "BOTTOMLEFT", -ns.Snap(12), 0)
@@ -1026,10 +1025,10 @@ local function Setup()
             end
             if ns.PlaceTotemBar then ns.PlaceTotemBar(count) end
         end
-        local function QueueStances() ns.After("Timer ActionBars.lua:1029", 0, HideUnusedStances) end -- after Blizzard's handler
+        local function QueueStances() ns.After("Timer ActionBars.lua:1028", 0, HideUnusedStances) end -- after Blizzard's handler
         for _, event in ipairs({ "UPDATE_SHAPESHIFT_FORMS", "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR",
             "ACTIONBAR_HIDEGRID", "PLAYER_REGEN_ENABLED" }) do
-            ns:On(event, "ActionBars.lua:1032", QueueStances)
+            ns:On(event, "ActionBars.lua:1031", QueueStances)
         end
         HideUnusedStances()
     end
@@ -1123,7 +1122,7 @@ local function Setup()
         land:SetShown(show)
         icon:SetVertexColor(unpack(pending and ns.UI.ACCENT or ns.UI.TEXT))
     end
-    ns.SetScript(land, "OnClick", "OnClick ActionBars.lua:1126", function()
+    ns.SetScript(land, "OnClick", "OnClick ActionBars.lua:1125", function()
         if pending then return end
         if UnitOnTaxi("player") then
             TaxiRequestEarlyLanding()
@@ -1133,7 +1132,7 @@ local function Setup()
             VehicleExit()
         end
     end)
-    ns.SetScript(land, "OnEnter", "OnEnter ActionBars.lua:1136", function(self)
+    ns.SetScript(land, "OnEnter", "OnEnter ActionBars.lua:1135", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if UnitOnTaxi("player") then
             GameTooltip_SetTitle(GameTooltip, TAXI_CANCEL)
@@ -1143,13 +1142,13 @@ local function Setup()
         end
         GameTooltip:Show()
     end)
-    ns.SetScript(land, "OnLeave", "OnLeave ActionBars.lua:1146", GameTooltip_Hide)
+    ns.SetScript(land, "OnLeave", "OnLeave ActionBars.lua:1145", GameTooltip_Hide)
     -- Blizzard's events for its button, plus taxi start/end; state settles after the event
-    local function QueueLand() ns.After("Timer ActionBars.lua:1148", 0, UpdateLand) end
+    local function QueueLand() ns.After("Timer ActionBars.lua:1147", 0, UpdateLand) end
     for _, event in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_MULTI_CAST_ACTIONBAR", "UNIT_ENTERED_VEHICLE",
         "UNIT_EXITED_VEHICLE", "VEHICLE_UPDATE", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED",
         "UPDATE_OVERRIDE_ACTIONBAR", "PLAYER_ENTERING_WORLD" }) do
-        ns:On(event, "ActionBars.lua:1152", QueueLand)
+        ns:On(event, "ActionBars.lua:1151", QueueLand)
     end
     UpdateLand()
 
@@ -1159,15 +1158,15 @@ local function Setup()
     SkinExtraButtons()
 end
 
-ns:On("UPDATE_BINDINGS", "ActionBars.lua:1162", UpdateBindings)
-ns:On("CVAR_UPDATE", "ActionBars.lua:1163", function(_, name) if name == "ActionButtonUseKeyHeldSpell" then UpdateBindings() end end)
+ns:On("UPDATE_BINDINGS", "ActionBars.lua:1161", UpdateBindings)
+ns:On("CVAR_UPDATE", "ActionBars.lua:1162", function(_, name) if name == "ActionButtonUseKeyHeldSpell" then UpdateBindings() end end)
 -- Mouseover healing: Blizzard's toggle (Options > Combat) follows the mUI setting
 function ns.ApplyMouseoverCast()
     if GetCVar("enableMouseoverCast") == nil then return end
     SetCVar("enableMouseoverCast", ns.db.mouseoverHeal and "1" or "0")
 end
 
-ns:On("PLAYER_LOGIN", "ActionBars.lua:1170", function()
+ns:On("PLAYER_LOGIN", "ActionBars.lua:1169", function()
     if ns.db.mouseoverHeal then ns.ApplyMouseoverCast() end -- off: don't override Blizzard's own choice
     -- Cooldown numbers are part of the mUI look: keep Blizzard's toggle on.
     ns.LookCVar("countdownForCooldowns", "1")
