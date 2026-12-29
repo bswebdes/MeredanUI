@@ -152,6 +152,7 @@ local function MoveProvider()
         if not mapCanvas:GetMapID() then return end
     end
     if not mapCanvas.pinPools[PinTemplate()] then
+        local typedMap, wide -- looked up once per map, there can be thousands of icons
         local function create()
             local frame = CreateFrame("Frame", nil, mapCanvas:GetCanvas())
             frame:SetSize(1, 1)
@@ -159,6 +160,14 @@ local function MoveProvider()
             -- our pin frame: wrap OnAcquired to hook each Questie icon it carries (once per icon)
             local acquired = frame.OnAcquired
             frame.OnAcquired = function(pin, icon, ...)
+                -- WorldMap.lua skips these pins when the zoom changes. Zone maps keep them at the size of
+                -- the map; on continent and world maps they start at Questie's own size on screen.
+                local mapID = mapCanvas:GetMapID()
+                if mapID ~= typedMap then
+                    local info = C_Map.GetMapInfo(mapID)
+                    typedMap, wide = mapID, info and info.mapType <= Enum.UIMapType.Continent
+                end
+                pin:SetScale(wide and 1 / mapCanvas.ScrollContainer:GetScaleForMinZoom() or 1)
                 acquired(pin, icon, ...)
                 HookIcon(icon)
             end
@@ -188,7 +197,7 @@ end
 -- "Hold Shift" (detailed icon tooltip): Questie redraws it on Shift only over Blizzard's WorldMapFrame;
 -- do the same over mUI's map with Questie's own rebuild function
 local shiftWatch = CreateFrame("Frame")
-ns.SetScript(shiftWatch, "OnEvent", "OnEvent QuestieBridge.lua:191", function(_, _, key)
+ns.SetScript(shiftWatch, "OnEvent", "OnEvent QuestieBridge.lua:200", function(_, _, key)
     if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
     if not (mapCanvas and mapCanvas:IsVisible() and mapCanvas:IsMouseOver()) then return end
     local tip = GameTooltip
@@ -207,7 +216,7 @@ function Bridge.AttachMap(canvas)
     shiftWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
     MoveProvider()
     -- if Questie (or a newer copy of its library) registers with WorldMapFrame again: move back
-    ns.HookScript(canvas, "OnShow", "OnShow QuestieBridge.lua:210", MoveProvider)
+    ns.HookScript(canvas, "OnShow", "OnShow QuestieBridge.lua:219", MoveProvider)
 end
 
 function Bridge.IconsShown()
@@ -303,7 +312,7 @@ end
 
 -- Cached per quest: the tracker asks on every rebuild for each finished quest. "Nearest" finisher
 -- depends on where you are, so a zone change clears it.
-ns:On("ZONE_CHANGED_NEW_AREA", "QuestieBridge.lua:306", function() wipe(turnInCache) end)
+ns:On("ZONE_CHANGED_NEW_AREA", "QuestieBridge.lua:315", function() wipe(turnInCache) end)
 function Bridge.TurnIn(questID)
     local cached = turnInCache[questID]
     if cached == nil then
@@ -368,7 +377,7 @@ function Bridge.ShowOnMap(questID, objectiveIndex)
     ns.OpenWorldMap(target.uiMapID)
     local utils = Module("TrackerUtils")
     -- after the map has placed its pins
-    ns.After("Timer QuestieBridge.lua:371", 0.1, function()
+    ns.After("Timer QuestieBridge.lua:380", 0.1, function()
         if not utils then return end
         if objectiveIndex and type(utils.FlashObjective) == "function" and quest.Objectives[objectiveIndex] then
             pcall(utils.FlashObjective, utils, quest.Objectives[objectiveIndex])
@@ -483,6 +492,25 @@ end
 -- continent and Azeroth maps get every zone's icons at once (thousands): opening them took ages and
 -- zooming crawled (#128). While mUI's map is on, that Questie setting is turned on once (marked, so a
 -- player who turns it off again keeps it off); with mUI's map off it goes back.
+local function RedrawIcons()
+    local quest = Module("QuestieQuest")
+    if quest and type(quest.SmoothReset) == "function" then pcall(quest.SmoothReset, quest) end
+end
+
+-- the checkbox in mUI's settings is Questie's own setting, so both windows always agree
+function Bridge.ContinentIcons()
+    local profile = Profile()
+    return profile and not profile.hideIconsOnContinents or false
+end
+function Bridge.SetContinentIcons(show)
+    local profile = Profile()
+    if not profile then return end
+    profile.hideIconsOnContinents = not show
+    RedrawIcons()
+    local options = Module("QuestieOptionsEngine")
+    if options and type(options.RefreshStates) == "function" then pcall(options.RefreshStates, options) end
+end
+
 local function ApplyContinentIcons()
     local profile = Profile()
     if not profile then return end
@@ -501,8 +529,7 @@ local function ApplyContinentIcons()
         end
         profile.muiContinentIcons = nil
     end
-    local quest = changed and Module("QuestieQuest")
-    if quest and type(quest.SmoothReset) == "function" then pcall(quest.SmoothReset, quest) end
+    if changed then RedrawIcons() end
 end
 
 local function OnQuestieReady()
@@ -519,7 +546,7 @@ local function OnQuestieReady()
     wipe(readyCallbacks)
 end
 
-ns:On("PLAYER_LOGIN", "QuestieBridge.lua:522", function()
+ns:On("PLAYER_LOGIN", "QuestieBridge.lua:549", function()
     if not QuestieLoaded() then return end
     local api = G("Questie").API
     if type(api) == "table" and type(api.RegisterOnReady) == "function" then
