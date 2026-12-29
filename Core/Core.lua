@@ -1189,13 +1189,19 @@ end
 
 -- Layer stays directly in front of its window: same strata, raised together. Another window brought to
 -- the front covers both (in a higher strata the layer's buttons showed through it, BUG-027).
--- A higher frame level alone is not enough: raised windows are sorted by their raised level first.
+-- A higher frame level alone is not enough: raised windows are sorted by their raised level first, and
+-- only toplevel frames get one (without SetToplevel the layer stayed at 0, DevLog 2026-12-29).
 function ns.StackLayer(layer, window)
     local watcher = CreateFrame("Frame", nil, window)
     layer:SetFrameStrata(window:GetFrameStrata())
-    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1196", function()
+    layer:SetToplevel(true)
+    -- the game raises a toplevel frame when it shows (also after combat): take the window along
+    local shown = true
+    ns.HookScript(layer, "OnShow", "OnShow Core.lua:1200", function() shown = true end)
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1201", function()
         if layer.stackFailed or not layer:IsShown() or InCombatLockdown() then return end
-        if layer:GetRaisedFrameLevel() > window:GetRaisedFrameLevel() then return end
+        if not shown and layer:GetRaisedFrameLevel() > window:GetRaisedFrameLevel() then return end
+        shown = false
         window:Raise()
         layer:Raise()
         if layer:GetRaisedFrameLevel() <= window:GetRaisedFrameLevel() then
@@ -1231,8 +1237,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1234", function()
-    ns.After("Timer Core.lua:1235", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1240", function()
+    ns.After("Timer Core.lua:1241", 5, function()
         CheckModuleVersions()
     end)
 end)
