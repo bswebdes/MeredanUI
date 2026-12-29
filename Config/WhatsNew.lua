@@ -48,7 +48,7 @@ ns.WHATS_NEW = {
     { id = "macro-templates", image = "MacroTemplates", title = "Macro templates",
       text = "The macro window has a Templates tab: ready-made macros for your class, each with a short how-to. One click creates it for this character." },
     { id = "bag-favorites", image = "BagFavorites", title = "Bag favorites",
-      text = "Alt + right-click an item and tick Favorite: it stays at the top of your bags. Or drag items onto the Favorites heading." },
+      text = "Alt + right-click an item and tick Favorite: it stays at the top of your bags with gold corners. Or drag items onto the Favorites heading." },
     { id = "small-map", image = "SmallMap", title = "Small map",
       text = "The square at the top right of the map switches to a small map above the chat. It fades while you move, mouse over shows it fully." },
     { id = "quest-cleanup", image = "QuestCleanup", title = "Quest log cleanup",
