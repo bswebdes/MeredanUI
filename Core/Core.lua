@@ -1187,6 +1187,29 @@ function ns.FollowFrame(layer, target)
     ns.MirrorRect(layer, target)
 end
 
+-- Layer stays directly in front of its window: same strata, raised together. Another window brought to
+-- the front covers both (in a higher strata the layer's buttons showed through it, BUG-027).
+-- A higher frame level alone is not enough: raised windows are sorted by their raised level first.
+function ns.StackLayer(layer, window)
+    local watcher = CreateFrame("Frame", nil, window)
+    layer:SetFrameStrata(window:GetFrameStrata())
+    ns.SetOnUpdate(watcher, "OnUpdate Core.lua:1196", function()
+        if layer.stackFailed or not layer:IsShown() or InCombatLockdown() then return end
+        if layer:GetRaisedFrameLevel() > window:GetRaisedFrameLevel() then return end
+        window:Raise()
+        layer:Raise()
+        if layer:GetRaisedFrameLevel() <= window:GetRaisedFrameLevel() then
+            -- buttons behind their own window could not be clicked: rather always on top
+            layer.stackFailed = true
+            layer:SetFrameStrata("DIALOG")
+        end
+        if DevLog then
+            DevLog("MeredanUI", ("Layer %s: raised %s, window %s, %s"):format(tostring(layer:GetName()),
+                tostring(layer:GetRaisedFrameLevel()), tostring(window:GetRaisedFrameLevel()), layer:GetFrameStrata()))
+        end
+    end)
+end
+
 -- Game settings mUI needs for its look: set as temporary CVars (not saved by the game), reapplied at
 -- every login. Without mUI the player's own values are back on the next start. value nil = drop
 -- mUI's temporary value. Falls back to a normal CVar where the temporary call isn't available.
@@ -1208,8 +1231,8 @@ function ns.LookCVar(name, value)
     if value ~= nil then C_CVar.SetCVar(name, value) end
 end
 
-ns:On("PLAYER_LOGIN", "Core.lua:1211", function()
-    ns.After("Timer Core.lua:1212", 5, function()
+ns:On("PLAYER_LOGIN", "Core.lua:1234", function()
+    ns.After("Timer Core.lua:1235", 5, function()
         CheckModuleVersions()
     end)
 end)

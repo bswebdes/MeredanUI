@@ -296,7 +296,11 @@ local function Card(i)
             or C_SpellBook.GetSpellBookItemLink(self.entry.slot, self.entry.bank)
         if link and ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end
     end)
-    ns.SetScript(card, "OnDragStart", "OnDragStart Spellbook.lua:299", function(self)
+    -- a click on a card brings the window to the front, like a click anywhere else on it
+    ns.HookScript(card, "PostClick", "PostClick Spellbook.lua:300", function()
+        if not InCombatLockdown() then window:Raise() end
+    end)
+    ns.SetScript(card, "OnDragStart", "OnDragStart Spellbook.lua:303", function(self)
         if self.entry and not self.entry.future and not InCombatLockdown() then
             C_SpellBook.PickupSpellBookItem(self.entry.slot, self.entry.bank)
         end
@@ -426,13 +430,13 @@ local function Layout()
             tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             tab.active = ns.AddBorder(tab, true, 2)
             for _, e in ipairs(tab.active) do e:SetVertexColor(unpack(UI.ACCENT)) end
-            ns.SetScript(tab, "OnEnter", "OnEnter Spellbook.lua:429", function(self)
+            ns.SetScript(tab, "OnEnter", "OnEnter Spellbook.lua:433", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(self.label or "", 1, 1, 1)
                 GameTooltip:Show()
             end)
-            ns.SetScript(tab, "OnLeave", "OnLeave Spellbook.lua:434", function() GameTooltip:Hide() end)
-            ns.SetScript(tab, "OnClick", "OnClick Spellbook.lua:435", function(self)
+            ns.SetScript(tab, "OnLeave", "OnLeave Spellbook.lua:438", function() GameTooltip:Hide() end)
+            ns.SetScript(tab, "OnClick", "OnClick Spellbook.lua:439", function(self)
                 currentTab, currentKey, page = self.index, self.key, 1
                 searchBox:SetText("")
                 PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN)
@@ -495,7 +499,7 @@ end
 local function Refresh()
     if pendingRefresh then return end
     pendingRefresh = true
-    ns.After("Timer Spellbook.lua:498", 0, function()
+    ns.After("Timer Spellbook.lua:502", 0, function()
         pendingRefresh = nil
         Layout()
     end)
@@ -529,7 +533,7 @@ local function CreateOptions()
         text:SetPoint("LEFT", box, "RIGHT", 10, 0)
         text:SetText(entry.label)
         row.Update = function() tick:SetShown(Settings()[entry.key] and true or false) end
-        ns.SetScript(row, "OnClick", "OnClick Spellbook.lua:532", function()
+        ns.SetScript(row, "OnClick", "OnClick Spellbook.lua:536", function()
             local view = Settings()
             view[entry.key] = not view[entry.key]
             row.Update()
@@ -538,7 +542,7 @@ local function CreateOptions()
         options[i] = row
     end
     options:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    ns.SetScript(options, "OnEvent", "OnEvent Spellbook.lua:541", function(self)
+    ns.SetScript(options, "OnEvent", "OnEvent Spellbook.lua:545", function(self)
         if self:IsShown() and not self:IsMouseOver() and not optionsButton:IsMouseOver() then self:Hide() end
     end)
 end
@@ -557,7 +561,7 @@ local function CreateWindow()
     hint:SetPoint("RIGHT", -26, 0) -- long translations end with "…" before the X
     hint:SetWordWrap(false)
     hint:SetText(L["Search spells"])
-    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Spellbook.lua:560", function(self)
+    ns.HookScript(searchBox, "OnTextChanged", "OnTextChanged Spellbook.lua:564", function(self)
         hint:SetShown(self:GetText() == "")
         page = 1
         Refresh()
@@ -588,7 +592,7 @@ local function CreateWindow()
     petHint.text = UI.Text(petHint, 13, "LEFT", UI.ACCENT)
     petHint.text:SetPoint("LEFT")
     petHint:EnableMouse(true)
-    ns.SetScript(petHint, "OnEnter", "OnEnter Spellbook.lua:591", function(self)
+    ns.SetScript(petHint, "OnEnter", "OnEnter Spellbook.lua:595", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
         GameTooltip:SetText(C_Spell.GetSpellName(BEAST_TRAINING) or "Beast Training", 1, 1, 1)
         for _, line in ipairs(self.spells or {}) do GameTooltip:AddLine(line, 0.8, 0.8, 0.8) end
@@ -596,7 +600,7 @@ local function CreateWindow()
             or "Beast Training"), 0.6, 0.59, 0.56, true)
         GameTooltip:Show()
     end)
-    ns.SetScript(petHint, "OnLeave", "OnLeave Spellbook.lua:599", function() GameTooltip:Hide() end)
+    ns.SetScript(petHint, "OnLeave", "OnLeave Spellbook.lua:603", function() GameTooltip:Hide() end)
     petHint:Hide()
     pageText = UI.Text(panel, 12, "RIGHT", ns.PARCHMENT_TEXT)
     nextButton = UI.ArrowButton(panel, "right", function() page = page + 1; Refresh() end, 26)
@@ -613,15 +617,15 @@ local function CreateWindow()
     emptyText:SetWidth(420)
     emptyText:Hide()
     panel:EnableMouseWheel(true)
-    ns.SetScript(panel, "OnMouseWheel", "OnMouseWheel Spellbook.lua:616", function(_, delta)
+    ns.SetScript(panel, "OnMouseWheel", "OnMouseWheel Spellbook.lua:620", function(_, delta)
         page = math.max(1, page - delta)
         Refresh()
     end)
 
     -- spell cards on their own layer (see header)
     layer = CreateFrame("Frame", "MeredanUISpellbookCards", UIParent, "SecureHandlerStateTemplate")
-    layer:SetFrameStrata("DIALOG")
     ns.FollowFrame(layer, panel) -- not SetAllPoints: would make the window protected too (Core.lua)
+    ns.StackLayer(layer, window)
     layer:Hide()
 
     footer = UI.Text(window, 12, "LEFT", UI.MUTED)
@@ -630,7 +634,7 @@ local function CreateWindow()
     footerHint:SetPoint("BOTTOMRIGHT", -PAD, 20)
     footerHint:SetText(L["Drag: onto the action bar · Click: cast · Shift-click: into chat"])
 
-    ns.HookScript(window, "OnShow", "OnShow Spellbook.lua:633", function()
+    ns.HookScript(window, "OnShow", "OnShow Spellbook.lua:637", function()
         PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN)
         local _, class = UnitClass("player")
         local color = RAID_CLASS_COLORS[class]
@@ -639,7 +643,7 @@ local function CreateWindow()
             .. "  ·  " .. L["Level %d"]:format(UnitLevel("player")), icon)
         Layout()
     end)
-    ns.HookScript(window, "OnHide", "OnHide Spellbook.lua:642", function()
+    ns.HookScript(window, "OnHide", "OnHide Spellbook.lua:646", function()
         PlaySound(SOUNDKIT.IG_SPELLBOOK_CLOSE)
         options:Hide()
         searchBox:SetText("")
@@ -653,11 +657,11 @@ local function Toggle()
 end
 ns.ToggleSpellbook = Toggle
 
-ns:On("PLAYER_LOGIN", "Spellbook.lua:656", function()
+ns:On("PLAYER_LOGIN", "Spellbook.lua:660", function()
     if not Enabled() then return end
     CreateWindow()
     local toggle = CreateFrame("Button", "MeredanUISpellbookToggle", UIParent)
-    ns.SetScript(toggle, "OnClick", "OnClick Spellbook.lua:660", Toggle)
+    ns.SetScript(toggle, "OnClick", "OnClick Spellbook.lua:664", Toggle)
     local function BindKeys()
         if InCombatLockdown() then return ns.AfterCombat(BindKeys) end
         ClearOverrideBindings(toggle)
@@ -666,19 +670,19 @@ ns:On("PLAYER_LOGIN", "Spellbook.lua:656", function()
         end
     end
     BindKeys()
-    ns:On("UPDATE_BINDINGS", "Spellbook.lua:669", BindKeys)
-    if SpellbookMicroButton then ns.SetScript(SpellbookMicroButton, "OnClick", "OnClick Spellbook.lua:670", Toggle) end
+    ns:On("UPDATE_BINDINGS", "Spellbook.lua:673", BindKeys)
+    if SpellbookMicroButton then ns.SetScript(SpellbookMicroButton, "OnClick", "OnClick Spellbook.lua:674", Toggle) end
     for _, event in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "PET_BAR_UPDATE", "UNIT_PET",
         "PLAYER_LEVEL_UP" }) do
-        ns:On(event, "Spellbook.lua:673", function() if window:IsShown() then Refresh() end end)
+        ns:On(event, "Spellbook.lua:677", function() if window:IsShown() then Refresh() end end)
     end
-    ns:On("PLAYER_REGEN_DISABLED", "Spellbook.lua:675", function() if window:IsShown() then Refresh() end end)
+    ns:On("PLAYER_REGEN_DISABLED", "Spellbook.lua:679", function() if window:IsShown() then Refresh() end end)
     -- a spell dragged onto a bar drops out of the "not on a bar" list right away
-    ns:On("ACTIONBAR_SLOT_CHANGED", "Spellbook.lua:677", function()
+    ns:On("ACTIONBAR_SLOT_CHANGED", "Spellbook.lua:681", function()
         if window:IsShown() and Settings().notOnBar then Refresh() end
     end)
     local function OnTrainer()
-        ns.After("Timer Spellbook.lua:681", 0, function()
+        ns.After("Timer Spellbook.lua:685", 0, function()
             if C_Trainer.GetTrainerType() == Enum.TrainerType.Pet then
                 SnapshotBeastTraining()
                 if window:IsShown() then Refresh() end
@@ -688,12 +692,12 @@ ns:On("PLAYER_LOGIN", "Spellbook.lua:656", function()
         end)
     end
     local trainerOpen = false
-    ns:On("TRAINER_SHOW", "Spellbook.lua:691", function() trainerOpen = true; OnTrainer() end)
-    ns:On("TRAINER_CLOSED", "Spellbook.lua:692", function() trainerOpen = false end)
-    ns:On("TRAINER_UPDATE", "Spellbook.lua:693", OnTrainer)
-    ns:On("CHAT_MSG_SYSTEM", "Spellbook.lua:694", function(_, msg) if trainerOpen then NoteLearned(msg) end end)
-    ns:On("PLAYER_REGEN_ENABLED", "Spellbook.lua:695", function()
-        ns.After("Timer Spellbook.lua:696", 0, SyncLayer)
+    ns:On("TRAINER_SHOW", "Spellbook.lua:695", function() trainerOpen = true; OnTrainer() end)
+    ns:On("TRAINER_CLOSED", "Spellbook.lua:696", function() trainerOpen = false end)
+    ns:On("TRAINER_UPDATE", "Spellbook.lua:697", OnTrainer)
+    ns:On("CHAT_MSG_SYSTEM", "Spellbook.lua:698", function(_, msg) if trainerOpen then NoteLearned(msg) end end)
+    ns:On("PLAYER_REGEN_ENABLED", "Spellbook.lua:699", function()
+        ns.After("Timer Spellbook.lua:700", 0, SyncLayer)
         if window:IsShown() then Refresh() end
     end)
 end)
