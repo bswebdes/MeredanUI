@@ -160,6 +160,7 @@ end)
 - `filter(item)` returns `false` to hide an item. `item = { index, link, name, price, count, quality, usable }`; `index` is the merchant index (`GetMerchantItemInfo`, `BuyMerchantItem`).
 - `sort(a, b)` returns `true` when `a` comes first. The first plugin with a sort wins.
 - `bar(parent)` builds an own bar once in `parent` and returns its height; it sits under the search box while `showBar()` returns true.
+- `line(item)` (API 5) returns text for the grey line under the item's name, after mUI's own parts (`nil` adds nothing). Needs `apiVersion = 5`.
 
 Cards, buying and tooltips stay mUI's. `api.RefreshMerchant()` applies your filter again after your choices changed.
 
