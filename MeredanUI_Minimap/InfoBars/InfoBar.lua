@@ -200,12 +200,24 @@ local function OnlineLine(name, level, token, zone)
     GameTooltip:AddDoubleLine(left, zone or "", 1, 1, 1, 0.8, 0.8, 0.8)
 end
 
+-- Highest level first, then by name: the cut-off end of a long list is the low levels
+local function ByLevel(a, b)
+    local la, lb = a.level or 0, b.level or 0
+    if la ~= lb then return la > lb end
+    return a.name < b.name
+end
+
 local function OnlineList(title, entries, second)
     Heading(title, second)
     if #entries == 0 then
         GameTooltip:AddLine(L["Nobody online."], 0.6, 0.6, 0.6)
         return
     end
+    local readable = true
+    for _, e in ipairs(entries) do
+        if issecretvalue(e.name) or issecretvalue(e.level) then readable = false break end
+    end
+    if readable then table.sort(entries, ByLevel) end
     for i = 1, math.min(#entries, MAX_ONLINE) do
         local e = entries[i]
         OnlineLine(e.name, e.level, e.token, e.zone)
@@ -845,7 +857,7 @@ local function CreateCell(field)
         cell.sizer = ns.CreateText(cell, 12, "LEFT", "OUTLINE")
         cell.sizer:Hide()
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:848", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:860", function(self)
         if dragging then return end
         cell:SetAlpha(0.75) -- subtle hover feedback
         if field.onEnter then -- broker: draws its own tooltip
@@ -866,7 +878,7 @@ local function CreateCell(field)
             GameTooltip:Show()
         end
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:869", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:881", function(self)
         cell:SetAlpha(1)
         if field.onLeave then field.onLeave(self) end
         GameTooltip:Hide()
@@ -876,7 +888,7 @@ local function CreateCell(field)
     ns.SetScript(cell, "OnDragStop", "OnDragStop InfoBar.lua:drag", StopDrag)
     if field.wheel then
         cell:EnableMouseWheel(true)
-        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:879", function(self, delta)
+        ns.SetScript(cell, "OnMouseWheel", "OnMouseWheel InfoBar.lua:891", function(self, delta)
             field.wheel(delta)
             Refresh(true)
             if GameTooltip:IsOwned(self) and field.tooltip then -- the value in the tooltip follows
@@ -888,7 +900,7 @@ local function CreateCell(field)
     end
     if field.click then
         if field.rightClick or field.anyButton then cell:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:891", function(self, button)
+        ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:903", function(self, button)
             if self.muiDragged then return end
             if button == "RightButton" and field.rightClick then field.rightClick(self) else field.click(self, button) end
             if field.wheel then -- volume: show the new state at once
@@ -914,18 +926,18 @@ function ns.GoldDisplay(parent)
         self.text:SetText(GoldShort(GetMoney()))
         self:SetSize(16 + self.text:GetUnboundedStringWidth(), 16)
     end
-    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:917", function(self)
+    ns.SetScript(cell, "OnEnter", "OnEnter InfoBar.lua:929", function(self)
         self:SetAlpha(0.75)
         GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 4)
         ns.GoldTooltip()
         GameTooltip:Show()
     end)
-    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:923", function(self)
+    ns.SetScript(cell, "OnLeave", "OnLeave InfoBar.lua:935", function(self)
         self:SetAlpha(1)
         GameTooltip:Hide()
     end)
     cell:RegisterForClicks("RightButtonUp")
-    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:928", function(self) ns.ForgetCharacterMenu(self) end)
+    ns.SetScript(cell, "OnClick", "OnClick InfoBar.lua:940", function(self) ns.ForgetCharacterMenu(self) end)
     cell:Update()
     goldDisplays[#goldDisplays + 1] = cell
     return cell
@@ -1034,7 +1046,7 @@ function ns.InfoBarExtraFields()
     return list
 end
 
-ns:On("PLAYER_LOGIN", "InfoBar.lua:1037", function()
+ns:On("PLAYER_LOGIN", "InfoBar.lua:1049", function()
     SaveMoney()
     -- collect plugin and broker fields before the bar exists: AddField builds a cell itself once
     -- there is a bar, the loop below would then add a second one (BUG-008)
@@ -1053,11 +1065,11 @@ ns:On("PLAYER_LOGIN", "InfoBar.lua:1037", function()
     ns.RegisterMouseover(bar)
 
     ns.UpdateInfoBar()
-    ns.NewTicker("Timer InfoBar.lua:1056", 1, function() Refresh(true) end) -- FPS and clock
+    ns.NewTicker("Timer InfoBar.lua:1068", 1, function() Refresh(true) end) -- FPS and clock
     if IsInGuild() then C_GuildInfo.GuildRoster() end
 end)
 
-ns:On("PLAYER_MONEY", "InfoBar.lua:1060", function()
+ns:On("PLAYER_MONEY", "InfoBar.lua:1072", function()
     SaveMoney()
     Refresh()
     for _, cell in ipairs(goldDisplays) do cell:Update() end
@@ -1066,5 +1078,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "P
     "PLAYER_LOOT_SPEC_UPDATED", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED",
     "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "CHAT_MSG_SKILL", "TRAIT_CONFIG_UPDATED",
     "ACTIVE_TALENT_GROUP_CHANGED" }) do
-    ns:On(event, "InfoBar.lua:1069", function() Refresh() end)
+    ns:On(event, "InfoBar.lua:1081", function() Refresh() end)
 end
