@@ -324,7 +324,7 @@ L["Remove from category"] = "Rimuovi dalla categoria"
 L["Macro templates"] = "Modelli di macro"
 L["The macro window has a Templates tab: ready-made macros for your class, each with a short how-to. One click creates it for this character."] = "La finestra delle macro ha una scheda Modelli: macro pronte per la tua classe, ognuna con una breve guida. Un clic la crea per questo personaggio."
 L["Bag favorites"] = "Preferiti sacche"
-L["Alt + right-click an item and tick Favorite: it stays at the top of your bags with gold corners. Or drag items onto the Favorites heading."] = "Alt + clic destro su un oggetto e spunta Preferito: resta in cima alle sacche con angoli dorati. Oppure trascina gli oggetti sull'intestazione Preferiti."
+L["Alt + right-click an item and tick Favorite: it stays at the top of your bags. Or drag items onto the Favorites heading."] = "Alt + clic destro su un oggetto e spunta Preferito: resta in cima alle sacche. Oppure trascina gli oggetti sull'intestazione Preferiti."
 L["Small map"] = "Mappa piccola"
 L["The square at the top right of the map switches to a small map above the chat. It fades while you move, mouse over shows it fully."] = "Il quadratino in alto a destra della mappa la riduce sopra la chat. Sbiadisce mentre ti muovi e torna visibile al passaggio del mouse."
 -- Health / power text
