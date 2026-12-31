@@ -80,7 +80,7 @@ local function ApplyStyle(bar)
     -- BigWigs resizes it (emphasized bars); the statusbar keeps the full bar height
     -- the icon frame's light edge lines up with the shell's lit edge (the shell's outer black line
     -- lies one pixel further out), so icon and bar look exactly as tall
-    local reach = ns.ThinShellReach() - ns.PixelSize()
+    local reach = ns.ShellEdge(1)
     local right = bar:GetIconPosition() == "RIGHT"
     local function Fit(h)
         local iconSize = h + 2 * reach

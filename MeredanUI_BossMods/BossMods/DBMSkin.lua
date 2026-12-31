@@ -92,7 +92,7 @@ local function SkinIcon(icon, side)
     local holder = CreateFrame("Frame", nil, bar)
     -- as tall as the bar including its shell (light edge on the shell's lit edge, the black outline
     -- one pixel further out), square; follows the bar when DBM enlarges it
-    local reach = ns.ThinShellReach() - ns.PixelSize()
+    local reach = ns.ShellEdge(1)
     if side == "left" then
         holder:SetPoint("TOPRIGHT", bar, "TOPLEFT", -ns.Snap(ICON_GAP), reach)
         holder:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", -ns.Snap(ICON_GAP), -reach)
