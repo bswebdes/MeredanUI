@@ -846,9 +846,9 @@ BUILDERS.unitframes = {
             if ns.IS_FOREVER and ns.db.ammoCounter ~= false and #extras.cells > 0 then
                 extras.reagents:ClearAllPoints()
                 if ns.LayoutFlag("healerGroups") then
-                    extras.reagents:SetPoint("RIGHT", player.frame, "LEFT", -(ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px), 0)
+                    extras.reagents:SetPoint("RIGHT", player.frame, "LEFT", -(ns.Snap(8) + ns.ShellReach(UF.platePad)), 0)
                 else
-                    extras.reagents:SetPoint("LEFT", player.frame, "RIGHT", ns.Snap(8) + ns.Snap(UF.platePad) + 3 * px, 0)
+                    extras.reagents:SetPoint("LEFT", player.frame, "RIGHT", ns.Snap(8) + ns.ShellReach(UF.platePad), 0)
                 end
                 extras.reagents:Show()
             end
