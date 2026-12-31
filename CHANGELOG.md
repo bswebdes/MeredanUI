@@ -1,5 +1,8 @@
 # MeredanUI Changelog
 
+## v0.9.27 (Hotfix)
+- Fixed: the roll window for group loot could stay on the screen after the time was up
+
 ## v0.9.26 (Hotfix)
 - Fixed: Questie's icons were missing on mUI's map with Questie 12.21 and newer
 - Fixed: the spell cards of the spellbook and the professions overview showed through other windows in front of them

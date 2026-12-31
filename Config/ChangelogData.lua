@@ -2,6 +2,9 @@
 local _, ns = ...
 
 ns.CHANGELOG = {
+    { version = "v0.9.27", hotfix = true, items = {
+        "Fixed: the roll window for group loot could stay on the screen after the time was up",
+    } },
     { version = "v0.9.26", hotfix = true, items = {
         "Fixed: Questie's icons were missing on mUI's map with Questie 12.21 and newer",
         "Fixed: the spell cards of the spellbook and the professions overview showed through other windows in front of them",
@@ -43,9 +46,5 @@ ns.CHANGELOG = {
         "Appearance: new Interface width for wide screens. Wide or Narrow keeps mUI closer to the middle of a 21:9 or 32:9 screen instead of the far edges. Settings > Appearance > Interface width, the setup assistant asks on wide screens",
         "Clock: 12-hour time. All mUI clocks (minimap, info bar, AFK screen, chat and whisper timestamps) follow the \"24-hour mode\" checkbox in the game's clock window",
         "Clock: right-click the minimap clock or the info bar time to open the game's clock window (24-hour mode, alarm, stopwatch). Left-click still opens the calendar",
-    } },
-    { version = "v0.9.21", hotfix = true, items = {
-        "Fixed: the weapon skill reminder said on every login that you haven't learned fist weapons, although you had",
-        "Fixed: \"Copy report\" in the developer tools still showed an empty window while the chat module was off",
     } },
 }
