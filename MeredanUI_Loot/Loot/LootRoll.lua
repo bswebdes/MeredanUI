@@ -78,9 +78,9 @@ local function CreateButton(frame, kind)
     button.kind = kind
     button.icon = ns.UI.Icon(button, kind.icon, BUTTON - 4, ns.UI.TEXT)
     button.icon:SetPoint("CENTER")
-    ns.SetScript(button, "OnEnter", "OnEnter LootRoll.lua:79", ButtonEnter)
-    ns.SetScript(button, "OnLeave", "OnLeave LootRoll.lua:80", ButtonLeave)
-    ns.SetScript(button, "OnClick", "OnClick LootRoll.lua:81", ButtonClick)
+    ns.SetScript(button, "OnEnter", "OnEnter LootRoll.lua:81", ButtonEnter)
+    ns.SetScript(button, "OnLeave", "OnLeave LootRoll.lua:82", ButtonLeave)
+    ns.SetScript(button, "OnClick", "OnClick LootRoll.lua:83", ButtonClick)
     return button
 end
 
@@ -153,9 +153,9 @@ local function CreateFrameRow(index)
     frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     frame.count = ns.CreateText(frame.iconFrame, 12, "RIGHT", "OUTLINE")
     frame.count:SetPoint("BOTTOMRIGHT", -1, 2)
-    ns.SetScript(frame.iconFrame, "OnEnter", "OnEnter LootRoll.lua:154", IconEnter)
-    ns.SetScript(frame.iconFrame, "OnLeave", "OnLeave LootRoll.lua:155", function() GameTooltip:Hide() end)
-    ns.SetScript(frame.iconFrame, "OnClick", "OnClick LootRoll.lua:156", function()
+    ns.SetScript(frame.iconFrame, "OnEnter", "OnEnter LootRoll.lua:156", IconEnter)
+    ns.SetScript(frame.iconFrame, "OnLeave", "OnLeave LootRoll.lua:157", function() GameTooltip:Hide() end)
+    ns.SetScript(frame.iconFrame, "OnClick", "OnClick LootRoll.lua:158", function()
         local link = frame.demo and select(2, C_Item.GetItemInfo(frame.demo)) or (frame.rollID and GetLootRollItemLink(frame.rollID))
         if link and IsModifiedClick() then HandleModifiedItemClick(link) end
     end)
@@ -178,7 +178,7 @@ local function CreateFrameRow(index)
     frame.timer:SetPoint("BOTTOMRIGHT", -1, 1)
     frame.timer:SetHeight(ns.Snap(3))
     frame.timer:SetStatusBarTexture(ns.MEDIA .. "BarShade")
-    ns.SetOnUpdate(frame.timer, "OnUpdate LootRoll.lua:179", function(bar, elapsed)
+    ns.SetOnUpdate(frame.timer, "OnUpdate LootRoll.lua:181", function(bar, elapsed)
         -- automatic roll (AutoRoll.lua): the bar and the second line show its countdown instead
         local kind, left, total
         if frame.demo and frame.demoAuto then
@@ -374,7 +374,7 @@ local function PlaceDefault()
     ns.PlaceFromCenter(holder, "TOP", 0, cy * 0.55)
 end
 
-ns:On("PLAYER_LOGIN", "LootRoll.lua:370", function()
+ns:On("PLAYER_LOGIN", "LootRoll.lua:377", function()
     if not Enabled() then return end
     holder = CreateFrame("Frame", "MeredanUILootRolls", UIParent)
     holder:SetSize(ns.Snap(WIDTH), ns.Snap(HEIGHT))
@@ -385,9 +385,9 @@ ns:On("PLAYER_LOGIN", "LootRoll.lua:370", function()
     HideBlizzard()
     for _, demo in ipairs(DEMO) do C_Item.RequestLoadItemDataByID(demo.item) end -- preload names for the demo
 
-    ns:On("START_LOOT_ROLL", "LootRoll.lua:381", function(_, rollID, duration) AddRoll(rollID, duration) end)
-    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:382", function(_, rollID) RemoveRoll(rollID) end)
-    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:383", RemoveAll)
+    ns:On("START_LOOT_ROLL", "LootRoll.lua:388", function(_, rollID, duration) AddRoll(rollID, duration) end)
+    ns:On("CANCEL_LOOT_ROLL", "LootRoll.lua:389", function(_, rollID) RemoveRoll(rollID) end)
+    ns:On("CANCEL_ALL_LOOT_ROLLS", "LootRoll.lua:390", RemoveAll)
     -- rolls already in progress (e.g. after /reload)
     for _, rollID in ipairs(GetActiveLootRollIDs and GetActiveLootRollIDs() or {}) do
         AddRoll(rollID, C_Loot.GetLootRollDuration(rollID))
