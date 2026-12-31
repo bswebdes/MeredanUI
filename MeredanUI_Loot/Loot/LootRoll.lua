@@ -19,6 +19,8 @@ local ICON = 38
 local BUTTON = 24
 local GAP = 6
 local MAX = 6
+local EXPIRED_AFTER = 1        -- seconds without time left until a roll counts as over
+local LONGEST_ROLL = 600000    -- ms; more time left than this is no real value (roll no longer known)
 
 local holder
 local frames = {}
@@ -56,7 +58,7 @@ local function ButtonLeave(button)
     GameTooltip:Hide()
 end
 
-local Restack, ShowCountdown, HideCountdown
+local Restack, RemoveRoll, ShowCountdown, HideCountdown
 local function ButtonClick(button)
     local frame = button:GetParent()
     if frame.demo then -- preview: any choice closes the sample roll
@@ -195,7 +197,12 @@ local function CreateFrameRow(index)
             frame.demoLeft = math.max((frame.demoLeft or 0) - elapsed, 0)
             bar:SetValue(frame.demoLeft)
         elseif frame.rollID then
-            bar:SetValue(GetLootRollTimeLeft(frame.rollID) or 0)
+            local timeLeft = GetLootRollTimeLeft(frame.rollID) or 0
+            if timeLeft > LONGEST_ROLL then timeLeft = 0 end
+            bar:SetValue(timeLeft)
+            -- the game normally ends a roll with CANCEL_LOOT_ROLL; without it the row would stay forever
+            frame.expired = timeLeft <= 0 and (frame.expired or 0) + elapsed or 0
+            if frame.expired >= EXPIRED_AFTER then RemoveRoll(frame.rollID) end
         end
     end)
 
@@ -289,7 +296,7 @@ local function AddRoll(rollID, duration)
     if not name then return end
     local frame = FreeFrame()
     if not frame then return end
-    frame.rollID, frame.demo = rollID, nil
+    frame.rollID, frame.demo, frame.expired = rollID, nil, 0
     Fill(frame, {
         texture = texture, name = name, count = count, quality = quality, bindOnPickUp = bindOnPickUp,
         canNeed = canNeed, canGreed = canGreed, canDisenchant = canDisenchant, canTransmog = canTransmog,
@@ -301,7 +308,7 @@ local function AddRoll(rollID, duration)
     if ns.AutoRollBegin then ns.AutoRollBegin(rollID) end -- automatic roll: countdown in this row
 end
 
-local function RemoveRoll(rollID)
+function RemoveRoll(rollID)
     for _, frame in ipairs(frames) do
         if frame.rollID == rollID and not frame.demo then
             frame:Hide()
