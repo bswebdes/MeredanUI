@@ -788,7 +788,6 @@ BUILDERS.unitframes = {
             -- centred in the box below the switch (buff row on top to debuff row at the bottom); General
             -- shows the pair, Player and Target their frame alone
             local SWITCH = 30
-            local px = ns.PixelSize()
             local extraHeight = 0
             local castInFrame = not ns.CastbarAboveBars()
             if onlyPlayer then
